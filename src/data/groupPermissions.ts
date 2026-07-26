@@ -19,9 +19,9 @@ import { ACCENT } from '@/theme/accents';
 
 export type PermLevel = 'none' | 'view' | 'manage';
 
-export const PERM_META: Record<Exclude<PermLevel, 'none'>, { label: string; color: string }> = {
-  view: { label: 'ดูได้อย่างเดียว', color: ACCENT.blue },
-  manage: { label: 'จัดการได้', color: ACCENT.green },
+export const PERM_META: Record<Exclude<PermLevel, 'none'>, { label: string }> = {
+  view: { label: 'ดูได้อย่างเดียว' },
+  manage: { label: 'จัดการได้' },
 };
 
 // --- User types (for the "add by group" tab) --------------------------------
@@ -184,6 +184,32 @@ export const GROUP_PERMISSIONS: GroupPermission[] = [
     departmentIds: [],
   },
 ];
+
+// --- Mutations (in-memory; swap for API calls when the backend is ready) -----
+
+/** Payload for creating/editing a group — everything except the generated id. */
+export type GroupInput = Omit<GroupPermission, 'id'>;
+
+export const getGroupPermission = (id: string) => GROUP_PERMISSIONS.find((g) => g.id === id);
+
+/** Appends a new group to the shared list and returns its generated id. */
+export const addGroupPermission = (input: GroupInput): string => {
+  const id = `gp-${Date.now()}`;
+  GROUP_PERMISSIONS.push({ ...input, id });
+  return id;
+};
+
+/** Replaces the fields of an existing group in place. */
+export const updateGroupPermission = (id: string, input: GroupInput) => {
+  const i = GROUP_PERMISSIONS.findIndex((g) => g.id === id);
+  if (i !== -1) GROUP_PERMISSIONS[i] = { ...input, id };
+};
+
+/** Removes a group from the shared list. */
+export const removeGroupPermission = (id: string) => {
+  const i = GROUP_PERMISSIONS.findIndex((g) => g.id === id);
+  if (i !== -1) GROUP_PERMISSIONS.splice(i, 1);
+};
 
 // --- Derived counts (for the list cards) ------------------------------------
 

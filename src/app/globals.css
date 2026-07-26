@@ -7,31 +7,11 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Thai font: "Google Sans".
- *
- * Google Sans is NOT on Google Fonts, so it can't be loaded via next/font.
- * To self-host it, add the font files to `public/fonts/` and uncomment the
- * @font-face blocks below (the family name must stay "Google Sans" so it
- * matches the font stack in src/app/theme/theme.ts). Until then, Thai text
- * uses Google Sans only if it's installed on the device, otherwise it falls
- * back to Noto Sans Thai / Leelawadee UI.
- */
-/*
-@font-face {
-  font-family: "Google Sans";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: local("Google Sans"), url("/fonts/GoogleSans-Variable.woff2") format("woff2");
-}
-*/
-
-/*
  * Tailwind is available for utility classes; MUI's CssBaseline handles the
  * body/background reset via the active color scheme, so no body styles here.
  */
 @theme inline {
-  --font-sans: var(--font-nunito), "Google Sans", "Noto Sans Thai", sans-serif;
+  --font-sans: var(--font-kanit), "Noto Sans Thai", sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);

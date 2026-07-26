@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
-import { Nunito, Geist_Mono } from 'next/font/google';
+import { Kanit, Geist_Mono } from 'next/font/google';
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
 import Providers from '@/components/providers/Providers';
 import { appConfig } from '@/config';
 import './globals.css';
 
-// English/Latin UI font. Nunito has no Thai glyphs, so Thai characters fall
-// through to "Google Sans" (and its fallbacks) via the font stack in
-// `src/app/theme/theme.ts` — the standard per-language font mixing technique.
-const nunito = Nunito({
-  variable: '--font-nunito',
-  subsets: ['latin'],
+// Primary UI font. Kanit ships both Latin and Thai glyphs, so it covers the
+// whole app in one family (see the font stack in `src/theme/theme.ts`).
+const kanit = Kanit({
+  variable: '--font-kanit',
+  subsets: ['latin', 'thai'],
+  weight: ['300', '400', '500', '600', '700'],
   display: 'swap',
 });
 
@@ -33,7 +33,7 @@ export default function RootLayout({
     <html
       lang={appConfig.defaultLocale}
       suppressHydrationWarning
-      className={`${nunito.variable} ${geistMono.variable} antialiased`}
+      className={`${kanit.variable} ${geistMono.variable} antialiased`}
     >
       <body>
         {/* Sets the color-scheme class on <html> before paint (no flash). */}

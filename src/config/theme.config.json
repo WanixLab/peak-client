@@ -1,0 +1,49 @@
+{
+  "colors": {
+    "primary": "#6D28D9",
+    "secondary": "#7c3aed",
+    "light": {
+      "backgroundDefault": "#f8fafc",
+      "backgroundPaper": "#ffffff",
+      "divider": "rgba(15, 23, 42, 0.08)",
+      "textPrimary": "#22223b",
+      "textSecondary": "#4a4e69"
+    },
+    "dark": {
+      "backgroundDefault": "#0b0f1a",
+      "backgroundPaper": "#111827",
+      "divider": "rgba(148, 163, 184, 0.14)",
+      "textPrimary": "#f8fafc",
+      "textSecondary": "#94a3b8"
+    }
+  },
+  "shape": {
+    "borderRadius": 8
+  },
+  "typography": {
+    "baseFontSize": 16,
+    "fontFamily": [
+      "var(--font-kanit)",
+      "\"Noto Sans Thai\"",
+      "\"Leelawadee UI\"",
+      "Roboto",
+      "Arial",
+      "sans-serif"
+    ],
+    "variants": {
+      "h1": { "fontSize": "2.5rem" },
+      "h2": { "fontSize": "2rem" },
+      "h3": { "fontSize": "1.75rem" },
+      "h4": { "fontSize": "1.5rem" },
+      "h5": { "fontSize": "1.25rem" },
+      "h6": { "fontSize": "1.125rem" },
+      "subtitle1": { "fontSize": "1rem" },
+      "subtitle2": { "fontSize": "0.875rem" },
+      "body1": { "fontSize": "1rem" },
+      "body2": { "fontSize": "1rem" },
+      "button": { "fontSize": "0.875rem" },
+      "caption": { "fontSize": "0.75rem" },
+      "overline": { "fontSize": "0.75rem", "textTransform": "uppercase", "letterSpacing": "0.05em" }
+    }
+  }
+}

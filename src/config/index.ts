@@ -1,39 +1,41 @@
 import type { Breakpoint } from '@mui/material';
 import type { SvgIconComponent } from '@mui/icons-material';
-import DashboardIcon from '@mui/icons-material/Dashboard';
-import HomeIcon from '@mui/icons-material/Home';
-import PeopleIcon from '@mui/icons-material/People';
-import DescriptionIcon from '@mui/icons-material/Description';
-import SettingsIcon from '@mui/icons-material/Settings';
-import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
-import AssessmentIcon from '@mui/icons-material/Assessment';
-import SummarizeIcon from '@mui/icons-material/Summarize';
-import TimelineIcon from '@mui/icons-material/Timeline';
-import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
-import RateReviewIcon from '@mui/icons-material/RateReview';
-import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
-import HistoryIcon from '@mui/icons-material/History';
-import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
-import GradeIcon from '@mui/icons-material/Grade';
-import ScoreIcon from '@mui/icons-material/Score';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
-import DynamicFormIcon from '@mui/icons-material/DynamicForm';
-import BuildIcon from '@mui/icons-material/Build';
-import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
-import RuleIcon from '@mui/icons-material/Rule';
-import StorageIcon from '@mui/icons-material/Storage';
-import AccountTreeIcon from '@mui/icons-material/AccountTree';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import MenuBookIcon from '@mui/icons-material/MenuBook';
-import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
-import FactCheckIcon from '@mui/icons-material/FactCheck';
-import WidgetsIcon from '@mui/icons-material/Widgets';
-import PaletteIcon from '@mui/icons-material/Palette';
-import GroupsIcon from '@mui/icons-material/Groups';
+// Outlined ("minimal") icon set — thin single-weight glyphs for the sidebar.
+import DashboardIcon from '@mui/icons-material/DashboardOutlined';
+import HomeIcon from '@mui/icons-material/HomeOutlined';
+import PeopleIcon from '@mui/icons-material/PeopleOutlined';
+import DescriptionIcon from '@mui/icons-material/DescriptionOutlined';
+import SettingsIcon from '@mui/icons-material/SettingsOutlined';
+import ManageAccountsIcon from '@mui/icons-material/ManageAccountsOutlined';
+import AssessmentIcon from '@mui/icons-material/AssessmentOutlined';
+import SummarizeIcon from '@mui/icons-material/SummarizeOutlined';
+import TimelineIcon from '@mui/icons-material/TimelineOutlined';
+import NotificationsActiveIcon from '@mui/icons-material/NotificationsActiveOutlined';
+import RateReviewIcon from '@mui/icons-material/RateReviewOutlined';
+import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
+import HistoryIcon from '@mui/icons-material/HistoryOutlined';
+import AssignmentIndIcon from '@mui/icons-material/AssignmentIndOutlined';
+import GradeIcon from '@mui/icons-material/GradeOutlined';
+import ScoreIcon from '@mui/icons-material/ScoreOutlined';
+import FileDownloadIcon from '@mui/icons-material/FileDownloadOutlined';
+import DynamicFormIcon from '@mui/icons-material/DynamicFormOutlined';
+import BuildIcon from '@mui/icons-material/BuildOutlined';
+import LibraryBooksIcon from '@mui/icons-material/LibraryBooksOutlined';
+import RuleIcon from '@mui/icons-material/RuleOutlined';
+import StorageIcon from '@mui/icons-material/StorageOutlined';
+import AccountTreeIcon from '@mui/icons-material/AccountTreeOutlined';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonthOutlined';
+import MenuBookIcon from '@mui/icons-material/MenuBookOutlined';
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
+import FactCheckIcon from '@mui/icons-material/FactCheckOutlined';
+import WidgetsIcon from '@mui/icons-material/WidgetsOutlined';
+import PaletteIcon from '@mui/icons-material/PaletteOutlined';
+import GroupsIcon from '@mui/icons-material/GroupsOutlined';
 
 import appConfigJson from './app.config.json';
 import layoutConfigJson from './layout.config.json';
 import menuConfigJson from './menu.config.json';
+import themeConfigJson from './theme.config.json';
 
 /**
  * Configuration loader.
@@ -67,6 +69,72 @@ export interface LayoutConfig {
 }
 
 export const layoutConfig = layoutConfigJson as LayoutConfig;
+
+// --- Theme config ---------------------------------------------------------
+
+/**
+ * A single typography variant. `fontSize` is required; everything else
+ * (weight, transform, letter-spacing, …) is optional — set only what you
+ * want to override. The index signature keeps it assignable to MUI's
+ * CSS-based variant type and allows any extra CSS token.
+ */
+export interface ThemeVariantConfig {
+  fontSize: string;
+  fontWeight?: number;
+  [key: string]: string | number | undefined;
+}
+
+/** The typography variants that can be tuned from `theme.config.json`. */
+export type ThemeVariantName =
+  | 'h1'
+  | 'h2'
+  | 'h3'
+  | 'h4'
+  | 'h5'
+  | 'h6'
+  | 'subtitle1'
+  | 'subtitle2'
+  | 'body1'
+  | 'body2'
+  | 'button'
+  | 'caption'
+  | 'overline';
+
+export interface ThemeConfig {
+  colors: {
+    primary: string;
+    secondary: string;
+    light: {
+      backgroundDefault: string;
+      backgroundPaper: string;
+      divider: string;
+      textPrimary: string;
+      textSecondary: string;
+    };
+    dark: {
+      backgroundDefault: string;
+      backgroundPaper: string;
+      divider: string;
+      textPrimary: string;
+      textSecondary: string;
+    };
+  };
+  shape: {
+    borderRadius: number;
+  };
+  typography: {
+    baseFontSize: number;
+    fontFamily: string[];
+    variants: Record<ThemeVariantName, ThemeVariantConfig>;
+  };
+}
+
+/**
+ * Theme tokens (colors, font sizes/weights per variant, radius) editable from
+ * `theme.config.json` without touching code. Consumed by `src/theme/theme.ts`
+ * to build the MUI theme, so a change here re-skins the whole app.
+ */
+export const themeConfig = themeConfigJson as ThemeConfig;
 
 // --- Menu config ----------------------------------------------------------
 

@@ -1,8 +1,5 @@
 import { createTheme } from '@mui/material/styles';
-
-/** Brand colors used across both color schemes. */
-const PRIMARY = '#6D28D9';
-const SECONDARY = '#7c3aed';
+import { themeConfig } from '@/config';
 
 /**
  * System theme configuration.
@@ -12,8 +9,14 @@ const SECONDARY = '#7c3aed';
  * `colorSchemeSelector: 'class'` means the active scheme is toggled via a
  * class on <html> (set by `InitColorSchemeScript` + `useColorScheme`).
  *
- * Adjust brand colors, radius and typography here to reskin the whole app.
+ * All the tunable tokens (brand colors, palette per scheme, radius, and the
+ * font size/weight of every typography variant) live in
+ * `src/config/theme.config.json`. Edit that file to reskin the whole app —
+ * this module just maps it onto MUI's theme shape.
  */
+const { colors, shape, typography } = themeConfig;
+const { variants } = typography;
+
 export const theme = createTheme({
   cssVariables: {
     colorSchemeSelector: 'class',
@@ -21,41 +24,51 @@ export const theme = createTheme({
   colorSchemes: {
     light: {
       palette: {
-        primary: { main: PRIMARY, contrastText: '#ffffff' },
-        background: { default: '#f8fafc', paper: '#ffffff' },
-        divider: 'rgba(15, 23, 42, 0.08)',
-        text: { primary: '#0f172a', secondary: '#64748b' },
+        primary: { main: colors.primary, contrastText: '#ffffff' },
+        secondary: { main: colors.secondary },
+        background: {
+          default: colors.light.backgroundDefault,
+          paper: colors.light.backgroundPaper,
+        },
+        divider: colors.light.divider,
+        text: { primary: colors.light.textPrimary, secondary: colors.light.textSecondary },
       },
     },
     dark: {
       palette: {
-        primary: { main: PRIMARY, contrastText: '#ffffff' },
-        background: { default: '#0b0f1a', paper: '#111827' },
-        divider: 'rgba(148, 163, 184, 0.14)',
+        primary: { main: colors.primary, contrastText: '#ffffff' },
+        secondary: { main: colors.secondary },
+        background: {
+          default: colors.dark.backgroundDefault,
+          paper: colors.dark.backgroundPaper,
+        },
+        divider: colors.dark.divider,
+        text: { primary: colors.dark.textPrimary, secondary: colors.dark.textSecondary },
       },
     },
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: shape.borderRadius,
   },
   typography: {
-    // Nunito covers Latin; Thai characters (which Nunito lacks) fall through to
-    // "Google Sans" — self-host it via `public/fonts` (see globals.css) or it
-    // resolves if installed on the device — then to system Thai fallbacks.
-    fontFamily: [
-      'var(--font-nunito)',
-      '"Google Sans"',
-      '"Google Sans Thai"',
-      '"Noto Sans Thai"',
-      '"Leelawadee UI"',
-      'Roboto',
-      'Arial',
-      'sans-serif',
-    ].join(', '),
-    button: { textTransform: 'none', fontWeight: 600 },
-    h4: { fontWeight: 700 },
-    h5: { fontWeight: 700 },
-    h6: { fontWeight: 700 },
+    // Kanit covers both Latin and Thai in a single family; the remaining entries
+    // are system fallbacks used only until the webfont loads (or if it fails).
+    // The stack and every variant's size/weight come from theme.config.json.
+    fontFamily: typography.fontFamily.join(', '),
+    fontSize: typography.baseFontSize,
+    h1: variants.h1,
+    h2: variants.h2,
+    h3: variants.h3,
+    h4: variants.h4,
+    h5: variants.h5,
+    h6: variants.h6,
+    subtitle1: variants.subtitle1,
+    subtitle2: variants.subtitle2,
+    body1: variants.body1,
+    body2: variants.body2,
+    caption: variants.caption,
+    overline: variants.overline,
+    button: { ...variants.button, textTransform: 'none' },
   },
   components: {
     MuiButton: {

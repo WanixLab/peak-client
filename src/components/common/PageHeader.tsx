@@ -24,7 +24,7 @@ export default function PageHeader({
       sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
     >
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700 }}>
+        <Typography variant="h4" sx={{ fontWeight: 400 }}>
           {title}
         </Typography>
         {description && (

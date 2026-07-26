@@ -19,7 +19,7 @@ export const SHADOW = {
  */
 export const softCard = (theme: Theme): SystemStyleObject<Theme> => ({
   border: 'none',
-  borderRadius: 2,
+  borderRadius: 1,
   boxShadow: SHADOW.base,
   ...theme.applyStyles('dark', { boxShadow: SHADOW.baseDark }),
 });
