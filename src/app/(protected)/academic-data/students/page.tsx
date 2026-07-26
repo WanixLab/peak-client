@@ -5,18 +5,8 @@ import {
   Avatar,
   Box,
   Card,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControl,
-  FormHelperText,
-  FormLabel,
   Grid,
   IconButton,
-  MenuItem,
-  OutlinedInput,
-  Select,
   Stack,
   Tooltip,
   Typography,
@@ -39,9 +29,13 @@ import KpiCard from "@/components/common/KpiCard";
 import FilterBar from "@/components/common/FilterBar";
 import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
+import StudentFormDialog, {
+  type StudentInput,
+} from "@/components/academic-data/StudentFormDialog";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
+import { dataGridSx } from "@/theme/dataGrid";
 import {
   DEPARTMENTS,
   GROUPS,
@@ -64,177 +58,6 @@ const ENROLL_YEARS = Array.from(new Set(STUDENTS.map((s) => s.enrollYear)))
   .reverse();
 const groupsOfStudent = (studentId: string) =>
   GROUPS.filter((g) => g.memberIds.includes(studentId));
-
-type StudentInput = Omit<Student, "id">;
-const EMPTY: StudentInput = {
-  code: "",
-  name: "",
-  departmentId: DEPARTMENTS[0].id,
-  enrollYear: ENROLL_YEARS[0] ?? "2569",
-};
-
-const labelSx = {
-  mb: 0.75,
-  color: "text.primary",
-  "&.Mui-focused": { color: "text.primary" },
-  "& .MuiFormLabel-asterisk": { color: "error.main" },
-} as const;
-const helperSx = { mx: 0, mt: 0.75, minHeight: 20 } as const;
-
-/** กล่องเพิ่ม/แก้ไขนักศึกษา — remount ใหม่ทุกครั้งที่เปิด (ผ่าน `key`) เพื่อ seed จาก `initial` */
-function StudentFormDialog({
-  open,
-  initial,
-  onClose,
-  onSubmit,
-}: {
-  open: boolean;
-  initial?: StudentInput;
-  onClose: () => void;
-  onSubmit: (input: StudentInput) => void;
-}) {
-  const initialForm = initial ?? EMPTY;
-  const [form, setForm] = React.useState<StudentInput>(initialForm);
-  const [touched, setTouched] = React.useState(false);
-
-  const codeError = touched && !form.code.trim();
-  const nameError = touched && !form.name.trim();
-  const isDirty =
-    form.code !== initialForm.code ||
-    form.name !== initialForm.name ||
-    form.departmentId !== initialForm.departmentId ||
-    form.enrollYear !== initialForm.enrollYear;
-
-  const close = async () => {
-    const stay = await alert.confirm(
-      "ออกจากหน้าต่างนี้?",
-      isDirty
-        ? "การเปลี่ยนแปลงที่ยังไม่บันทึกจะหายไป"
-        : "ต้องการปิดหน้าต่างนี้ใช่หรือไม่",
-      { confirmText: "อยู่ต่อ", cancelText: "ออก", dismissible: false },
-    );
-    if (!stay) onClose();
-  };
-
-  const submit = () => {
-    setTouched(true);
-    if (form.code.trim() && form.name.trim()) {
-      onSubmit({ ...form, code: form.code.trim(), name: form.name.trim() });
-    }
-  };
-
-  return (
-    <Dialog
-      open={open}
-      onClose={close}
-      fullWidth
-      maxWidth="sm"
-      sx={{ "& .MuiDialog-paper": { borderRadius: 3 } }}
-    >
-      <DialogTitle sx={{ pb: 1 }}>
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
-          <Avatar
-            variant="rounded"
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2,
-              bgcolor: alpha(ACCENT.violet, 0.12),
-              color: ACCENT.violet,
-            }}
-          >
-            <PeopleIcon />
-          </Avatar>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
-              {initial ? "แก้ไขนักศึกษา" : "เพิ่มนักศึกษา"}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {initial
-                ? "ปรับปรุงข้อมูลประจำตัวและสาขาของนักศึกษา"
-                : "กรอกข้อมูลเพื่อเพิ่มนักศึกษาเข้าสู่ระบบ"}
-            </Typography>
-          </Box>
-        </Stack>
-      </DialogTitle>
-      <DialogContent dividers sx={{ py: 2.5 }}>
-        <Stack spacing={2} sx={{ mt: 1 }}>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-            <FormControl fullWidth required error={codeError}>
-              <FormLabel sx={labelSx}>รหัสนักศึกษา</FormLabel>
-              <OutlinedInput
-                value={form.code}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, code: e.target.value }))
-                }
-                placeholder="เช่น 67010001"
-                autoFocus
-              />
-              <FormHelperText sx={helperSx}>
-                {codeError ? "กรุณากรอกรหัสนักศึกษา" : "รหัสประจำตัวนักศึกษา"}
-              </FormHelperText>
-            </FormControl>
-            <FormControl fullWidth sx={{ maxWidth: { sm: 160 } }}>
-              <FormLabel sx={labelSx}>ปีที่เข้าศึกษา</FormLabel>
-              <Select
-                value={form.enrollYear}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, enrollYear: e.target.value }))
-                }
-                input={<OutlinedInput />}
-              >
-                {ENROLL_YEARS.map((y) => (
-                  <MenuItem key={y} value={y}>
-                    {y}
-                  </MenuItem>
-                ))}
-              </Select>
-              <FormHelperText sx={helperSx}>ปีการศึกษา พ.ศ.</FormHelperText>
-            </FormControl>
-          </Stack>
-          <FormControl fullWidth required error={nameError}>
-            <FormLabel sx={labelSx}>ชื่อ-นามสกุล</FormLabel>
-            <OutlinedInput
-              value={form.name}
-              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-              placeholder="เช่น สมชาย ใจดี"
-            />
-            <FormHelperText sx={helperSx}>
-              {nameError ? "กรุณากรอกชื่อ-นามสกุล" : "ชื่อสำหรับแสดงในระบบ"}
-            </FormHelperText>
-          </FormControl>
-          <FormControl fullWidth>
-            <FormLabel sx={labelSx}>สาขา</FormLabel>
-            <Select
-              value={form.departmentId}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, departmentId: e.target.value }))
-              }
-              input={<OutlinedInput />}
-            >
-              {DEPARTMENTS.map((d) => (
-                <MenuItem key={d.id} value={d.id}>
-                  {d.name}
-                </MenuItem>
-              ))}
-            </Select>
-            <FormHelperText sx={helperSx}>
-              เลือกสาขาที่นักศึกษาสังกัด
-            </FormHelperText>
-          </FormControl>
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2.25 }}>
-        <Button variant="solid" color={ACCENT.red} onClick={close}>
-          ยกเลิก
-        </Button>
-        <Button variant="solid" color={ACCENT.green} onClick={submit}>
-          บันทึก
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
 
 export default function StudentsPage() {
   const [students, setStudents] = React.useState<Student[]>(STUDENTS);
@@ -442,12 +265,12 @@ export default function StudentsPage() {
                 size="small"
                 onClick={() => openEdit(params.row)}
                 sx={{
-                                  color: "text.secondary",
-                                  "&:hover": {
-                                    color: ACCENT.amber,
-                                    bgcolor: alpha(ACCENT.amber, 0.08),
-                                  },
-                                }}
+                  color: "text.secondary",
+                  "&:hover": {
+                    color: ACCENT.amber,
+                    bgcolor: alpha(ACCENT.amber, 0.08),
+                  },
+                }}
               >
                 <EditIcon fontSize="small" />
               </IconButton>
@@ -590,29 +413,14 @@ export default function StudentsPage() {
             pagination: { paginationModel: { pageSize: 10, page: 0 } },
             sorting: { sortModel: [{ field: "name", sort: "asc" }] },
           }}
-          sx={(theme) => ({
-            border: "none",
-            minHeight: 440,
-            "& .MuiDataGrid-cell": { borderBottom: "none" },
-            "& .MuiDataGrid-columnHeaders": { borderBottom: "none" },
-            "& .MuiDataGrid-footerContainer": { borderTop: "none" },
-            "& .MuiDataGrid-columnHeader": {
-              backgroundColor: alpha(theme.palette.primary.main, 0.08),
-            },
-            "& .MuiDataGrid-columnHeaderTitle": {
-              color: theme.palette.primary.main,
-            },
-            "& .MuiDataGrid-row": { transition: "background-color .15s ease" },
-            "& .MuiDataGrid-row:hover": {
-              backgroundColor: alpha(theme.palette.primary.main, 0.035),
-            },
-          })}
+          sx={dataGridSx}
         />
       </Card>
 
       <StudentFormDialog
         key={formKey}
         open={dialogOpen}
+        enrollYears={ENROLL_YEARS}
         initial={
           editing
             ? {

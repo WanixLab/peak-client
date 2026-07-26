@@ -1,0 +1,76 @@
+'use client';
+
+import * as React from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import SchoolIcon from '@mui/icons-material/SchoolOutlined';
+import Button from '@/components/common/Button';
+import { ACCENT } from '@/theme/accents';
+import {
+  buildYearFormSchema,
+  type YearFormValues,
+} from '@/components/validate/academicTermForm';
+import { FormDialogShell, RHFText } from './formKit';
+
+export default function YearFormDialog({
+  open,
+  initial,
+  existingYears,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean;
+  initial?: string;
+  existingYears: string[];
+  onClose: () => void;
+  onSubmit: (year: string) => void;
+}) {
+  const schema = React.useMemo(
+    () => buildYearFormSchema(existingYears, initial),
+    [existingYears, initial],
+  );
+  const { control, handleSubmit, formState } = useForm<YearFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { year: initial ?? '' },
+    mode: 'onTouched',
+  });
+  const { errors, isDirty } = formState;
+
+  const submit = handleSubmit((data) => onSubmit(data.year.trim()));
+
+  return (
+    <FormDialogShell
+      open={open}
+      isDirty={isDirty}
+      onClose={onClose}
+      icon={SchoolIcon}
+      maxWidth="xs"
+      title={initial ? 'แก้ไขปีการศึกษา' : 'เพิ่มปีการศึกษา'}
+      subtitle={
+        initial ? 'ปรับปรุงข้อมูลปีการศึกษา' : 'สร้างปีการศึกษาสำหรับกำหนดภาคเรียน'
+      }
+      actions={(close) => (
+        <>
+          <Button variant="solid" color={ACCENT.red} onClick={close}>
+            ยกเลิก
+          </Button>
+          <Button variant="solid" color={ACCENT.green} onClick={submit}>
+            บันทึก
+          </Button>
+        </>
+      )}
+    >
+      <RHFText
+        control={control}
+        name="year"
+        label="ปีการศึกษา (พ.ศ.)"
+        required
+        placeholder="เช่น 2570"
+        autoFocus
+        errorMessage={errors.year?.message}
+        helperText="ระบุปีการศึกษาตามปฏิทิน พ.ศ."
+        sx={{ mt: 1 }}
+      />
+    </FormDialogShell>
+  );
+}

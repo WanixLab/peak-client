@@ -1,0 +1,250 @@
+'use client';
+
+import * as React from 'react';
+import {
+  Avatar,
+  Box,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControl,
+  FormHelperText,
+  FormLabel,
+  MenuItem,
+  OutlinedInput,
+  Select,
+  Stack,
+  Typography,
+} from '@mui/material';
+import { alpha, type Breakpoint } from '@mui/material/styles';
+import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form';
+import { alert } from '@/components/alert/AlertProvider';
+import { ACCENT } from '@/theme/accents';
+
+// --- Shared field styles -----------------------------------------------------
+
+/** Label sits above the input; the required `*` is painted red. */
+export const labelSx = {
+  mb: 0.75,
+  color: 'text.primary',
+  '&.Mui-focused': { color: 'text.primary' },
+  '& .MuiFormLabel-asterisk': { color: 'error.main' },
+} as const;
+
+/** Reserve helper-text space so the layout doesn't jump when errors appear. */
+export const helperSx = { mx: 0, mt: 0.75, minHeight: 20 } as const;
+
+/** Muted "(ไม่บังคับ)" suffix rendered next to an optional field's label. */
+function OptionalTag() {
+  return (
+    <Box component="span" sx={{ ml: 0.75, color: 'text.disabled', fontWeight: 400 }}>
+      (ไม่บังคับ)
+    </Box>
+  );
+}
+
+// --- Discard confirmation ----------------------------------------------------
+
+/**
+ * Ask before abandoning a dialog. Returns `true` when the user chose to leave
+ * (so the caller should close). A stronger warning shows when there are edits.
+ */
+export async function confirmDiscard(isDirty: boolean): Promise<boolean> {
+  const stay = await alert.confirm(
+    'ออกจากหน้าต่างนี้?',
+    isDirty ? 'การเปลี่ยนแปลงที่ยังไม่บันทึกจะหายไป' : 'ต้องการปิดหน้าต่างนี้ใช่หรือไม่',
+    { confirmText: 'อยู่ต่อ', cancelText: 'ออก', dismissible: false },
+  );
+  return !stay;
+}
+
+// --- react-hook-form fields --------------------------------------------------
+
+interface FieldBaseProps<T extends FieldValues> {
+  control: Control<T>;
+  name: Path<T>;
+  label: React.ReactNode;
+  helperText?: React.ReactNode;
+  /** Error message from `formState.errors[name]?.message`, if any. */
+  errorMessage?: string;
+  required?: boolean;
+  sx?: React.ComponentProps<typeof FormControl>['sx'];
+}
+
+/** Controlled text input wired to react-hook-form (FormControl + Controller). */
+export function RHFText<T extends FieldValues>({
+  control,
+  name,
+  label,
+  helperText,
+  errorMessage,
+  required,
+  optional,
+  placeholder,
+  autoFocus,
+  multiline,
+  minRows,
+  type,
+  sx,
+}: FieldBaseProps<T> & {
+  optional?: boolean;
+  placeholder?: string;
+  autoFocus?: boolean;
+  multiline?: boolean;
+  minRows?: number;
+  type?: string;
+}) {
+  return (
+    <FormControl fullWidth required={required} error={Boolean(errorMessage)} sx={sx}>
+      <FormLabel sx={labelSx}>
+        {label}
+        {optional && <OptionalTag />}
+      </FormLabel>
+      <Controller
+        control={control}
+        name={name}
+        render={({ field: { ref, value, ...field } }) => (
+          <OutlinedInput
+            {...field}
+            inputRef={ref}
+            value={value ?? ''}
+            placeholder={placeholder}
+            autoFocus={autoFocus}
+            multiline={multiline}
+            minRows={minRows}
+            type={type}
+          />
+        )}
+      />
+      <FormHelperText sx={helperSx}>{errorMessage ?? helperText}</FormHelperText>
+    </FormControl>
+  );
+}
+
+export interface SelectOption {
+  value: string;
+  label: React.ReactNode;
+  disabled?: boolean;
+}
+
+/** Controlled select wired to react-hook-form (FormControl + Controller). */
+export function RHFSelect<T extends FieldValues>({
+  control,
+  name,
+  label,
+  options,
+  helperText,
+  errorMessage,
+  required,
+  onValueChange,
+  sx,
+}: FieldBaseProps<T> & {
+  options: SelectOption[];
+  /** Extra side-effect when the value changes (e.g. reset a dependent field). */
+  onValueChange?: (value: string) => void;
+}) {
+  return (
+    <FormControl fullWidth required={required} error={Boolean(errorMessage)} sx={sx}>
+      <FormLabel sx={labelSx}>{label}</FormLabel>
+      <Controller
+        control={control}
+        name={name}
+        render={({ field: { ref, ...field } }) => (
+          <Select
+            {...field}
+            inputRef={ref}
+            input={<OutlinedInput />}
+            onChange={(event) => {
+              field.onChange(event);
+              onValueChange?.(event.target.value as string);
+            }}
+          >
+            {options.map((option) => (
+              <MenuItem key={option.value} value={option.value} disabled={option.disabled}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </Select>
+        )}
+      />
+      <FormHelperText sx={helperSx}>{errorMessage ?? helperText}</FormHelperText>
+    </FormControl>
+  );
+}
+
+// --- Dialog shell ------------------------------------------------------------
+
+/**
+ * Rounded form-dialog frame with the standard avatar header and footer. Handles
+ * the discard confirmation on backdrop/escape close and hands a confirm-wrapped
+ * `close` to the footer so cancel buttons share the same guard.
+ */
+export function FormDialogShell({
+  open,
+  isDirty,
+  onClose,
+  icon: Icon,
+  iconColor = ACCENT.violet,
+  title,
+  subtitle,
+  maxWidth = 'sm',
+  children,
+  actions,
+}: {
+  open: boolean;
+  isDirty: boolean;
+  onClose: () => void;
+  icon: React.ElementType;
+  iconColor?: string;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  maxWidth?: Breakpoint;
+  children: React.ReactNode;
+  actions: (close: () => void) => React.ReactNode;
+}) {
+  const close = async () => {
+    if (await confirmDiscard(isDirty)) onClose();
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={close}
+      fullWidth
+      maxWidth={maxWidth}
+      sx={{ '& .MuiDialog-paper': { borderRadius: 3 } }}
+    >
+      <DialogTitle sx={{ pb: 1 }}>
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+          <Avatar
+            variant="rounded"
+            sx={{
+              width: 40,
+              height: 40,
+              borderRadius: 2,
+              bgcolor: alpha(iconColor, 0.12),
+              color: iconColor,
+            }}
+          >
+            <Icon />
+          </Avatar>
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+              {title}
+            </Typography>
+            {subtitle && (
+              <Typography variant="body2" color="text.secondary">
+                {subtitle}
+              </Typography>
+            )}
+          </Box>
+        </Stack>
+      </DialogTitle>
+      <DialogContent dividers sx={{ py: 2.5 }}>
+        {children}
+      </DialogContent>
+      <DialogActions sx={{ px: 3, py: 2.25 }}>{actions(close)}</DialogActions>
+    </Dialog>
+  );
+}

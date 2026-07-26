@@ -1,0 +1,168 @@
+'use client';
+
+import * as React from 'react';
+import { Stack } from '@mui/material';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import Button from '@/components/common/Button';
+import { alert } from '@/components/alert/AlertProvider';
+import { ACCENT } from '@/theme/accents';
+import {
+  DEPARTMENTS,
+  EVAL_MODE_META,
+  type EvaluationMode,
+} from '@/data/academicData';
+import {
+  subjectFormSchema,
+  type SubjectFormValues,
+  type SubjectInput,
+} from '@/components/validate/subjectForm';
+import { FormDialogShell, RHFSelect, RHFText } from './formKit';
+
+export type { SubjectInput };
+
+const emptyValues = (): SubjectFormValues => ({
+  code: '',
+  name: '',
+  description: '',
+  departmentId: DEPARTMENTS[0].id,
+  status: 'published',
+  evaluationMode: 'individual',
+});
+
+const EVAL_MODE_OPTIONS = (Object.keys(EVAL_MODE_META) as EvaluationMode[]).map((mode) => ({
+  value: mode,
+  label: EVAL_MODE_META[mode].label,
+}));
+const DEPARTMENT_OPTIONS = DEPARTMENTS.map((department) => ({
+  value: department.id,
+  label: department.name,
+}));
+const STATUS_OPTIONS = [
+  { value: 'published', label: 'เผยแพร่แล้ว' },
+  { value: 'draft', label: 'ฉบับร่าง' },
+];
+
+/** กล่องเพิ่ม/แก้ไขวิชา — remount ใหม่ทุกครั้งที่เปิด (ผ่าน `key`) เพื่อ seed จาก `initial` */
+export default function SubjectFormDialog({
+  open,
+  initial,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean;
+  initial?: SubjectInput;
+  onClose: () => void;
+  onSubmit: (input: SubjectInput) => void;
+}) {
+  const { control, handleSubmit, formState } = useForm<SubjectFormValues>({
+    resolver: zodResolver(subjectFormSchema),
+    defaultValues: initial ? { ...emptyValues(), ...initial } : emptyValues(),
+    mode: 'onTouched',
+  });
+  const { errors, isDirty } = formState;
+  const evaluationMode = useWatch({ control, name: 'evaluationMode' });
+
+  const normalize = (data: SubjectFormValues): SubjectInput => ({
+    ...data,
+    code: data.code.trim().toUpperCase(),
+    name: data.name.trim(),
+  });
+
+  const submit = handleSubmit((data) => onSubmit(normalize(data)));
+
+  // Save draft still runs zod validation, then forces status = "draft".
+  const saveDraft = handleSubmit(async (data) => {
+    const input = { ...normalize(data), status: 'draft' as const };
+    const confirmed = await alert.confirm(
+      'ยืนยันการบันทึกฉบับร่าง?',
+      `เก็บ “${input.name}” เป็นฉบับร่างใช่หรือไม่`,
+      { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' },
+    );
+    if (confirmed) onSubmit(input);
+  });
+
+  return (
+    <FormDialogShell
+      open={open}
+      isDirty={isDirty}
+      onClose={onClose}
+      icon={MenuBookIcon}
+      title={initial ? 'แก้ไขวิชา' : 'เพิ่มวิชา'}
+      subtitle={
+        initial ? 'ปรับปรุงรายละเอียดและการตั้งค่ารายวิชา' : 'กรอกรายละเอียดเพื่อสร้างรายวิชาใหม่'
+      }
+      actions={(close) => (
+        <>
+          <Button variant="solid" color={ACCENT.red} onClick={close}>
+            ยกเลิก
+          </Button>
+          <Button variant="solid" color={ACCENT.slate} onClick={saveDraft}>
+            บันทึกฉบับร่าง
+          </Button>
+          <Button variant="solid" color={ACCENT.green} onClick={submit}>
+            บันทึก
+          </Button>
+        </>
+      )}
+    >
+      <Stack spacing={2} sx={{ mt: 1 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <RHFText
+            control={control}
+            name="code"
+            label="รหัสวิชา"
+            required
+            placeholder="เช่น CS101"
+            autoFocus
+            errorMessage={errors.code?.message}
+            helperText="เช่น CS101"
+            sx={{ maxWidth: { sm: 160 } }}
+          />
+          <RHFSelect
+            control={control}
+            name="evaluationMode"
+            label="ประเภทการประเมิน"
+            options={EVAL_MODE_OPTIONS}
+            helperText={EVAL_MODE_META[evaluationMode].description}
+            sx={{ minWidth: { sm: 190 } }}
+          />
+        </Stack>
+        <RHFText
+          control={control}
+          name="name"
+          label="ชื่อวิชา"
+          required
+          placeholder="เช่น การเขียนโปรแกรมคอมพิวเตอร์"
+          errorMessage={errors.name?.message}
+          helperText="ชื่อเต็มของรายวิชา"
+        />
+        <RHFText
+          control={control}
+          name="description"
+          label="รายละเอียด"
+          optional
+          multiline
+          minRows={2}
+          placeholder="เช่น พื้นฐานการออกแบบและพัฒนาโปรแกรมคอมพิวเตอร์"
+          helperText="คำอธิบายรายวิชา (ถ้ามี)"
+        />
+        <RHFSelect
+          control={control}
+          name="departmentId"
+          label="สาขา"
+          options={DEPARTMENT_OPTIONS}
+          helperText="เลือกสาขาที่รับผิดชอบรายวิชานี้"
+        />
+        <RHFSelect
+          control={control}
+          name="status"
+          label="สถานะ"
+          options={STATUS_OPTIONS}
+          helperText="กำหนดสถานะการใช้งานรายวิชา"
+        />
+      </Stack>
+    </FormDialogShell>
+  );
+}

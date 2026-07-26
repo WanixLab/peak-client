@@ -5,18 +5,8 @@ import {
   Avatar,
   Box,
   Card,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControl,
-  FormHelperText,
-  FormLabel,
   Grid,
   IconButton,
-  MenuItem,
-  OutlinedInput,
-  Select,
   Stack,
   Tooltip,
   Typography,
@@ -38,9 +28,14 @@ import FilterBar from "@/components/common/FilterBar";
 import KpiCard from "@/components/common/KpiCard";
 import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
+import YearFormDialog from "@/components/academic-data/YearFormDialog";
+import SemesterFormDialog, {
+  type SemesterDraft,
+} from "@/components/academic-data/SemesterFormDialog";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
+import { dataGridSx } from "@/theme/dataGrid";
 import {
   ACADEMIC_YEARS,
   type AcademicYear,
@@ -49,285 +44,10 @@ import {
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
-interface SemesterDraft {
-  label: string;
-  start: string;
-  end: string;
-}
-
 interface TermRow {
   id: string;
   year: string;
   semester: Semester | null;
-}
-
-const EMPTY_SEMESTER: SemesterDraft = {
-  label: "ภาคเรียนที่ 1",
-  start: "",
-  end: "",
-};
-
-const labelSx = {
-  mb: 0.75,
-  color: "text.primary",
-  "&.Mui-focused": { color: "text.primary" },
-  "& .MuiFormLabel-asterisk": { color: "error.main" },
-} as const;
-const helperSx = { mx: 0, mt: 0.75, minHeight: 20 } as const;
-
-function YearFormDialog({
-  open,
-  initial,
-  existingYears,
-  onClose,
-  onSubmit,
-}: {
-  open: boolean;
-  initial?: string;
-  existingYears: string[];
-  onClose: () => void;
-  onSubmit: (year: string) => void;
-}) {
-  const [year, setYear] = React.useState(initial ?? "");
-  const [touched, setTouched] = React.useState(false);
-  const value = year.trim();
-  const duplicate =
-    touched &&
-    value !== "" &&
-    value !== initial &&
-    existingYears.includes(value);
-  const error = touched && (value === "" || duplicate);
-  const isDirty = year !== (initial ?? "");
-
-  const close = async () => {
-    const stay = await alert.confirm(
-      "ออกจากหน้าต่างนี้?",
-      isDirty
-        ? "การเปลี่ยนแปลงที่ยังไม่บันทึกจะหายไป"
-        : "ต้องการปิดหน้าต่างนี้ใช่หรือไม่",
-      { confirmText: "อยู่ต่อ", cancelText: "ออก", dismissible: false },
-    );
-    if (!stay) onClose();
-  };
-
-  const submit = () => {
-    setTouched(true);
-    if (value && !duplicate) onSubmit(value);
-  };
-
-  return (
-    <Dialog
-      open={open}
-      onClose={close}
-      fullWidth
-      maxWidth="xs"
-      sx={{ "& .MuiDialog-paper": { borderRadius: 3 } }}
-    >
-      <DialogTitle sx={{ pb: 1 }}>
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
-          <Avatar
-            variant="rounded"
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2,
-              bgcolor: alpha(ACCENT.violet, 0.12),
-              color: ACCENT.violet,
-            }}
-          >
-            <SchoolIcon />
-          </Avatar>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
-              {initial ? "แก้ไขปีการศึกษา" : "เพิ่มปีการศึกษา"}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {initial
-                ? "ปรับปรุงข้อมูลปีการศึกษา"
-                : "สร้างปีการศึกษาสำหรับกำหนดภาคเรียน"}
-            </Typography>
-          </Box>
-        </Stack>
-      </DialogTitle>
-      <DialogContent dividers sx={{ py: 2.5 }}>
-        <FormControl fullWidth required error={error} sx={{ mt: 1 }}>
-          <FormLabel sx={labelSx}>ปีการศึกษา (พ.ศ.)</FormLabel>
-          <OutlinedInput
-            value={year}
-            onChange={(event) => setYear(event.target.value)}
-            placeholder="เช่น 2570"
-            autoFocus
-          />
-          <FormHelperText sx={helperSx}>
-            {error
-              ? duplicate
-                ? "มีปีการศึกษานี้อยู่แล้ว"
-                : "กรุณากรอกปีการศึกษา"
-              : "ระบุปีการศึกษาตามปฏิทิน พ.ศ."}
-          </FormHelperText>
-        </FormControl>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2.25 }}>
-        <Button variant="solid" color={ACCENT.red} onClick={close}>
-          ยกเลิก
-        </Button>
-        <Button variant="solid" color={ACCENT.green} onClick={submit}>
-          บันทึก
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
-
-function SemesterFormDialog({
-  open,
-  year,
-  initial,
-  onClose,
-  onSubmit,
-}: {
-  open: boolean;
-  year: string;
-  initial?: SemesterDraft;
-  onClose: () => void;
-  onSubmit: (draft: SemesterDraft) => void;
-}) {
-  const initialForm = initial ?? EMPTY_SEMESTER;
-  const [form, setForm] = React.useState<SemesterDraft>(initialForm);
-  const [touched, setTouched] = React.useState(false);
-  const rangeError =
-    touched && form.start !== "" && form.end !== "" && form.end < form.start;
-  const isDirty =
-    form.label !== initialForm.label ||
-    form.start !== initialForm.start ||
-    form.end !== initialForm.end;
-
-  const close = async () => {
-    const stay = await alert.confirm(
-      "ออกจากหน้าต่างนี้?",
-      isDirty
-        ? "การเปลี่ยนแปลงที่ยังไม่บันทึกจะหายไป"
-        : "ต้องการปิดหน้าต่างนี้ใช่หรือไม่",
-      { confirmText: "อยู่ต่อ", cancelText: "ออก", dismissible: false },
-    );
-    if (!stay) onClose();
-  };
-
-  const submit = () => {
-    setTouched(true);
-    if (form.label && form.start && form.end && !rangeError) onSubmit(form);
-  };
-
-  return (
-    <Dialog
-      open={open}
-      onClose={close}
-      fullWidth
-      maxWidth="sm"
-      sx={{ "& .MuiDialog-paper": { borderRadius: 3 } }}
-    >
-      <DialogTitle sx={{ pb: 1 }}>
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
-          <Avatar
-            variant="rounded"
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2,
-              bgcolor: alpha(ACCENT.green, 0.12),
-              color: ACCENT.green,
-            }}
-          >
-            <DateRangeIcon />
-          </Avatar>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
-              {initial ? "แก้ไขภาคเรียน" : "เพิ่มภาคเรียน"}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              กำหนดช่วงเวลาของปีการศึกษา {year}
-            </Typography>
-          </Box>
-        </Stack>
-      </DialogTitle>
-      <DialogContent dividers sx={{ py: 2.5 }}>
-        <Stack spacing={2} sx={{ mt: 1 }}>
-          <FormControl fullWidth required error={touched && !form.label}>
-            <FormLabel sx={labelSx}>ภาคเรียน</FormLabel>
-            <Select
-              value={form.label}
-              onChange={(event) =>
-                setForm((previous) => ({
-                  ...previous,
-                  label: event.target.value,
-                }))
-              }
-              input={<OutlinedInput />}
-            >
-              <MenuItem value="ภาคเรียนที่ 1">ภาคเรียนที่ 1</MenuItem>
-              <MenuItem value="ภาคเรียนที่ 2">ภาคเรียนที่ 2</MenuItem>
-              <MenuItem value="ภาคฤดูร้อน">ภาคฤดูร้อน</MenuItem>
-            </Select>
-            <FormHelperText sx={helperSx}>
-              {touched && !form.label
-                ? "กรุณาเลือกภาคเรียน"
-                : "เลือกช่วงภาคเรียน"}
-            </FormHelperText>
-          </FormControl>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-            <FormControl fullWidth required error={touched && !form.start}>
-              <FormLabel sx={labelSx}>วันเริ่ม</FormLabel>
-              <OutlinedInput
-                type="date"
-                value={form.start}
-                onChange={(event) =>
-                  setForm((previous) => ({
-                    ...previous,
-                    start: event.target.value,
-                  }))
-                }
-              />
-              <FormHelperText sx={helperSx}>
-                {touched && !form.start ? "เลือกวันเริ่ม" : "รูปแบบ YYYY-MM-DD"}
-              </FormHelperText>
-            </FormControl>
-            <FormControl
-              fullWidth
-              required
-              error={(touched && !form.end) || rangeError}
-            >
-              <FormLabel sx={labelSx}>วันสิ้นสุด</FormLabel>
-              <OutlinedInput
-                type="date"
-                value={form.end}
-                onChange={(event) =>
-                  setForm((previous) => ({
-                    ...previous,
-                    end: event.target.value,
-                  }))
-                }
-              />
-              <FormHelperText sx={helperSx}>
-                {touched && !form.end
-                  ? "เลือกวันสิ้นสุด"
-                  : rangeError
-                    ? "ต้องไม่ก่อนวันเริ่ม"
-                    : "รูปแบบ YYYY-MM-DD"}
-              </FormHelperText>
-            </FormControl>
-          </Stack>
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2.25 }}>
-        <Button variant="solid" color={ACCENT.red} onClick={close}>
-          ยกเลิก
-        </Button>
-        <Button variant="solid" color={ACCENT.green} onClick={submit}>
-          บันทึก
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
 }
 
 export default function AcademicTermPage() {
@@ -832,23 +552,7 @@ export default function AcademicTermPage() {
             sorting: { sortModel: [{ field: "year", sort: "desc" }] },
           }}
           localeText={{ noRowsLabel: "ไม่พบภาคเรียน" }}
-          sx={(theme) => ({
-            border: "none",
-            minHeight: 440,
-            "& .MuiDataGrid-cell": { borderBottom: "none" },
-            "& .MuiDataGrid-columnHeaders": { borderBottom: "none" },
-            "& .MuiDataGrid-footerContainer": { borderTop: "none" },
-            "& .MuiDataGrid-columnHeader": {
-              backgroundColor: alpha(theme.palette.primary.main, 0.08),
-            },
-            "& .MuiDataGrid-columnHeaderTitle": {
-              color: theme.palette.primary.main,
-            },
-            "& .MuiDataGrid-row": { transition: "background-color .15s ease" },
-            "& .MuiDataGrid-row:hover": {
-              backgroundColor: alpha(theme.palette.primary.main, 0.035),
-            },
-          })}
+          sx={dataGridSx}
         />
       </Card>
 

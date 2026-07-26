@@ -4,19 +4,9 @@ import * as React from "react";
 import {
   Avatar,
   Box,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Card,
-  FormControl,
-  FormHelperText,
-  FormLabel,
   Grid,
   IconButton,
-  MenuItem,
-  OutlinedInput,
-  Select,
   Stack,
   Tooltip,
   Typography,
@@ -39,9 +29,13 @@ import KpiCard from "@/components/common/KpiCard";
 import FilterBar from "@/components/common/FilterBar";
 import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
+import SubjectFormDialog, {
+  type SubjectInput,
+} from "@/components/academic-data/SubjectFormDialog";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
+import { dataGridSx } from "@/theme/dataGrid";
 import {
   DEPARTMENTS,
   EVAL_MODE_META,
@@ -51,245 +45,6 @@ import {
   type EvaluationMode,
   type Subject,
 } from "@/data/academicData";
-
-type SubjectInput = Omit<Subject, "id">;
-const EMPTY: SubjectInput = {
-  code: "",
-  name: "",
-  description: "",
-  departmentId: DEPARTMENTS[0].id,
-  status: "published",
-  evaluationMode: "individual",
-};
-
-const labelSx = {
-  mb: 0.75,
-  color: "text.primary",
-  "&.Mui-focused": { color: "text.primary" },
-  "& .MuiFormLabel-asterisk": { color: "error.main" },
-} as const;
-const helperSx = { mx: 0, mt: 0.75, minHeight: 20 } as const;
-
-/** กล่องเพิ่ม/แก้ไขวิชา — remount ใหม่ทุกครั้งที่เปิด (ผ่าน `key`) เพื่อ seed จาก `initial` */
-function SubjectFormDialog({
-  open,
-  initial,
-  onClose,
-  onSubmit,
-}: {
-  open: boolean;
-  initial?: SubjectInput;
-  onClose: () => void;
-  onSubmit: (input: SubjectInput) => void;
-}) {
-  const initialForm = initial ?? EMPTY;
-  const [form, setForm] = React.useState<SubjectInput>(initialForm);
-  const [touched, setTouched] = React.useState(false);
-
-  const codeError = touched && !form.code.trim();
-  const nameError = touched && !form.name.trim();
-  const isDirty =
-    form.code !== initialForm.code ||
-    form.name !== initialForm.name ||
-    form.description !== initialForm.description ||
-    form.departmentId !== initialForm.departmentId ||
-    form.status !== initialForm.status ||
-    form.evaluationMode !== initialForm.evaluationMode;
-
-  const close = async () => {
-    const stay = await alert.confirm(
-      "ออกจากหน้าต่างนี้?",
-      isDirty
-        ? "การเปลี่ยนแปลงที่ยังไม่บันทึกจะหายไป"
-        : "ต้องการปิดหน้าต่างนี้ใช่หรือไม่",
-      { confirmText: "อยู่ต่อ", cancelText: "ออก", dismissible: false },
-    );
-    if (!stay) onClose();
-  };
-
-  const submit = () => {
-    setTouched(true);
-    if (form.code.trim() && form.name.trim()) {
-      onSubmit({
-        ...form,
-        code: form.code.trim().toUpperCase(),
-        name: form.name.trim(),
-      });
-    }
-  };
-
-  const saveDraft = async () => {
-    const code = form.code.trim().toUpperCase() || `DRAFT-${Date.now()}`;
-    const name = form.name.trim() || "ฉบับร่างไม่มีชื่อ";
-    const confirmed = await alert.confirm(
-      "ยืนยันการบันทึกฉบับร่าง?",
-      `เก็บ “${name}” เป็นฉบับร่างใช่หรือไม่`,
-      { confirmText: "บันทึก", cancelText: "ยกเลิก", icon: "success" },
-    );
-    if (confirmed) onSubmit({ ...form, code, name, status: "draft" });
-  };
-
-  return (
-    <Dialog
-      open={open}
-      onClose={close}
-      fullWidth
-      maxWidth="sm"
-      sx={{ "& .MuiDialog-paper": { borderRadius: 3 } }}
-    >
-      <DialogTitle sx={{ pb: 1 }}>
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
-          <Avatar
-            variant="rounded"
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2,
-              bgcolor: alpha(ACCENT.violet, 0.12),
-              color: ACCENT.violet,
-            }}
-          >
-            <MenuBookIcon />
-          </Avatar>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
-              {initial ? "แก้ไขวิชา" : "เพิ่มวิชา"}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {initial
-                ? "ปรับปรุงรายละเอียดและการตั้งค่ารายวิชา"
-                : "กรอกรายละเอียดเพื่อสร้างรายวิชาใหม่"}
-            </Typography>
-          </Box>
-        </Stack>
-      </DialogTitle>
-      <DialogContent dividers sx={{ py: 2.5 }}>
-        <Stack spacing={2} sx={{ mt: 1 }}>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-            <FormControl
-              fullWidth
-              required
-              error={codeError}
-              sx={{ maxWidth: { sm: 160 } }}
-            >
-              <FormLabel sx={labelSx}>รหัสวิชา</FormLabel>
-              <OutlinedInput
-                value={form.code}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, code: e.target.value }))
-                }
-                placeholder="เช่น CS101"
-                autoFocus
-              />
-              <FormHelperText sx={helperSx}>
-                {codeError ? "กรุณากรอกรหัสวิชา" : "เช่น CS101"}
-              </FormHelperText>
-            </FormControl>
-            <FormControl fullWidth sx={{ minWidth: { sm: 190 } }}>
-              <FormLabel sx={labelSx}>ประเภทการประเมิน</FormLabel>
-              <Select
-                value={form.evaluationMode}
-                onChange={(e) =>
-                  setForm((p) => ({
-                    ...p,
-                    evaluationMode: e.target.value as EvaluationMode,
-                  }))
-                }
-                input={<OutlinedInput />}
-              >
-                {(Object.keys(EVAL_MODE_META) as EvaluationMode[]).map(
-                  (mode) => (
-                    <MenuItem key={mode} value={mode}>
-                      {EVAL_MODE_META[mode].label}
-                    </MenuItem>
-                  ),
-                )}
-              </Select>
-              <FormHelperText sx={helperSx}>
-                {EVAL_MODE_META[form.evaluationMode].description}
-              </FormHelperText>
-            </FormControl>
-          </Stack>
-          <FormControl fullWidth required error={nameError}>
-            <FormLabel sx={labelSx}>ชื่อวิชา</FormLabel>
-            <OutlinedInput
-              value={form.name}
-              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-              placeholder="เช่น การเขียนโปรแกรมคอมพิวเตอร์"
-            />
-            <FormHelperText sx={helperSx}>
-              {nameError ? "กรุณากรอกชื่อวิชา" : "ชื่อเต็มของรายวิชา"}
-            </FormHelperText>
-          </FormControl>
-          <FormControl fullWidth>
-            <FormLabel sx={labelSx}>รายละเอียด</FormLabel>
-            <OutlinedInput
-              value={form.description ?? ""}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, description: e.target.value }))
-              }
-              placeholder="เช่น พื้นฐานการออกแบบและพัฒนาโปรแกรมคอมพิวเตอร์"
-              multiline
-              minRows={2}
-            />
-            <FormHelperText sx={helperSx}>
-              คำอธิบายรายวิชา (ถ้ามี)
-            </FormHelperText>
-          </FormControl>
-          <FormControl fullWidth>
-            <FormLabel sx={labelSx}>สาขา</FormLabel>
-            <Select
-              value={form.departmentId}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, departmentId: e.target.value }))
-              }
-              input={<OutlinedInput />}
-            >
-              {DEPARTMENTS.map((d) => (
-                <MenuItem key={d.id} value={d.id}>
-                  {d.name}
-                </MenuItem>
-              ))}
-            </Select>
-            <FormHelperText sx={helperSx}>
-              เลือกสาขาที่รับผิดชอบรายวิชานี้
-            </FormHelperText>
-          </FormControl>
-          <FormControl fullWidth>
-            <FormLabel sx={labelSx}>สถานะ</FormLabel>
-            <Select
-              value={form.status}
-              onChange={(e) =>
-                setForm((p) => ({
-                  ...p,
-                  status: e.target.value as Subject["status"],
-                }))
-              }
-              input={<OutlinedInput />}
-            >
-              <MenuItem value="published">เผยแพร่แล้ว</MenuItem>
-              <MenuItem value="draft">ฉบับร่าง</MenuItem>
-            </Select>
-            <FormHelperText sx={helperSx}>
-              กำหนดสถานะการใช้งานรายวิชา
-            </FormHelperText>
-          </FormControl>
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2.25 }}>
-        <Button variant="solid" color={ACCENT.red} onClick={close}>
-          ยกเลิก
-        </Button>
-        <Button variant="solid" color={ACCENT.slate} onClick={saveDraft}>
-          บันทึกฉบับร่าง
-        </Button>
-        <Button variant="solid" color={ACCENT.green} onClick={submit}>
-          บันทึก
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
 
 export default function CoursesPage() {
   const [subjects, setSubjects] = React.useState<Subject[]>(SUBJECTS);
@@ -698,23 +453,7 @@ export default function CoursesPage() {
           }}
           columnHeaderHeight={64}
           rowHeight={64}
-          sx={(theme) => ({
-            border: "none",
-            minHeight: 440,
-            "& .MuiDataGrid-cell": { borderBottom: "none" },
-            "& .MuiDataGrid-columnHeaders": { borderBottom: "none" },
-            "& .MuiDataGrid-footerContainer": { borderTop: "none" },
-            "& .MuiDataGrid-columnHeader": {
-              backgroundColor: alpha(theme.palette.primary.main, 0.08),
-            },
-            "& .MuiDataGrid-columnHeaderTitle": {
-              color: theme.palette.primary.main,
-            },
-            "& .MuiDataGrid-row": { transition: "background-color .15s ease" },
-            "& .MuiDataGrid-row:hover": {
-              backgroundColor: alpha(theme.palette.primary.main, 0.035),
-            },
-          })}
+          sx={dataGridSx}
         />
       </Card>
 
@@ -726,7 +465,7 @@ export default function CoursesPage() {
             ? {
                 code: editing.code,
                 name: editing.name,
-                description: editing.description,
+                description: editing.description ?? "",
                 departmentId: editing.departmentId,
                 status: editing.status,
                 evaluationMode: editing.evaluationMode,
