@@ -5,7 +5,6 @@ import { Avatar, Box, Checkbox, Stack, Tab, Tabs, Typography } from '@mui/materi
 import { alpha } from '@mui/material/styles';
 import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
 import PeopleIcon from '@mui/icons-material/People';
-import AlternateEmailIcon from '@mui/icons-material/AlternateEmail';
 import SectionAccordion from '../SectionAccordion';
 import FilterBar from '@/components/common/FilterBar';
 import Chip from '@/components/common/Chip';
@@ -60,7 +59,7 @@ function UsersGrid({
 
   const columns: GridColDef<SystemUser>[] = [
     {
-      field: 'select',
+      field: 'selection',
       headerName: '',
       width: 56,
       sortable: false,
@@ -68,6 +67,9 @@ function UsersGrid({
       disableColumnMenu: true,
       align: 'center',
       headerAlign: 'center',
+      // Explicitly provide an empty value so the grid never renders fallback
+      // text beside the custom checkbox.
+      valueGetter: () => '',
       renderHeader: () => (
         <Checkbox
           size="small"
@@ -78,43 +80,51 @@ function UsersGrid({
       ),
       // Visual only — the whole row toggles via onRowClick.
       renderCell: (p: GridRenderCellParams<SystemUser>) => (
-        <Checkbox size="small" checked={userIds.includes(p.row.id)} sx={{ pointerEvents: 'none' }} />
+        <Box sx={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+          <Checkbox size="small" checked={userIds.includes(p.row.id)} sx={{ pointerEvents: 'none' }} />
+        </Box>
       ),
     },
     {
       field: 'name',
       headerName: 'ผู้ใช้',
       flex: 1.4,
-      minWidth: 240,
-      valueGetter: (_v, row) => `${row.name} ${row.username}`,
+      minWidth: 190,
+      valueGetter: (_v, row) => `${row.name} ${row.email} ${row.username}`,
       renderCell: (p: GridRenderCellParams<SystemUser>) => {
         const color = userTypeMeta(p.row.type)?.color ?? ACCENT.violet;
         return (
           <Stack direction="row" spacing={1.5} sx={{ height: '100%', alignItems: 'center' }}>
             <Avatar
               sx={{
-                width: 38,
-                height: 38,
-                fontSize: 16,
-                fontWeight: 600,
+                width: 36,
+                height: 36,
+                fontSize: 14,
                 color,
                 bgcolor: alpha(color, 0.14),
               }}
             >
               {userInitial(p.row.name)}
             </Avatar>
-            <Box sx={{ minWidth: 0 }}>
+            <Box
+              sx={{
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                height: '100%',
+              }}
+            >
               <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.3 }} noWrap>
                 {p.row.name}
               </Typography>
               <Typography
                 variant="caption"
-                color="text.disabled"
-                sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}
+                color="text.secondary"
+                sx={{ lineHeight: 1.3 }}
                 noWrap
               >
-                <AlternateEmailIcon sx={{ fontSize: 12 }} />
-                {p.row.username}
+                {p.row.email}
               </Typography>
             </Box>
           </Stack>
@@ -122,14 +132,14 @@ function UsersGrid({
       },
     },
     {
-      field: 'email',
-      headerName: 'อีเมล',
-      flex: 1.4,
-      minWidth: 200,
+      field: 'username',
+      headerName: 'ชื่อผู้ใช้',
+      flex: 1,
+      minWidth: 110,
       renderCell: (p: GridRenderCellParams<SystemUser>) => (
         <Stack sx={{ height: '100%', justifyContent: 'center' }}>
           <Typography variant="body2" color="text.secondary" noWrap>
-            {p.row.email}
+            {p.row.username}
           </Typography>
         </Stack>
       ),
@@ -137,7 +147,7 @@ function UsersGrid({
     {
       field: 'type',
       headerName: 'ประเภท',
-      width: 140,
+      width: 120,
       valueGetter: (_v, row) => userTypeMeta(row.type)?.label ?? row.type,
       renderCell: (p: GridRenderCellParams<SystemUser>) => {
         const meta = userTypeMeta(p.row.type);
@@ -151,7 +161,7 @@ function UsersGrid({
   ];
 
   return (
-    <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
+    <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 }, minWidth: 0, overflow: 'hidden' })}>
       <Box
         sx={{
           display: 'flex',
@@ -188,6 +198,8 @@ function UsersGrid({
           sx={(theme) => ({
             // Cap the height so the row list scrolls instead of paginating.
             height: 64 + Math.min(rows.length || 1, 6) * 72 + 2,
+            width: '100%',
+            maxWidth: '100%',
             border: 'none',
             '& .MuiDataGrid-cell': { borderBottom: 'none' },
             '& .MuiDataGrid-columnHeaders': { borderBottom: 'none' },
