@@ -206,7 +206,7 @@ export default function KpiCard({
       </Stack>
 
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'baseline', flexWrap: 'wrap', mt: 1.5 }}>
-        <Typography sx={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
+        <Typography sx={{ fontSize: 30, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
           {value}
         </Typography>
         {delta && <DeltaLine delta={delta} />}

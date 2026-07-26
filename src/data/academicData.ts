@@ -24,6 +24,28 @@
 import { ACCENT } from '@/theme/accents';
 import { ASSIGNMENTS } from '@/data/formManagement';
 
+/**
+ * Database contracts for the Academic Data module.  UI-only relationships are
+ * deliberately kept out of these records: courses are linked to groups by
+ * `group_members.course_id`, not by a column on `groups`.
+ */
+export interface AuditRecord {
+  id: string;
+  is_active: boolean;
+  created_by: string;
+  created_at: string;
+  updated_by?: string;
+  updated_at?: string;
+}
+export interface FacultyRecord extends AuditRecord { code: string; name: string; description?: string }
+export interface DepartmentRecord extends AuditRecord { faculty_id: string; code: string; name: string; description?: string }
+export interface AcademicYearRecord extends AuditRecord { year: number }
+export interface SemesterRecord extends AuditRecord { academic_year_id: string; name: string; start_date: string; end_date: string }
+export interface CourseRecord extends AuditRecord { status_id: string; department_id: string; course_code: string; name: string; description?: string; assessment_type: string }
+export interface GroupRecord extends AuditRecord { name: string; description?: string }
+export interface StudentRecord extends AuditRecord { status_id: string; user_id: string; department_id: string; student_code: string; admission_year: number; name: string }
+export interface GroupMemberRecord extends AuditRecord { course_id: string; group_id: string; role_id: string; position?: string; user_id: string }
+
 // --- Organization: คณะ → สาขา ------------------------------------------------
 
 export interface OrgUnit {
@@ -139,24 +161,24 @@ export interface Subject {
   id: string;
   code: string;
   name: string;
-  credits: number;
+  /** maps to courses.description */
+  description?: string;
   departmentId: string;
-  instructor: string;
   status: 'published' | 'draft';
   evaluationMode: EvaluationMode;
 }
 
 export const SUBJECTS: Subject[] = [
-  { id: 'subj-se402', code: 'SE402', name: 'โครงงานวิศวกรรมซอฟต์แวร์', credits: 3, departmentId: 'eng-cpe', instructor: 'อ.ดร.อนงค์ วัฒนา', status: 'published', evaluationMode: 'group' },
-  { id: 'subj-cs499', code: 'CS499', name: 'โปรเจกต์จบ', credits: 3, departmentId: 'eng-cpe', instructor: 'อ.ประสิทธิ์ ทองดี', status: 'published', evaluationMode: 'group' },
-  { id: 'subj-cs205', code: 'CS205', name: 'โครงสร้างข้อมูล', credits: 3, departmentId: 'eng-cpe', instructor: 'อ.ดร.อนงค์ วัฒนา', status: 'published', evaluationMode: 'individual' },
-  { id: 'subj-cs310', code: 'CS310', name: 'ระบบฐานข้อมูล', credits: 3, departmentId: 'eng-cpe', instructor: 'อ.รุ่งโรจน์ ประเสริฐ', status: 'published', evaluationMode: 'individual' },
-  { id: 'subj-cs101', code: 'CS101', name: 'การเขียนโปรแกรมเบื้องต้น', credits: 3, departmentId: 'eng-cpe', instructor: 'อ.ดร.อนงค์ วัฒนา', status: 'published', evaluationMode: 'individual' },
-  { id: 'subj-en101', code: 'EN101', name: 'การเป็นผู้ประกอบการ', credits: 2, departmentId: 'biz-mk', instructor: 'อ.ประสิทธิ์ คงดี', status: 'draft', evaluationMode: 'group' },
-  { id: 'subj-mk310', code: 'MK310', name: 'การวิจัยการตลาด', credits: 3, departmentId: 'biz-mk', instructor: 'อ.ประสิทธิ์ คงดี', status: 'published', evaluationMode: 'both' },
-  { id: 'subj-ac220', code: 'AC220', name: 'การบัญชีการเงิน', credits: 4, departmentId: 'biz-acc', instructor: 'อ.สุดา มีสุข', status: 'published', evaluationMode: 'individual' },
-  { id: 'subj-ph150', code: 'PH150', name: 'ฟิสิกส์ทั่วไป', credits: 4, departmentId: 'sci-phy', instructor: 'อ.มาลี สุขใจ', status: 'published', evaluationMode: 'individual' },
-  { id: 'subj-ma200', code: 'MA200', name: 'แคลคูลัส 2', credits: 3, departmentId: 'sci-math', instructor: 'ผศ.กิตติเศรษฐ์ เลาหง', status: 'draft', evaluationMode: 'individual' },
+  { id: 'subj-se402', code: 'SE402', name: 'โครงงานวิศวกรรมซอฟต์แวร์', departmentId: 'eng-cpe', status: 'published', evaluationMode: 'group' },
+  { id: 'subj-cs499', code: 'CS499', name: 'โปรเจกต์จบ', departmentId: 'eng-cpe', status: 'published', evaluationMode: 'group' },
+  { id: 'subj-cs205', code: 'CS205', name: 'โครงสร้างข้อมูล', departmentId: 'eng-cpe', status: 'published', evaluationMode: 'individual' },
+  { id: 'subj-cs310', code: 'CS310', name: 'ระบบฐานข้อมูล', departmentId: 'eng-cpe', status: 'published', evaluationMode: 'individual' },
+  { id: 'subj-cs101', code: 'CS101', name: 'การเขียนโปรแกรมเบื้องต้น', departmentId: 'eng-cpe', status: 'published', evaluationMode: 'individual' },
+  { id: 'subj-en101', code: 'EN101', name: 'การเป็นผู้ประกอบการ', departmentId: 'biz-mk', status: 'draft', evaluationMode: 'group' },
+  { id: 'subj-mk310', code: 'MK310', name: 'การวิจัยการตลาด', departmentId: 'biz-mk', status: 'published', evaluationMode: 'both' },
+  { id: 'subj-ac220', code: 'AC220', name: 'การบัญชีการเงิน', departmentId: 'biz-acc', status: 'published', evaluationMode: 'individual' },
+  { id: 'subj-ph150', code: 'PH150', name: 'ฟิสิกส์ทั่วไป', departmentId: 'sci-phy', status: 'published', evaluationMode: 'individual' },
+  { id: 'subj-ma200', code: 'MA200', name: 'แคลคูลัส 2', departmentId: 'sci-math', status: 'draft', evaluationMode: 'individual' },
 ];
 
 export const subjectByCode = (code: string) => SUBJECTS.find((s) => s.code === code);
@@ -239,6 +261,8 @@ export interface Group {
   code: string;
   name: string;
   memberIds: string[];
+  /** UI representation of group_members.role_id and group_members.position. */
+  memberDetails?: Array<{ studentId: string; roleId: 'ADVISOR' | 'LEADER' | 'MEMBER'; position: string }>;
 }
 
 const ids = (students: Student[]) => students.map((s) => s.id);

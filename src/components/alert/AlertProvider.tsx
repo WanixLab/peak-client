@@ -201,7 +201,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
           </DialogHeader>
 
           <div className="mt-2 flex justify-center gap-2">
-            {showCancel && (
+            {!danger && showCancel && (
               <Button
                 variant="outline"
                 className="min-w-24"
@@ -220,6 +220,15 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
             >
               {confirmText}
             </Button>
+            {danger && showCancel && (
+              <Button
+                variant="outline"
+                className="min-w-24"
+                onClick={() => settle({ isConfirmed: false, isDismissed: true })}
+              >
+                {cancelText}
+              </Button>
+            )}
           </div>
         </DialogContent>
       </Dialog>

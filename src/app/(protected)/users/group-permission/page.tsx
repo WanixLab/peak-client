@@ -353,7 +353,7 @@ export default function GroupPermissionPage() {
           <Button variant="solid" color={ACCENT.red} onClick={closeMembers}>
             ยกเลิก
           </Button>
-          <Button variant="solid" onClick={saveMembers}>
+          <Button variant="solid" color={ACCENT.green} onClick={saveMembers}>
             บันทึก
           </Button>
         </DialogActions>

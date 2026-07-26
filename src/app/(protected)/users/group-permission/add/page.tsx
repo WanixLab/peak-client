@@ -145,7 +145,7 @@ export default function AddGroupPermissionPage() {
           <Button variant="solid" color={ACCENT.slate} onClick={handleSaveDraft}>
             บันทึกฉบับร่าง
           </Button>
-          <Button variant="solid" onClick={submit(handleSubmit)}>
+          <Button variant="solid" color={ACCENT.green} onClick={submit(handleSubmit)}>
             บันทึก
           </Button>
         </Stack>

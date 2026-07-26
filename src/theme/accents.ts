@@ -6,20 +6,20 @@
  * read well in both light and dark mode.
  */
 export const ACCENT = {
-  violet: '#A855F7',
-  blue: '#0EA5E9',
-  green: '#22C55E',
-  amber: '#FBBF24',
-  pink: '#F472B6',
-  cyan: '#22D3EE',
-  red: '#EF4444',
-  indigo: '#6366F1',
-  teal: '#14B8A6',
-  orange: '#F97316',
-  fuchsia: '#D946EF',
-  lime: '#84CC16',
-  gray: '#9CA3AF',
-  slate: '#78716C',
+  violet: '#7C3AED',
+  blue: '#2563EB',
+  green: '#16A34A',
+  amber: '#D97706',
+  pink: '#DB2777',
+  cyan: '#0891B2',
+  red: '#DC2626',
+  indigo: '#4F46E5',
+  teal: '#0F766E',
+  orange: '#EA580C',
+  fuchsia: '#C026D3',
+  lime: '#65A30D',
+  gray: '#6B7280',
+  slate: '#64748B',
 } as const;
 
 // ─── โทน Pastel / Soft (นุ่มนวล เหมาะกับ dashboard, การ์ดข้อมูลทั่วไป) ───
