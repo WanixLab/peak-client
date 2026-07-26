@@ -10,6 +10,7 @@ import ClearAllIcon from '@mui/icons-material/ClearAll';
 import SectionAccordion from '../SectionAccordion';
 import Button from '@/components/common/Button';
 import { ACCENT } from '@/theme/accents';
+import { softCard } from '@/theme/surfaces';
 import { MENU_NODES, PERM_META, type MenuNode, type PermLevel } from '@/data/groupPermissions';
 
 /** Every page-level id across all menus (leaf ids + leaf top-levels). */
@@ -337,6 +338,7 @@ export default function MenuAccessSection({
       expanded={open}
       onToggle={onToggle}
     >
+      <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
       {/* Summary + bulk actions across every menu */}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
         <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
@@ -421,6 +423,7 @@ export default function MenuAccessSection({
             <MenuDetail node={selected} levelOf={levelOf} onChange={onChange} grantedTotal={grantedTotal} />
           )}
         </Box>
+      </Box>
       </Box>
     </SectionAccordion>
   );

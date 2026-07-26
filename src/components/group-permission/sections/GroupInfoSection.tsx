@@ -15,6 +15,7 @@ import BadgeIcon from '@mui/icons-material/Badge';
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
 import NotesIcon from '@mui/icons-material/NotesOutlined';
 import SectionAccordion from '../SectionAccordion';
+import { softCard } from '@/theme/surfaces';
 import type { GroupFormValues } from '../groupPermissionForm';
 
 /** Label sits above the input; the required `*` is painted red. */
@@ -49,6 +50,7 @@ export default function GroupInfoSection({
 }) {
   return (
     <SectionAccordion icon={BadgeIcon} title="ข้อมูลกลุ่ม" expanded={open} onToggle={onToggle}>
+      <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
       <Stack spacing={1.5}>
         <FormControl fullWidth required error={Boolean(errors.name)}>
           <FormLabel sx={labelSx}>ชื่อกลุ่มสิทธิ์</FormLabel>
@@ -80,6 +82,7 @@ export default function GroupInfoSection({
           </FormHelperText>
         </FormControl>
       </Stack>
+      </Box>
     </SectionAccordion>
   );
 }

@@ -9,6 +9,7 @@ import AccountBalanceIcon from '@mui/icons-material/AccountBalanceOutlined';
 import SectionAccordion from '../SectionAccordion';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
+import { softCard } from '@/theme/surfaces';
 import { ORGANIZATION } from '@/data/academicData';
 
 // ---------------------------------------------------------------------------
@@ -229,14 +230,16 @@ export default function ScopeSection({
 }) {
   return (
     <SectionAccordion icon={AccountTreeIcon} title="ขอบเขตการเข้าถึง (คณะ/สาขา)" expanded={open} onToggle={onToggle}>
-      <ScopePicker
-        allScope={allScope}
-        facultyIds={facultyIds}
-        departmentIds={departmentIds}
-        onToggleAll={onToggleAll}
-        onToggleFaculty={onToggleFaculty}
-        onToggleDepartment={onToggleDepartment}
-      />
+      <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
+        <ScopePicker
+          allScope={allScope}
+          facultyIds={facultyIds}
+          departmentIds={departmentIds}
+          onToggleAll={onToggleAll}
+          onToggleFaculty={onToggleFaculty}
+          onToggleDepartment={onToggleDepartment}
+        />
+      </Box>
     </SectionAccordion>
   );
 }

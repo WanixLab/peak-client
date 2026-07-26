@@ -47,26 +47,41 @@ export const userTypeMeta = (id: string) => USER_TYPES.find((t) => t.id === id);
 
 export interface SystemUser {
   id: string;
+  /** Login handle shown under the display name (unique, no spaces). */
+  username: string;
   name: string;
   email: string;
   type: string; // one of USER_TYPES ids
 }
 
 export const SYSTEM_USERS: SystemUser[] = [
-  { id: 'u-anong', name: 'อ.ดร.อนงค์ วัฒนา', email: 'anong.w@peak.ac.th', type: 'teacher' },
-  { id: 'u-kittset', name: 'ผศ.กิตติเศรษฐ์ เลาหง', email: 'kittset.l@peak.ac.th', type: 'teacher' },
-  { id: 'u-prasit', name: 'อ.ประสิทธิ์ ทองดี', email: 'prasit.t@peak.ac.th', type: 'teacher' },
-  { id: 'u-rungroj', name: 'อ.รุ่งโรจน์ ประเสริฐ', email: 'rungroj.p@peak.ac.th', type: 'teacher' },
-  { id: 'u-malee', name: 'อ.มาลี สุขใจ', email: 'malee.s@peak.ac.th', type: 'teacher' },
-  { id: 'u-suda', name: 'อ.สุดา มีสุข', email: 'suda.m@peak.ac.th', type: 'teacher' },
-  { id: 'u-coach-ek', name: 'พี่เอก (โค้ชทีม)', email: 'ek.coach@peak.ac.th', type: 'mentor' },
-  { id: 'u-coach-nat', name: 'พี่นัท (โค้ชทีม)', email: 'nat.coach@peak.ac.th', type: 'mentor' },
-  { id: 'u-wanasart', name: 'วนศาสตร์ เนียนทะศาสตร์', email: '66160237@peak.ac.th', type: 'student' },
-  { id: 'u-jiratchaya', name: 'จิรัชญา โพธิ์ขาว', email: '66160223@peak.ac.th', type: 'student' },
-  { id: 'u-thanakorn', name: 'ธนากร ประเสริฐดีงาม', email: '66160228@peak.ac.th', type: 'student' },
-  { id: 'u-wanida', name: 'วนิดา แก้วกล้า', email: 'wanida.k@peak.ac.th', type: 'staff' },
-  { id: 'u-somchai', name: 'สมชาย บุญมี', email: 'somchai.b@peak.ac.th', type: 'admin' },
+  { id: 'u-anong', username: 'anong.w', name: 'อ.ดร.อนงค์ วัฒนา', email: 'anong.w@peak.ac.th', type: 'teacher' },
+  { id: 'u-kittset', username: 'kittset.l', name: 'ผศ.กิตติเศรษฐ์ เลาหง', email: 'kittset.l@peak.ac.th', type: 'teacher' },
+  { id: 'u-prasit', username: 'prasit.t', name: 'อ.ประสิทธิ์ ทองดี', email: 'prasit.t@peak.ac.th', type: 'teacher' },
+  { id: 'u-rungroj', username: 'rungroj.p', name: 'อ.รุ่งโรจน์ ประเสริฐ', email: 'rungroj.p@peak.ac.th', type: 'teacher' },
+  { id: 'u-malee', username: 'malee.s', name: 'อ.มาลี สุขใจ', email: 'malee.s@peak.ac.th', type: 'teacher' },
+  { id: 'u-suda', username: 'suda.m', name: 'อ.สุดา มีสุข', email: 'suda.m@peak.ac.th', type: 'teacher' },
+  { id: 'u-coach-ek', username: 'ek.coach', name: 'พี่เอก (โค้ชทีม)', email: 'ek.coach@peak.ac.th', type: 'mentor' },
+  { id: 'u-coach-nat', username: 'nat.coach', name: 'พี่นัท (โค้ชทีม)', email: 'nat.coach@peak.ac.th', type: 'mentor' },
+  { id: 'u-wanasart', username: '66160237', name: 'วนศาสตร์ เนียนทะศาสตร์', email: '66160237@peak.ac.th', type: 'student' },
+  { id: 'u-jiratchaya', username: '66160223', name: 'จิรัชญา โพธิ์ขาว', email: '66160223@peak.ac.th', type: 'student' },
+  { id: 'u-thanakorn', username: '66160228', name: 'ธนากร ประเสริฐดีงาม', email: '66160228@peak.ac.th', type: 'student' },
+  { id: 'u-wanida', username: 'wanida.k', name: 'วนิดา แก้วกล้า', email: 'wanida.k@peak.ac.th', type: 'staff' },
+  { id: 'u-somchai', username: 'somchai.b', name: 'สมชาย บุญมี', email: 'somchai.b@peak.ac.th', type: 'admin' },
 ];
+
+/**
+ * Initials for an avatar: strips leading Thai academic/title prefixes
+ * (อ. ดร. ผศ. …) and any "(…)" suffix, then takes the first character of the
+ * remaining name. Falls back to the raw first character.
+ */
+export const userInitial = (name: string): string => {
+  const cleaned = name
+    .replace(/\([^)]*\)/g, '')
+    .replace(/^(อ\.|ดร\.|ผศ\.|รศ\.|ศ\.|นาย|นางสาว|นาง|พี่)+/g, '')
+    .trim();
+  return (cleaned || name).charAt(0);
+};
 
 export const systemUser = (id: string) => SYSTEM_USERS.find((u) => u.id === id);
 

@@ -8,6 +8,7 @@ import { Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PageHeader from '@/components/common/PageHeader';
 import Button from '@/components/common/Button';
+import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
 import {
   groupFormHandlers,
@@ -40,7 +41,9 @@ export default function AddGroupPermissionPage() {
     defaultValues: emptyGroupPermission(),
     mode: 'onTouched',
   });
-  const { register, control, formState } = methods;
+  const { register, control, formState, getValues } = methods;
+  // Read `isDirty` during render so RHF subscribes and keeps it current.
+  const { isDirty } = formState;
   const form = useWatch({ control }) as GroupFormValues;
   const { setField, toggleInArray, setPermission, submit } = groupFormHandlers(methods);
 
@@ -48,8 +51,46 @@ export default function AddGroupPermissionPage() {
   const toggle = (id: SectionId) => setOpen((o) => ({ ...o, [id]: !o[id] }));
 
   const back = () => router.push('/users/group-permission');
-  const handleSubmit = (input: GroupInput) => {
+
+  /** Leave the page — always confirm; a stronger warning when there are edits. */
+  const leave = async () => {
+    // Positive action ("อยู่ต่อ") is the confirm button (right); leaving happens
+    // via the cancel button ("ออก"). Non-dismissible so Escape can't leave.
+    const stay = await alert.confirm(
+      'ออกจากหน้านี้?',
+      isDirty ? 'การเปลี่ยนแปลงที่ยังไม่บันทึกจะหายไป' : 'ต้องการออกจากหน้านี้ใช่หรือไม่',
+      { confirmText: 'อยู่ต่อ', cancelText: 'ออก', dismissible: false },
+    );
+    if (!stay) back();
+  };
+
+  const handleSubmit = async (input: GroupInput) => {
+    if (!(await alert.confirm('ยืนยันการบันทึก?', `บันทึกกลุ่มสิทธิ์ “${input.name}” ใช่หรือไม่`, {
+      confirmText: 'บันทึก',
+      cancelText: 'ยกเลิก',
+      icon: 'success',
+    }))) {
+      return;
+    }
     addGroupPermission(input);
+    await alert.success('บันทึกสำเร็จ', `เพิ่มกลุ่มสิทธิ์ “${input.name}” แล้ว`);
+    back();
+  };
+
+  // Save as draft: persist whatever's filled in without enforcing validation.
+  // An unnamed draft gets a placeholder so it's still identifiable in the list.
+  const handleSaveDraft = async () => {
+    const data = getValues();
+    const name = data.name.trim() || 'ฉบับร่างไม่มีชื่อ';
+    if (!(await alert.confirm('ยืนยันการบันทึกฉบับร่าง?', `เก็บ “${name}” เป็นฉบับร่างใช่หรือไม่`, {
+      confirmText: 'บันทึก',
+      cancelText: 'ยกเลิก',
+      icon: 'success',
+    }))) {
+      return;
+    }
+    addGroupPermission({ ...data, name, description: data.description.trim() });
+    await alert.success('บันทึกฉบับร่างแล้ว', `เก็บ “${name}” เป็นฉบับร่างเรียบร้อย`);
     back();
   };
 
@@ -59,7 +100,7 @@ export default function AddGroupPermissionPage() {
         title="เพิ่มกลุ่มสิทธิ์"
         description="กำหนดชื่อกลุ่ม เมนูที่เข้าถึงได้ สมาชิก และขอบเขตคณะ/สาขา"
         actions={
-          <Button variant="ghost" color={ACCENT.violet} startIcon={ArrowBackIcon} onClick={back}>
+          <Button variant="ghost" color={ACCENT.violet} startIcon={ArrowBackIcon} onClick={leave}>
             กลับ
           </Button>
         }
@@ -98,8 +139,11 @@ export default function AddGroupPermissionPage() {
         />
 
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-          <Button variant="ghost" color={ACCENT.violet} onClick={back}>
+          <Button variant="solid" color={ACCENT.red} onClick={leave}>
             ยกเลิก
+          </Button>
+          <Button variant="solid" color={ACCENT.slate} onClick={handleSaveDraft}>
+            บันทึกฉบับร่าง
           </Button>
           <Button variant="solid" onClick={submit(handleSubmit)}>
             บันทึก

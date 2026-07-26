@@ -1,16 +1,23 @@
 'use client';
 
 import * as React from 'react';
-import { Box, Checkbox, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Avatar, Box, Checkbox, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
 import PeopleIcon from '@mui/icons-material/People';
+import AlternateEmailIcon from '@mui/icons-material/AlternateEmail';
 import SectionAccordion from '../SectionAccordion';
 import FilterBar from '@/components/common/FilterBar';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
-import { SYSTEM_USERS, USER_TYPES, userTypeMeta, type SystemUser } from '@/data/groupPermissions';
+import {
+  SYSTEM_USERS,
+  USER_TYPES,
+  userInitial,
+  userTypeMeta,
+  type SystemUser,
+} from '@/data/groupPermissions';
 
 // ---------------------------------------------------------------------------
 // Individual users — DataGrid with a checkbox column bound to `userIds`.
@@ -27,10 +34,18 @@ function UsersGrid({
 
   const rows = React.useMemo(() => {
     const q = search.trim().toLowerCase();
-    return SYSTEM_USERS.filter(
-      (u) => q === '' || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q),
+    const filtered = SYSTEM_USERS.filter(
+      (u) =>
+        q === '' ||
+        u.name.toLowerCase().includes(q) ||
+        u.username.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q),
     );
-  }, [search]);
+    // Selected users float to the top (stable within each group).
+    return [...filtered].sort(
+      (a, b) => Number(userIds.includes(b.id)) - Number(userIds.includes(a.id)),
+    );
+  }, [search, userIds]);
 
   const allSelected = rows.length > 0 && rows.every((u) => userIds.includes(u.id));
   const someSelected = rows.some((u) => userIds.includes(u.id));
@@ -67,34 +82,44 @@ function UsersGrid({
       ),
     },
     {
-      field: 'order',
-      headerName: 'ลำดับ',
-      width: 72,
-      sortable: false,
-      filterable: false,
-      disableColumnMenu: true,
-      align: 'center',
-      headerAlign: 'center',
-      renderCell: (p: GridRenderCellParams<SystemUser>) => (
-        <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
-          <Typography variant="body2" color="text.disabled" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-            {p.api.getRowIndexRelativeToVisibleRows(p.id) + 1}
-          </Typography>
-        </Stack>
-      ),
-    },
-    {
       field: 'name',
-      headerName: 'ชื่อ',
-      flex: 1.2,
-      minWidth: 180,
-      renderCell: (p: GridRenderCellParams<SystemUser>) => (
-        <Stack sx={{ height: '100%', justifyContent: 'center' }}>
-          <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>
-            {p.row.name}
-          </Typography>
-        </Stack>
-      ),
+      headerName: 'ผู้ใช้',
+      flex: 1.4,
+      minWidth: 240,
+      valueGetter: (_v, row) => `${row.name} ${row.username}`,
+      renderCell: (p: GridRenderCellParams<SystemUser>) => {
+        const color = userTypeMeta(p.row.type)?.color ?? ACCENT.violet;
+        return (
+          <Stack direction="row" spacing={1.5} sx={{ height: '100%', alignItems: 'center' }}>
+            <Avatar
+              sx={{
+                width: 38,
+                height: 38,
+                fontSize: 16,
+                fontWeight: 600,
+                color,
+                bgcolor: alpha(color, 0.14),
+              }}
+            >
+              {userInitial(p.row.name)}
+            </Avatar>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.3 }} noWrap>
+                {p.row.name}
+              </Typography>
+              <Typography
+                variant="caption"
+                color="text.disabled"
+                sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}
+                noWrap
+              >
+                <AlternateEmailIcon sx={{ fontSize: 12 }} />
+                {p.row.username}
+              </Typography>
+            </Box>
+          </Stack>
+        );
+      },
     },
     {
       field: 'email',
@@ -142,7 +167,7 @@ function UsersGrid({
         </Typography>
         <FilterBar
           disableCard
-          search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อหรืออีเมล…' }}
+          search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อ, ชื่อผู้ใช้ หรืออีเมล…' }}
           active={search.trim() !== ''}
           onReset={() => setSearch('')}
         />
@@ -155,13 +180,14 @@ function UsersGrid({
           onRowClick={(params) => onToggleUser(params.row.id)}
           disableRowSelectionOnClick
           disableColumnMenu
-          columnHeaderHeight={56}
-          rowHeight={64}
-          pageSizeOptions={[10, 25, 50]}
-          initialState={{ pagination: { paginationModel: { pageSize: 10, page: 0 } } }}
+          columnHeaderHeight={64}
+          rowHeight={72}
+          hideFooter
           localeText={{ noRowsLabel: 'ไม่พบผู้ใช้' }}
           getRowClassName={(p) => (userIds.includes(p.row.id) ? 'row-selected' : '')}
           sx={(theme) => ({
+            // Cap the height so the row list scrolls instead of paginating.
+            height: 64 + Math.min(rows.length || 1, 6) * 72 + 2,
             border: 'none',
             '& .MuiDataGrid-cell': { borderBottom: 'none' },
             '& .MuiDataGrid-columnHeaders': { borderBottom: 'none' },
@@ -231,7 +257,11 @@ function TypesPicker({
   );
 }
 
-function MembersPicker({
+/**
+ * The member picker body (per-person + by-type tabs). Exported so it can be
+ * reused outside the accordion — e.g. in the "เพิ่มคน" dialog on the list page.
+ */
+export function MembersPicker({
   userIds,
   types,
   onToggleUser,

@@ -8,7 +8,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
   DialogTitle,
   IconButton,
   Stack,
@@ -25,12 +24,15 @@ import PageHeader from '@/components/common/PageHeader';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
+import { MembersPicker } from '@/components/group-permission/sections/MembersSection';
+import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import {
   GROUP_PERMISSIONS,
   SYSTEM_USERS,
   removeGroupPermission,
+  updateGroupPermission,
   type GroupPermission,
 } from '@/data/groupPermissions';
 
@@ -55,6 +57,10 @@ const MOCK_META: Record<string, { en: string; status: GroupStatus }> = {
 const metaOf = (id: string): { en: string; status: GroupStatus } =>
   MOCK_META[id] ?? { en: '—', status: 'draft' };
 
+/** Order-insensitive equality for two id lists. */
+const sameSet = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((x) => b.includes(x));
+
 /** Distinct members of a group: explicit users + everyone in its bound types. */
 const memberCount = (g: GroupPermission) =>
   new Set([
@@ -66,7 +72,58 @@ export default function GroupPermissionPage() {
   const router = useRouter();
   const [groups, setGroups] = React.useState<GroupPermission[]>(() => [...GROUP_PERMISSIONS]);
   const [search, setSearch] = React.useState('');
-  const [toDelete, setToDelete] = React.useState<GroupPermission | null>(null);
+
+  // "เพิ่มคน" dialog — edits a group's members without leaving the list.
+  const [memberTarget, setMemberTarget] = React.useState<GroupPermission | null>(null);
+  const [draftUserIds, setDraftUserIds] = React.useState<string[]>([]);
+  const [draftTypes, setDraftTypes] = React.useState<string[]>([]);
+
+  const openMembers = (g: GroupPermission) => {
+    setMemberTarget(g);
+    setDraftUserIds([...g.userIds]);
+    setDraftTypes([...g.types]);
+  };
+
+  const toggleDraftUser = (id: string) =>
+    setDraftUserIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggleDraftType = (id: string) =>
+    setDraftTypes((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  /** Same members as when the dialog opened? Used to warn before discarding. */
+  const membersDirty =
+    memberTarget != null &&
+    (!sameSet(draftUserIds, memberTarget.userIds) || !sameSet(draftTypes, memberTarget.types));
+
+  /** Close the member dialog — always confirm; stronger warning when edited. */
+  const closeMembers = async () => {
+    // Positive action ("อยู่ต่อ") is the confirm button (right); closing happens
+    // via the cancel button ("ปิด"). Non-dismissible so Escape can't discard.
+    const stay = await alert.confirm(
+      'ปิดหน้าต่างนี้?',
+      membersDirty
+        ? 'การเปลี่ยนแปลงสมาชิกที่ยังไม่บันทึกจะหายไป'
+        : 'ต้องการปิดหน้าต่างนี้ใช่หรือไม่',
+      { confirmText: 'อยู่ต่อ', cancelText: 'ปิด', dismissible: false },
+    );
+    if (!stay) setMemberTarget(null);
+  };
+
+  const saveMembers = async () => {
+    if (!memberTarget) return;
+    const ok = await alert.confirm(
+      'ยืนยันการบันทึก?',
+      `บันทึกสมาชิกของกลุ่ม “${memberTarget.name}” ใช่หรือไม่`,
+      { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' },
+    );
+    if (!ok) return;
+    const { id, ...rest } = memberTarget;
+    updateGroupPermission(id, { ...rest, userIds: draftUserIds, types: draftTypes });
+    setGroups((prev) =>
+      prev.map((g) => (g.id === id ? { ...g, userIds: draftUserIds, types: draftTypes } : g)),
+    );
+    alert.success('บันทึกสมาชิกแล้ว', `ปรับปรุงสมาชิกของกลุ่ม “${memberTarget.name}” เรียบร้อย`);
+    setMemberTarget(null);
+  };
 
   const rows = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -82,12 +139,17 @@ export default function GroupPermissionPage() {
   const goAdd = () => router.push('/users/group-permission/add');
   const goEdit = (id: string) => router.push(`/users/group-permission/edit/${id}`);
 
-  const handleDelete = () => {
-    if (toDelete) {
-      removeGroupPermission(toDelete.id);
-      setGroups((prev) => prev.filter((g) => g.id !== toDelete.id));
-    }
-    setToDelete(null);
+  /** Confirm, then delete a group and report the result. */
+  const requestDelete = async (g: GroupPermission) => {
+    const ok = await alert.confirm(
+      'ลบกลุ่มสิทธิ์',
+      `ลบกลุ่ม “${g.name}”? สมาชิกจะไม่ได้รับสิทธิ์จากกลุ่มนี้อีก การกระทำนี้ย้อนกลับไม่ได้`,
+      { confirmText: 'ลบ', cancelText: 'ยกเลิก', danger: true },
+    );
+    if (!ok) return;
+    removeGroupPermission(g.id);
+    setGroups((prev) => prev.filter((x) => x.id !== g.id));
+    alert.success('ลบแล้ว', `ลบกลุ่ม “${g.name}” เรียบร้อย`);
   };
 
   const columns = React.useMemo<GridColDef<GroupPermission>[]>(
@@ -175,7 +237,7 @@ export default function GroupPermissionPage() {
             <Tooltip title="เพิ่มคน">
               <IconButton
                 size="small"
-                onClick={() => goEdit(params.row.id)}
+                onClick={() => openMembers(params.row)}
                 sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}
               >
                 <PersonAddIcon fontSize="small" />
@@ -185,7 +247,7 @@ export default function GroupPermissionPage() {
               <IconButton
                 size="small"
                 onClick={() => goEdit(params.row.id)}
-                sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.08) } }}
+                sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.08) } }}
               >
                 <EditIcon fontSize="small" />
               </IconButton>
@@ -193,7 +255,7 @@ export default function GroupPermissionPage() {
             <Tooltip title="ลบ">
               <IconButton
                 size="small"
-                onClick={() => setToDelete(params.row)}
+                onClick={() => requestDelete(params.row)}
                 sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha('#ef4444', 0.08) } }}
               >
                 <DeleteIcon fontSize="small" />
@@ -268,19 +330,31 @@ export default function GroupPermissionPage() {
         />
       </Card>
 
-      <Dialog open={Boolean(toDelete)} onClose={() => setToDelete(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>ลบกลุ่มสิทธิ์</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            ลบกลุ่ม <strong>{toDelete?.name}</strong>? สมาชิกจะไม่ได้รับสิทธิ์จากกลุ่มนี้อีก การกระทำนี้ย้อนกลับไม่ได้
-          </DialogContentText>
+      <Dialog open={Boolean(memberTarget)} onClose={closeMembers} maxWidth="lg" fullWidth>
+        <DialogTitle>
+          เพิ่มสมาชิก
+          {memberTarget && (
+            <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+              — {memberTarget.name}
+            </Typography>
+          )}
+        </DialogTitle>
+        <DialogContent dividers>
+          {memberTarget && (
+            <MembersPicker
+              userIds={draftUserIds}
+              types={draftTypes}
+              onToggleUser={toggleDraftUser}
+              onToggleType={toggleDraftType}
+            />
+          )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button variant="ghost" color={ACCENT.violet} onClick={() => setToDelete(null)}>
+          <Button variant="solid" color={ACCENT.red} onClick={closeMembers}>
             ยกเลิก
           </Button>
-          <Button variant="solid" color={ACCENT.pink} onClick={handleDelete}>
-            ลบ
+          <Button variant="solid" onClick={saveMembers}>
+            บันทึก
           </Button>
         </DialogActions>
       </Dialog>

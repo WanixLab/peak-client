@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Breadcrumbs as MuiBreadcrumbs, Link as MuiLink, Typography } from '@mui/material';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import { appConfig, menuItems, type MenuItem } from '@/config';
+import { menuItems, type MenuItem } from '@/config';
 
 /**
  * Index the menu tree so a URL segment can be labeled and — crucially — so we
@@ -43,12 +43,12 @@ interface Crumb {
  * Location trail built from the current path. Long trails collapse to an
  * ellipsis in the middle; the last crumb is the current page. Only real routes
  * are links — parent/container segments render as plain text so they never
- * navigate to a non-existent page. A leading Home crumb guarantees the first
- * breadcrumb is always a valid way back.
+ * navigate to a non-existent page. The trail starts at the clicked menu item:
+ * its parent group (the container segment) leads, followed by the sub-item —
+ * there is no forced "Home" root.
  */
 export default function Breadcrumbs() {
   const pathname = usePathname();
-  const home = appConfig.routes.home;
   const segments = pathname.split('/').filter(Boolean);
 
   const crumbs: Crumb[] = segments.map((segment, i) => {
@@ -59,13 +59,6 @@ export default function Breadcrumbs() {
     const href = !last && routeTitles.has(path) ? path : undefined;
     return { path, label, href };
   });
-
-  // Always start from Home so there's a valid "back" target, unless we're
-  // already within the home route (its own crumb serves the same purpose).
-  const underHome = pathname === home || pathname.startsWith(`${home}/`);
-  if (home && !underHome) {
-    crumbs.unshift({ path: home, label: routeTitles.get(home) ?? 'Home', href: home });
-  }
 
   return (
     <MuiBreadcrumbs
@@ -91,7 +84,7 @@ export default function Breadcrumbs() {
           <Typography
             key={crumb.path}
             color={last ? 'text.primary' : 'text.secondary'}
-            sx={{ fontWeight: last ? 700 : 500, fontSize: last ? 16 : 15 }}
+            sx={{ fontWeight: last ? 600 : 400, fontSize: last ? 16 : 15 }}
           >
             {crumb.label}
           </Typography>
