@@ -21,6 +21,7 @@ import PageHeader from "@/components/common/PageHeader";
 import KpiCard from "@/components/common/KpiCard";
 import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
+import AppPagination from "@/components/common/AppPagination";
 import GroupCard from "@/components/academic-data/GroupCard";
 import GroupFormDialog, {
   type GroupFormValues,
@@ -37,6 +38,7 @@ import {
 // groups ไม่ผูก course โดยตรง; ความสัมพันธ์อยู่ใน group_members.course_id
 // หน้านี้เลือกวิชาเพื่อจัดการสมาชิกของกลุ่มในบริบทของรายวิชานั้น
 const GROUPABLE_SUBJECTS = SUBJECTS;
+const GROUPS_PER_PAGE = 6;
 
 export default function GroupsPage() {
   const [groups, setGroups] = React.useState<Group[]>(SEED_GROUPS);
@@ -46,11 +48,18 @@ export default function GroupsPage() {
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Group | null>(null);
   const [formKey, setFormKey] = React.useState(0);
+  const [page, setPage] = React.useState(1);
 
   const subject = SUBJECTS.find((s) => s.id === subjectId) ?? null;
   const subjectGroups = React.useMemo(
     () => groups.filter((g) => g.subjectId === subjectId),
     [groups, subjectId],
+  );
+  const pageCount = Math.max(1, Math.ceil(subjectGroups.length / GROUPS_PER_PAGE));
+  const currentPage = Math.min(page, pageCount);
+  const paginatedGroups = subjectGroups.slice(
+    (currentPage - 1) * GROUPS_PER_PAGE,
+    currentPage * GROUPS_PER_PAGE,
   );
 
   const summary = React.useMemo(() => {
@@ -212,7 +221,10 @@ export default function GroupsPage() {
                 color={ACCENT.violet}
                 variant={s.id === subjectId ? "solid" : "outlined"}
                 selected={s.id === subjectId}
-                onClick={() => setSubjectId(s.id)}
+                onClick={() => {
+                  setSubjectId(s.id);
+                  setPage(1);
+                }}
               />
             ))}
           </Stack>
@@ -241,17 +253,26 @@ export default function GroupsPage() {
               เพื่อเริ่มจัดนักศึกษาเป็นทีม
             </Alert>
           ) : (
-            <Grid container spacing={2}>
-              {subjectGroups.map((g) => (
-                <Grid key={g.id} size={{ xs: 12, sm: 6, lg: 4 }}>
-                  <GroupCard
-                    group={g}
-                    onEdit={() => openEdit(g)}
-                    onDelete={() => handleDelete(g)}
-                  />
-                </Grid>
-              ))}
-            </Grid>
+            <Stack spacing={2.5}>
+              <Grid container spacing={2}>
+                {paginatedGroups.map((g) => (
+                  <Grid key={g.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+                    <GroupCard
+                      group={g}
+                      onEdit={() => openEdit(g)}
+                      onDelete={() => handleDelete(g)}
+                    />
+                  </Grid>
+                ))}
+              </Grid>
+
+              <AppPagination
+                page={currentPage}
+                pageSize={GROUPS_PER_PAGE}
+                total={subjectGroups.length}
+                onPageChange={setPage}
+              />
+            </Stack>
           )}
         </>
       )}

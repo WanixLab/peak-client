@@ -120,7 +120,7 @@ export default function GroupCard({
             <Typography
               variant="subtitle1"
               sx={{
-                fontWeight: 700,
+                fontWeight: 500,
                 lineHeight: 1.35,
                 display: '-webkit-box',
                 WebkitBoxOrient: 'vertical',

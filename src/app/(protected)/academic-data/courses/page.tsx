@@ -178,7 +178,7 @@ export default function CoursesPage() {
               <MenuBookIcon sx={{ fontSize: 18 }} />
             </Avatar>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 650 }} noWrap>
+              <Typography variant="body2" noWrap>
                 {params.row.name}
               </Typography>
               {params.row.description && (

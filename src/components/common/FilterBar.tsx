@@ -189,8 +189,12 @@ export interface FilterBarProps {
   active?: boolean;
   /** Extra controls pinned to the far right (e.g. a view toggle). */
   actions?: ReactNode;
+  /** Summary or label pinned to the far left of the toolbar. */
+  leading?: ReactNode;
   /** Render bare (no wrapping Card), e.g. inside an existing toolbar. */
   disableCard?: boolean;
+  /** Horizontal alignment of the toolbar controls on md+ screens. */
+  align?: 'left' | 'right';
 }
 
 /**
@@ -506,7 +510,9 @@ export default function FilterBar({
   onReset,
   active = false,
   actions,
+  leading,
   disableCard = false,
+  align = 'left',
 }: FilterBarProps) {
   const inner = (
     <Box
@@ -515,9 +521,16 @@ export default function FilterBar({
         flexDirection: { xs: 'column', md: 'row' },
         flexWrap: { md: 'wrap' },
         alignItems: { md: 'center' },
+        justifyContent: { md: align === 'right' ? 'flex-end' : 'flex-start' },
         gap: 1.5,
       }}
     >
+      {leading && (
+        <Box sx={{ mr: { md: 'auto' }, flexShrink: 0 }}>
+          {leading}
+        </Box>
+      )}
+
       {search && (
         <SearchField
           value={search.value}

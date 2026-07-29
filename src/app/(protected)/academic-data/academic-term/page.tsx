@@ -292,7 +292,7 @@ export default function AcademicTermPage() {
               >
                 <DateRangeIcon sx={{ fontSize: 18 }} />
               </Avatar>
-              <Typography variant="body2" sx={{ fontWeight: 650 }}>
+              <Typography variant="body2">
                 {semester.label}
               </Typography>
             </Stack>

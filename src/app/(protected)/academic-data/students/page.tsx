@@ -185,7 +185,7 @@ export default function StudentsPage() {
             >
               <Typography
                 variant="body2"
-                sx={{ fontWeight: 600, lineHeight: 1.3 }}
+                sx={{ lineHeight: 1.3 }}
                 noWrap
               >
                 {params.row.name}

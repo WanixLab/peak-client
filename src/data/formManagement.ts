@@ -315,7 +315,7 @@ export const ASSIGNMENT_STATUS_META: Record<
 > = {
   scheduled: { label: 'ตั้งเวลาไว้', color: ACCENT.blue },
   active: { label: 'กำลังดำเนินการ', color: ACCENT.green },
-  closed: { label: 'ปิดแล้ว', color: ACCENT.violet },
+  closed: { label: 'ปิดแล้ว', color: ACCENT.red },
 };
 
 /**
@@ -457,8 +457,26 @@ export const ASSIGNMENTS: Assignment[] = [
   },
 ];
 
+/** Add a new assignment to the in-memory mock store used by the assignment pages. */
+export const addAssignment = (assignment: Assignment) => {
+  ASSIGNMENTS.unshift(assignment);
+};
+
+/** Update an assignment in the in-memory mock store. */
+export const updateAssignment = (assignment: Assignment) => {
+  const index = ASSIGNMENTS.findIndex((item) => item.id === assignment.id);
+  if (index >= 0) ASSIGNMENTS[index] = assignment;
+};
+
+/** Remove an assignment from the in-memory mock store. */
+export const deleteAssignment = (id: string) => {
+  const index = ASSIGNMENTS.findIndex((item) => item.id === id);
+  if (index >= 0) ASSIGNMENTS.splice(index, 1);
+};
+
 // --- Lookups ----------------------------------------------------------------
 
+export const getAssignment = (id: string) => ASSIGNMENTS.find((assignment) => assignment.id === id);
 export const getForm = (id: string) => FORMS.find((f) => f.id === id);
 export const getRubric = (id: string) => RUBRICS.find((r) => r.id === id);
 export const rubricsForForm = (formId: string) => RUBRICS.filter((r) => r.formId === formId);

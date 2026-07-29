@@ -86,7 +86,7 @@ function OrgTreeNode({
           {isFaculty ? <BusinessIcon fontSize="small" /> : <GroupsIcon fontSize="small" />}
         </Avatar>
         <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-          <Typography sx={{ fontWeight: isFaculty ? 700 : 600 }} noWrap>
+          <Typography sx={{ fontWeight: isFaculty ? 600 : 500 }} noWrap>
             {unit.name}
           </Typography>
         </Box>
