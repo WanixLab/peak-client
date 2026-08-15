@@ -47,3 +47,12 @@ export type {
   SystemUserDto,
   UpdateSystemUserInput,
 } from './user.model';
+export type {
+  AuditCatalogDto,
+  AuditEventDto,
+  AuditLogDetailDto,
+  AuditLogDto,
+  AuditLogListResult,
+  AuditLogQuery,
+  AuditLogSummary,
+} from './auditLog.model';
