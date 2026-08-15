@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Box } from '@mui/material';
 import Header from './Header';
 import Sidebar from './Sidebar';
+import { NotificationProvider } from '@/components/notifications/NotificationProvider';
 
 /**
  * Application shell: full-height sidebar + a content column with its own
@@ -13,20 +14,22 @@ import Sidebar from './Sidebar';
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
-      <Sidebar />
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          minWidth: 0,
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        <Header />
-        <Box sx={{ flexGrow: 1, p: { xs: 2, md: 3 } }}>{children}</Box>
+    <NotificationProvider>
+      <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
+        <Sidebar />
+        <Box
+          component="main"
+          sx={{
+            flexGrow: 1,
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          <Header />
+          <Box sx={{ flexGrow: 1, p: { xs: 2, md: 3 } }}>{children}</Box>
+        </Box>
       </Box>
-    </Box>
+    </NotificationProvider>
   );
 }

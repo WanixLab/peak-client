@@ -22,7 +22,15 @@ interface MenuPermissionContextValue {
 }
 
 const MenuPermissionContext = React.createContext<MenuPermissionContextValue | null>(null);
-const AUTHENTICATED_UTILITY_PATHS = new Set(['/profile']);
+// Routes available to every authenticated user even though they are not part
+// of the API-driven sidebar permission tree.
+const AUTHENTICATED_UTILITY_PATHS = new Set([
+  '/profile',
+  '/support',
+  '/system-updates',
+  '/notifications',
+  '/system/notification-settings',
+]);
 
 function toMenuItem(node: UserMenuNodeDto): MenuItem {
   return {

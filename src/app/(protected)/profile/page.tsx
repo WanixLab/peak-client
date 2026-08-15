@@ -361,7 +361,7 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
-          <Card sx={softCard}>
+          <Card id="security" sx={[softCard, { scrollMarginTop: 92 }]}>
             <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
               <Stack spacing={2.5}>
                 <Box>

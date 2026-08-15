@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import SupportCenter from '@/components/support/SupportCenter';
 
 export default function SupportPage() {
-  redirect('/support/audit-log');
+  return <SupportCenter />;
 }

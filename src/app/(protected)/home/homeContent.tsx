@@ -111,7 +111,7 @@ const student: HomeContent = {
     { id: 'tasks', title: 'การประเมินของฉัน', description: 'ทำแบบประเมินตนเอง', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
     { id: 'scores', title: 'ดูคะแนน', description: 'ดูผลลัพธ์ของคุณ', href: '/score/my-scores', icon: ScoreIcon, color: ACCENT.green },
     { id: 'subjects', title: 'รายวิชา', description: 'ดูวิชาของคุณ', href: '/academic-data/courses', icon: MenuBookIcon, color: ACCENT.cyan },
-    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/support/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.blue },
+    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/system/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.blue },
   ],
   activity: [
     { id: 's1', title: 'คุณได้รับผลการประเมินใหม่', time: '1 ชั่วโมงที่แล้ว', icon: GradeIcon, color: ACCENT.green },
@@ -183,7 +183,7 @@ const admin: HomeContent = {
     { id: 'users', title: 'ผู้ใช้งาน', description: 'เพิ่ม แก้ไข และปิดการใช้งานผู้ใช้', href: '/user-management/user', icon: PeopleIcon, color: ACCENT.violet },
     { id: 'permissions', title: 'สิทธิ์ตามกลุ่ม', description: 'กำหนดสิทธิ์การเข้าถึงของบทบาท', href: '/user-management/group-permission', icon: AdminPanelSettingsIcon, color: ACCENT.blue },
     { id: 'builder', title: 'สร้างแบบฟอร์ม', description: 'สร้างแบบฟอร์มการประเมิน', href: '/form-management/builder', icon: BuildIcon, color: ACCENT.cyan },
-    { id: 'audit', title: 'บันทึกการใช้งาน', description: 'ตรวจสอบกิจกรรมของระบบ', href: '/support/audit-log', icon: FactCheckIcon, color: ACCENT.green },
+    { id: 'audit', title: 'บันทึกการใช้งาน', description: 'ตรวจสอบกิจกรรมของระบบ', href: '/system/audit-log', icon: FactCheckIcon, color: ACCENT.green },
     { id: 'org', title: 'โครงสร้างองค์กร', description: 'จัดการโครงสร้าง', href: '/academic-data/organization', icon: AccountTreeIcon, color: ACCENT.amber },
     { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดรายงานคะแนน', href: '/score/export', icon: FileDownloadIcon, color: ACCENT.pink },
   ],
@@ -231,7 +231,7 @@ const evaluatee: HomeContent = {
     { id: 'scores', title: 'ดูคะแนน', description: 'ดูผลลัพธ์ของคุณ', href: '/score/my-scores', icon: ScoreIcon, color: ACCENT.green },
     { id: 'tasks', title: 'การประเมินของฉัน', description: 'ทำแบบประเมินตนเอง', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
     { id: 'subjects', title: 'รายวิชา', description: 'ดูวิชาของคุณ', href: '/academic-data/courses', icon: MenuBookIcon, color: ACCENT.cyan },
-    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/support/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.blue },
+    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/system/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.blue },
   ],
   activity: [
     { id: 'v1', title: 'คุณได้รับผลการประเมินใหม่', time: '1 ชั่วโมงที่แล้ว', icon: GradeIcon, color: ACCENT.green },
@@ -278,7 +278,7 @@ const fallback: HomeContent = {
     { id: 'dashboard', title: 'แดชบอร์ด', description: 'ดูภาพรวมของคุณ', href: '/dashboard', icon: DashboardIcon, color: ACCENT.violet },
     { id: 'tasks', title: 'การประเมินของฉัน', description: 'เปิดงานของคุณ', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.blue },
     { id: 'scores', title: 'ดูคะแนน', description: 'ตรวจสอบผลลัพธ์', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
-    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/support/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.amber },
+    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/system/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.amber },
   ],
   activity: [
     { id: 'f1', title: 'ยินดีต้อนรับสู่ PEAK — กรอกโปรไฟล์ให้ครบเพื่อเริ่มต้นใช้งาน', time: 'เมื่อสักครู่', icon: TaskAltIcon, color: ACCENT.violet },

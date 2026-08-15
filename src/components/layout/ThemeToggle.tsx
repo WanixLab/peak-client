@@ -19,17 +19,17 @@ export default function ThemeToggle() {
   // Until the scheme is known, render a disabled placeholder.
   if (!mode) {
     return (
-      <IconButton color="inherit" aria-label="toggle theme" disabled>
+      <IconButton color="inherit" aria-label="เปลี่ยนธีม" disabled>
         <DarkModeIcon />
       </IconButton>
     );
   }
 
   return (
-    <Tooltip title={isDark ? 'Light mode' : 'Dark mode'}>
+    <Tooltip title={isDark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}>
       <IconButton
         color="inherit"
-        aria-label="toggle theme"
+        aria-label={isDark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
         onClick={() => setMode(isDark ? 'light' : 'dark')}
       >
         {isDark ? <LightModeIcon /> : <DarkModeIcon />}

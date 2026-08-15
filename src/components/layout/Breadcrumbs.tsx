@@ -8,7 +8,14 @@ import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import type { MenuItem } from '@/config';
 import { useMenuPermission } from './MenuPermission';
 
-const STATIC_ROUTE_TITLES = new Map<string, string>([['/profile', 'โปรไฟล์ของฉัน']]);
+const STATIC_ROUTE_TITLES = new Map<string, string>([
+  ['/profile', 'โปรไฟล์ของฉัน'],
+  ['/support', 'ศูนย์ช่วยเหลือ'],
+  ['/system-updates', 'อัปเดตระบบ'],
+  ['/notifications', 'การแจ้งเตือน'],
+  ['/system', 'ระบบ'],
+  ['/system/notification-settings', 'ตั้งค่าการแจ้งเตือน'],
+]);
 
 /**
  * Index the menu tree so a URL segment can be labeled and — crucially — so we

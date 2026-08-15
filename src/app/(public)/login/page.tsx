@@ -378,7 +378,8 @@ export default function LoginPage() {
                 }
               />
               <MuiLink
-                href="#"
+                component={Link}
+                href="/help#login-help"
                 variant="body2"
                 underline="hover"
                 sx={{ color: 'var(--auth-card-accent)', fontWeight: 500 }}
@@ -439,6 +440,17 @@ export default function LoginPage() {
             sx={{ color: 'var(--auth-card-accent)', fontWeight: 600 }}
           >
             สมัครสมาชิก
+          </MuiLink>
+        </Typography>
+        <Typography variant="body2" sx={{ mt: 1.25, textAlign: 'center', color: 'var(--auth-card-muted)' }}>
+          เข้าสู่ระบบไม่ได้หรือต้องการความช่วยเหลือ?{' '}
+          <MuiLink
+            component={Link}
+            href="/help"
+            underline="hover"
+            sx={{ color: 'var(--auth-card-accent)', fontWeight: 600 }}
+          >
+            ติดต่อ Support
           </MuiLink>
         </Typography>
       </CardContent>
