@@ -37,7 +37,7 @@ export default function RootLayout({
     >
       <body>
         {/* Sets the color-scheme class on <html> before paint (no flash). */}
-        <InitColorSchemeScript attribute="class" />
+        <InitColorSchemeScript attribute="class" defaultMode="system" />
         <Providers>{children}</Providers>
       </body>
     </html>

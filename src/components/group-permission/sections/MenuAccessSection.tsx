@@ -11,19 +11,21 @@ import SectionAccordion from '../SectionAccordion';
 import Button from '@/components/common/Button';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
-import { MENU_NODES, PERM_META, type MenuNode, type PermLevel } from '@/data/groupPermissions';
-
-/** Every page-level id across all menus (leaf ids + leaf top-levels). */
-const ALL_LEAF_IDS = MENU_NODES.flatMap((n) =>
-  n.children ? n.children.map((c) => c.id) : [n.id],
-);
+import {
+  PERM_META,
+  allLeafNodes,
+  leafNodesOf,
+  type PermLevel,
+} from '../groupPermissionForm';
+import { resolveIcon } from '@/config';
+import type { SvgIconComponent } from '@mui/icons-material';
+import type { GroupMenuNodeDto } from '@/models';
 
 /** Fixed width of each access-checkbox column, so headers and rows line up. */
 const COL_W = 120;
 
-/** Page ids a node governs: its own id for a leaf, else all child ids. */
-const leafIdsOf = (node: MenuNode): string[] =>
-  node.children ? node.children.map((c) => c.id) : [node.id];
+/** Page ids a node governs: its own id when it's a leaf, else its leaves'. */
+const leafIdsOf = (node: GroupMenuNodeDto): string[] => leafNodesOf(node).map((n) => n.id);
 
 // ---------------------------------------------------------------------------
 // Left rail — selectable pill list of top-level menus with a granted count.
@@ -64,12 +66,15 @@ function StatusChip({
 
 function MenuRailItem({
   node,
+  icon,
   viewOnly,
   manage,
   active,
   onSelect,
 }: {
-  node: MenuNode;
+  node: GroupMenuNodeDto;
+  /** Already resolved from `node.icon` by the caller. */
+  icon: SvgIconComponent;
   /** Pages set to view-only (excludes manage). */
   viewOnly: number;
   /** Pages set to manage. */
@@ -78,6 +83,7 @@ function MenuRailItem({
   onSelect: () => void;
 }) {
   const empty = viewOnly === 0 && manage === 0;
+  const Icon = icon;
   return (
     <Stack
       direction="row"
@@ -101,8 +107,12 @@ function MenuRailItem({
             }),
       })}
     >
-      <Typography variant="body2" sx={{ flexGrow: 1, fontWeight: active ? 700 : 500 }} noWrap>
-        {node.title}
+      <Icon
+        fontSize="small"
+        sx={{ flexShrink: 0, color: active ? 'inherit' : 'text.secondary' }}
+      />
+      <Typography variant="body2" sx={{ flexGrow: 1, minWidth: 0, fontWeight: active ? 700 : 500 }} noWrap>
+        {node.name}
       </Typography>
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
         {empty ? (
@@ -196,18 +206,22 @@ function MenuDetail({
   onChange,
   grantedTotal,
 }: {
-  node: MenuNode;
+  node: GroupMenuNodeDto;
   levelOf: (id: string) => PermLevel;
   onChange: (id: string, level: PermLevel) => void;
   grantedTotal: number;
 }) {
-  const childIds = node.children ? node.children.map((c) => c.id) : [];
+  // A top-level menu that is itself a page has no submenu rows — it gets a
+  // single "เข้าถึงหน้านี้" row instead, and no master checkboxes.
+  const isPage = node.children.length === 0;
+  const leaves = leafNodesOf(node);
+  const childIds = isPage ? [] : leaves.map((l) => l.id);
   const allView = childIds.length > 0 && childIds.every((id) => levelOf(id) !== 'none');
   const allManage = childIds.length > 0 && childIds.every((id) => levelOf(id) === 'manage');
   const someView = childIds.some((id) => levelOf(id) !== 'none');
   const someManage = childIds.some((id) => levelOf(id) === 'manage');
   const setMany = (next: PermLevel) => childIds.forEach((id) => onChange(id, next));
-  const subCount = node.children?.length ?? 0;
+  const subCount = childIds.length;
 
   return (
     <Box>
@@ -225,7 +239,7 @@ function MenuDetail({
       >
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }} noWrap>
-            {node.title}
+            {node.name}
           </Typography>
           <Typography variant="caption" sx={{ opacity: 0.85 }}>
             {subCount > 0 ? `${subCount} เมนูย่อย` : 'หน้าเดี่ยว'}
@@ -265,7 +279,7 @@ function MenuDetail({
             >
               {PERM_META[k].label}
             </Typography>
-            {node.children && (
+            {!isPage && (
               <Checkbox
                 size="small"
                 sx={{ p: 0.25 }}
@@ -281,18 +295,18 @@ function MenuDetail({
       </Stack>
 
       {/* Rows */}
-      {node.children ? (
-        node.children.map((c, i) => (
+      {isPage ? (
+        <AccessRow title="เข้าถึงหน้านี้" level={levelOf(node.id)} onChange={(l) => onChange(node.id, l)} last />
+      ) : (
+        leaves.map((leaf, i) => (
           <AccessRow
-            key={c.id}
-            title={c.title}
-            level={levelOf(c.id)}
-            onChange={(l) => onChange(c.id, l)}
-            last={i === node.children!.length - 1}
+            key={leaf.id}
+            title={leaf.name}
+            level={levelOf(leaf.id)}
+            onChange={(l) => onChange(leaf.id, l)}
+            last={i === leaves.length - 1}
           />
         ))
-      ) : (
-        <AccessRow title="เข้าถึงหน้านี้" level={levelOf(node.id)} onChange={(l) => onChange(node.id, l)} last />
       )}
     </Box>
   );
@@ -304,31 +318,40 @@ function MenuDetail({
 
 /** "เมนูที่เข้าถึงได้" — master/detail menu permission editor. */
 export default function MenuAccessSection({
+  catalog,
   permissions,
   onChange,
   open,
   onToggle,
 }: {
+  /** The menu tree from `GET /group-permission/available-menus`. */
+  catalog: GroupMenuNodeDto[];
   permissions: Record<string, PermLevel>;
   onChange: (id: string, level: PermLevel) => void;
   open: boolean;
   onToggle: () => void;
 }) {
-  const [selectedId, setSelectedId] = React.useState(MENU_NODES[0]?.id ?? '');
+  const [selectedId, setSelectedId] = React.useState('');
   const levelOf = React.useCallback(
     (id: string): PermLevel => permissions[id] ?? 'none',
     [permissions],
   );
 
-  const selected = MENU_NODES.find((n) => n.id === selectedId) ?? MENU_NODES[0];
+  const selected = catalog.find((n) => n.id === selectedId) ?? catalog[0];
+  const allLeafIds = React.useMemo(() => allLeafNodes(catalog).map((n) => n.id), [catalog]);
+  // `menus.icon` holds a MUI icon name; a menu without one gets a neutral tag.
+  const railIcons = React.useMemo(
+    () => new Map(catalog.map((node) => [node.id, resolveIcon(node.icon)])),
+    [catalog],
+  );
 
   // Total granted pages across every menu — shown in the detail header badge.
-  const grantedTotal = ALL_LEAF_IDS.filter((id) => levelOf(id) !== 'none').length;
-  const allView = grantedTotal === ALL_LEAF_IDS.length;
-  const allManage = ALL_LEAF_IDS.every((id) => levelOf(id) === 'manage');
+  const grantedTotal = allLeafIds.filter((id) => levelOf(id) !== 'none').length;
+  const allView = allLeafIds.length > 0 && grantedTotal === allLeafIds.length;
+  const allManage = allLeafIds.length > 0 && allLeafIds.every((id) => levelOf(id) === 'manage');
 
   /** Apply one level to every page across all menus. */
-  const setAll = (level: PermLevel) => ALL_LEAF_IDS.forEach((id) => onChange(id, level));
+  const setAll = (level: PermLevel) => allLeafIds.forEach((id) => onChange(id, level));
 
   return (
     <SectionAccordion
@@ -346,7 +369,7 @@ export default function MenuAccessSection({
           <Box component="span" sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
             {grantedTotal}
           </Box>
-          /{ALL_LEAF_IDS.length} หน้า
+          /{allLeafIds.length} หน้า
         </Typography>
         <Button
           size="sm"
@@ -390,7 +413,7 @@ export default function MenuAccessSection({
       >
         {/* Left rail */}
         <Stack spacing={1} sx={{ width: { xs: '100%', md: 260 }, flexShrink: 0 }}>
-          {MENU_NODES.map((node) => {
+          {catalog.map((node) => {
             const levels = leafIdsOf(node).map((id) => levelOf(id));
             const viewOnly = levels.filter((l) => l === 'view').length;
             const manage = levels.filter((l) => l === 'manage').length;
@@ -398,6 +421,7 @@ export default function MenuAccessSection({
               <MenuRailItem
                 key={node.id}
                 node={node}
+                icon={railIcons.get(node.id) ?? resolveIcon(null)}
                 viewOnly={viewOnly}
                 manage={manage}
                 active={node.id === selected?.id}

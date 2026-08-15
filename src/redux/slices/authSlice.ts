@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { ApiError } from '@/services/apiClient';
 import * as authService from '@/services/authService';
-import type { LoginRequest, MeResult, SessionInfo } from '@/models';
+import type { LoginRequest, MeResult, RefDto, SessionInfo } from '@/models';
 import { applyAuthToken, toAppUser } from '@/lib/authSession';
 import { clearSession, saveSession } from '@/lib/authStorage';
 
@@ -9,6 +9,11 @@ export interface User {
   id: string;
   name: string;
   username: string;
+  email?: string;
+  profile_url?: string | null;
+  must_change_password?: boolean;
+  lastLoginAt?: string | null;
+  userType?: RefDto;
   /** Primary role — drives the sidebar and the default home view. */
   role: string;
   /**
@@ -192,6 +197,11 @@ const authSlice = createSlice({
         if (state.user) {
           state.user.name = action.payload.user.name;
           state.user.username = action.payload.user.username;
+          state.user.email = action.payload.user.email;
+          state.user.profile_url = action.payload.user.profile_url;
+          state.user.must_change_password = action.payload.user.must_change_password;
+          state.user.lastLoginAt = action.payload.user.lastLoginAt;
+          state.user.userType = action.payload.user.userType;
         }
       })
       .addCase(logoutUser.fulfilled, (state) => {

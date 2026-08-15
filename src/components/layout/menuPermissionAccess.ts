@@ -1,0 +1,108 @@
+import type {
+  UserMenuNodeDto,
+  UserPermissionDto,
+  UserPermissionEntryDto,
+} from '@/models';
+
+const VIEW_ACTION = 'VIEW';
+const MANAGE_ACTION = 'MANAGE';
+const OPERATION_ROUTES = new Set(['add', 'edit']);
+
+export interface PagePermissionAccess {
+  menuId: string | null;
+  name: string | null;
+  menuPath: string | null;
+  actions: string[];
+  canView: boolean;
+  canManage: boolean;
+  isViewOnly: boolean;
+  /** Whether the requested URL itself is allowed, including add/edit routes. */
+  canAccess: boolean;
+}
+
+export function normalizeMenuPath(path: string | null | undefined): string | null {
+  const pathname = path?.trim().split(/[?#]/, 1)[0];
+  if (!pathname?.startsWith('/')) return null;
+  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+}
+
+function normalizedActions(entry: UserPermissionEntryDto): string[] {
+  return [...new Set(entry.actions.map((action) => action.trim().toUpperCase()).filter(Boolean))];
+}
+
+function findPermissionEntry(
+  permission: UserPermissionDto,
+  requestedPath: string,
+): { entry: UserPermissionEntryDto; menuPath: string; isOperationRoute: boolean } | null {
+  const matches = permission.permissions.flatMap((entry) => {
+    const menuPath = normalizeMenuPath(entry.path);
+    if (!menuPath) return [];
+    if (requestedPath === menuPath) return [{ entry, menuPath, isOperationRoute: false }];
+    if (menuPath === '/' || !requestedPath.startsWith(`${menuPath}/`)) return [];
+
+    const operation = requestedPath.slice(menuPath.length + 1).split('/', 1)[0];
+    return OPERATION_ROUTES.has(operation)
+      ? [{ entry, menuPath, isOperationRoute: true }]
+      : [];
+  });
+
+  return matches.sort((left, right) => right.menuPath.length - left.menuPath.length)[0] ?? null;
+}
+
+export function resolvePagePermission(
+  permission: UserPermissionDto,
+  path: string | null | undefined,
+): PagePermissionAccess {
+  const requestedPath = normalizeMenuPath(path);
+  const match = requestedPath ? findPermissionEntry(permission, requestedPath) : null;
+
+  if (!match) {
+    return {
+      menuId: null,
+      name: null,
+      menuPath: null,
+      actions: [],
+      canView: false,
+      canManage: false,
+      isViewOnly: false,
+      canAccess: false,
+    };
+  }
+
+  const actions = normalizedActions(match.entry);
+  const canManage = actions.includes(MANAGE_ACTION);
+  const canView = canManage || actions.includes(VIEW_ACTION);
+
+  return {
+    menuId: match.entry.menu_id,
+    name: match.entry.name,
+    menuPath: match.menuPath,
+    actions,
+    canView,
+    canManage,
+    isViewOnly: canView && !canManage,
+    canAccess: canView && (!match.isOperationRoute || canManage),
+  };
+}
+
+function flattenMenuNodes(nodes: UserMenuNodeDto[]): UserMenuNodeDto[] {
+  return nodes.flatMap((node) => [node, ...flattenMenuNodes(node.children)]);
+}
+
+/** Picks a real viewable leaf page, avoiding category redirect loops. */
+export function findPermissionFallbackPath(permission: UserPermissionDto): string | null {
+  const leafPaths = flattenMenuNodes(permission.menus)
+    .filter((node) => node.children.length === 0)
+    .map((node) => normalizeMenuPath(node.path))
+    .filter((path): path is string => Boolean(path));
+  const viewablePaths = leafPaths.filter(
+    (path) => path !== '/' && resolvePagePermission(permission, path).canAccess,
+  );
+
+  return (
+    viewablePaths.find((path) => path === '/home') ??
+    viewablePaths.find((path) => path === '/dashboard') ??
+    viewablePaths[0] ??
+    null
+  );
+}

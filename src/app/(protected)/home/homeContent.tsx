@@ -37,9 +37,8 @@ import { ACCENT } from '@/theme/accents';
  *
  * ทุกอย่างที่แดชบอร์ดแสดง (ข้อความหัวเรื่อง, การ์ด KPI, ทางลัด และฟีดกิจกรรม)
  * ถูกกำหนดไว้ที่นี่แยกตามบทบาท เพื่อให้การเพิ่มหรือปรับบทบาทไม่ต้องแก้ที่หน้าเพจ
- * เลย เหมือนกับที่แถบเมนูถูกขับเคลื่อนด้วย `menu.config.json` + `getMenuForRole`
- * คือมีแหล่งข้อมูลเดียว ตัวแปลงเดียว และมีค่าเริ่มต้นสำรองสำหรับบทบาทที่ไม่มีชุด
- * ข้อมูลเฉพาะ
+ * เลย โดยมีแหล่งข้อมูลเดียว ตัวแปลงเดียว และมีค่าเริ่มต้นสำรองสำหรับบทบาทที่
+ * ไม่มีชุดข้อมูลเฉพาะ
  *
  * ตัวเลขด้านล่างเป็นข้อมูลตัวอย่างสำหรับสาธิต ให้เชื่อม `getHomeContent`
  * (หรือแต่ละส่วน) เข้ากับ API เมื่อฝั่งเซิร์ฟเวอร์พร้อมใช้งาน
@@ -101,7 +100,7 @@ export interface RoleMeta {
 const student: HomeContent = {
   tagline:
     'ดูผลการประเมินที่คุณได้รับ ทำแบบประเมินตนเองที่ค้างอยู่ให้เสร็จ และติดตามพัฒนาการของคุณในเทอมนี้',
-  cta: { label: 'ดูคะแนนของฉัน', href: '/scores/me' },
+  cta: { label: 'ดูคะแนนของฉัน', href: '/score/my-scores' },
   stats: [
     { id: 'avg', label: 'คะแนนเฉลี่ยของฉัน', value: '87.2', caption: 'สูงขึ้น +1.8 จากเทอมก่อน', icon: GradeIcon, color: ACCENT.green },
     { id: 'received', label: 'ผลประเมินที่ได้รับ', value: '9', caption: 'ในปีการศึกษานี้', icon: RateReviewIcon, color: ACCENT.blue },
@@ -109,10 +108,10 @@ const student: HomeContent = {
     { id: 'subjects', label: 'วิชาที่ลงทะเบียน', value: '6', caption: 'ภาคเรียนนี้', icon: MenuBookIcon, color: ACCENT.violet },
   ],
   actions: [
-    { id: 'tasks', title: 'การประเมินของฉัน', description: 'ทำแบบประเมินตนเอง', href: '/evaluation/tasks', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
-    { id: 'scores', title: 'ดูคะแนน', description: 'ดูผลลัพธ์ของคุณ', href: '/scores/me', icon: ScoreIcon, color: ACCENT.green },
+    { id: 'tasks', title: 'การประเมินของฉัน', description: 'ทำแบบประเมินตนเอง', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
+    { id: 'scores', title: 'ดูคะแนน', description: 'ดูผลลัพธ์ของคุณ', href: '/score/my-scores', icon: ScoreIcon, color: ACCENT.green },
     { id: 'subjects', title: 'รายวิชา', description: 'ดูวิชาของคุณ', href: '/academic-data/courses', icon: MenuBookIcon, color: ACCENT.cyan },
-    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/system/notifications', icon: NotificationsActiveIcon, color: ACCENT.blue },
+    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/support/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.blue },
   ],
   activity: [
     { id: 's1', title: 'คุณได้รับผลการประเมินใหม่', time: '1 ชั่วโมงที่แล้ว', icon: GradeIcon, color: ACCENT.green },
@@ -125,7 +124,7 @@ const student: HomeContent = {
 const teacher: HomeContent = {
   tagline:
     'ตรวจนักเรียนที่ได้รับมอบหมาย ส่งคะแนนให้ทันกำหนด และดูแลแบบฟอร์มการประเมินให้เป็นปัจจุบัน',
-  cta: { label: 'เริ่มประเมิน', href: '/evaluation/tasks' },
+  cta: { label: 'เริ่มประเมิน', href: '/evaluation/my-evaluations' },
   stats: [
     { id: 'pending', label: 'การประเมินที่รอดำเนินการ', value: '11', caption: 'ที่มอบหมายให้คุณ', icon: PendingActionsIcon, color: ACCENT.amber },
     { id: 'students', label: 'นักเรียน', value: '38', caption: 'ครอบคลุม 3 รายวิชา', icon: GroupsIcon, color: ACCENT.violet },
@@ -133,10 +132,10 @@ const teacher: HomeContent = {
     { id: 'due', label: 'ครบกำหนดสัปดาห์นี้', value: '4', caption: 'ปิดวันศุกร์', icon: ScheduleIcon, color: ACCENT.pink },
   ],
   actions: [
-    { id: 'tasks', title: 'การประเมินของฉัน', description: 'เปิดงานที่ได้รับมอบหมาย', href: '/evaluation/tasks', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
-    { id: 'builder', title: 'สร้างแบบฟอร์ม', description: 'สร้างแบบฟอร์มการประเมิน', href: '/forms/builder', icon: BuildIcon, color: ACCENT.cyan },
-    { id: 'assign', title: 'การมอบหมาย', description: 'ดูว่าคุณต้องประเมินใคร', href: '/assignment', icon: AssignmentIndIcon, color: ACCENT.blue },
-    { id: 'scores', title: 'ดูคะแนน', description: 'ตรวจสอบคะแนนที่ส่งแล้ว', href: '/scores/view', icon: ScoreIcon, color: ACCENT.green },
+    { id: 'tasks', title: 'การประเมินของฉัน', description: 'เปิดงานที่ได้รับมอบหมาย', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
+    { id: 'builder', title: 'สร้างแบบฟอร์ม', description: 'สร้างแบบฟอร์มการประเมิน', href: '/form-management/builder', icon: BuildIcon, color: ACCENT.cyan },
+    { id: 'assign', title: 'การมอบหมาย', description: 'ดูว่าคุณต้องประเมินใคร', href: '/evaluation/assignment', icon: AssignmentIndIcon, color: ACCENT.blue },
+    { id: 'scores', title: 'ดูคะแนน', description: 'ตรวจสอบคะแนนที่ส่งแล้ว', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
   ],
   activity: [
     { id: 't1', title: 'คุณส่งการประเมินสำหรับ “ณัฐพงษ์ ก.”', time: '25 นาทีที่แล้ว', icon: TaskAltIcon, color: ACCENT.green },
@@ -149,7 +148,7 @@ const teacher: HomeContent = {
 const mentor: HomeContent = {
   tagline:
     'ดูแลน้องในความรับผิดชอบ ติดตามความคืบหน้าการประเมิน และให้คำแนะนำในจุดที่สำคัญที่สุด',
-  cta: { label: 'ดูคะแนนของน้อง', href: '/scores/view' },
+  cta: { label: 'ดูคะแนนของน้อง', href: '/score/view-scores' },
   stats: [
     { id: 'mentees', label: 'น้องในความดูแล', value: '12', caption: 'ที่คุณดูแลอยู่', icon: Diversity3Icon, color: ACCENT.violet },
     { id: 'avg', label: 'คะแนนเฉลี่ยของน้อง', value: '84.3', caption: 'สูงขึ้น +2.6 จากเทอมก่อน', icon: GradeIcon, color: ACCENT.green },
@@ -157,10 +156,10 @@ const mentor: HomeContent = {
     { id: 'attention', label: 'ต้องการการดูแล', value: '3', caption: 'ต่ำกว่าเป้าหมาย', icon: PendingActionsIcon, color: ACCENT.amber },
   ],
   actions: [
-    { id: 'scores', title: 'ดูคะแนน', description: 'ผลของน้องและกลุ่ม', href: '/scores/view', icon: ScoreIcon, color: ACCENT.green },
-    { id: 'assign', title: 'การมอบหมาย', description: 'ดูกลุ่มน้องของคุณ', href: '/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
+    { id: 'scores', title: 'ดูคะแนน', description: 'ผลของน้องและกลุ่ม', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
+    { id: 'assign', title: 'การมอบหมาย', description: 'ดูกลุ่มน้องของคุณ', href: '/evaluation/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
     { id: 'history', title: 'ประวัติการประเมิน', description: 'ย้อนดูการประเมินที่ผ่านมา', href: '/evaluation/history', icon: HistoryIcon, color: ACCENT.blue },
-    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดสรุปผล', href: '/scores/export', icon: FileDownloadIcon, color: ACCENT.amber },
+    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดสรุปผล', href: '/score/export', icon: FileDownloadIcon, color: ACCENT.amber },
   ],
   activity: [
     { id: 'me1', title: '“สมชาย พ.” ทำแบบประเมินตนเองเสร็จแล้ว', time: '40 นาทีที่แล้ว', icon: CheckCircleIcon, color: ACCENT.green },
@@ -173,7 +172,7 @@ const mentor: HomeContent = {
 const admin: HomeContent = {
   tagline:
     'คุณมีสิทธิ์เต็มในการจัดการการประเมิน แบบฟอร์ม สมาชิก และการตั้งค่าระบบทั้งหมดขององค์กร',
-  cta: { label: 'จัดการสมาชิก', href: '/users/members' },
+  cta: { label: 'จัดการผู้ใช้งาน', href: '/user-management/user' },
   stats: [
     { id: 'users', label: 'ผู้ใช้ทั้งหมด', value: '1,204', delta: { value: 8, period: 'เทอมนี้' }, icon: GroupsIcon, color: ACCENT.violet },
     { id: 'active', label: 'การประเมินที่ดำเนินอยู่', value: '342', delta: { value: 12, period: 'สัปดาห์นี้' }, icon: RateReviewIcon, color: ACCENT.blue },
@@ -181,15 +180,15 @@ const admin: HomeContent = {
     { id: 'approvals', label: 'รออนุมัติ', value: '17', caption: 'ต้องการการดูแล', icon: PendingActionsIcon, color: ACCENT.amber },
   ],
   actions: [
-    { id: 'members', title: 'สมาชิก', description: 'เพิ่ม แก้ไข และปิดการใช้งานผู้ใช้', href: '/users/members', icon: PeopleIcon, color: ACCENT.violet },
-    { id: 'permissions', title: 'สิทธิ์ตามกลุ่ม', description: 'กำหนดสิทธิ์การเข้าถึงของบทบาท', href: '/users/group-permission', icon: AdminPanelSettingsIcon, color: ACCENT.blue },
-    { id: 'builder', title: 'สร้างแบบฟอร์ม', description: 'สร้างแบบฟอร์มการประเมิน', href: '/forms/builder', icon: BuildIcon, color: ACCENT.cyan },
-    { id: 'audit', title: 'บันทึกการใช้งาน', description: 'ตรวจสอบกิจกรรมของระบบ', href: '/system/audit-log', icon: FactCheckIcon, color: ACCENT.green },
+    { id: 'users', title: 'ผู้ใช้งาน', description: 'เพิ่ม แก้ไข และปิดการใช้งานผู้ใช้', href: '/user-management/user', icon: PeopleIcon, color: ACCENT.violet },
+    { id: 'permissions', title: 'สิทธิ์ตามกลุ่ม', description: 'กำหนดสิทธิ์การเข้าถึงของบทบาท', href: '/user-management/group-permission', icon: AdminPanelSettingsIcon, color: ACCENT.blue },
+    { id: 'builder', title: 'สร้างแบบฟอร์ม', description: 'สร้างแบบฟอร์มการประเมิน', href: '/form-management/builder', icon: BuildIcon, color: ACCENT.cyan },
+    { id: 'audit', title: 'บันทึกการใช้งาน', description: 'ตรวจสอบกิจกรรมของระบบ', href: '/support/audit-log', icon: FactCheckIcon, color: ACCENT.green },
     { id: 'org', title: 'โครงสร้างองค์กร', description: 'จัดการโครงสร้าง', href: '/academic-data/organization', icon: AccountTreeIcon, color: ACCENT.amber },
-    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดรายงานคะแนน', href: '/scores/export', icon: FileDownloadIcon, color: ACCENT.pink },
+    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดรายงานคะแนน', href: '/score/export', icon: FileDownloadIcon, color: ACCENT.pink },
   ],
   activity: [
-    { id: 'a1', title: 'เพิ่มสมาชิกใหม่ “สมชาย พ.”', time: '5 นาทีที่แล้ว', icon: PersonAddAlt1Icon, color: ACCENT.violet },
+    { id: 'a1', title: 'เพิ่มผู้ใช้งานใหม่ “สมชาย พ.”', time: '5 นาทีที่แล้ว', icon: PersonAddAlt1Icon, color: ACCENT.violet },
     { id: 'a2', title: 'เผยแพร่แบบฟอร์มประเมิน “รีวิวไตรมาส 3”', time: '1 ชั่วโมงที่แล้ว', icon: DynamicFormIcon, color: ACCENT.cyan },
     { id: 'a3', title: 'อัปเดตสิทธิ์กลุ่ม “ผู้ประเมิน”', time: '3 ชั่วโมงที่แล้ว', icon: AdminPanelSettingsIcon, color: ACCENT.blue },
     { id: 'a4', title: 'ระบบส่งออกบันทึกการใช้งาน', time: 'เมื่อวาน', icon: FactCheckIcon, color: ACCENT.green },
@@ -198,7 +197,7 @@ const admin: HomeContent = {
 
 const evaluator: HomeContent = {
   tagline: 'ตรวจการประเมินที่ได้รับมอบหมาย และส่งคะแนนให้ทันกำหนดของแต่ละงาน',
-  cta: { label: 'เริ่มประเมิน', href: '/evaluation/tasks' },
+  cta: { label: 'เริ่มประเมิน', href: '/evaluation/my-evaluations' },
   stats: [
     { id: 'pending', label: 'การประเมินที่รอดำเนินการ', value: '8', caption: 'ที่มอบหมายให้คุณ', icon: PendingActionsIcon, color: ACCENT.amber },
     { id: 'done', label: 'เสร็จแล้วในเทอมนี้', value: '46', caption: 'เพิ่มขึ้น 5 รายการสัปดาห์นี้', icon: CheckCircleIcon, color: ACCENT.green },
@@ -206,10 +205,10 @@ const evaluator: HomeContent = {
     { id: 'due', label: 'ครบกำหนดสัปดาห์นี้', value: '3', caption: 'ปิดวันศุกร์', icon: ScheduleIcon, color: ACCENT.pink },
   ],
   actions: [
-    { id: 'tasks', title: 'การประเมินของฉัน', description: 'เปิดงานที่ได้รับมอบหมาย', href: '/evaluation/tasks', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
+    { id: 'tasks', title: 'การประเมินของฉัน', description: 'เปิดงานที่ได้รับมอบหมาย', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
     { id: 'history', title: 'ประวัติการประเมิน', description: 'ย้อนดูการประเมินที่ผ่านมา', href: '/evaluation/history', icon: HistoryIcon, color: ACCENT.blue },
-    { id: 'assign', title: 'การมอบหมาย', description: 'ดูว่าคุณต้องประเมินใคร', href: '/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
-    { id: 'scores', title: 'ดูคะแนน', description: 'ตรวจสอบคะแนนที่ส่งแล้ว', href: '/scores/view', icon: ScoreIcon, color: ACCENT.green },
+    { id: 'assign', title: 'การมอบหมาย', description: 'ดูว่าคุณต้องประเมินใคร', href: '/evaluation/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
+    { id: 'scores', title: 'ดูคะแนน', description: 'ตรวจสอบคะแนนที่ส่งแล้ว', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
   ],
   activity: [
     { id: 'e1', title: 'คุณส่งการประเมินสำหรับ “โปรเจกต์ Alpha”', time: '20 นาทีที่แล้ว', icon: TaskAltIcon, color: ACCENT.green },
@@ -221,7 +220,7 @@ const evaluator: HomeContent = {
 
 const evaluatee: HomeContent = {
   tagline: 'ติดตามผลการประเมินที่คุณได้รับ และทำแบบประเมินตนเองที่ค้างอยู่ให้เสร็จ',
-  cta: { label: 'ดูคะแนนของฉัน', href: '/scores/me' },
+  cta: { label: 'ดูคะแนนของฉัน', href: '/score/my-scores' },
   stats: [
     { id: 'avg', label: 'คะแนนเฉลี่ยของฉัน', value: '88.6', caption: 'สูงขึ้น +2.1 จากเทอมก่อน', icon: GradeIcon, color: ACCENT.green },
     { id: 'received', label: 'ผลประเมินที่ได้รับ', value: '12', caption: 'ในปีการศึกษานี้', icon: RateReviewIcon, color: ACCENT.blue },
@@ -229,10 +228,10 @@ const evaluatee: HomeContent = {
     { id: 'rank', label: 'อันดับในหน่วยงาน', value: '#4', caption: 'จากทั้งหมด 24 คน', icon: EmojiEventsIcon, color: ACCENT.violet },
   ],
   actions: [
-    { id: 'scores', title: 'ดูคะแนน', description: 'ดูผลลัพธ์ของคุณ', href: '/scores/me', icon: ScoreIcon, color: ACCENT.green },
-    { id: 'tasks', title: 'การประเมินของฉัน', description: 'ทำแบบประเมินตนเอง', href: '/evaluation/tasks', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
+    { id: 'scores', title: 'ดูคะแนน', description: 'ดูผลลัพธ์ของคุณ', href: '/score/my-scores', icon: ScoreIcon, color: ACCENT.green },
+    { id: 'tasks', title: 'การประเมินของฉัน', description: 'ทำแบบประเมินตนเอง', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
     { id: 'subjects', title: 'รายวิชา', description: 'ดูวิชาของคุณ', href: '/academic-data/courses', icon: MenuBookIcon, color: ACCENT.cyan },
-    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/system/notifications', icon: NotificationsActiveIcon, color: ACCENT.blue },
+    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/support/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.blue },
   ],
   activity: [
     { id: 'v1', title: 'คุณได้รับผลการประเมินใหม่', time: '1 ชั่วโมงที่แล้ว', icon: GradeIcon, color: ACCENT.green },
@@ -244,7 +243,7 @@ const evaluatee: HomeContent = {
 
 const manager: HomeContent = {
   tagline: 'ติดตามความคืบหน้าการประเมินของทีม และดูผลลัพธ์ระดับหน่วยงาน',
-  cta: { label: 'ดูคะแนนของทีม', href: '/scores/view' },
+  cta: { label: 'ดูคะแนนของทีม', href: '/score/view-scores' },
   stats: [
     { id: 'team', label: 'สมาชิกในทีม', value: '24', caption: 'ครอบคลุม 3 รายวิชา', icon: GroupsIcon, color: ACCENT.violet },
     { id: 'avg', label: 'คะแนนเฉลี่ยของทีม', value: '85.1', caption: 'สูงขึ้น +2.3 จากเทอมก่อน', icon: GradeIcon, color: ACCENT.green },
@@ -252,9 +251,9 @@ const manager: HomeContent = {
     { id: 'reports', label: 'รายงานที่พร้อมแล้ว', value: '5', caption: 'พร้อมส่งออก', icon: SummarizeIcon, color: ACCENT.amber },
   ],
   actions: [
-    { id: 'scores', title: 'ดูคะแนน', description: 'ผลของทีมและรายบุคคล', href: '/scores/view', icon: ScoreIcon, color: ACCENT.green },
-    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดสรุปผล', href: '/scores/export', icon: FileDownloadIcon, color: ACCENT.amber },
-    { id: 'assign', title: 'การมอบหมาย', description: 'มอบหมายผู้ประเมิน', href: '/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
+    { id: 'scores', title: 'ดูคะแนน', description: 'ผลของทีมและรายบุคคล', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
+    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดสรุปผล', href: '/score/export', icon: FileDownloadIcon, color: ACCENT.amber },
+    { id: 'assign', title: 'การมอบหมาย', description: 'มอบหมายผู้ประเมิน', href: '/evaluation/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
     { id: 'org', title: 'โครงสร้างองค์กร', description: 'ดูโครงสร้างทีม', href: '/academic-data/organization', icon: AccountTreeIcon, color: ACCENT.violet },
   ],
   activity: [
@@ -277,9 +276,9 @@ const fallback: HomeContent = {
   ],
   actions: [
     { id: 'dashboard', title: 'แดชบอร์ด', description: 'ดูภาพรวมของคุณ', href: '/dashboard', icon: DashboardIcon, color: ACCENT.violet },
-    { id: 'tasks', title: 'การประเมินของฉัน', description: 'เปิดงานของคุณ', href: '/evaluation/tasks', icon: AssignmentTurnedInIcon, color: ACCENT.blue },
-    { id: 'scores', title: 'ดูคะแนน', description: 'ตรวจสอบผลลัพธ์', href: '/scores/view', icon: ScoreIcon, color: ACCENT.green },
-    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/system/notifications', icon: NotificationsActiveIcon, color: ACCENT.amber },
+    { id: 'tasks', title: 'การประเมินของฉัน', description: 'เปิดงานของคุณ', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.blue },
+    { id: 'scores', title: 'ดูคะแนน', description: 'ตรวจสอบผลลัพธ์', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
+    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/support/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.amber },
   ],
   activity: [
     { id: 'f1', title: 'ยินดีต้อนรับสู่ PEAK — กรอกโปรไฟล์ให้ครบเพื่อเริ่มต้นใช้งาน', time: 'เมื่อสักครู่', icon: TaskAltIcon, color: ACCENT.violet },

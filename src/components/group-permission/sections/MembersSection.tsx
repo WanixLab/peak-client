@@ -10,22 +10,48 @@ import FilterBar from '@/components/common/FilterBar';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
-import {
-  SYSTEM_USERS,
-  USER_TYPES,
-  userInitial,
-  userTypeMeta,
-  type SystemUser,
-} from '@/data/groupPermissions';
+import { userTypeOptions, type UserTypeOption } from '../groupPermissionForm';
+import type { SystemUserDto } from '@/models';
+
+/** Accent per user type, assigned by position so colours stay stable. */
+const TYPE_COLORS = [
+  ACCENT.blue,
+  ACCENT.violet,
+  ACCENT.cyan,
+  ACCENT.amber,
+  ACCENT.pink,
+  ACCENT.teal,
+  ACCENT.indigo,
+] as const;
+
+const colorOfType = (types: UserTypeOption[], typeId: string): string =>
+  TYPE_COLORS[Math.max(0, types.findIndex((t) => t.id === typeId)) % TYPE_COLORS.length];
+
+/**
+ * Initials for an avatar: strips leading Thai academic/title prefixes
+ * (อ. ดร. ผศ. …) and any "(…)" suffix, then takes the first character of the
+ * remaining name. Falls back to the raw first character.
+ */
+const userInitial = (name: string): string => {
+  const cleaned = name
+    .replace(/\([^)]*\)/g, '')
+    .replace(/^(อ\.|ดร\.|ผศ\.|รศ\.|ศ\.|นาย|นางสาว|นาง|พี่)+/g, '')
+    .trim();
+  return (cleaned || name).charAt(0);
+};
 
 // ---------------------------------------------------------------------------
 // Individual users — DataGrid with a checkbox column bound to `userIds`.
 // ---------------------------------------------------------------------------
 
 function UsersGrid({
+  users,
+  types,
   userIds,
   onToggleUser,
 }: {
+  users: SystemUserDto[];
+  types: UserTypeOption[];
   userIds: string[];
   onToggleUser: (id: string) => void;
 }) {
@@ -33,7 +59,7 @@ function UsersGrid({
 
   const rows = React.useMemo(() => {
     const q = search.trim().toLowerCase();
-    const filtered = SYSTEM_USERS.filter(
+    const filtered = users.filter(
       (u) =>
         q === '' ||
         u.name.toLowerCase().includes(q) ||
@@ -44,7 +70,7 @@ function UsersGrid({
     return [...filtered].sort(
       (a, b) => Number(userIds.includes(b.id)) - Number(userIds.includes(a.id)),
     );
-  }, [search, userIds]);
+  }, [users, search, userIds]);
 
   const allSelected = rows.length > 0 && rows.every((u) => userIds.includes(u.id));
   const someSelected = rows.some((u) => userIds.includes(u.id));
@@ -57,7 +83,7 @@ function UsersGrid({
     });
   };
 
-  const columns: GridColDef<SystemUser>[] = [
+  const columns: GridColDef<SystemUserDto>[] = [
     {
       field: 'selection',
       headerName: '',
@@ -79,7 +105,7 @@ function UsersGrid({
         />
       ),
       // Visual only — the whole row toggles via onRowClick.
-      renderCell: (p: GridRenderCellParams<SystemUser>) => (
+      renderCell: (p: GridRenderCellParams<SystemUserDto>) => (
         <Box sx={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
           <Checkbox size="small" checked={userIds.includes(p.row.id)} sx={{ pointerEvents: 'none' }} />
         </Box>
@@ -91,8 +117,8 @@ function UsersGrid({
       flex: 1.4,
       minWidth: 190,
       valueGetter: (_v, row) => `${row.name} ${row.email} ${row.username}`,
-      renderCell: (p: GridRenderCellParams<SystemUser>) => {
-        const color = userTypeMeta(p.row.type)?.color ?? ACCENT.violet;
+      renderCell: (p: GridRenderCellParams<SystemUserDto>) => {
+        const color = colorOfType(types, p.row.user_type.id);
         return (
           <Stack direction="row" spacing={1.5} sx={{ height: '100%', alignItems: 'center' }}>
             <Avatar
@@ -136,7 +162,7 @@ function UsersGrid({
       headerName: 'ชื่อผู้ใช้',
       flex: 1,
       minWidth: 110,
-      renderCell: (p: GridRenderCellParams<SystemUser>) => (
+      renderCell: (p: GridRenderCellParams<SystemUserDto>) => (
         <Stack sx={{ height: '100%', justifyContent: 'center' }}>
           <Typography variant="body2" color="text.secondary" noWrap>
             {p.row.username}
@@ -148,15 +174,17 @@ function UsersGrid({
       field: 'type',
       headerName: 'ประเภท',
       width: 120,
-      valueGetter: (_v, row) => userTypeMeta(row.type)?.label ?? row.type,
-      renderCell: (p: GridRenderCellParams<SystemUser>) => {
-        const meta = userTypeMeta(p.row.type);
-        return (
-          <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'flex-start' }}>
-            {meta && <Chip size="sm" variant="soft" color={meta.color} label={meta.label} />}
-          </Stack>
-        );
-      },
+      valueGetter: (_v, row) => row.user_type.name,
+      renderCell: (p: GridRenderCellParams<SystemUserDto>) => (
+        <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'flex-start' }}>
+          <Chip
+            size="sm"
+            variant="soft"
+            color={colorOfType(types, p.row.user_type.id)}
+            label={p.row.user_type.name}
+          />
+        </Stack>
+      ),
     },
   ];
 
@@ -183,7 +211,7 @@ function UsersGrid({
         />
       </Box>
 
-      <DataGrid<SystemUser>
+      <DataGrid<SystemUserDto>
           rows={rows}
           columns={columns}
           getRowId={(row) => row.id}
@@ -226,19 +254,22 @@ function UsersGrid({
 // ---------------------------------------------------------------------------
 
 function TypesPicker({
+  options,
   types,
   onToggleType,
 }: {
+  options: UserTypeOption[];
   types: string[];
   onToggleType: (id: string) => void;
 }) {
   return (
     <Stack spacing={1}>
       <Typography variant="caption" color="text.secondary">
-        เพิ่มทั้งประเภท — ผู้ใช้ใหม่ที่เป็นประเภทนี้จะได้รับสิทธิ์นี้โดยอัตโนมัติ
+        เลือกทั้งประเภท — ติ๊กแล้วผู้ใช้ทุกคนของประเภทนั้นจะถูกเลือกเป็นสมาชิกให้ทันที
       </Typography>
-      {USER_TYPES.map((t) => {
+      {options.map((t) => {
         const checked = types.includes(t.id);
+        const color = colorOfType(options, t.id);
         return (
           <Stack
             key={t.id}
@@ -251,15 +282,15 @@ function TypesPicker({
               borderRadius: 1.5,
               cursor: 'pointer',
               border: '1px solid',
-              borderColor: checked ? t.color : 'divider',
-              bgcolor: checked ? alpha(t.color, 0.06) : 'transparent',
+              borderColor: checked ? color : 'divider',
+              bgcolor: checked ? alpha(color, 0.06) : 'transparent',
             }}
           >
             <Checkbox size="small" checked={checked} sx={{ p: 0 }} />
             <Box sx={{ flexGrow: 1 }}>
-              <Chip size="sm" variant="soft" color={t.color} label={t.label} />
+              <Chip size="sm" variant="soft" color={color} label={t.label} />
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                {t.description}
+                ผู้ใช้ {t.count} คนในระบบ
               </Typography>
             </Box>
           </Stack>
@@ -274,29 +305,38 @@ function TypesPicker({
  * reused outside the accordion — e.g. in the "เพิ่มคน" dialog on the list page.
  */
 export function MembersPicker({
+  users,
   userIds,
   types,
   onToggleUser,
   onToggleType,
 }: {
+  /** Every user in the system (`GET /user`). */
+  users: SystemUserDto[];
   userIds: string[];
   types: string[];
   onToggleUser: (id: string) => void;
   onToggleType: (id: string) => void;
 }) {
   const [tab, setTab] = React.useState(0);
+  const typeOptions = React.useMemo(() => userTypeOptions(users), [users]);
 
   /**
    * Toggling a type also (un)ticks every individual user of that type, so the
    * per-person list reflects it. Unticking a single person later doesn't clear
    * the type; re-ticking the type re-selects all of its users again.
+   *
+   * Only the resulting `userIds` reach the API — the group stores its members
+   * one by one, so a type is a selection shortcut and nothing more.
    */
   const handleToggleType = (typeId: string) => {
     const willBeOn = !types.includes(typeId);
     onToggleType(typeId);
-    SYSTEM_USERS.filter((u) => u.type === typeId).forEach((u) => {
-      if (userIds.includes(u.id) !== willBeOn) onToggleUser(u.id);
-    });
+    users
+      .filter((u) => u.user_type.id === typeId)
+      .forEach((u) => {
+        if (userIds.includes(u.id) !== willBeOn) onToggleUser(u.id);
+      });
   };
 
   return (
@@ -307,9 +347,9 @@ export function MembersPicker({
       </Tabs>
 
       {tab === 0 ? (
-        <UsersGrid userIds={userIds} onToggleUser={onToggleUser} />
+        <UsersGrid users={users} types={typeOptions} userIds={userIds} onToggleUser={onToggleUser} />
       ) : (
-        <TypesPicker types={types} onToggleType={handleToggleType} />
+        <TypesPicker options={typeOptions} types={types} onToggleType={handleToggleType} />
       )}
     </Box>
   );
@@ -317,6 +357,7 @@ export function MembersPicker({
 
 /** "สมาชิกในกลุ่ม" — per-user and per-type member picker. */
 export default function MembersSection({
+  users,
   userIds,
   types,
   onToggleUser,
@@ -324,6 +365,7 @@ export default function MembersSection({
   open,
   onToggle,
 }: {
+  users: SystemUserDto[];
   userIds: string[];
   types: string[];
   onToggleUser: (id: string) => void;
@@ -333,7 +375,13 @@ export default function MembersSection({
 }) {
   return (
     <SectionAccordion icon={PeopleIcon} title="สมาชิกในกลุ่ม" expanded={open} onToggle={onToggle}>
-      <MembersPicker userIds={userIds} types={types} onToggleUser={onToggleUser} onToggleType={onToggleType} />
+      <MembersPicker
+        users={users}
+        userIds={userIds}
+        types={types}
+        onToggleUser={onToggleUser}
+        onToggleType={onToggleType}
+      />
     </SectionAccordion>
   );
 }

@@ -3,13 +3,47 @@
  * domain) so services and slices import types from a single place:
  * `import type { LoginRequest } from '@/models'`.
  */
-export type { ApiEnvelope } from './api.model';
+export type { ApiEnvelope, PagedResult, PaginationQuery, RefDto } from './api.model';
 export type {
   AuthTokens,
   AuthUserDto,
+  ChangePasswordInput,
   LoginRequest,
   LoginResult,
   MeResult,
   SessionInfo,
   SessionUserDto,
+  UpdateProfileInput,
 } from './auth.model';
+export type {
+  CreateGroupPermissionInput,
+  GroupMemberDto,
+  GroupMenuNodeDto,
+  GroupPermissionDto,
+  GroupPermissionMenuItemInput,
+  GroupPermissionScopeItemInput,
+  GroupPermissionSummaryDto,
+  GroupScopeDto,
+  MenuActionDto,
+  UpdateGroupPermissionInput,
+  UserMenuNodeDto,
+  UserPermissionDto,
+  UserPermissionEntryDto,
+  UserPermissionGroupDto,
+} from './groupPermission.model';
+export type {
+  DepartmentDto,
+  FacultyDto,
+  FacultyRefDto,
+  FacultyWithDepartments,
+} from './organization.model';
+export { groupDepartmentsByFaculty } from './organization.model';
+export type { StatusDto } from './status.model';
+export { ACTIVE_STATUS_CODE, DRAFT_STATUS_CODE } from './status.model';
+export type {
+  AccountLockResult,
+  CreateSystemUserInput,
+  ResetPasswordResult,
+  SystemUserDto,
+  UpdateSystemUserInput,
+} from './user.model';

@@ -24,6 +24,11 @@ export function toAppUser(dto: AuthUserDto): User {
     id: dto.id,
     name: dto.name,
     username: dto.username,
+    email: dto.email,
+    profile_url: dto.profile_url,
+    must_change_password: dto.must_change_password,
+    lastLoginAt: dto.lastLoginAt,
+    userType: dto.userType,
     role: dto.role ?? appConfig.auth.defaultRole,
     roles: dto.roles,
   };

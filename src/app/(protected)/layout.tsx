@@ -1,5 +1,6 @@
 import AuthGuard from '@/components/auth/AuthGuard';
 import AppLayout from '@/components/layout/AppLayout';
+import MenuPermission from '@/components/layout/MenuPermission';
 
 /**
  * Layout for all authenticated screens. Guards access, then renders the
@@ -8,7 +9,9 @@ import AppLayout from '@/components/layout/AppLayout';
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthGuard>
-      <AppLayout>{children}</AppLayout>
+      <MenuPermission>
+        <AppLayout>{children}</AppLayout>
+      </MenuPermission>
     </AuthGuard>
   );
 }

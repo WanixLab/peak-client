@@ -3,11 +3,24 @@
  * Consumed by `services/authService` and the auth slice.
  */
 
+import type { RefDto } from './api.model';
+
 export interface LoginRequest {
   /** Username *or* email — the backend accepts either. */
   identifier: string;
   password: string;
   rememberMe?: boolean;
+}
+
+export interface UpdateProfileInput {
+  name: string;
+  email: string;
+  profile_url: string;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
 }
 
 /** The user object returned by `/auth/login`. */
@@ -16,6 +29,11 @@ export interface AuthUserDto {
   username: string;
   name: string;
   email: string;
+  profile_url?: string | null;
+  must_change_password?: boolean;
+  lastLoginAt?: string | null;
+  /** User type returned by `GET /auth/me`. */
+  userType?: RefDto;
   /** Not sent by the backend yet; kept optional for when it is. */
   role?: string;
   roles?: string[];

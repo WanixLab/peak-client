@@ -1,10 +1,14 @@
 'use client';
 
+import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Breadcrumbs as MuiBreadcrumbs, Link as MuiLink, Typography } from '@mui/material';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import { menuItems, type MenuItem } from '@/config';
+import type { MenuItem } from '@/config';
+import { useMenuPermission } from './MenuPermission';
+
+const STATIC_ROUTE_TITLES = new Map<string, string>([['/profile', 'โปรไฟล์ของฉัน']]);
 
 /**
  * Index the menu tree so a URL segment can be labeled and — crucially — so we
@@ -12,21 +16,27 @@ import { menuItems, type MenuItem } from '@/config';
  * have no page of their own; their container path (e.g. `/management`) is
  * recorded for labeling but never linked, so clicking it can't 404.
  */
-const routeTitles = new Map<string, string>();
-const containerTitles = new Map<string, string>();
-(function index(items: MenuItem[]) {
-  for (const item of items) {
-    if (item.path) routeTitles.set(item.path, item.title);
-    if (item.children && item.children.length > 0) {
-      const child = item.children.find((c) => c.path);
-      if (child?.path) {
-        const base = child.path.slice(0, child.path.lastIndexOf('/'));
-        if (base) containerTitles.set(base, item.title);
+function indexMenu(items: MenuItem[]) {
+  const routeTitles = new Map<string, string>();
+  const containerTitles = new Map<string, string>();
+
+  const index = (nodes: MenuItem[]) => {
+    for (const item of nodes) {
+      if (item.path) routeTitles.set(item.path, item.title);
+      if (item.children && item.children.length > 0) {
+        const child = item.children.find((candidate) => candidate.path);
+        if (child?.path) {
+          const base = child.path.slice(0, child.path.lastIndexOf('/'));
+          if (base) containerTitles.set(base, item.title);
+        }
+        index(item.children);
       }
-      index(item.children);
     }
-  }
-})(menuItems);
+  };
+
+  index(items);
+  return { routeTitles, containerTitles };
+}
 
 function prettify(segment: string): string {
   return segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
@@ -49,12 +59,17 @@ interface Crumb {
  */
 export default function Breadcrumbs() {
   const pathname = usePathname();
+  const { items } = useMenuPermission();
+  const { routeTitles, containerTitles } = React.useMemo(() => indexMenu(items), [items]);
   const segments = pathname.split('/').filter(Boolean);
 
   const crumbs: Crumb[] = segments.map((segment, i) => {
     const path = `/${segments.slice(0, i + 1).join('/')}`;
     const last = i === segments.length - 1;
-    const label = routeTitles.get(path) ?? containerTitles.get(path) ?? prettify(segment);
+    const label = STATIC_ROUTE_TITLES.get(path)
+      ?? routeTitles.get(path)
+      ?? containerTitles.get(path)
+      ?? prettify(segment);
     // Link only to real routes, and never link the current (last) page.
     const href = !last && routeTitles.has(path) ? path : undefined;
     return { path, label, href };

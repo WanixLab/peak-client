@@ -1,0 +1,194 @@
+'use client';
+
+import * as React from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
+import LogoutIcon from '@mui/icons-material/Logout';
+import { appConfig, resolveIcon, type MenuItem } from '@/config';
+import { ACTIVE_STATUS_CODE, type UserMenuNodeDto, type UserPermissionDto } from '@/models';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { logoutUser } from '@/redux/slices/authSlice';
+import { ApiError } from '@/services/apiClient';
+import * as groupPermissionService from '@/services/groupPermissionService';
+import {
+  findPermissionFallbackPath,
+  normalizeMenuPath,
+  resolvePagePermission,
+} from './menuPermissionAccess';
+
+interface MenuPermissionContextValue {
+  items: MenuItem[];
+  permission: UserPermissionDto;
+}
+
+const MenuPermissionContext = React.createContext<MenuPermissionContextValue | null>(null);
+const AUTHENTICATED_UTILITY_PATHS = new Set(['/profile']);
+
+function toMenuItem(node: UserMenuNodeDto): MenuItem {
+  return {
+    id: node.id,
+    title: node.name,
+    path: node.path ?? undefined,
+    icon: resolveIcon(node.icon),
+    children: node.children.map(toMenuItem),
+  };
+}
+
+function messageOf(error: unknown): string {
+  if (error instanceof ApiError || error instanceof Error) return error.message;
+  return 'โหลดเมนูสิทธิ์ไม่สำเร็จ';
+}
+
+export function useMenuPermission(): MenuPermissionContextValue {
+  const context = React.useContext(MenuPermissionContext);
+  if (!context) {
+    throw new Error('useMenuPermission must be used inside MenuPermission');
+  }
+  return context;
+}
+
+/**
+ * Loads the signed-in user's effective menu tree before the protected app shell
+ * is shown. The backend already excludes non-ACTIVE groups; the status check
+ * here is deliberately fail-closed so unexpected group data never renders a
+ * menu. The current pathname and its required VIEW/MANAGE action are checked
+ * before any protected page content is mounted.
+ */
+export default function MenuPermission({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  const userId = useAppSelector((state) => state.auth.user?.id);
+  const [permission, setPermission] = React.useState<UserPermissionDto | null>(null);
+  const [error, setError] = React.useState<{
+    userId: string;
+    retry: number;
+    message: string;
+  } | null>(null);
+  const [retry, setRetry] = React.useState(0);
+  const [loggingOut, setLoggingOut] = React.useState(false);
+
+  const handleLogout = React.useCallback(async () => {
+    setLoggingOut(true);
+    await dispatch(logoutUser());
+    router.replace(appConfig.routes.login);
+  }, [dispatch, router]);
+
+  React.useEffect(() => {
+    if (!userId) return;
+
+    let current = true;
+
+    void groupPermissionService
+      .me()
+      .then((result) => {
+        if (!current) return;
+        if (result.user_id !== userId) {
+          throw new Error('ข้อมูลสิทธิ์ไม่ตรงกับผู้ใช้ที่เข้าสู่ระบบ');
+        }
+        setError(null);
+        setPermission(result);
+      })
+      .catch((reason: unknown) => {
+        if (current) setError({ userId, retry, message: messageOf(reason) });
+      });
+
+    return () => {
+      current = false;
+    };
+  }, [retry, userId]);
+
+  const currentError =
+    error && error.userId === userId && error.retry === retry ? error.message : null;
+  const currentPermission = permission?.user_id === userId ? permission : null;
+  const hasActiveGroup = Boolean(
+    currentPermission &&
+      currentPermission.groups.length > 0 &&
+      currentPermission.groups.every(
+        (group) => group.status.code?.toUpperCase() === ACTIVE_STATUS_CODE,
+      ),
+  );
+  const items =
+    currentPermission && hasActiveGroup ? currentPermission.menus.map(toMenuItem) : [];
+  const pagePermission =
+    currentPermission && hasActiveGroup
+      ? resolvePagePermission(currentPermission, pathname)
+      : null;
+  const normalizedPathname = normalizeMenuPath(pathname);
+  const isAuthenticatedUtilityPath = Boolean(
+    normalizedPathname && AUTHENTICATED_UTILITY_PATHS.has(normalizedPathname),
+  );
+  const canAccess = isAuthenticatedUtilityPath || (pagePermission?.canAccess ?? false);
+  const fallbackPath =
+    currentPermission && hasActiveGroup
+      ? findPermissionFallbackPath(currentPermission)
+      : null;
+  const shouldRedirect = Boolean(
+    currentPermission &&
+      !canAccess &&
+      fallbackPath &&
+      fallbackPath !== normalizeMenuPath(pathname),
+  );
+
+  React.useEffect(() => {
+    if (shouldRedirect && fallbackPath) {
+      router.replace(fallbackPath);
+    }
+  }, [fallbackPath, router, shouldRedirect]);
+
+  if (currentError) {
+    return (
+      <Box sx={{ display: 'grid', minHeight: '100vh', placeItems: 'center', p: 3 }}>
+        <Stack spacing={2} sx={{ width: '100%', maxWidth: 480 }}>
+          <Alert severity="error">{currentError}</Alert>
+          <Button variant="contained" onClick={() => setRetry((value) => value + 1)}>
+            ลองโหลดเมนูอีกครั้ง
+          </Button>
+        </Stack>
+      </Box>
+    );
+  }
+
+  if (!currentPermission) {
+    return (
+      <Box sx={{ display: 'grid', minHeight: '100vh', placeItems: 'center' }}>
+        <CircularProgress aria-label="กำลังตรวจสอบสิทธิ์เมนู" />
+      </Box>
+    );
+  }
+
+  if (!canAccess) {
+    if (shouldRedirect) {
+      return (
+        <Box sx={{ display: 'grid', minHeight: '100vh', placeItems: 'center' }}>
+          <CircularProgress aria-label="กำลังเปลี่ยนไปยังหน้าที่ได้รับสิทธิ์" />
+        </Box>
+      );
+    }
+
+    return (
+      <Box sx={{ display: 'grid', minHeight: '100vh', placeItems: 'center', p: 3 }}>
+        <Stack spacing={2} sx={{ width: '100%', maxWidth: 520, alignItems: 'center' }}>
+          <Alert severity="warning" sx={{ width: '100%' }}>
+            คุณไม่มีสิทธิ์เข้าถึงหน้านี้ และไม่พบเมนูอื่นที่บัญชีนี้ได้รับสิทธิ์
+          </Alert>
+          <Button
+            variant="contained"
+            color="error"
+            startIcon={loggingOut ? <CircularProgress size={18} color="inherit" /> : <LogoutIcon />}
+            disabled={loggingOut}
+            onClick={() => void handleLogout()}
+          >
+            {loggingOut ? 'กำลังออกจากระบบ…' : 'ออกจากระบบ'}
+          </Button>
+        </Stack>
+      </Box>
+    );
+  }
+
+  return (
+    <MenuPermissionContext.Provider value={{ items, permission: currentPermission }}>
+      {children}
+    </MenuPermissionContext.Provider>
+  );
+}

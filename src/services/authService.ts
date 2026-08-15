@@ -2,9 +2,12 @@ import { apiClient } from './apiClient';
 import type {
   ApiEnvelope,
   AuthTokens,
+  AuthUserDto,
+  ChangePasswordInput,
   LoginRequest,
   LoginResult,
   MeResult,
+  UpdateProfileInput,
 } from '@/models';
 
 /**
@@ -36,6 +39,17 @@ export async function login(input: LoginRequest): Promise<LoginResult> {
 export async function me(): Promise<MeResult> {
   const res = await apiClient.get<ApiEnvelope<MeResult>>('/auth/me');
   return res.data;
+}
+
+/** PATCH /auth/me — update only the signed-in user's editable profile fields. */
+export async function updateProfile(input: UpdateProfileInput): Promise<AuthUserDto> {
+  const res = await apiClient.patch<ApiEnvelope<AuthUserDto>>('/auth/me', input);
+  return res.data;
+}
+
+/** POST /auth/change-password — verifies the current password before changing it. */
+export function changePassword(input: ChangePasswordInput): Promise<void> {
+  return apiClient.post<void>('/auth/change-password', input);
 }
 
 /** POST /auth/refresh — rotates the refresh token and issues a new pair. */

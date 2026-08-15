@@ -6,13 +6,11 @@ import { usePathname } from 'next/navigation';
 import {
   Box,
   Collapse,
-  Divider,
   Drawer,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  ListSubheader,
   Menu,
   MenuItem as MuiMenuItem,
   Toolbar,
@@ -24,7 +22,8 @@ import {
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setSidebar } from '@/redux/slices/uiSlice';
-import { appConfig, getMenuGroupsForRole, layoutConfig, type MenuItem } from '@/config';
+import { appConfig, layoutConfig, type MenuItem } from '@/config';
+import { useMenuPermission } from './MenuPermission';
 
 const bp = layoutConfig.permanentDrawerBreakpoint;
 
@@ -80,8 +79,7 @@ export default function Sidebar() {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
   const sidebarOpen = useAppSelector((state) => state.ui.sidebarOpen);
-  const role = useAppSelector((state) => state.auth.user?.role);
-  const groups = getMenuGroupsForRole(role);
+  const { items } = useMenuPermission();
 
   // Assume desktop for SSR/first paint so hydration matches, then correct.
   const isDesktop = useMediaQuery(theme.breakpoints.up(bp), { defaultMatches: true });
@@ -97,7 +95,7 @@ export default function Sidebar() {
 
   // The parent whose submenu holds the active route (or null when the active
   // route is a top-level item). This is the submenu expanded by default.
-  const activeParentId = groups.flatMap((group) => group.items).find(isParentActive)?.id ?? null;
+  const activeParentId = items.find(isParentActive)?.id ?? null;
 
   // Accordion behaviour (desktop): only one submenu is expanded at a time.
   // `openId` is the currently-open parent, or null when all are collapsed;
@@ -249,39 +247,14 @@ export default function Sidebar() {
     <>
       <Brand mini={mini} />
       <Box sx={{ overflowX: 'hidden', overflowY: 'auto', py: 1 }}>
-        {groups.map((group, index) => (
-          <List
-            key={group.section ?? `group-${index}`}
-            sx={{ px: mini ? 0.5 : 1 }}
-            subheader={
-              // Section heading when expanded; a thin divider between groups in
-              // the mini rail (skipped before the first group, which already
-              // sits under the brand).
-              group.section ? (
-                mini ? (
-                  index > 0 ? <Divider component="li" sx={{ mx: 1, my: 1 }} /> : undefined
-                ) : (
-                  <ListSubheader
-                    disableSticky
-                    sx={{
-                      bgcolor: 'transparent',
-                      color: 'primary.main',
-                      fontWeight: 700,
-                      fontSize: 12,
-                      letterSpacing: 0.6,
-                      textTransform: 'uppercase',
-                      lineHeight: 2.5,
-                    }}
-                  >
-                    {group.section}
-                  </ListSubheader>
-                )
-              ) : undefined
-            }
-          >
-            {group.items.map((item: MenuItem) => renderItem(item, mini, onNavigate))}
-          </List>
-        ))}
+        <List sx={{ px: mini ? 0.5 : 1 }}>
+          {items.map((item) => renderItem(item, mini, onNavigate))}
+        </List>
+        {!mini && items.length === 0 && (
+          <Typography color="text.secondary" sx={{ px: 2, py: 3, textAlign: 'center', fontSize: 13 }}>
+            ไม่มีเมนูที่ได้รับสิทธิ์
+          </Typography>
+        )}
       </Box>
 
       {/* Flyout submenu for the collapsed rail (anchored to the parent icon). */}

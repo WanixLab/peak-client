@@ -10,7 +10,7 @@ import SectionAccordion from '../SectionAccordion';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
-import { ORGANIZATION } from '@/data/academicData';
+import type { FacultyWithDepartments } from '@/models';
 
 // ---------------------------------------------------------------------------
 // One faculty card: header (whole-faculty toggle + count) + department grid.
@@ -23,13 +23,13 @@ function FacultyCard({
   onToggleFaculty,
   onToggleDepartment,
 }: {
-  faculty: (typeof ORGANIZATION)[number];
+  faculty: FacultyWithDepartments;
   facChecked: boolean;
   departmentIds: string[];
   onToggleFaculty: (id: string) => void;
   onToggleDepartment: (id: string) => void;
 }) {
-  const deps = faculty.children ?? [];
+  const deps = faculty.departments;
   const selCount = facChecked ? deps.length : deps.filter((d) => departmentIds.includes(d.id)).length;
   const active = facChecked || selCount > 0;
 
@@ -85,6 +85,11 @@ function FacultyCard({
           gap: 1,
         }}
       >
+        {deps.length === 0 && (
+          <Typography variant="caption" color="text.secondary">
+            คณะนี้ยังไม่มีสาขา — ขอบเขตเก็บเป็นคู่ คณะ+สาขา จึงยังกำหนดให้กลุ่มไม่ได้
+          </Typography>
+        )}
         {deps.map((dep) => {
           const depChecked = facChecked || departmentIds.includes(dep.id);
           return (
@@ -111,11 +116,9 @@ function FacultyCard({
                 <Typography variant="body2" noWrap>
                   {dep.name}
                 </Typography>
-                {dep.head && (
-                  <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-                    หัวหน้า: {dep.head}
-                  </Typography>
-                )}
+                <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                  {dep.code}
+                </Typography>
               </Box>
             </Stack>
           );
@@ -126,6 +129,7 @@ function FacultyCard({
 }
 
 function ScopePicker({
+  faculties,
   allScope,
   facultyIds,
   departmentIds,
@@ -133,6 +137,7 @@ function ScopePicker({
   onToggleFaculty,
   onToggleDepartment,
 }: {
+  faculties: FacultyWithDepartments[];
   allScope: boolean;
   facultyIds: string[];
   departmentIds: string[];
@@ -192,7 +197,7 @@ function ScopePicker({
           <Typography variant="caption" color="text.secondary">
             เลือกทั้งคณะ (ครอบคลุมทุกสาขาในคณะ) หรือเจาะจงเฉพาะบางสาขา — สมาชิกจะเห็นเฉพาะที่เลือกไว้
           </Typography>
-          {ORGANIZATION.map((fac) => (
+          {faculties.map((fac) => (
             <FacultyCard
               key={fac.id}
               faculty={fac}
@@ -210,6 +215,7 @@ function ScopePicker({
 
 /** "ขอบเขตการเข้าถึง (คณะ/สาขา)" — faculty / department scope picker. */
 export default function ScopeSection({
+  faculties,
   allScope,
   facultyIds,
   departmentIds,
@@ -219,6 +225,8 @@ export default function ScopeSection({
   open,
   onToggle,
 }: {
+  /** Faculties with their departments nested (`groupDepartmentsByFaculty`). */
+  faculties: FacultyWithDepartments[];
   allScope: boolean;
   facultyIds: string[];
   departmentIds: string[];
@@ -232,6 +240,7 @@ export default function ScopeSection({
     <SectionAccordion icon={AccountTreeIcon} title="ขอบเขตการเข้าถึง (คณะ/สาขา)" expanded={open} onToggle={onToggle}>
       <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
         <ScopePicker
+          faculties={faculties}
           allScope={allScope}
           facultyIds={facultyIds}
           departmentIds={departmentIds}

@@ -46,7 +46,7 @@ import { ORGANIZATION, subjectByCode, facultyOfDepartment } from '@/data/academi
  * หน้านี้ตอบคำถามเดียวคือ "ตอนนี้งานประเมินเดินไปถึงไหน และต้องรีบจัดการอะไร"
  * จึงแสดงเฉพาะตัวชี้วัดที่นำไปลงมือต่อได้ — ความคืบหน้า งานค้าง งานเลยกำหนด
  * ภาระของผู้ประเมิน และงานมอบหมายที่ต้องเร่ง — ส่วนคะแนนรายบุคคลอยู่ที่หน้า
- * "คะแนน" (`/scores`) ไม่นำมาซ้ำที่นี่
+ * "คะแนน" (`/score`) ไม่นำมาซ้ำที่นี่
  */
 
 const DAY = 86_400_000;
@@ -446,7 +446,7 @@ export default function DashboardPage() {
             caption={
               <MuiLink
                 component={Link}
-                href="/assignment"
+                href="/evaluation/assignment"
                 underline="hover"
                 sx={{
                   display: 'inline-flex',

@@ -390,12 +390,12 @@ export default function ComponentsPlaygroundPage() {
           title={null}
           columns={{ xs: 1, sm: 2, lg: 3 }}
           actions={[
-            { id: 'evaluate', title: 'New Evaluation', description: 'Start an evaluation round', href: '/evaluation/tasks', icon: RateReviewIcon, color: ACCENT.violet },
-            { id: 'scores', title: 'View Scores', description: 'Browse submitted results', href: '/scores/view', icon: ScoreIcon, color: ACCENT.green },
-            { id: 'export', title: 'Export Report', description: 'Download the score report', href: '/scores/export', icon: DownloadIcon, color: ACCENT.blue },
-            { id: 'assign', title: 'Assignment', description: 'Assign evaluators', href: '/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
-            { id: 'members', title: 'Members', description: 'Manage user accounts', href: '/users/members', icon: PeopleIcon, color: ACCENT.pink },
-            { id: 'forms', title: 'Form Builder', description: 'Create evaluation forms', href: '/forms/builder', icon: DynamicFormIcon, color: ACCENT.amber },
+            { id: 'evaluate', title: 'New Evaluation', description: 'Start an evaluation round', href: '/evaluation/my-evaluations', icon: RateReviewIcon, color: ACCENT.violet },
+            { id: 'scores', title: 'View Scores', description: 'Browse submitted results', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
+            { id: 'export', title: 'Export Report', description: 'Download the score report', href: '/score/export', icon: DownloadIcon, color: ACCENT.blue },
+            { id: 'assign', title: 'Assignment', description: 'Assign evaluators', href: '/evaluation/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
+            { id: 'users', title: 'Users', description: 'Manage user accounts', href: '/user-management/user', icon: PeopleIcon, color: ACCENT.pink },
+            { id: 'forms', title: 'Form Builder', description: 'Create evaluation forms', href: '/form-management/builder', icon: DynamicFormIcon, color: ACCENT.amber },
           ]}
         />
       </Section>

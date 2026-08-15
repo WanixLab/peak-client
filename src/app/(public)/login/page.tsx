@@ -8,30 +8,111 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   Alert,
+  AlertTitle,
   Box,
   Button,
   Card,
   CardContent,
   Checkbox,
+  CircularProgress,
   // Divider, // ← เปิดใช้คู่กับบล็อก "OR + Continue with Google" ด้านล่าง
   FormControlLabel,
+  IconButton,
+  InputAdornment,
   Link as MuiLink,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
+import { Eye, EyeOff, Lock, User } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { clearAuthError, fetchSession, loginUser } from '@/redux/slices/authSlice';
+import { alert } from '@/components/alert/AlertProvider';
 import { appConfig } from '@/config';
+import { fieldSx, glassCard, hairlineSx, submitButtonSx } from '../authStyles';
 
 const loginSchema = z.object({
   // The backend takes either a username or an email in `identifier`.
-  identifier: z.string().min(1, 'Please enter your username or email'),
-  password: z.string().min(1, 'Please enter your password'),
+  identifier: z.string().min(1, 'กรุณากรอกชื่อผู้ใช้หรืออีเมล'),
+  password: z.string().min(1, 'กรุณากรอกรหัสผ่าน'),
   remember: z.boolean(),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
+
+interface LoginErrorContent {
+  title: string;
+  detail: string;
+}
+
+const INDEFINITE_SUSPENSION_THRESHOLD_SECONDS = 50 * 365 * 24 * 60 * 60;
+
+function formatRemainingTime(totalSeconds: number): string {
+  let remaining = Math.max(1, Math.floor(totalSeconds));
+  const parts: string[] = [];
+  const units = [
+    { label: 'วัน', seconds: 24 * 60 * 60 },
+    { label: 'ชั่วโมง', seconds: 60 * 60 },
+    { label: 'นาที', seconds: 60 },
+    { label: 'วินาที', seconds: 1 },
+  ];
+
+  for (const unit of units) {
+    const value = Math.floor(remaining / unit.seconds);
+    if (value > 0) {
+      parts.push(`${value.toLocaleString('th-TH')} ${unit.label}`);
+      remaining %= unit.seconds;
+    }
+    if (parts.length === 2) break;
+  }
+
+  return parts.join(' ') || '1 วินาที';
+}
+
+function formatUnlockDateTime(value: Date): string {
+  return new Intl.DateTimeFormat('th-TH-u-ca-gregory', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(value);
+}
+
+function loginErrorContent(message: string): LoginErrorContent {
+  const locked = message.match(/Account locked\.\s*Try again in\s*(\d+)\s*second/i);
+  if (locked) {
+    const remainingSeconds = Number(locked[1]);
+    if (remainingSeconds >= INDEFINITE_SUSPENSION_THRESHOLD_SECONDS) {
+      return {
+        title: 'บัญชีถูกระงับ',
+        detail: 'บัญชีนี้ถูกระงับโดยผู้ดูแลระบบ กรุณาติดต่อผู้ดูแลระบบเพื่อขอปลดระงับบัญชี',
+      };
+    }
+    const unlockAt = new Date(Date.now() + remainingSeconds * 1000);
+    return {
+      title: 'บัญชีถูกระงับชั่วคราว',
+      detail: `กรุณาลองใหม่ในอีก ${formatRemainingTime(remainingSeconds)} ระบบจะปลดระงับอัตโนมัติวันที่ ${formatUnlockDateTime(unlockAt)} น.`,
+    };
+  }
+
+  if (/Account (?:is )?inactive|User is inactive/i.test(message)) {
+    return {
+      title: 'บัญชีถูกปิดการใช้งาน',
+      detail: 'บัญชีนี้ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อผู้ดูแลระบบเพื่อขอเปิดใช้งานอีกครั้ง',
+    };
+  }
+
+  if (/Invalid credentials/i.test(message)) {
+    return {
+      title: 'เข้าสู่ระบบไม่สำเร็จ',
+      detail: 'ชื่อผู้ใช้/อีเมล หรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบแล้วลองใหม่',
+    };
+  }
+
+  return { title: 'เข้าสู่ระบบไม่สำเร็จ', detail: message };
+}
 
 /* ---------------------------------------------------------------------------
  * เก็บไว้: หน้าตาเดิม (demo login + ปุ่ม Google) — ปิดไว้เฉย ๆ ยังไม่ลบ
@@ -89,6 +170,8 @@ export default function LoginPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { hydrated, isAuthenticated, error, status } = useAppSelector((state) => state.auth);
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [loginSubmissionActive, setLoginSubmissionActive] = React.useState(false);
 
   const {
     register,
@@ -101,10 +184,10 @@ export default function LoginPage() {
 
   // If already logged in, skip the login screen.
   React.useEffect(() => {
-    if (hydrated && isAuthenticated) {
+    if (hydrated && isAuthenticated && !loginSubmissionActive) {
       router.replace(appConfig.routes.afterLogin);
     }
-  }, [hydrated, isAuthenticated, router]);
+  }, [hydrated, isAuthenticated, loginSubmissionActive, router]);
 
   // Don't carry a previous failure into a fresh visit.
   React.useEffect(() => {
@@ -112,6 +195,7 @@ export default function LoginPage() {
   }, [dispatch]);
 
   const onSubmit = async (data: LoginForm) => {
+    setLoginSubmissionActive(true);
     const result = await dispatch(
       loginUser({
         identifier: data.identifier.trim(),
@@ -123,9 +207,25 @@ export default function LoginPage() {
     if (loginUser.fulfilled.match(result)) {
       // Pull the session straight after signing in — one `GET /auth/me` you can
       // open in DevTools → Network to see exactly what the session holds.
-      await dispatch(fetchSession());
+      const sessionResult = await dispatch(fetchSession());
+      if (
+        fetchSession.fulfilled.match(sessionResult)
+        && sessionResult.payload.user.must_change_password
+      ) {
+        await alert.fire({
+          icon: 'warning',
+          title: 'กรุณาเปลี่ยนรหัสผ่าน',
+          text: 'บัญชีนี้กำลังใช้รหัสผ่านชั่วคราว เพื่อความปลอดภัยกรุณาตั้งรหัสผ่านใหม่ก่อนเริ่มใช้งานระบบ',
+          confirmText: 'ไปเปลี่ยนรหัสผ่าน',
+          dismissible: false,
+        });
+        router.replace('/profile');
+        return;
+      }
       router.replace(appConfig.routes.afterLogin);
+      return;
     }
+    setLoginSubmissionActive(false);
   };
 
   /* เก็บไว้: flow เดิมแบบ demo (ไม่เรียก API) — ปิดไว้ ยังไม่ลบ
@@ -153,62 +253,137 @@ export default function LoginPage() {
   };
   */
 
+  const loading = status === 'loading';
+  const displayedError = error ? loginErrorContent(error) : null;
+
   return (
     <Card
       variant="elevation"
-      sx={{
-        width: '100%',
-        maxWidth: 440,
-        borderRadius: 3,
-        boxShadow: '0 24px 60px -12px rgba(2, 8, 40, 0.45)',
-      }}
+      sx={glassCard}
     >
-      <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
-        <Stack spacing={1} sx={{ mb: 3, textAlign: 'center', alignItems: 'center' }}>
+      <CardContent sx={{ p: { xs: 3, sm: 4.5 } }}>
+        <Stack spacing={1} sx={{ mb: 3.5, textAlign: 'center', alignItems: 'center' }}>
           <Box
             component="img"
             src="/PEAK-icon.png"
-            alt={appConfig.name}
-            sx={{ width: 64, height: 64, mb: 1 }}
+            alt={appConfig.shortName}
+            sx={{
+              width: 68,
+              height: 68,
+              mb: 1,
+              // Soft halo around the mark itself, no container.
+              filter: 'drop-shadow(0 8px 22px rgba(109, 40, 217, 0.35))',
+            }}
           />
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>
-            Welcome back
+          <Typography variant="h5" sx={{ fontWeight: 700, color: 'var(--auth-card-text)' }}>
+            ยินดีต้อนรับกลับ
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Sign in to your {appConfig.name} account
+          <Typography variant="body2" sx={{ color: 'var(--auth-card-muted)' }}>
+            เข้าสู่ระบบเพื่อใช้งาน {appConfig.shortName}
           </Typography>
         </Stack>
 
         <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
-          <Stack spacing={2}>
-            {error && <Alert severity="error">{error}</Alert>}
+          <Stack spacing={2.25}>
+            {displayedError && (
+              <Alert
+                severity="error"
+                variant="outlined"
+                sx={(theme) => ({
+                  borderRadius: 2.5,
+                  color: 'var(--auth-card-danger)',
+                  borderColor: 'color-mix(in srgb, var(--auth-card-danger) 45%, transparent)',
+                  backgroundColor: 'rgba(220, 38, 38, 0.08)',
+                  '& .MuiAlert-icon': { color: 'var(--auth-card-danger)' },
+                  ...theme.applyStyles('dark', {
+                    backgroundColor: 'rgba(127, 29, 29, 0.25)',
+                  }),
+                })}
+              >
+                <AlertTitle sx={{ mb: 0.25, fontWeight: 700 }}>
+                  {displayedError.title}
+                </AlertTitle>
+                {displayedError.detail}
+              </Alert>
+            )}
 
             <TextField
-              label="Username or email"
+              label="ชื่อผู้ใช้ หรือ อีเมล"
               fullWidth
               autoFocus
               autoComplete="username"
               error={Boolean(errors.identifier)}
               helperText={errors.identifier?.message}
+              sx={fieldSx}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start" sx={{ color: 'var(--auth-card-muted)' }}>
+                      <User size={18} />
+                    </InputAdornment>
+                  ),
+                },
+              }}
               {...register('identifier')}
             />
             <TextField
-              label="Password"
-              type="password"
+              label="รหัสผ่าน"
+              type={showPassword ? 'text' : 'password'}
               fullWidth
               autoComplete="current-password"
               error={Boolean(errors.password)}
               helperText={errors.password?.message}
+              sx={fieldSx}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start" sx={{ color: 'var(--auth-card-muted)' }}>
+                      <Lock size={18} />
+                    </InputAdornment>
+                  ),
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        edge="end"
+                        size="small"
+                        aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                        sx={{ color: 'var(--auth-card-muted)' }}
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                },
+              }}
               {...register('password')}
             />
 
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
               <FormControlLabel
-                control={<Checkbox size="small" {...register('remember')} />}
-                label={<Typography variant="body2">Remember me</Typography>}
+                control={
+                  <Checkbox
+                    size="small"
+                    sx={{
+                      color: 'var(--auth-card-muted)',
+                      '&.Mui-checked': { color: 'var(--auth-card-accent)' },
+                    }}
+                    {...register('remember')}
+                  />
+                }
+                label={
+                  <Typography variant="body2" sx={{ color: 'var(--auth-card-muted)' }}>
+                    จดจำการเข้าสู่ระบบ
+                  </Typography>
+                }
               />
-              <MuiLink href="#" variant="body2" underline="hover">
-                Forgot password?
+              <MuiLink
+                href="#"
+                variant="body2"
+                underline="hover"
+                sx={{ color: 'var(--auth-card-accent)', fontWeight: 500 }}
+              >
+                ลืมรหัสผ่าน?
               </MuiLink>
             </Stack>
 
@@ -217,9 +392,13 @@ export default function LoginPage() {
               variant="contained"
               size="large"
               fullWidth
-              disabled={status === 'loading'}
+              disabled={loading}
+              startIcon={
+                loading ? <CircularProgress size={18} thickness={5} color="inherit" /> : null
+              }
+              sx={submitButtonSx}
             >
-              {status === 'loading' ? 'Signing in…' : 'Sign in'}
+              {loading ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
             </Button>
 
             {/* เก็บไว้: demo hint + ตัวคั่น OR + ปุ่ม Continue with Google
@@ -246,10 +425,20 @@ export default function LoginPage() {
           </Stack>
         </Box>
 
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 3, textAlign: 'center' }}>
-          Don&apos;t have an account?{' '}
-          <MuiLink component={Link} href="/register" underline="hover" sx={{ fontWeight: 600 }}>
-            Sign up
+        {/* Hairline separator before the footer. */}
+        <Box
+          sx={{ mt: 3.5, ...hairlineSx }}
+        />
+
+        <Typography variant="body2" sx={{ mt: 2.5, textAlign: 'center', color: 'var(--auth-card-muted)' }}>
+          ยังไม่มีบัญชีผู้ใช้?{' '}
+          <MuiLink
+            component={Link}
+            href="/register"
+            underline="hover"
+            sx={{ color: 'var(--auth-card-accent)', fontWeight: 600 }}
+          >
+            สมัครสมาชิก
           </MuiLink>
         </Typography>
       </CardContent>
