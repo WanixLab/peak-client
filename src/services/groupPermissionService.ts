@@ -27,7 +27,7 @@ export async function list(
 ): Promise<PagedResult<GroupPermissionDto>> {
   const res = await apiClient.get<ApiEnvelope<PagedResult<GroupPermissionDto>>>(
     '/group-permission',
-    { query: { ...query } },
+    { query: { sort_dir: 'desc', ...query } },
   );
   return res.data;
 }

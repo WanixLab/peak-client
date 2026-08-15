@@ -3,6 +3,7 @@ import type {
   ApiEnvelope,
   AccountLockResult,
   CreateSystemUserInput,
+  PaginationQuery,
   RefDto,
   ResetPasswordResult,
   SystemUserDto,
@@ -13,9 +14,11 @@ import type {
  * User service — CRUD against the backend `/user` module.
  */
 
-/** GET /user — all users in the system. */
-export async function list(): Promise<SystemUserDto[]> {
-  const res = await apiClient.get<ApiEnvelope<SystemUserDto[]>>('/user');
+/** GET /user — all users in the system, newest first by default. */
+export async function list(query: PaginationQuery = {}): Promise<SystemUserDto[]> {
+  const res = await apiClient.get<ApiEnvelope<SystemUserDto[]>>('/user', {
+    query: { sort_dir: 'desc', ...query },
+  });
   return res.data;
 }
 
