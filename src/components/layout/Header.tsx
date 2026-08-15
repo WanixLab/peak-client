@@ -22,10 +22,10 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import PersonIcon from '@mui/icons-material/Person';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { useAppDispatch } from '@/redux/hooks';
 import { toggleSidebar } from '@/redux/slices/uiSlice';
-import { logout } from '@/redux/slices/authSlice';
-import { clearSession } from '@/lib/authStorage';
+import { logoutUser } from '@/redux/slices/authSlice';
+import { useSession } from '@/hooks/useSession';
 import { appConfig, layoutConfig } from '@/config';
 import Breadcrumbs from './Breadcrumbs';
 import ThemeToggle from './ThemeToggle';
@@ -40,13 +40,15 @@ import ThemeToggle from './ThemeToggle';
 export default function Header() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const user = useAppSelector((state) => state.auth.user);
+  // `useSession()` = ข้อมูล session ที่ล็อกอินอยู่ (session.username / .name / .role …)
+  const session = useSession();
+  const user = session.user;
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
 
-  const handleLogout = () => {
+  /** Revoke the session on the server, clear it locally, then go to /login. */
+  const handleLogout = async () => {
     setAnchorEl(null);
-    clearSession();
-    dispatch(logout());
+    await dispatch(logoutUser());
     router.replace(appConfig.routes.login);
   };
 

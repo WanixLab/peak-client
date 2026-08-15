@@ -1,0 +1,54 @@
+import { apiClient } from './apiClient';
+import type {
+  ApiEnvelope,
+  AuthTokens,
+  LoginRequest,
+  LoginResult,
+  MeResult,
+} from '@/models';
+
+/**
+ * Authentication service — talks to the PEAK backend (`/auth/*`).
+ *
+ * Every backend response is wrapped in the same envelope
+ * (`{ success, message, timestamp, data }`), so each function unwraps `data`
+ * and returns the payload the rest of the app cares about. Errors surface as
+ * `ApiError` with the backend's `message` (e.g. "Invalid credentials").
+ *
+ * The request/response types live in `@/models` (see `models/auth.model.ts`).
+ */
+
+/** POST /auth/login — 401 on bad credentials, 403 when the account is locked. */
+export async function login(input: LoginRequest): Promise<LoginResult> {
+  const res = await apiClient.post<ApiEnvelope<LoginResult>>(
+    '/auth/login',
+    { rememberMe: false, ...input },
+    { skipAuth: true },
+  );
+  return res.data;
+}
+
+/**
+ * GET /auth/me — the session behind the current access token (user + session
+ * window). Called after login and on app start, which also makes the session
+ * visible as its own request/response in DevTools → Network.
+ */
+export async function me(): Promise<MeResult> {
+  const res = await apiClient.get<ApiEnvelope<MeResult>>('/auth/me');
+  return res.data;
+}
+
+/** POST /auth/refresh — rotates the refresh token and issues a new pair. */
+export async function refresh(refreshToken: string): Promise<AuthTokens> {
+  const res = await apiClient.post<ApiEnvelope<AuthTokens>>(
+    '/auth/refresh',
+    { refreshToken },
+    { skipAuth: true },
+  );
+  return res.data;
+}
+
+/** POST /auth/logout — revokes every active session of the current user. */
+export function logout(): Promise<void> {
+  return apiClient.post<void>('/auth/logout');
+}

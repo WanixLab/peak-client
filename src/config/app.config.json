@@ -5,16 +5,16 @@
   "defaultLocale": "en",
   "version": "0.1.0",
   "api": {
-    "baseUrl": "http://localhost:8080/api",
+    "baseUrl": "http://localhost:5000/api",
     "timeoutMs": 15000
   },
   "auth": {
     "tokenStorageKey": "wanix.auth.token",
+    "refreshTokenStorageKey": "wanix.auth.refreshToken",
     "userStorageKey": "wanix.auth.user",
-    "demo": {
-      "username": "admin@wanix.dev",
-      "password": "password"
-    }
+    "rememberStorageKey": "wanix.auth.remember",
+    "rememberMeFallbackSec": 2592000,
+    "defaultRole": "admin"
   },
   "routes": {
     "login": "/login",
