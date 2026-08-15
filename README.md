@@ -86,10 +86,9 @@ npm run build        # production build (standalone)
 npm run start        # run the production build
 npm run lint         # eslint
 npm run typecheck    # tsc --noEmit
-npm test             # vitest unit tests
-npm run test:e2e     # playwright (auto-starts a dev server)
-npm run test:docker  # build + run e2e in Docker (see below)
 ```
+
+> Tests live in a separate repository — this repo ships application code only.
 
 ## Docker
 
@@ -100,16 +99,3 @@ npm run test:docker  # build + run e2e in Docker (see below)
 | `docker-compose.dev.yml`   | dev server with hot reload                           |
 | `docker-compose.uat.yml`   | UAT/staging on `:3001`                               |
 | `docker-compose.prod.yml`  | production deploy                                    |
-| `docker-compose.test.yml`  | builds the app + runs Playwright against it         |
-
-### Run the e2e suite in Docker
-
-```bash
-npm run test:docker
-# = docker compose -f docker-compose.test.yml up --build \
-#     --abort-on-container-exit --exit-code-from e2e
-```
-
-The `app` service is built and health-checked, then the `e2e` service runs
-Playwright against it (`BASE_URL=http://app:3000`) and exits with the test
-status code — suitable for CI gating.
