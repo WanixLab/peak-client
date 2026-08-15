@@ -27,6 +27,7 @@ import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { MembersPicker } from '@/components/group-permission/sections/MembersSection';
 import { alert } from '@/components/alert/AlertProvider';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { useGroupPermissionLookups } from '@/hooks/useGroupPermissionLookups';
@@ -56,6 +57,7 @@ const sameSet = (a: string[], b: string[]) =>
 
 export default function GroupPermissionPage() {
   const router = useRouter();
+  const { canManage, isViewOnly } = usePagePermission();
   const dispatch = useAppDispatch();
   const groups = useAppSelector(selectGroupPermissions);
   const status = useAppSelector(selectGroupPermissionsStatus);
@@ -132,10 +134,13 @@ export default function GroupPermissionPage() {
   }, [groups, search]);
 
   const goAdd = () => router.push('/user-management/group-permission/add');
-  const goEdit = (id: string) => router.push(`/user-management/group-permission/edit/${id}`);
+  const goEdit = React.useCallback(
+    (id: string) => router.push(`/user-management/group-permission/edit/${id}`),
+    [router],
+  );
 
   /** Confirm, then delete a group and report the result. */
-  const requestDelete = async (g: GroupPermissionDto) => {
+  const requestDelete = React.useCallback(async (g: GroupPermissionDto) => {
     const ok = await alert.confirm(
       'ลบกลุ่มสิทธิ์',
       `ลบกลุ่ม “${g.name}”? สมาชิกจะไม่ได้รับสิทธิ์จากกลุ่มนี้อีก การกระทำนี้ย้อนกลับไม่ได้`,
@@ -148,10 +153,10 @@ export default function GroupPermissionPage() {
     } catch (err) {
       await alert.error('ลบไม่สำเร็จ', String(err));
     }
-  };
+  }, [dispatch]);
 
-  const columns = React.useMemo<GridColDef<GroupPermissionDto>[]>(
-    () => [
+  const columns = React.useMemo<GridColDef<GroupPermissionDto>[]>(() => {
+    const base: GridColDef<GroupPermissionDto>[] = [
       {
         field: 'order',
         headerName: 'ลำดับ',
@@ -238,7 +243,9 @@ export default function GroupPermissionPage() {
           </Stack>
         ),
       },
-      {
+    ];
+    if (canManage) {
+      base.push({
         field: 'actions',
         headerName: 'จัดการ',
         width: 140,
@@ -278,21 +285,23 @@ export default function GroupPermissionPage() {
             </Tooltip>
           </Stack>
         ),
-      },
-    ],
-    [],
-  );
+      });
+    }
+    return base;
+  }, [canManage, goEdit, requestDelete]);
 
   return (
     <Stack spacing={3}>
       <PageHeader
         title="สิทธิ์กลุ่มผู้ใช้"
-        description="กำหนดกลุ่มสิทธิ์ — เมนูที่เข้าถึงได้ สมาชิกในกลุ่ม และขอบเขตคณะ/สาขาที่มองเห็น"
-        actions={
+        description={isViewOnly
+          ? 'ดูกลุ่มสิทธิ์ เมนู สมาชิก และขอบเขตการมองเห็น (สิทธิ์ดูอย่างเดียว)'
+          : 'กำหนดกลุ่มสิทธิ์ — เมนูที่เข้าถึงได้ สมาชิกในกลุ่ม และขอบเขตคณะ/สาขาที่มองเห็น'}
+        actions={canManage ? (
           <Button variant="solid" startIcon={AddIcon} onClick={goAdd}>
             เพิ่มกลุ่มสิทธิ์
           </Button>
-        }
+        ) : undefined}
       />
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>

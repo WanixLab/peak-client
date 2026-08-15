@@ -794,7 +794,7 @@ export default function UserPage() {
           />
         </Box>
 
-        <Box sx={{ width: '100%', minWidth: 0, overflowX: 'auto' }}>
+        <Box sx={{ width: '100%', minWidth: 0 }}>
           <DataGrid
             rows={rows}
             columns={columns}
@@ -807,7 +807,7 @@ export default function UserPage() {
             initialState={{ pagination: { paginationModel: { pageSize: 10, page: 0 } } }}
             localeText={{ noRowsLabel: 'ไม่พบผู้ใช้งาน' }}
             sx={(theme) => ({
-              border: 'none', minWidth: 1140, minHeight: 440,
+              border: 'none', width: '100%', minWidth: 0, minHeight: 440,
               '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', overflow: 'hidden', borderBottom: 'none', py: 0 },
               '& .MuiDataGrid-columnHeaders': { borderBottom: 'none' },
               '& .MuiDataGrid-footerContainer': { borderTop: 'none' },
