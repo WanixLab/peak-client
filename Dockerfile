@@ -14,6 +14,10 @@ RUN npm ci
 # ---- Build ----
 FROM base AS builder
 ENV NEXT_TELEMETRY_DISABLED=1
+# NEXT_PUBLIC_* is inlined into the browser bundle at build time, so the API URL
+# must arrive as a build arg — setting it at runtime has no effect on the client.
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

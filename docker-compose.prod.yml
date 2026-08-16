@@ -13,10 +13,12 @@ services:
     build:
       context: .
       target: runner
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}   # ฝังลง bundle ตอน build
     image: wanix-client:prod
     container_name: wanix-client-prod
     ports:
-      - "3000:3000"
+      - "9110:3000"             # เข้าใช้งานที่ host :9110
     environment:
       NODE_ENV: production
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}   # ไม่มี default -> ต้องตั้งเอง
