@@ -431,7 +431,7 @@ export default function LoginPage() {
           sx={{ mt: 3.5, ...hairlineSx }}
         />
 
-        <Typography variant="body2" sx={{ mt: 2.5, textAlign: 'center', color: 'var(--auth-card-muted)' }}>
+        {/* <Typography variant="body2" sx={{ mt: 2.5, textAlign: 'center', color: 'var(--auth-card-muted)' }}>
           ยังไม่มีบัญชีผู้ใช้?{' '}
           <MuiLink
             component={Link}
@@ -441,7 +441,7 @@ export default function LoginPage() {
           >
             สมัครสมาชิก
           </MuiLink>
-        </Typography>
+        </Typography> */}
         <Typography variant="body2" sx={{ mt: 1.25, textAlign: 'center', color: 'var(--auth-card-muted)' }}>
           เข้าสู่ระบบไม่ได้หรือต้องการความช่วยเหลือ?{' '}
           <MuiLink

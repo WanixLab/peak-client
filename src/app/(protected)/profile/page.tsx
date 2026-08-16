@@ -23,6 +23,7 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import PageHeader from '@/components/common/PageHeader';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { alert } from '@/components/alert/AlertProvider';
@@ -193,6 +194,12 @@ export default function ProfilePage() {
 
   return (
     <Stack spacing={3}>
+      <PageLoadingOverlay
+        open={!session.hydrated}
+        title="กำลังโหลดโปรไฟล์"
+        description="กรุณารอสักครู่ ระบบกำลังเตรียมข้อมูลบัญชีและข้อมูลส่วนตัวของคุณ"
+      />
+
       <PageHeader
         title="โปรไฟล์ของฉัน"
         description="จัดการข้อมูลส่วนตัว ความปลอดภัย และตรวจสอบเซสชันที่กำลังใช้งาน"

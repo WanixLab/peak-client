@@ -18,6 +18,7 @@ import LockOpenIcon from '@mui/icons-material/LockOpenOutlined';
 import PasswordIcon from '@mui/icons-material/PasswordOutlined';
 import TableChartIcon from '@mui/icons-material/TableChartOutlined';
 import PageHeader from '@/components/common/PageHeader';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
@@ -750,6 +751,11 @@ export default function UserPage() {
 
   return (
     <Stack spacing={3} sx={{ minWidth: 0 }}>
+      <PageLoadingOverlay
+        open={loading}
+        title="กำลังโหลดรายชื่อผู้ใช้งาน"
+        description="ระบบกำลังดึงข้อมูลบัญชี ประเภท และสถานะผู้ใช้งาน"
+      />
       <input
         ref={importInputRef}
         hidden

@@ -4,10 +4,11 @@ import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Box, Card, CardContent, CircularProgress, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PageHeader from '@/components/common/PageHeader';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
@@ -169,12 +170,10 @@ export default function EditGroupPermissionPage() {
 
   if (groupStatus === 'loading' || (!group && groupStatus !== 'failed')) {
     return (
-      <Stack spacing={3}>
-        <PageHeader title="แก้ไขกลุ่มสิทธิ์" />
-        <Stack sx={{ alignItems: 'center', py: 8 }}>
-          <CircularProgress size={28} />
-        </Stack>
-      </Stack>
+      <PageLoadingOverlay
+        title="กำลังโหลดข้อมูลกลุ่มสิทธิ์"
+        description="ระบบกำลังเตรียมรายละเอียดสมาชิก เมนู และขอบเขตข้อมูล"
+      />
     );
   }
 
@@ -222,9 +221,10 @@ export default function EditGroupPermissionPage() {
       )}
 
       {!loaded ? (
-        <Stack sx={{ alignItems: 'center', py: 8 }}>
-          <CircularProgress size={28} />
-        </Stack>
+        <PageLoadingOverlay
+          title="กำลังเตรียมข้อมูลสำหรับแก้ไข"
+          description="ระบบกำลังโหลดเมนู สมาชิก และขอบเขตข้อมูลที่เกี่ยวข้อง"
+        />
       ) : (
         <Stack spacing={2.5}>
           <GroupInfoSection

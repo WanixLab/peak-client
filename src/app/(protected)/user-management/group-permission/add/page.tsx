@@ -4,9 +4,10 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CircularProgress, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PageHeader from '@/components/common/PageHeader';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
@@ -150,9 +151,10 @@ export default function AddGroupPermissionPage() {
       />
 
       {!lookups.ready ? (
-        <Stack sx={{ alignItems: 'center', py: 8 }}>
-          <CircularProgress size={28} />
-        </Stack>
+        <PageLoadingOverlay
+          title="กำลังเตรียมแบบฟอร์มกลุ่มสิทธิ์"
+          description="ระบบกำลังโหลดเมนู สมาชิก และขอบเขตข้อมูลที่เลือกได้"
+        />
       ) : (
         <Stack spacing={2.5}>
           <GroupInfoSection

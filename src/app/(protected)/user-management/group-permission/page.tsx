@@ -22,6 +22,7 @@ import EditIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import PersonAddIcon from '@mui/icons-material/PersonAddAltOutlined';
 import PageHeader from '@/components/common/PageHeader';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
@@ -292,6 +293,11 @@ export default function GroupPermissionPage() {
 
   return (
     <Stack spacing={3}>
+      <PageLoadingOverlay
+        open={status === 'idle' || status === 'loading'}
+        title="กำลังโหลดกลุ่มสิทธิ์"
+        description="ระบบกำลังดึงข้อมูลกลุ่ม สมาชิก และสิทธิ์การเข้าถึง"
+      />
       <PageHeader
         title="สิทธิ์กลุ่มผู้ใช้"
         description={isViewOnly

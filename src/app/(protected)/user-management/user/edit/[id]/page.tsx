@@ -2,9 +2,10 @@
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Box, CircularProgress, Stack } from '@mui/material';
+import { Alert, Box, Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PageHeader from '@/components/common/PageHeader';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
 import UserForm, {
   allowedUserStatuses,
@@ -116,9 +117,10 @@ export default function EditUserPage() {
 
   if (loading) {
     return (
-      <Box sx={{ display: 'grid', minHeight: 360, placeItems: 'center' }}>
-        <CircularProgress aria-label="กำลังโหลดข้อมูลผู้ใช้งาน" />
-      </Box>
+      <PageLoadingOverlay
+        title="กำลังโหลดข้อมูลผู้ใช้งาน"
+        description="ระบบกำลังเตรียมข้อมูลบัญชีสำหรับการแก้ไข"
+      />
     );
   }
 

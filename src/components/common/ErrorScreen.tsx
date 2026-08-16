@@ -2,6 +2,9 @@
 
 import type { ReactNode } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
+import { ACCENT } from '@/theme/accents';
 
 /**
  * Full-screen, centered error layout used by the 404 and 500 pages. Rendered
@@ -12,56 +15,164 @@ export default function ErrorScreen({
   code,
   title,
   description,
+  detail,
+  detailLabel = 'รายละเอียดจากระบบ',
   actions,
 }: {
   code: string;
   title: string;
   description: string;
+  detail?: string;
+  detailLabel?: string;
   actions?: ReactNode;
 }) {
   return (
     <Box
-      sx={{
+      role="alert"
+      sx={(theme) => ({
+        position: 'relative',
+        boxSizing: 'border-box',
         minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        p: 3,
+        height: '100dvh',
+        display: 'grid',
+        placeItems: 'center',
+        overflow: 'hidden',
+        p: { xs: 2.5, sm: 4 },
         bgcolor: 'background.default',
+        backgroundImage: `
+          radial-gradient(circle at 12% 16%, ${alpha(theme.palette.primary.main, 0.09)} 0, transparent 30%),
+          radial-gradient(circle at 88% 84%, ${alpha(ACCENT.blue, 0.07)} 0, transparent 32%)
+        `,
         textAlign: 'center',
-      }}
+        ...theme.applyStyles('dark', {
+          backgroundImage: `
+            radial-gradient(circle at 12% 16%, ${alpha(theme.palette.primary.main, 0.16)} 0, transparent 32%),
+            radial-gradient(circle at 88% 84%, ${alpha(ACCENT.blue, 0.1)} 0, transparent 34%)
+          `,
+        }),
+      })}
     >
-      <Stack spacing={2} sx={{ alignItems: 'center', maxWidth: 480 }}>
+      <Box
+        aria-hidden="true"
+        sx={(theme) => ({
+          position: 'absolute',
+          top: '8%',
+          left: '7%',
+          width: { xs: 140, sm: 220 },
+          height: { xs: 140, sm: 220 },
+          border: `1px solid ${alpha(theme.palette.primary.main, 0.08)}`,
+          borderRadius: '50%',
+          transform: 'translate(-50%, -50%)',
+        })}
+      />
+      <Box
+        aria-hidden="true"
+        sx={{
+          position: 'absolute',
+          right: '5%',
+          bottom: '7%',
+          width: { xs: 180, sm: 300 },
+          height: { xs: 180, sm: 300 },
+          border: `1px solid ${alpha(ACCENT.blue, 0.07)}`,
+          borderRadius: '50%',
+          transform: 'translate(50%, 50%)',
+        }}
+      />
+
+      <Stack
+        spacing={2}
+        sx={{
+          position: 'relative',
+          zIndex: 1,
+          width: '100%',
+          maxWidth: 560,
+          alignItems: 'center',
+        }}
+      >
         <Box
           component="img"
           src="/PEAK-icon.png"
           alt=""
-          sx={{ width: 56, height: 56, mb: 1, maxWidth: 'none' }}
+          sx={{ width: 60, height: 60, mb: 0.5, maxWidth: 'none' }}
         />
         <Typography
           component="p"
-          sx={{
-            fontSize: { xs: 96, sm: 120 },
+          sx={(theme) => ({
+            fontSize: { xs: 88, sm: 116 },
             fontWeight: 800,
-            lineHeight: 1,
-            letterSpacing: -3,
-            backgroundImage: (theme) =>
-              `linear-gradient(135deg, ${theme.palette.primary.main} 0%, #7c3aed 100%)`,
+            lineHeight: 0.9,
+            letterSpacing: -4,
+            backgroundImage: `linear-gradient(135deg, ${theme.palette.primary.main} 5%, ${ACCENT.violet} 48%, ${ACCENT.blue} 100%)`,
             backgroundClip: 'text',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
-          }}
+            filter: `drop-shadow(0 8px 18px ${alpha(theme.palette.primary.main, 0.16)})`,
+          })}
         >
           {code}
         </Typography>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          {title}
-        </Typography>
-        <Typography variant="body1" color="text.secondary">
-          {description}
-        </Typography>
+
+        <Stack spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>
+            {title}
+          </Typography>
+          <Typography
+            variant="body1"
+            color="text.secondary"
+            sx={{ maxWidth: 500, lineHeight: 1.7 }}
+          >
+            {description}
+          </Typography>
+        </Stack>
+
+        {detail && (
+          <Box
+            sx={(theme) => ({
+              display: 'flex',
+              width: '100%',
+              maxWidth: 480,
+              alignItems: 'flex-start',
+              gap: 1.25,
+              mt: 0.5,
+              p: 1.5,
+              border: '1px solid',
+              borderColor: alpha(ACCENT.red, 0.13),
+              borderRadius: 2,
+              bgcolor: alpha(ACCENT.red, 0.045),
+              color: 'text.secondary',
+              textAlign: 'left',
+              ...theme.applyStyles('dark', {
+                borderColor: alpha(ACCENT.red, 0.22),
+                bgcolor: alpha(ACCENT.red, 0.08),
+              }),
+            })}
+          >
+            <ErrorOutlineRoundedIcon
+              aria-hidden="true"
+              sx={{ mt: 0.15, flexShrink: 0, color: ACCENT.red, fontSize: 19 }}
+            />
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="caption" sx={{ display: 'block', mb: 0.25, fontWeight: 600 }}>
+                {detailLabel}
+              </Typography>
+              <Typography variant="body2" sx={{ overflowWrap: 'anywhere', lineHeight: 1.5 }}>
+                {detail}
+              </Typography>
+            </Box>
+          </Box>
+        )}
+
         {actions && (
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 1, width: '100%', justifyContent: 'center' }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1.25}
+            sx={{
+              width: '100%',
+              mt: 1,
+              justifyContent: 'center',
+              '& > *': { minWidth: { sm: 180 } },
+            }}
+          >
             {actions}
           </Stack>
         )}

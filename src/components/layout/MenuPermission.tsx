@@ -4,6 +4,8 @@ import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import ErrorScreen from '@/components/common/ErrorScreen';
 import { appConfig, resolveIcon, type MenuItem } from '@/config';
 import { ACTIVE_STATUS_CODE, type UserMenuNodeDto, type UserPermissionDto } from '@/models';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -30,6 +32,7 @@ const AUTHENTICATED_UTILITY_PATHS = new Set([
   '/system-updates',
   '/notifications',
   '/system/notification-settings',
+  '/error',
 ]);
 
 function toMenuItem(node: UserMenuNodeDto): MenuItem {
@@ -54,6 +57,52 @@ export function useMenuPermission(): MenuPermissionContextValue {
   }
   return context;
 }
+
+function PermissionLoadError({
+  detail,
+  loggingOut,
+  onRetry,
+  onLogout,
+}: {
+  detail: string;
+  loggingOut: boolean;
+  onRetry: () => void;
+  onLogout: () => void;
+}) {
+  return (
+    <ErrorScreen
+      code="500"
+      title="โหลดสิทธิ์การใช้งานไม่สำเร็จ"
+      description="ระบบยังไม่สามารถตรวจสอบเมนูและสิทธิ์ของบัญชีนี้ได้ อาจเกิดจากการเชื่อมต่อชั่วคราว กรุณารอสักครู่แล้วลองใหม่อีกครั้ง"
+      detail={detail}
+      actions={
+        <>
+          <Button
+            size="large"
+            variant="contained"
+            startIcon={<RefreshIcon />}
+            onClick={onRetry}
+          >
+            ลองโหลดสิทธิ์อีกครั้ง
+          </Button>
+          <Button
+            size="large"
+            variant="outlined"
+            color="error"
+            startIcon={
+              loggingOut ? <CircularProgress size={18} color="inherit" /> : <LogoutIcon />
+            }
+            disabled={loggingOut}
+            onClick={onLogout}
+          >
+            {loggingOut ? 'กำลังออกจากระบบ…' : 'ออกจากระบบ'}
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
 
 /**
  * Loads the signed-in user's effective menu tree before the protected app shell
@@ -146,14 +195,12 @@ export default function MenuPermission({ children }: { children: React.ReactNode
 
   if (currentError) {
     return (
-      <Box sx={{ display: 'grid', minHeight: '100vh', placeItems: 'center', p: 3 }}>
-        <Stack spacing={2} sx={{ width: '100%', maxWidth: 480 }}>
-          <Alert severity="error">{currentError}</Alert>
-          <Button variant="contained" onClick={() => setRetry((value) => value + 1)}>
-            ลองโหลดเมนูอีกครั้ง
-          </Button>
-        </Stack>
-      </Box>
+      <PermissionLoadError
+        detail={currentError}
+        loggingOut={loggingOut}
+        onRetry={() => setRetry((value) => value + 1)}
+        onLogout={() => void handleLogout()}
+      />
     );
   }
 

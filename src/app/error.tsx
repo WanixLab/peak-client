@@ -27,15 +27,15 @@ export default function GlobalError({
   return (
     <ErrorScreen
       code="500"
-      title="Something went wrong"
-      description="An unexpected error occurred. You can try again, or head back home."
+      title="ระบบเกิดข้อผิดพลาด"
+      description="เกิดข้อผิดพลาดที่ไม่คาดคิดระหว่างประมวลผล กรุณาลองใหม่อีกครั้ง หรือกลับไปยังหน้าหลัก"
       actions={
         <>
           <Button variant="contained" startIcon={<RefreshIcon />} onClick={() => reset()}>
-            Try again
+            ลองอีกครั้ง
           </Button>
           <Button component={Link} href="/home" variant="outlined" startIcon={<HomeIcon />}>
-            Back to home
+            กลับหน้าหลัก
           </Button>
         </>
       }

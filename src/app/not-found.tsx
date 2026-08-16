@@ -13,11 +13,11 @@ export default function NotFound() {
   return (
     <ErrorScreen
       code="404"
-      title="Page not found"
-      description="The page you're looking for doesn't exist or may have been moved."
+      title="ไม่พบหน้าที่คุณต้องการ"
+      description="หน้าที่คุณกำลังค้นหาอาจถูกย้าย ถูกลบ หรือที่อยู่ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง"
       actions={
         <Button component={Link} href="/home" variant="contained" startIcon={<HomeIcon />}>
-          Back to home
+          กลับหน้าหลัก
         </Button>
       }
     />

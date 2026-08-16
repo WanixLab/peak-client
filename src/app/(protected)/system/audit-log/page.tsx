@@ -5,7 +5,6 @@ import {
   Alert,
   Box,
   Card,
-  CircularProgress,
   Dialog,
   DialogContent,
   DialogTitle,
@@ -32,6 +31,7 @@ import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import PageHeader from '@/components/common/PageHeader';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import KpiCard from '@/components/common/KpiCard';
 import FilterBar, { type DateRangeValue } from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
@@ -467,6 +467,11 @@ export default function AuditLogPage() {
 
   return (
     <Stack spacing={3}>
+      <PageLoadingOverlay
+        open={loading}
+        title="กำลังโหลดบันทึกการตรวจสอบ"
+        description="ระบบกำลังดึงข้อมูลเหตุการณ์ สถานะ และสรุปการใช้งาน"
+      />
       <PageHeader
         title="บันทึกการตรวจสอบ (Audit Log)"
         description={canViewAll
@@ -594,9 +599,6 @@ export default function AuditLogPage() {
               rowHeight={64}
               sx={dataGridSx}
             />
-            {loading && rows.length === 0 && (
-              <CircularProgress size={28} sx={{ position: 'absolute', inset: 0, m: 'auto' }} />
-            )}
           </Box>
         </Stack>
       </Card>
