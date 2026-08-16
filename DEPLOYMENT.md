@@ -1,0 +1,45 @@
+# Deploy — peak-client
+
+คู่มือฉบับเต็ม (ครอบคลุมทั้ง client + server) อยู่ที่ repo `peak-server` → `docs/DEPLOYMENT.md`
+เก็บไว้ที่เดียวเพื่อไม่ให้เอกสารสองชุดขัดกันเอง หน้านี้สรุปเฉพาะส่วนที่เกี่ยวกับ client
+
+## สรุปเร็ว
+
+| หัวข้อ | ค่า |
+| --- | --- |
+| URL | `http://dekdee2.informatics.buu.ac.th:9110` |
+| พอร์ต | host `9110` → container `3000` |
+| API ที่เรียก | `http://dekdee2.informatics.buu.ac.th:9111/api` |
+| ไฟล์ env บน server | `~/peak-client/.env` (ไม่ใช่ `.env.production`) |
+| deploy | push เข้า `main` → GitHub Actions ทำให้เอง |
+
+## สั่งเอง
+
+```bash
+cd ~/peak-client && git pull && docker compose -f docker-compose.prod.yml up -d --build
+```
+
+## ข้อควรระวังเฉพาะ client
+
+**`NEXT_PUBLIC_API_URL` เป็นค่า build-time ไม่ใช่ runtime** — Next.js ฝังมันลงใน bundle ตอน `next build` เพราะฉะนั้น
+
+- แก้ `.env` แล้วต้อง `up -d --build` ทุกครั้ง แค่ `restart` ไม่มีผล
+- ค่าต้องเป็น URL ที่เบราว์เซอร์ของผู้ใช้เรียกถึงได้ — ห้ามใส่ `localhost` หรือชื่อ service ใน docker network
+- ถ้าเปิดเว็บแล้วเห็น request วิ่งไปที่ `localhost:5000/api` แปลว่าตอน build ไม่ได้รับค่านี้ (ไฟล์ `.env` ไม่อยู่ หรือชื่อไฟล์ผิด) ค่า `localhost:5000` มาจาก default ใน `src/config/app.config.json`
+
+**ไฟล์ env ต้องชื่อ `.env` เท่านั้น** — `docker compose` อ่านเฉพาะไฟล์ชื่อนี้เพื่อแทนค่า `${...}` ตอนส่งขึ้น server จึงต้องเปลี่ยนชื่อ:
+
+```bash
+scp .env.production 'BUU\66160237@dekdee2.informatics.buu.ac.th:~/peak-client/.env'
+```
+
+## compose ที่มี
+
+| ไฟล์ | ใช้ตอนไหน |
+| --- | --- |
+| `docker-compose.yml` | ทดสอบ production build บนเครื่องตัวเอง |
+| `docker-compose.dev.yml` | dev server + hot reload |
+| `docker-compose.uat.yml` | UAT/staging |
+| `docker-compose.prod.yml` | production บน dekdee2 |
+
+ทุกไฟล์ publish ที่ host `:9110` — uat กับ prod จึงรันพร้อมกันบนเครื่องเดียวไม่ได้

@@ -14,9 +14,10 @@ services:
     working_dir: /app
     command: sh -c "npm ci && npm run dev"
     ports:
-      - "3000:3000"
+      - "9110:3000"               # เข้าใช้งานที่ host :9110
     environment:
       NODE_ENV: development
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:9111/api}
       WATCHPACK_POLLING: "true"   # ให้ file watcher ทำงานผ่าน volume บน Docker
     volumes:
       - .:/app                    # mount โค้ดจริงเข้าไป -> แก้แล้ว reload ทันที
