@@ -10,7 +10,7 @@
 | URL | `http://dekdee2.informatics.buu.ac.th:9110` |
 | พอร์ต | host `9110` → container `3000` |
 | API ที่เรียก | `http://dekdee2.informatics.buu.ac.th:9111/api` |
-| ไฟล์ env บน server | `~/peak-client/.env` (ไม่ใช่ `.env.production`) |
+| ไฟล์ env บน server | `~/peak-client/.env.production` |
 | deploy | ทำมือบน server (ต้องอยู่ในเครือข่าย BUU หรือต่อ VPN) |
 
 ## Deploy
@@ -22,21 +22,22 @@ cd ~/peak-client && ./deploy.sh
 สคริปต์จะ pull → build → start → รอจนหน้าเว็บตอบที่ `:9110` ถ้าอยากสั่งเองทีละขั้น:
 
 ```bash
-cd ~/peak-client && git pull && docker compose -f docker-compose.prod.yml up -d --build
+cd ~/peak-client && git pull && docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
 ```
 
 ## ข้อควรระวังเฉพาะ client
 
 **`NEXT_PUBLIC_API_URL` เป็นค่า build-time ไม่ใช่ runtime** — Next.js ฝังมันลงใน bundle ตอน `next build` เพราะฉะนั้น
 
-- แก้ `.env` แล้วต้อง `up -d --build` ทุกครั้ง แค่ `restart` ไม่มีผล
+- แก้ `.env.production` แล้วต้อง `up -d --build` ทุกครั้ง แค่ `restart` ไม่มีผล
 - ค่าต้องเป็น URL ที่เบราว์เซอร์ของผู้ใช้เรียกถึงได้ — ห้ามใส่ `localhost` หรือชื่อ service ใน docker network
-- ถ้าเปิดเว็บแล้วเห็น request วิ่งไปที่ `localhost:5000/api` แปลว่าตอน build ไม่ได้รับค่านี้ (ไฟล์ `.env` ไม่อยู่ หรือชื่อไฟล์ผิด) ค่า `localhost:5000` มาจาก default ใน `src/config/app.config.json`
+- ถ้าเปิดเว็บแล้วเห็น request วิ่งไปที่ `localhost:5000/api` แปลว่าตอน build ไม่ได้รับค่านี้ (ไฟล์ `.env.production` ไม่อยู่ หรือไม่ได้ส่งผ่าน `--env-file`) ค่า `localhost:5000` มาจาก default ใน `src/config/app.config.json`
 
-**ไฟล์ env ต้องชื่อ `.env` เท่านั้น** — `docker compose` อ่านเฉพาะไฟล์ชื่อนี้เพื่อแทนค่า `${...}` ตอนส่งขึ้น server จึงต้องเปลี่ยนชื่อ:
+`deploy.sh` ส่งไฟล์ `.env.production` ให้ Docker Compose อย่างชัดเจนด้วย `--env-file`
+หากสั่ง compose เองต้องใส่ option นี้ด้วย:
 
 ```bash
-scp .env.production 66160237@dekdee2.informatics.buu.ac.th:~/peak-client/.env
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
 ```
 
 ## compose ที่มี

@@ -11,7 +11,7 @@
 set -euo pipefail
 
 COMPOSE_FILE=docker-compose.prod.yml
-ENV_FILE=.env
+ENV_FILE=.env.production
 PORT=9110
 
 cd "$(dirname "$0")"
@@ -25,7 +25,7 @@ echo "==> ดึงโค้ดล่าสุด"
 git pull --ff-only
 
 echo "==> build + start (ใช้เวลา 2-5 นาที)"
-docker compose -f "$COMPOSE_FILE" up -d --build
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --build
 
 echo "==> ล้าง image เก่า"
 docker image prune -f
@@ -41,5 +41,5 @@ for i in $(seq 1 18); do
 done
 
 echo "client ไม่ตอบใน 90 วินาที — ดู log ด้วย:" >&2
-echo "  docker compose -f $COMPOSE_FILE logs --tail=50 app" >&2
+echo "  docker compose --env-file $ENV_FILE -f $COMPOSE_FILE logs --tail=50 app" >&2
 exit 1

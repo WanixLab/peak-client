@@ -5,8 +5,8 @@
 # ใช้ตอนไหน : ตอนขึ้นใช้งานจริง — restart: always และ "ต้อง" กำหนด
 #             NEXT_PUBLIC_API_URL เอง (ไม่มี fallback เพื่อกันลืมตั้งค่า)
 # image     : wanix-client:prod
-# คำสั่ง    : NEXT_PUBLIC_API_URL=https://api.example.com \
-#               docker compose -f docker-compose.prod.yml up -d --build
+# คำสั่ง    : docker compose --env-file .env.production \
+#               -f docker-compose.prod.yml up -d --build
 # ==============================================================================
 services:
   app:
