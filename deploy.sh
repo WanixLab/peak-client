@@ -32,7 +32,7 @@ docker image prune -f
 
 echo "==> รอหน้าเว็บตอบ"
 for i in $(seq 1 18); do
-  if curl -fsS --max-time 5 "http://localhost:$PORT" >/dev/null 2>&1; then
+  if curl -sS --max-time 5 -o /dev/null "http://localhost:$PORT" 2>/dev/null; then
     echo "client ขึ้นแล้วที่ :$PORT"
     exit 0
   fi
