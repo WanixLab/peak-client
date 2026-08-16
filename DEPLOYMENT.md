@@ -11,9 +11,15 @@
 | พอร์ต | host `9110` → container `3000` |
 | API ที่เรียก | `http://dekdee2.informatics.buu.ac.th:9111/api` |
 | ไฟล์ env บน server | `~/peak-client/.env` (ไม่ใช่ `.env.production`) |
-| deploy | push เข้า `main` → GitHub Actions ทำให้เอง |
+| deploy | ทำมือบน server (ต้องอยู่ในเครือข่าย BUU หรือต่อ VPN) |
 
-## สั่งเอง
+## Deploy
+
+```bash
+cd ~/peak-client && ./deploy.sh
+```
+
+สคริปต์จะ pull → build → start → รอจนหน้าเว็บตอบที่ `:9110` ถ้าอยากสั่งเองทีละขั้น:
 
 ```bash
 cd ~/peak-client && git pull && docker compose -f docker-compose.prod.yml up -d --build
@@ -30,7 +36,7 @@ cd ~/peak-client && git pull && docker compose -f docker-compose.prod.yml up -d 
 **ไฟล์ env ต้องชื่อ `.env` เท่านั้น** — `docker compose` อ่านเฉพาะไฟล์ชื่อนี้เพื่อแทนค่า `${...}` ตอนส่งขึ้น server จึงต้องเปลี่ยนชื่อ:
 
 ```bash
-scp .env.production 'BUU\66160237@dekdee2.informatics.buu.ac.th:~/peak-client/.env'
+scp .env.production 66160237@dekdee2.informatics.buu.ac.th:~/peak-client/.env
 ```
 
 ## compose ที่มี
