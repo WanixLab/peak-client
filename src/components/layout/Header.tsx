@@ -645,7 +645,7 @@ export default function Header() {
             avatarColor={userAvatarColor}
             onOpenProfile={handleOpenProfile}
             onOpenSecurity={() => handleOpenAccountPage('/profile#security')}
-            onOpenNotificationSettings={() => handleOpenAccountPage('/system/notification-settings')}
+            onOpenNotificationSettings={() => handleOpenAccountPage('/settings/notification-settings')}
             onLogout={() => void handleLogout()}
           />
         </Menu>

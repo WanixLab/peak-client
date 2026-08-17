@@ -7,6 +7,12 @@ import type {
 const VIEW_ACTION = 'VIEW';
 const MANAGE_ACTION = 'MANAGE';
 const OPERATION_ROUTES = new Set(['add', 'edit']);
+const RENAMED_ROUTE_PREFIXES = new Map([
+  ['/user-management', '/permission-management'],
+  ['/activity-logs/notification-settings', '/settings/notification-settings'],
+  ['/system/notification-settings', '/settings/notification-settings'],
+  ['/system', '/activity-logs'],
+]);
 
 export interface PagePermissionAccess {
   menuId: string | null;
@@ -23,7 +29,15 @@ export interface PagePermissionAccess {
 export function normalizeMenuPath(path: string | null | undefined): string | null {
   const pathname = path?.trim().split(/[?#]/, 1)[0];
   if (!pathname?.startsWith('/')) return null;
-  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+
+  for (const [previousPrefix, currentPrefix] of RENAMED_ROUTE_PREFIXES) {
+    if (normalized === previousPrefix || normalized.startsWith(`${previousPrefix}/`)) {
+      return `${currentPrefix}${normalized.slice(previousPrefix.length)}`;
+    }
+  }
+
+  return normalized;
 }
 
 function normalizedActions(entry: UserPermissionEntryDto): string[] {

@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function SystemPage() {
-  redirect('/system/audit-log');
+  redirect('/activity-logs/audit-log');
 }

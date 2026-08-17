@@ -4,7 +4,7 @@ import type { SystemStyleObject } from '@mui/system';
 /**
  * Shared styling for the public auth cards (login, register).
  *
- * Each card is a pane of glass over the animated background from the (public)
+ * Each card is a pane of glass over the animated background from the (auth)
  * layout. Its palette is published as `--auth-card-*` CSS variables on the Card
  * itself (light values first, dark ones via `theme.applyStyles('dark', …)`), so
  * every nested element — inputs, links, helper text — just reads a variable and

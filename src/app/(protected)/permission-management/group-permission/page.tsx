@@ -134,9 +134,9 @@ export default function GroupPermissionPage() {
     );
   }, [groups, search]);
 
-  const goAdd = () => router.push('/user-management/group-permission/add');
+  const goAdd = () => router.push('/permission-management/group-permission/add');
   const goEdit = React.useCallback(
-    (id: string) => router.push(`/user-management/group-permission/edit/${id}`),
+    (id: string) => router.push(`/permission-management/group-permission/edit/${id}`),
     [router],
   );
 

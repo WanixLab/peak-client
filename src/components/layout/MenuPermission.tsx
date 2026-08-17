@@ -31,7 +31,7 @@ const AUTHENTICATED_UTILITY_PATHS = new Set([
   '/support',
   '/system-updates',
   '/notifications',
-  '/system/notification-settings',
+  '/settings/notification-settings',
   '/error',
 ]);
 
@@ -39,7 +39,7 @@ function toMenuItem(node: UserMenuNodeDto): MenuItem {
   return {
     id: node.id,
     title: node.name,
-    path: node.path ?? undefined,
+    path: normalizeMenuPath(node.path) ?? undefined,
     icon: resolveIcon(node.icon),
     children: node.children.map(toMenuItem),
   };

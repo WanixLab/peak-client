@@ -394,7 +394,7 @@ export default function ComponentsPlaygroundPage() {
             { id: 'scores', title: 'View Scores', description: 'Browse submitted results', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
             { id: 'export', title: 'Export Report', description: 'Download the score report', href: '/score/export', icon: DownloadIcon, color: ACCENT.blue },
             { id: 'assign', title: 'Assignment', description: 'Assign evaluators', href: '/evaluation/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
-            { id: 'users', title: 'Users', description: 'Manage user accounts', href: '/user-management/user', icon: PeopleIcon, color: ACCENT.pink },
+            { id: 'users', title: 'Users', description: 'Manage user accounts', href: '/permission-management/user', icon: PeopleIcon, color: ACCENT.pink },
             { id: 'forms', title: 'Form Builder', description: 'Create evaluation forms', href: '/form-management/builder', icon: DynamicFormIcon, color: ACCENT.amber },
           ]}
         />

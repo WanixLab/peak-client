@@ -90,7 +90,7 @@ export default function EditGroupPermissionPage() {
   const [open, setOpen] = React.useState(SECTION_OPEN);
   const toggle = (id: SectionId) => setOpen((o) => ({ ...o, [id]: !o[id] }));
 
-  const back = () => router.push('/user-management/group-permission');
+  const back = () => router.push('/permission-management/group-permission');
 
   /** Leave the page — always confirm; a stronger warning when there are edits. */
   const leave = async () => {

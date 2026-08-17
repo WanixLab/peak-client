@@ -18,7 +18,7 @@ export interface PagePermissionProps {
  * Render-prop component for page-level action permissions.
  *
  * @example
- * <PagePermission menuPath="/user-management/user">
+ * <PagePermission menuPath="/permission-management/user">
  *   {({ canManage, isViewOnly }) => canManage ? <AddButton /> : null}
  * </PagePermission>
  */

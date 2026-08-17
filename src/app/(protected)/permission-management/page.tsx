@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function UserManagementPage() {
-  redirect('/user-management/user');
+  redirect('/permission-management/user');
 }

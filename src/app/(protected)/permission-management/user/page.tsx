@@ -692,7 +692,7 @@ export default function UserPage() {
                   <IconButton
                     disabled={disabled}
                     size="small"
-                    onClick={() => router.push(`/user-management/user/edit/${params.row.id}`)}
+                    onClick={() => router.push(`/permission-management/user/edit/${params.row.id}`)}
                     sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.08) } }}
                   >
                     <EditIcon fontSize="small" />
@@ -774,7 +774,7 @@ export default function UserPage() {
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
             <Button variant="soft" color="#188038" startIcon={TableChartIcon} onClick={downloadTemplate}>ดาวน์โหลดเทมเพลต</Button>
             <Button variant="solid" color="#188038" startIcon={TableChartIcon} loading={importing} onClick={() => importInputRef.current?.click()}>นำเข้า</Button>
-            <Button variant="solid" startIcon={AddIcon} onClick={() => router.push('/user-management/user/add')}>เพิ่มผู้ใช้งาน</Button>
+            <Button variant="solid" startIcon={AddIcon} onClick={() => router.push('/permission-management/user/add')}>เพิ่มผู้ใช้งาน</Button>
           </Stack>
         ) : undefined}
       />
