@@ -1,5 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import authReducer from './slices/authSlice';
+import formManagementReducer from './slices/formManagementSlice';
 import groupPermissionReducer from './slices/groupPermissionSlice';
 import uiReducer from './slices/uiSlice';
 import usersReducer from './slices/usersSlice';
@@ -14,6 +15,7 @@ import usersReducer from './slices/usersSlice';
  */
 export const rootReducer = combineReducers({
   auth: authReducer,
+  formManagement: formManagementReducer,
   groupPermission: groupPermissionReducer,
   ui: uiReducer,
   users: usersReducer,

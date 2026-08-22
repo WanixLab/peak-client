@@ -1,7 +1,30 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Box, Stack, Typography } from '@mui/material';
+import type { SvgIconComponent } from '@mui/icons-material';
+import { Box, Card, Stack, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import { ACCENT } from '@/theme/accents';
+
+export interface PageHeaderProps {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+  /** ข้อความสั้นเหนือหัวข้อ เช่นชื่อโมดูล */
+  eyebrow?: string;
+  /** ไอคอนประจำหน้า */
+  icon?: SvgIconComponent;
+  /** สีเริ่มต้นของพื้นหลังแบบไล่สี */
+  color?: string;
+  /** สีปลายของพื้นหลังแบบไล่สี */
+  gradientTo?: string;
+  /** `card` เหมาะกับหัวหน้าหลักของระบบ ส่วน `plain` ใช้ในหน้าที่ต้องการพื้นที่กะทัดรัด */
+  variant?: 'card' | 'plain';
+  /** ลดระยะ padding และขนาดหัวข้อสำหรับหน้าที่มีข้อมูลหนาแน่น */
+  compact?: boolean;
+  /** พื้นหลังของกลุ่มปุ่ม เพื่อให้อ่านง่ายบน gradient */
+  actionsSurface?: 'glass' | 'none';
+}
 
 /**
  * Standard page header: a title, an optional description, and an optional
@@ -12,32 +35,139 @@ export default function PageHeader({
   title,
   description,
   actions,
-}: {
-  title: string;
-  description?: string;
-  actions?: ReactNode;
-}) {
-  return (
+  eyebrow,
+  icon: Icon,
+  color,
+  gradientTo = ACCENT.violet,
+  variant = 'card',
+  compact = false,
+  actionsSurface = 'glass',
+}: PageHeaderProps) {
+  const content = (
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
-      spacing={2}
-      sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
+      spacing={2.5}
+      sx={{
+        position: 'relative',
+        zIndex: 1,
+        justifyContent: 'space-between',
+        alignItems: { sm: 'center' },
+      }}
     >
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="h4" sx={{ fontWeight: 400 }}>
-          {title}
-        </Typography>
-        {description && (
-          <Typography variant="body1" color="text.secondary">
-            {description}
-          </Typography>
+      <Stack direction="row" spacing={1.75} sx={{ minWidth: 0, alignItems: 'center' }}>
+        {Icon && (
+          <Box
+            sx={{
+              display: 'grid',
+              placeItems: 'center',
+              width: compact ? 44 : 52,
+              height: compact ? 44 : 52,
+              borderRadius: 2.25,
+              bgcolor: variant === 'card' ? alpha('#fff', 0.14) : alpha(color ?? ACCENT.indigo, 0.1),
+              color: variant === 'card' ? '#fff' : color ?? ACCENT.indigo,
+              flexShrink: 0,
+            }}
+          >
+            <Icon sx={{ fontSize: compact ? 23 : 27 }} />
+          </Box>
         )}
-      </Box>
+        <Box sx={{ minWidth: 0 }}>
+          {eyebrow && (
+            <Typography
+              variant="overline"
+              sx={{
+                display: 'block',
+                mb: 0.15,
+                color: variant === 'card' ? alpha('#fff', 0.72) : 'text.secondary',
+                fontWeight: 800,
+                letterSpacing: '.12em',
+                lineHeight: 1.3,
+              }}
+            >
+              {eyebrow}
+            </Typography>
+          )}
+          <Typography
+            variant={compact ? 'h5' : 'h4'}
+            sx={{ fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.25 }}
+          >
+            {title}
+          </Typography>
+          {description && (
+            <Typography
+              variant={compact ? 'body2' : 'body1'}
+              sx={{
+                mt: 0.5,
+                maxWidth: 760,
+                color: variant === 'card' ? alpha('#fff', 0.8) : 'text.secondary',
+                lineHeight: 1.65,
+              }}
+            >
+              {description}
+            </Typography>
+          )}
+        </Box>
+      </Stack>
       {actions && (
-        <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            flexShrink: 0,
+            alignSelf: { xs: 'stretch', sm: 'center' },
+            ...(variant === 'card' && actionsSurface === 'glass' && {
+              p: 0.75,
+              border: '1px solid',
+              borderColor: alpha('#fff', 0.15),
+              borderRadius: 2,
+              bgcolor: alpha('#fff', 0.1),
+              color: '#fff',
+              '& .MuiTypography-root': { color: 'inherit' },
+            }),
+          }}
+        >
           {actions}
         </Stack>
       )}
     </Stack>
+  );
+
+  if (variant === 'plain') return content;
+
+  return (
+    <Card
+      sx={(theme) => ({
+        position: 'relative',
+        overflow: 'hidden',
+        p: compact ? { xs: 2.25, sm: 2.75 } : { xs: 2.5, sm: 3.5 },
+        border: 'none',
+        borderRadius: 3,
+        color: '#fff',
+        background: `linear-gradient(125deg, ${color ?? theme.palette.primary.dark} 0%, ${gradientTo} 100%)`,
+        boxShadow: `0 22px 55px -30px ${alpha(gradientTo, 0.9)}`,
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          width: 230,
+          height: 230,
+          borderRadius: '50%',
+          top: -132,
+          right: -44,
+          bgcolor: alpha('#fff', 0.09),
+        },
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          width: 130,
+          height: 130,
+          borderRadius: '50%',
+          right: 210,
+          bottom: -82,
+          bgcolor: alpha('#fff', 0.06),
+        },
+      })}
+    >
+      {content}
+    </Card>
   );
 }

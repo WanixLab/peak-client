@@ -40,12 +40,12 @@ import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import { softCard, softCardHover } from '@/theme/surfaces';
+import RealFormListPage from '@/components/form-management/FormListPage';
 import {
   ASSIGNMENT_STATUS_META,
   EVAL_TYPE_META,
   FORMS,
   formUsage,
-  getRubric,
   rubricsForForm,
   taskCount,
   type Assignment,
@@ -83,10 +83,10 @@ function ResponseBar({ submitted, total }: { submitted: number; total: number })
   return (
     <Box>
       <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5, alignItems: 'baseline' }}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
           ความคืบหน้าการตอบ
         </Typography>
-        <Typography variant="caption" sx={{ fontWeight: 700, color }}>
+        <Typography variant="caption" sx={{ fontWeight: 500, color }}>
           {total === 0 ? 'ยังไม่มีการมอบหมาย' : `${submitted}/${total} · ${rate}%`}
         </Typography>
       </Stack>
@@ -119,7 +119,7 @@ function FormCard({ form, onDetails }: { form: FormSummary; onDetails: () => voi
             <DynamicFormIcon />
           </Avatar>
           <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.25 }}>{form.name}</Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.25 }}>{form.name}</Typography>
             <Chip label={CATEGORY_LABEL[form.category]} color={catColor} variant="plain" size="sm" />
           </Box>
           <Chip
@@ -182,7 +182,7 @@ function AssignmentRow({ assignment }: { assignment: Assignment }) {
     <Box sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, mb: 1.5 }}>
         <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }}>{assignment.title}</Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 500, lineHeight: 1.3 }}>{assignment.title}</Typography>
           <Typography variant="caption" color="text.secondary">
             {assignment.subjectCode} · {assignment.subject}
           </Typography>
@@ -218,7 +218,7 @@ function AssignmentRow({ assignment }: { assignment: Assignment }) {
             '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 5 },
           }}
         />
-        <Typography variant="caption" sx={{ fontWeight: 700, color, whiteSpace: 'nowrap' }}>
+        <Typography variant="caption" sx={{ fontWeight: 500, color, whiteSpace: 'nowrap' }}>
           {assignment.submitted}/{total} · {rate}%
         </Typography>
       </Stack>
@@ -247,7 +247,7 @@ function FormDetailsDialog({ form, onClose }: { form: FormSummary | null; onClos
                 <DynamicFormIcon />
               </Avatar>
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1.2 }}>{form.name}</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 600, lineHeight: 1.2 }}>{form.name}</Typography>
                 <Typography variant="caption" sx={{ color: alpha('#fff', 0.92) }}>
                   {CATEGORY_LABEL[form.category]} · {form.sections} ส่วน · {form.totalFields} ช่อง · {form.status === 'published' ? 'เผยแพร่แล้ว' : 'ฉบับร่าง'}
                 </Typography>
@@ -259,25 +259,25 @@ function FormDetailsDialog({ form, onClose }: { form: FormSummary | null; onClos
             <Grid container spacing={2} sx={{ mb: 1 }}>
               <Grid size={{ xs: 6, sm: 3 }}>
                 <Stack sx={{ alignItems: 'center', py: 1 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 800 }}>{usage.assignments.length}</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 500 }}>{usage.assignments.length}</Typography>
                   <Typography variant="caption" color="text.secondary">การมอบหมาย</Typography>
                 </Stack>
               </Grid>
               <Grid size={{ xs: 6, sm: 3 }}>
                 <Stack sx={{ alignItems: 'center', py: 1 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 800, color: ACCENT.green }}>{usage.activeAssignments}</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 500, color: ACCENT.green }}>{usage.activeAssignments}</Typography>
                   <Typography variant="caption" color="text.secondary">กำลังทำงาน</Typography>
                 </Stack>
               </Grid>
               <Grid size={{ xs: 6, sm: 3 }}>
                 <Stack sx={{ alignItems: 'center', py: 1 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 800 }}>{usage.submitted}/{usage.totalTasks}</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 500 }}>{usage.submitted}/{usage.totalTasks}</Typography>
                   <Typography variant="caption" color="text.secondary">ตอบแล้ว/ทั้งหมด</Typography>
                 </Stack>
               </Grid>
               <Grid size={{ xs: 6, sm: 3 }}>
                 <Stack sx={{ alignItems: 'center', py: 1 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 800, color: rateColor(usage.responseRate, usage.totalTasks > 0) }}>
+                  <Typography variant="h5" sx={{ fontWeight: 500, color: rateColor(usage.responseRate, usage.totalTasks > 0) }}>
                     {usage.responseRate}%
                   </Typography>
                   <Typography variant="caption" color="text.secondary">อัตราการตอบ</Typography>
@@ -288,7 +288,7 @@ function FormDetailsDialog({ form, onClose }: { form: FormSummary | null; onClos
             <Divider sx={{ my: 2 }} />
 
             {/* ช่องที่ให้คะแนน + เกณฑ์ที่ผูก */}
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>ช่องที่ให้คะแนนได้ ({form.scorableFields.length})</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>ช่องที่ให้คะแนนได้ ({form.scorableFields.length})</Typography>
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
               {form.scorableFields.length === 0 ? (
                 <Typography variant="body2" color="text.disabled">ไม่มีช่องให้คะแนนในฟอร์มนี้</Typography>
@@ -300,7 +300,7 @@ function FormDetailsDialog({ form, onClose }: { form: FormSummary | null; onClos
             </Stack>
             {rubrics.length > 0 && (
               <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, mb: 1 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center', fontWeight: 700 }}>เกณฑ์ที่ผูก:</Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center', fontWeight: 500 }}>เกณฑ์ที่ผูก:</Typography>
                 {rubrics.map((r) => (
                   <Chip key={r.id} icon={RuleIcon} label={r.name} color={r.status === 'active' ? ACCENT.green : ACCENT.violet} variant="outlined" size="sm" />
                 ))}
@@ -309,7 +309,7 @@ function FormDetailsDialog({ form, onClose }: { form: FormSummary | null; onClos
 
             <Divider sx={{ my: 2 }} />
 
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>
               การมอบหมายที่ใช้ฟอร์มนี้ ({usage.assignments.length})
             </Typography>
             {usage.assignments.length === 0 ? (
@@ -339,7 +339,7 @@ const STATUS_OPTIONS = [
   { value: 'draft', label: 'ฉบับร่าง' },
 ];
 
-export default function FormListPage() {
+function LegacyFormListPage() {
   const [search, setSearch] = React.useState('');
   const [category, setCategory] = React.useState('all');
   const [status, setStatus] = React.useState('all');
@@ -449,3 +449,7 @@ export default function FormListPage() {
     </Stack>
   );
 }
+
+void LegacyFormListPage;
+
+export default RealFormListPage;

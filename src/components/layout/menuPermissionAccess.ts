@@ -7,6 +7,7 @@ import type {
 const VIEW_ACTION = 'VIEW';
 const MANAGE_ACTION = 'MANAGE';
 const OPERATION_ROUTES = new Set(['add', 'edit']);
+const UUID_ROUTE_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RENAMED_ROUTE_PREFIXES = new Map([
   ['/user-management', '/permission-management'],
   ['/activity-logs/notification-settings', '/settings/notification-settings'],
@@ -54,9 +55,13 @@ function findPermissionEntry(
     if (requestedPath === menuPath) return [{ entry, menuPath, isOperationRoute: false }];
     if (menuPath === '/' || !requestedPath.startsWith(`${menuPath}/`)) return [];
 
-    const operation = requestedPath.slice(menuPath.length + 1).split('/', 1)[0];
-    return OPERATION_ROUTES.has(operation)
-      ? [{ entry, menuPath, isOperationRoute: true }]
+    const nestedSegments = requestedPath.slice(menuPath.length + 1).split('/');
+    const firstSegment = nestedSegments[0];
+    if (OPERATION_ROUTES.has(firstSegment)) {
+      return [{ entry, menuPath, isOperationRoute: true }];
+    }
+    return nestedSegments.length === 1 && UUID_ROUTE_SEGMENT.test(firstSegment)
+      ? [{ entry, menuPath, isOperationRoute: false }]
       : [];
   });
 
