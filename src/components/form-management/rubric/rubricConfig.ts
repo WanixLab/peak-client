@@ -1,0 +1,70 @@
+import type { RubricDto, RubricFormulaType, RubricMetadataDto } from '@/models';
+
+/**
+ * Shared vocabulary of the Rubric Config feature — the labels the UI puts on
+ * each backend formula code, the fallback metadata used before
+ * `GET /rubric/metadata` answers, and the small numeric helpers the page and
+ * its dialogs both need.
+ *
+ * Kept next to the dialogs (not in the page) so `RubricConfigPage`,
+ * `RubricDialog`, `CriterionDialog` and `LevelDialog` all read the same
+ * definitions instead of each restating them.
+ */
+
+export const FORMULA_LABEL: Record<RubricFormulaType, string> = {
+  sum: 'ผลรวมคะแนน',
+  average: 'ค่าเฉลี่ยคะแนน',
+  weighted_sum: 'ผลรวมถ่วงน้ำหนัก',
+  weighted_average: 'ค่าเฉลี่ยถ่วงน้ำหนัก',
+};
+
+export const FORMULA_HELP: Record<RubricFormulaType, string> = {
+  sum: 'นำคะแนนที่ได้จากทุกหัวข้อมาบวกกัน โดยไม่ใช้น้ำหนักจาก Form',
+  average: 'นำคะแนนทุกหัวข้อมารวมแล้วหารด้วยจำนวนหัวข้อ โดยไม่ใช้น้ำหนักจาก Form',
+  weighted_sum: 'นำคะแนนแต่ละหัวข้อมาคิดตามน้ำหนักแล้วรวม เหมาะเมื่อน้ำหนักรวมครบ 100%',
+  weighted_average: 'นำคะแนนมาคิดตามน้ำหนัก แล้วหารด้วยน้ำหนักรวม ผลลัพธ์ยังอยู่ในช่วงคะแนนเดิม',
+};
+
+export const SCORING_TYPE_LABEL: Record<string, string> = {
+  numeric: 'คะแนนตัวเลข',
+  option: 'คะแนนตามคำตอบ',
+  manual: 'กำหนดคะแนนเอง',
+};
+
+/** Fallback used until `getRubricMetadata()` answers, so the dialogs can open. */
+export const DEFAULT_METADATA: RubricMetadataDto = {
+  formula_types: ['sum', 'average', 'weighted_sum', 'weighted_average'],
+  level_templates: [
+    { code: 'five_level', name: 'มาตรฐาน 5 ระดับ', level_count: 5 },
+    { code: 'three_level', name: 'แบบย่อ 3 ระดับ', level_count: 3 },
+  ],
+};
+
+/** Scores and weights arrive as strings from the API — coerce, never NaN. */
+export const num = (value: string | number | null | undefined): number => {
+  const result = Number(value ?? 0);
+  return Number.isFinite(result) ? result : 0;
+};
+
+export const messageOf = (reason: unknown): string =>
+  reason instanceof Error ? reason.message : String(reason);
+
+/** A rubric's total criterion weight — 100% means it is ready to use. */
+export const rubricWeight = (rubric: RubricDto): number =>
+  rubric.rubric_criteria.reduce((sum, item) => sum + num(item.weight), 0);
+
+/**
+ * One answerable question of the selected version, flattened out of its
+ * section so a criterion can be bound to it. `scored` marks the questions that
+ * actually carry a `form_field_scoring` row.
+ */
+export interface FieldChoice {
+  id: string;
+  label: string;
+  section: string;
+  scored: boolean;
+  scoringType: string | null;
+  minScore: number | null;
+  maxScore: number | null;
+  weight: number | null;
+}

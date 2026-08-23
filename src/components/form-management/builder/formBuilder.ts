@@ -1,4 +1,5 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils';
+import { z } from 'zod';
 import type {
   BuilderFieldDraft,
   BuilderOptionDraft,
@@ -485,32 +486,38 @@ export function toRjsfSchema(draft: FormDraft): {
   };
 }
 
-export function validateDraft(draft: FormDraft): string[] {
-  const errors: string[] = [];
-  if (!draft.code.trim()) errors.push('ระบบไม่สามารถสร้างรหัสฟอร์มอัตโนมัติได้ กรุณาลองเปิดหน้านี้ใหม่');
-  if (!draft.name.trim()) errors.push('กรุณากรอกชื่อฟอร์ม');
-  if (!draft.version_name.trim()) errors.push('กรุณากรอกชื่อฉบับ');
-  if (!draft.sections.length) errors.push('ฟอร์มต้องมีอย่างน้อย 1 ส่วน');
+export const formDraftSchema = z.custom<FormDraft>(
+  (value) => Boolean(value && typeof value === 'object'),
+  { message: 'ข้อมูลแบบฟอร์มไม่ถูกต้อง' },
+).superRefine((draft, context) => {
+  const addIssue = (message: string, path: PropertyKey[] = []) => {
+    context.addIssue({ code: 'custom', message, path });
+  };
+  if (!draft.code.trim()) addIssue('ระบบไม่สามารถสร้างรหัสฟอร์มอัตโนมัติได้ กรุณาลองเปิดหน้านี้ใหม่', ['code']);
+  if (!draft.name.trim()) addIssue('กรุณากรอกชื่อฟอร์ม', ['name']);
+  if (!draft.version_name.trim()) addIssue('กรุณากรอกชื่อฉบับ', ['version_name']);
+  if (!draft.sections.length) addIssue('ฟอร์มต้องมีอย่างน้อย 1 ส่วน', ['sections']);
 
   const fieldCodes = new Set<string>();
   let totalScoringWeight = 0;
   let scoredFieldCount = 0;
   for (const [sectionIndex, section] of draft.sections.entries()) {
-    if (!section.label.trim()) errors.push(`ส่วนที่ ${sectionIndex + 1} ยังไม่มีชื่อ`);
+    if (!section.label.trim()) addIssue(`ส่วนที่ ${sectionIndex + 1} ยังไม่มีชื่อ`, ['sections', sectionIndex, 'label']);
     if (!section.fields.length) {
-      errors.push(`“${section.label || `ส่วนที่ ${sectionIndex + 1}`}” ยังไม่มีคำถาม`);
+      addIssue(`“${section.label || `ส่วนที่ ${sectionIndex + 1}`}” ยังไม่มีคำถาม`, ['sections', sectionIndex, 'fields']);
     }
-    for (const field of section.fields) {
-      if (!field.label.trim()) errors.push(`คำถาม ${field.field_code} ยังไม่มีข้อความ`);
-      if (!field.field_code.trim()) errors.push('มีคำถามที่ยังไม่มี field code');
+    for (const [fieldIndex, field] of section.fields.entries()) {
+      const fieldPath: PropertyKey[] = ['sections', sectionIndex, 'fields', fieldIndex];
+      if (!field.label.trim()) addIssue(`คำถาม ${field.field_code} ยังไม่มีข้อความ`, [...fieldPath, 'label']);
+      if (!field.field_code.trim()) addIssue('มีคำถามที่ยังไม่มี field code', [...fieldPath, 'field_code']);
       if (fieldCodes.has(field.field_code)) {
-        errors.push(`field code “${field.field_code}” ซ้ำกัน`);
+        addIssue(`field code “${field.field_code}” ซ้ำกัน`, [...fieldPath, 'field_code']);
       }
       fieldCodes.add(field.field_code);
       if (isOptionField(field.field_type)) {
-        if (!field.options.length) errors.push(`“${field.label}” ต้องมีตัวเลือก`);
+        if (!field.options.length) addIssue(`“${field.label}” ต้องมีตัวเลือก`, [...fieldPath, 'options']);
         if (field.options.some((item) => !item.label.trim())) {
-          errors.push(`“${field.label}” มีตัวเลือกที่ยังไม่มีข้อความ`);
+          addIssue(`“${field.label}” มีตัวเลือกที่ยังไม่มีข้อความ`, [...fieldPath, 'options']);
         }
       }
       if (
@@ -518,32 +525,36 @@ export function validateDraft(draft: FormDraft): string[] {
         field.max_value !== undefined &&
         field.min_value > field.max_value
       ) {
-        errors.push(`“${field.label}” มีค่าต่ำสุดมากกว่าค่าสูงสุด`);
+        addIssue(`“${field.label}” มีค่าต่ำสุดมากกว่าค่าสูงสุด`, [...fieldPath, 'min_value']);
       }
       if (field.scoring.enabled) {
         scoredFieldCount += 1;
         totalScoringWeight += field.scoring.weight ?? 0;
         if (field.scoring.weight !== undefined && (field.scoring.weight < 0 || field.scoring.weight > 100)) {
-          errors.push(`“${field.label}” ต้องมีน้ำหนักอยู่ระหว่าง 0–100`);
+          addIssue(`“${field.label}” ต้องมีน้ำหนักอยู่ระหว่าง 0–100`, [...fieldPath, 'scoring', 'weight']);
         }
         if (
           field.scoring.min_score !== undefined &&
           field.scoring.max_score !== undefined &&
           field.scoring.min_score > field.scoring.max_score
         ) {
-          errors.push(`“${field.label}” มีคะแนนต่ำสุดมากกว่าคะแนนสูงสุด`);
+          addIssue(`“${field.label}” มีคะแนนต่ำสุดมากกว่าคะแนนสูงสุด`, [...fieldPath, 'scoring', 'min_score']);
         }
         if (
           field.scoring.scoring_type === 'option' &&
           field.options.some((item) => item.score === undefined)
         ) {
-          errors.push(`“${field.label}” ต้องกำหนดคะแนนให้ทุกตัวเลือก`);
+          addIssue(`“${field.label}” ต้องกำหนดคะแนนให้ทุกตัวเลือก`, [...fieldPath, 'options']);
         }
       }
     }
   }
   if (scoredFieldCount > 0 && Math.abs(totalScoringWeight - 100) > 0.001) {
-    errors.push(`น้ำหนักรวมของคำถามให้คะแนนต้องเท่ากับ 100% (ปัจจุบัน ${Number(totalScoringWeight.toFixed(2))}%)`);
+    addIssue(`น้ำหนักรวมของคำถามให้คะแนนต้องเท่ากับ 100% (ปัจจุบัน ${Number(totalScoringWeight.toFixed(2))}%)`, ['sections']);
   }
-  return errors;
+});
+
+export function validateDraft(draft: FormDraft): string[] {
+  const result = formDraftSchema.safeParse(draft);
+  return result.success ? [] : result.error.issues.map((issue) => issue.message);
 }

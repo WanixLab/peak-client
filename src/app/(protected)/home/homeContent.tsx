@@ -133,7 +133,7 @@ const teacher: HomeContent = {
   ],
   actions: [
     { id: 'tasks', title: 'การประเมินของฉัน', description: 'เปิดงานที่ได้รับมอบหมาย', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
-    { id: 'builder', title: 'สร้างแบบฟอร์ม', description: 'สร้างแบบฟอร์มการประเมิน', href: '/form-management/builder', icon: BuildIcon, color: ACCENT.cyan },
+    { id: 'builder', title: 'สร้างแบบฟอร์ม', description: 'สร้างแบบฟอร์มการประเมิน', href: '/form-management/builder/add', icon: BuildIcon, color: ACCENT.cyan },
     { id: 'assign', title: 'การมอบหมาย', description: 'ดูว่าคุณต้องประเมินใคร', href: '/evaluation/assignment', icon: AssignmentIndIcon, color: ACCENT.blue },
     { id: 'scores', title: 'ดูคะแนน', description: 'ตรวจสอบคะแนนที่ส่งแล้ว', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
   ],
@@ -182,7 +182,7 @@ const admin: HomeContent = {
   actions: [
     { id: 'users', title: 'ผู้ใช้งาน', description: 'เพิ่ม แก้ไข และปิดการใช้งานผู้ใช้', href: '/permission-management/user', icon: PeopleIcon, color: ACCENT.violet },
     { id: 'permissions', title: 'สิทธิ์ตามกลุ่ม', description: 'กำหนดสิทธิ์การเข้าถึงของบทบาท', href: '/permission-management/group-permission', icon: AdminPanelSettingsIcon, color: ACCENT.blue },
-    { id: 'builder', title: 'สร้างแบบฟอร์ม', description: 'สร้างแบบฟอร์มการประเมิน', href: '/form-management/builder', icon: BuildIcon, color: ACCENT.cyan },
+    { id: 'builder', title: 'สร้างแบบฟอร์ม', description: 'สร้างแบบฟอร์มการประเมิน', href: '/form-management/builder/add', icon: BuildIcon, color: ACCENT.cyan },
     { id: 'audit', title: 'บันทึกการใช้งาน', description: 'ตรวจสอบกิจกรรมของระบบ', href: '/activity-logs/audit-log', icon: FactCheckIcon, color: ACCENT.green },
     { id: 'org', title: 'โครงสร้างองค์กร', description: 'จัดการโครงสร้าง', href: '/academic-data/organization', icon: AccountTreeIcon, color: ACCENT.amber },
     { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดรายงานคะแนน', href: '/score/export', icon: FileDownloadIcon, color: ACCENT.pink },

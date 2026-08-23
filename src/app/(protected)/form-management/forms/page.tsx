@@ -1,11 +1,13 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import Link from 'next/link';
+import * as React from "react";
+import Link from "next/link";
 import {
+  Alert,
   Avatar,
   Box,
   Card,
+  CardActionArea,
   CardContent,
   Dialog,
   DialogContent,
@@ -13,443 +15,1101 @@ import {
   Grid,
   IconButton,
   LinearProgress,
+  Skeleton,
   Stack,
-  Tooltip,
+  Tab,
+  Tabs,
   Typography,
-} from '@mui/material';
-import { alpha } from '@mui/material/styles';
-import DynamicFormIcon from '@mui/icons-material/DynamicForm';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import PlayCircleIcon from '@mui/icons-material/PlayCircle';
-import HowToRegIcon from '@mui/icons-material/HowToReg';
-import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
-import LayersIcon from '@mui/icons-material/Layers';
-import GradeIcon from '@mui/icons-material/Grade';
-import RuleIcon from '@mui/icons-material/Rule';
-import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
-import GroupsIcon from '@mui/icons-material/Groups';
-import EventIcon from '@mui/icons-material/Event';
-import AddIcon from '@mui/icons-material/Add';
-import EditIcon from '@mui/icons-material/Edit';
-import CloseIcon from '@mui/icons-material/Close';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import PageHeader from '@/components/common/PageHeader';
-import KpiCard from '@/components/common/KpiCard';
-import FilterBar from '@/components/common/FilterBar';
-import Button from '@/components/common/Button';
-import Chip from '@/components/common/Chip';
-import { ACCENT } from '@/theme/accents';
-import { softCard, softCardHover } from '@/theme/surfaces';
-import RealFormListPage from '@/components/form-management/FormListPage';
+} from "@mui/material";
+import { alpha } from "@mui/material/styles";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
+import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
+import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
+import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import DraftsOutlinedIcon from "@mui/icons-material/DraftsOutlined";
+import FolderCopyOutlinedIcon from "@mui/icons-material/FolderCopyOutlined";
+import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
+import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import NotInterestedOutlinedIcon from "@mui/icons-material/NotInterestedOutlined";
+import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
+import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
+import ViewQuiltOutlinedIcon from "@mui/icons-material/ViewQuiltOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import type { SvgIconComponent } from "@mui/icons-material";
+import AppPagination from "@/components/common/AppPagination";
+import Button from "@/components/common/Button";
+import Chip from "@/components/common/Chip";
+import FilterBar from "@/components/common/FilterBar";
+import KpiCard from "@/components/common/KpiCard";
+import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
+import PageHeader from "@/components/common/PageHeader";
+import { usePagePermission } from "@/components/layout/PagePermission";
+import { versionToDraft } from "@/components/form-management/builder/formDraftAdapter";
 import {
-  ASSIGNMENT_STATUS_META,
-  EVAL_TYPE_META,
-  FORMS,
-  formUsage,
-  rubricsForForm,
-  taskCount,
-  type Assignment,
-  type FormCategory,
-  type FormSummary,
-} from '@/data/formManagement';
+  RECORD_STATE_OPTIONS,
+  SORT_QUERY,
+  VISIBILITY_OPTIONS,
+  sortOptions,
+  visibilityQuery,
+  type RecordState,
+  type SortValue,
+  type Visibility,
+} from "@/components/form-management/formListQuery";
+import {
+  isPublished,
+  latestVersion,
+} from "@/components/form-management/formVersions";
+import FormRenderer from "@/components/form-management/renderer/FormRenderer";
+import TagManagementDialog from "@/components/form-management/TagManagementDialog";
+import type { FormDto, FormListQuery } from "@/models";
+import { ARCHIVED_STATUS_CODE } from "@/models";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import {
+  fetchFormBuilderLookups,
+  fetchForms,
+  fetchFormsSummary,
+  selectFormBuilderLookups,
+  selectFormDetailStatus,
+  selectFormVersionDetailStatus,
+  selectForms,
+  selectFormsError,
+  selectFormsStatus,
+  selectFormsSummary,
+  selectFormsSummaryStatus,
+  selectFormsTotal,
+  selectSelectedForm,
+  selectSelectedFormVersion,
+} from "@/redux/slices/formManagementSlice";
+import { ACCENT } from "@/theme/accents";
+import { softCard } from "@/theme/surfaces";
+import { formatIsoDateTime } from "@/utils/dateTime";
 
-const dateFmt = new Intl.DateTimeFormat('th-TH-u-ca-gregory', { day: 'numeric', month: 'short', year: 'numeric' });
+const PAGE_SIZE = 8;
 
-const CATEGORY_LABEL: Record<FormCategory, string> = {
-  'Project Evaluation': 'ประเมินโปรเจกต์',
-  'Self-Assessment': 'ประเมินตนเอง',
-  'Peer Review': 'เพื่อนประเมิน',
-  'Advisor Review': 'ที่ปรึกษาประเมิน',
-  Survey: 'แบบสำรวจ',
-};
+const SORT_OPTIONS = sortOptions();
 
-const CATEGORY_COLOR: Record<FormCategory, string> = {
-  'Project Evaluation': ACCENT.violet,
-  'Self-Assessment': ACCENT.cyan,
-  'Peer Review': ACCENT.blue,
-  'Advisor Review': ACCENT.green,
-  Survey: ACCENT.amber,
-};
-
-/** เขียว = ครบ, ส้ม = กำลังตอบ, ชมพู = ยังไม่มีใครตอบ */
-const rateColor = (rate: number, hasTasks: boolean) =>
-  !hasTasks ? ACCENT.violet : rate >= 100 ? ACCENT.green : rate > 0 ? ACCENT.amber : ACCENT.pink;
-
-// --- แถบความคืบหน้าการตอบ ----------------------------------------------------
-
-function ResponseBar({ submitted, total }: { submitted: number; total: number }) {
-  const rate = total === 0 ? 0 : Math.round((submitted / total) * 100);
-  const color = rateColor(rate, total > 0);
+function StatusChip({
+  published,
+  draftVersionNo,
+  archived,
+}: {
+  published: boolean;
+  draftVersionNo?: number;
+  archived?: boolean;
+}) {
+  const hasDraft = draftVersionNo !== undefined;
   return (
-    <Box>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5, alignItems: 'baseline' }}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
-          ความคืบหน้าการตอบ
-        </Typography>
-        <Typography variant="caption" sx={{ fontWeight: 500, color }}>
-          {total === 0 ? 'ยังไม่มีการมอบหมาย' : `${submitted}/${total} · ${rate}%`}
-        </Typography>
-      </Stack>
-      <LinearProgress
-        variant="determinate"
-        value={total === 0 ? 0 : rate}
-        sx={{
-          height: 8,
-          borderRadius: 5,
-          bgcolor: (t) => alpha(t.palette.text.primary, 0.08),
-          '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 5 },
-        }}
-      />
-    </Box>
+    <Chip
+      label={
+        archived
+          ? "เก็บถาวรแล้ว"
+          : hasDraft
+            ? `ฉบับร่าง v${draftVersionNo}`
+            : published
+              ? "พร้อมใช้งาน"
+              : "ไม่มีเวอร์ชันใช้งาน"
+      }
+      icon={
+        archived
+          ? Inventory2OutlinedIcon
+          : hasDraft
+            ? DraftsOutlinedIcon
+            : published
+              ? CheckCircleRoundedIcon
+              : NotInterestedOutlinedIcon
+      }
+      color={
+        archived
+          ? ACCENT.slate
+          : hasDraft
+            ? ACCENT.amber
+            : published
+              ? ACCENT.green
+              : ACCENT.red
+      }
+      variant="soft"
+      size="sm"
+    />
   );
 }
 
-// --- การ์ดฟอร์ม -------------------------------------------------------------
-
-function FormCard({ form, onDetails }: { form: FormSummary; onDetails: () => void }) {
-  const usage = formUsage(form.id);
-  const rubricCount = rubricsForForm(form.id).length;
-  const catColor = CATEGORY_COLOR[form.category];
+function FormCard({ form }: { form: FormDto }) {
+  const version = latestVersion(form);
+  const published = isPublished(form);
+  const draftVersion = form.versions.find((item) => !item.published_at);
+  const archived = form.statuses.code === ARCHIVED_STATUS_CODE;
+  const accent = form.is_template ? ACCENT.indigo : ACCENT.violet;
 
   return (
-    <Card sx={[softCardHover, { height: '100%', display: 'flex', flexDirection: 'column' }]}>
-      <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', mb: 1.5 }}>
-          <Avatar variant="rounded" sx={{ bgcolor: alpha(catColor, 0.14), color: catColor, width: 44, height: 44, borderRadius: 2 }}>
-            <DynamicFormIcon />
-          </Avatar>
-          <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.25 }}>{form.name}</Typography>
-            <Chip label={CATEGORY_LABEL[form.category]} color={catColor} variant="plain" size="sm" />
-          </Box>
-          <Chip
-            label={form.status === 'published' ? 'เผยแพร่แล้ว' : 'ฉบับร่าง'}
-            color={form.status === 'published' ? ACCENT.green : ACCENT.violet}
-            variant={form.status === 'published' ? 'solid' : 'soft'}
-            size="sm"
-          />
-        </Stack>
-
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, mb: 2 }}>
-          <Chip icon={ViewAgendaIcon} label={`${form.sections} ส่วน`} color={ACCENT.violet} variant="outlined" size="sm" />
-          <Chip icon={LayersIcon} label={`${form.totalFields} ช่อง`} color={ACCENT.blue} variant="outlined" size="sm" />
-          <Chip icon={GradeIcon} label={`${form.scorableFields.length} ช่องคะแนน`} color={ACCENT.amber} variant="outlined" size="sm" />
-          <Chip icon={RuleIcon} label={`${rubricCount} เกณฑ์`} color={ACCENT.cyan} variant="outlined" size="sm" />
-        </Stack>
-
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
-          <AssignmentIndIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
-          <Typography variant="body2" color="text.secondary">
-            ใช้ใน <strong>{usage.assignments.length}</strong> การมอบหมาย
-          </Typography>
-          {usage.activeAssignments > 0 && (
-            <Chip label={`${usage.activeAssignments} กำลังทำงาน`} color={ACCENT.green} variant="soft" size="sm" />
-          )}
-        </Stack>
-
-        <ResponseBar submitted={usage.submitted} total={usage.totalTasks} />
-
-        <Box sx={{ flexGrow: 1, minHeight: 12 }} />
-
-        <Divider sx={{ mb: 1.5 }} />
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Button variant="solid" color={catColor} startIcon={VisibilityIcon} onClick={onDetails} fullWidth>
-            ดูรายละเอียด
-          </Button>
-          <Tooltip title="แก้ไขในตัวสร้างฟอร์ม">
-            <Box component={Link} href="/form-management/builder" sx={{ display: 'inline-flex', textDecoration: 'none' }}>
-              <Button variant="ghost" color={ACCENT.violet} iconOnly aria-label="แก้ไข">
-                <EditIcon sx={{ fontSize: 18 }} />
-              </Button>
+    <Card
+      sx={(theme) => ({
+        ...softCard(theme),
+        height: "100%",
+        overflow: "hidden",
+        transition: "transform .2s ease, box-shadow .2s ease",
+        "&:hover": {
+          transform: "translateY(-3px)",
+          boxShadow: `0 20px 46px -24px ${alpha(accent, 0.58)}`,
+        },
+      })}
+    >
+      <CardActionArea
+        component={Link}
+        href={`/form-management/forms/${form.id}`}
+        sx={{ height: "100%", alignItems: "stretch" }}
+      >
+        <CardContent
+          sx={{
+            p: { xs: 2.25, sm: 2.5 },
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            "&:last-child": { pb: { xs: 2.25, sm: 2.5 } },
+          }}
+        >
+          <Stack
+            direction="row"
+            spacing={1.5}
+            sx={{ alignItems: "flex-start" }}
+          >
+            <Avatar
+              variant="rounded"
+              sx={{
+                width: 48,
+                height: 48,
+                borderRadius: 2.25,
+                bgcolor: alpha(accent, 0.11),
+                color: accent,
+              }}
+            >
+              {form.is_template ? (
+                <ViewQuiltOutlinedIcon />
+              ) : (
+                <DescriptionOutlinedIcon />
+              )}
+            </Avatar>
+            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+              <Typography
+                variant="subtitle1"
+                sx={{
+                  fontWeight: 600,
+                  lineHeight: 1.35,
+                  display: "-webkit-box",
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                }}
+              >
+                {form.name}
+              </Typography>
+              <Typography
+                variant="caption"
+                color="text.disabled"
+                sx={{ fontFamily: "monospace" }}
+              >
+                {form.code}
+              </Typography>
             </Box>
-          </Tooltip>
+            <ArrowForwardRoundedIcon
+              sx={{ mt: 0.5, fontSize: 21, color: accent }}
+            />
+          </Stack>
+
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{
+              mt: 1.75,
+              lineHeight: 1.55,
+              display: "-webkit-box",
+              WebkitLineClamp: 3,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+            }}
+          >
+            {form.description || "ยังไม่มีคำอธิบายสำหรับแบบฟอร์มนี้"}
+          </Typography>
+
+          <Stack direction="row" sx={{ mt: 1.75, flexWrap: "wrap", gap: 0.75 }}>
+            {form.is_template && (
+              <Chip
+                label="แม่แบบ"
+                icon={AutoAwesomeRoundedIcon}
+                color={ACCENT.indigo}
+                variant="smooth"
+                size="sm"
+              />
+            )}
+            <Chip
+              label={form.is_private ? "เฉพาะผู้เกี่ยวข้อง" : "ใช้ร่วมกัน"}
+              icon={form.is_private ? LockOutlinedIcon : PublicOutlinedIcon}
+              color={form.is_private ? ACCENT.slate : ACCENT.teal}
+              variant="plain"
+              size="sm"
+            />
+            {form.form_categories && (
+              <Chip
+                label={form.form_categories.name}
+                color={ACCENT.blue}
+                variant="plain"
+                size="sm"
+              />
+            )}
+            {form.tags.slice(0, 2).map((tag) => (
+              <Chip
+                key={tag.id}
+                label={tag.name}
+                color={ACCENT.cyan}
+                variant="outlined"
+                size="sm"
+              />
+            ))}
+            {form.tags.length > 2 && (
+              <Chip
+                label={`+${form.tags.length - 2}`}
+                color={ACCENT.slate}
+                variant="plain"
+                size="sm"
+              />
+            )}
+          </Stack>
+
+          <Grid container spacing={1.5} sx={{ mt: 2 }}>
+            <Grid size={{ xs: 6 }}>
+              <Typography variant="caption" color="text.secondary">
+                หน่วยงาน
+              </Typography>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
+                {form.departments?.name ?? "ทุกหน่วยงาน"}
+              </Typography>
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <Typography variant="caption" color="text.secondary">
+                เวอร์ชันล่าสุด
+              </Typography>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
+                v{version?.version_no ?? 0} ·{" "}
+                {version?.name ?? "ยังไม่มีเวอร์ชัน"}
+              </Typography>
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <Typography variant="caption" color="text.secondary">
+                สร้างเมื่อ
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
+              >
+                {formatIsoDateTime(form.created_at)}
+              </Typography>
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <Typography variant="caption" color="text.secondary">
+                แก้ไขล่าสุด
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
+              >
+                {formatIsoDateTime(form.updated_at ?? form.created_at)}
+              </Typography>
+            </Grid>
+          </Grid>
+
+          <Box sx={{ flexGrow: 1, minHeight: 10 }} />
+
+          <Stack
+            direction="row"
+            spacing={1.5}
+            sx={{
+              mt: 2,
+              pt: 1.75,
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderTop: "1px solid",
+              borderColor: "divider",
+            }}
+          >
+            <StatusChip
+              published={published}
+              draftVersionNo={draftVersion?.version_no}
+              archived={archived}
+            />
+            <Stack
+              direction="row"
+              spacing={1.25}
+              sx={{ alignItems: "center", color: "text.secondary" }}
+            >
+              <Typography variant="caption" sx={{ whiteSpace: "nowrap" }}>
+                v{version?.version_no ?? 0}
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{
+                  whiteSpace: "nowrap",
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {formatIsoDateTime(form.updated_at ?? form.created_at)}
+              </Typography>
+            </Stack>
+          </Stack>
+        </CardContent>
+      </CardActionArea>
+    </Card>
+  );
+}
+
+function CardSkeleton() {
+  return (
+    <Card sx={[softCard, { height: 270 }]}>
+      <CardContent sx={{ p: 2.5 }}>
+        <Stack direction="row" spacing={1.5}>
+          <Skeleton variant="rounded" width={48} height={48} />
+          <Box sx={{ flexGrow: 1 }}>
+            <Skeleton width="72%" />
+            <Skeleton width="35%" />
+          </Box>
         </Stack>
+        <Skeleton sx={{ mt: 2 }} />
+        <Skeleton width="82%" />
+        <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
+          <Skeleton variant="rounded" width={88} height={24} />
+          <Skeleton variant="rounded" width={106} height={24} />
+        </Stack>
+        <Skeleton sx={{ mt: 4 }} />
       </CardContent>
     </Card>
   );
 }
 
-// --- แถวการมอบหมายในกล่องรายละเอียด ------------------------------------------
-
-function AssignmentRow({ assignment }: { assignment: Assignment }) {
-  const total = taskCount(assignment);
-  const rate = total === 0 ? 0 : Math.round((assignment.submitted / total) * 100);
-  const statusMeta = ASSIGNMENT_STATUS_META[assignment.status];
-  const typeMeta = EVAL_TYPE_META[assignment.type];
-  const color = rateColor(rate, total > 0);
-
+function DetailItem({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: SvgIconComponent;
+  label: string;
+  value: string;
+}) {
   return (
-    <Box sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, mb: 1.5 }}>
-        <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 500, lineHeight: 1.3 }}>{assignment.title}</Typography>
-          <Typography variant="caption" color="text.secondary">
-            {assignment.subjectCode} · {assignment.subject}
-          </Typography>
-        </Box>
-        <Chip label={typeMeta.label} color={typeMeta.color} variant="soft" size="sm" />
-        <Chip label={statusMeta.label} color={statusMeta.color} variant="outlined" size="sm" />
-      </Stack>
-
-      <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', gap: 1, mb: 1.5, color: 'text.secondary' }}>
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-          <HowToRegIcon sx={{ fontSize: 15 }} />
-          <Typography variant="caption">ผู้ประเมิน {assignment.evaluators.length}</Typography>
-        </Stack>
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-          <GroupsIcon sx={{ fontSize: 15 }} />
-          <Typography variant="caption">เป้าหมาย {assignment.targets.length}</Typography>
-        </Stack>
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-          <EventIcon sx={{ fontSize: 15 }} />
-          <Typography variant="caption">กำหนดส่ง {dateFmt.format(new Date(assignment.dueDate))}</Typography>
-        </Stack>
-      </Stack>
-
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-        <LinearProgress
-          variant="determinate"
-          value={total === 0 ? 0 : rate}
-          sx={{
-            flexGrow: 1,
-            height: 7,
-            borderRadius: 5,
-            bgcolor: (t) => alpha(t.palette.text.primary, 0.08),
-            '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 5 },
-          }}
-        />
-        <Typography variant="caption" sx={{ fontWeight: 500, color, whiteSpace: 'nowrap' }}>
-          {assignment.submitted}/{total} · {rate}%
+    <Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start" }}>
+      <Box
+        sx={{
+          display: "grid",
+          placeItems: "center",
+          width: 34,
+          height: 34,
+          borderRadius: 1.5,
+          bgcolor: "action.hover",
+          color: "text.secondary",
+          flexShrink: 0,
+        }}
+      >
+        <Icon sx={{ fontSize: 18 }} />
+      </Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="caption" color="text.secondary">
+          {label}
         </Typography>
-      </Stack>
-    </Box>
-  );
-}
-
-// --- กล่องรายละเอียดฟอร์ม ----------------------------------------------------
-
-function FormDetailsDialog({ form, onClose }: { form: FormSummary | null; onClose: () => void }) {
-  const open = Boolean(form);
-  const usage = form ? formUsage(form.id) : null;
-  const rubrics = form ? rubricsForForm(form.id) : [];
-  const catColor = form ? CATEGORY_COLOR[form.category] : ACCENT.violet;
-
-  return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md" scroll="paper" slotProps={{ paper: { sx: { borderRadius: 3, overflow: 'hidden' } } }}>
-      {form && usage && (
-        <>
-          <Box sx={{ position: 'relative', px: 3, py: 2.5, color: 'common.white', background: `linear-gradient(135deg, ${catColor}, ${alpha(catColor, 0.8)})` }}>
-            <IconButton onClick={onClose} aria-label="ปิด" size="small" sx={{ position: 'absolute', top: 12, right: 12, color: alpha('#fff', 0.9), '&:hover': { bgcolor: alpha('#fff', 0.15) } }}>
-              <CloseIcon fontSize="small" />
-            </IconButton>
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Avatar variant="rounded" sx={{ bgcolor: alpha('#fff', 0.2), color: '#fff', width: 46, height: 46, borderRadius: 2 }}>
-                <DynamicFormIcon />
-              </Avatar>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, lineHeight: 1.2 }}>{form.name}</Typography>
-                <Typography variant="caption" sx={{ color: alpha('#fff', 0.92) }}>
-                  {CATEGORY_LABEL[form.category]} · {form.sections} ส่วน · {form.totalFields} ช่อง · {form.status === 'published' ? 'เผยแพร่แล้ว' : 'ฉบับร่าง'}
-                </Typography>
-              </Box>
-            </Stack>
-          </Box>
-
-          <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
-            <Grid container spacing={2} sx={{ mb: 1 }}>
-              <Grid size={{ xs: 6, sm: 3 }}>
-                <Stack sx={{ alignItems: 'center', py: 1 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 500 }}>{usage.assignments.length}</Typography>
-                  <Typography variant="caption" color="text.secondary">การมอบหมาย</Typography>
-                </Stack>
-              </Grid>
-              <Grid size={{ xs: 6, sm: 3 }}>
-                <Stack sx={{ alignItems: 'center', py: 1 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 500, color: ACCENT.green }}>{usage.activeAssignments}</Typography>
-                  <Typography variant="caption" color="text.secondary">กำลังทำงาน</Typography>
-                </Stack>
-              </Grid>
-              <Grid size={{ xs: 6, sm: 3 }}>
-                <Stack sx={{ alignItems: 'center', py: 1 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 500 }}>{usage.submitted}/{usage.totalTasks}</Typography>
-                  <Typography variant="caption" color="text.secondary">ตอบแล้ว/ทั้งหมด</Typography>
-                </Stack>
-              </Grid>
-              <Grid size={{ xs: 6, sm: 3 }}>
-                <Stack sx={{ alignItems: 'center', py: 1 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 500, color: rateColor(usage.responseRate, usage.totalTasks > 0) }}>
-                    {usage.responseRate}%
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">อัตราการตอบ</Typography>
-                </Stack>
-              </Grid>
-            </Grid>
-
-            <Divider sx={{ my: 2 }} />
-
-            {/* ช่องที่ให้คะแนน + เกณฑ์ที่ผูก */}
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>ช่องที่ให้คะแนนได้ ({form.scorableFields.length})</Typography>
-            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
-              {form.scorableFields.length === 0 ? (
-                <Typography variant="body2" color="text.disabled">ไม่มีช่องให้คะแนนในฟอร์มนี้</Typography>
-              ) : (
-                form.scorableFields.map((f) => (
-                  <Chip key={f.id} icon={GradeIcon} label={`${f.label} · 1–${f.scaleMax}`} color={ACCENT.amber} variant="soft" size="sm" />
-                ))
-              )}
-            </Stack>
-            {rubrics.length > 0 && (
-              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, mb: 1 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center', fontWeight: 500 }}>เกณฑ์ที่ผูก:</Typography>
-                {rubrics.map((r) => (
-                  <Chip key={r.id} icon={RuleIcon} label={r.name} color={r.status === 'active' ? ACCENT.green : ACCENT.violet} variant="outlined" size="sm" />
-                ))}
-              </Stack>
-            )}
-
-            <Divider sx={{ my: 2 }} />
-
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>
-              การมอบหมายที่ใช้ฟอร์มนี้ ({usage.assignments.length})
-            </Typography>
-            {usage.assignments.length === 0 ? (
-              <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, py: 4, textAlign: 'center', color: 'text.secondary' }}>
-                <AssignmentIndIcon sx={{ fontSize: 36, opacity: 0.4 }} />
-                <Typography variant="body2" sx={{ mt: 0.5 }}>ยังไม่ถูกนำไปใช้ในการมอบหมายใด</Typography>
-              </Box>
-            ) : (
-              <Stack spacing={1.5}>
-                {usage.assignments.map((a) => (
-                  <AssignmentRow key={a.id} assignment={a} />
-                ))}
-              </Stack>
-            )}
-          </DialogContent>
-        </>
-      )}
-    </Dialog>
-  );
-}
-
-// --- หน้าเพจ -----------------------------------------------------------------
-
-const STATUS_OPTIONS = [
-  { value: 'all', label: 'ทุกสถานะ' },
-  { value: 'published', label: 'เผยแพร่แล้ว' },
-  { value: 'draft', label: 'ฉบับร่าง' },
-];
-
-function LegacyFormListPage() {
-  const [search, setSearch] = React.useState('');
-  const [category, setCategory] = React.useState('all');
-  const [status, setStatus] = React.useState('all');
-  const [details, setDetails] = React.useState<FormSummary | null>(null);
-
-  const summary = React.useMemo(() => {
-    const totals = FORMS.reduce(
-      (acc, f) => {
-        const u = formUsage(f.id);
-        acc.submitted += u.submitted;
-        acc.tasks += u.totalTasks;
-        acc.active += u.activeAssignments;
-        return acc;
-      },
-      { submitted: 0, tasks: 0, active: 0 },
-    );
-    return {
-      total: FORMS.length,
-      published: FORMS.filter((f) => f.status === 'published').length,
-      active: totals.active,
-      responseRate: totals.tasks === 0 ? 0 : Math.round((totals.submitted / totals.tasks) * 100),
-    };
-  }, []);
-
-  const filtered = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return FORMS.filter(
-      (f) =>
-        (category === 'all' || f.category === category) &&
-        (status === 'all' || f.status === status) &&
-        (q === '' || f.name.toLowerCase().includes(q) || CATEGORY_LABEL[f.category].includes(q)),
-    );
-  }, [search, category, status]);
-
-  const filtersActive = category !== 'all' || status !== 'all' || search.trim() !== '';
-  const resetFilters = () => {
-    setCategory('all');
-    setStatus('all');
-    setSearch('');
-  };
-
-  const CATEGORY_OPTIONS = [
-    { value: 'all', label: 'ทุกหมวด' },
-    ...(Object.keys(CATEGORY_LABEL) as FormCategory[]).map((c) => ({ value: c, label: CATEGORY_LABEL[c] })),
-  ];
-
-  return (
-    <Stack spacing={3}>
-      <PageHeader
-        title="รายการฟอร์ม"
-        description="ดูภาพรวมว่าฟอร์มไหนกำลังใช้งาน มีใครตอบครบแล้วบ้าง และเจาะดูรายละเอียดการมอบหมายของแต่ละฟอร์ม"
-        actions={
-          <Box component={Link} href="/form-management/builder" sx={{ textDecoration: 'none' }}>
-            <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon}>
-              สร้างแบบฟอร์ม
-            </Button>
-          </Box>
-        }
-      />
-
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <KpiCard label="ฟอร์มทั้งหมด" value={summary.total} icon={DynamicFormIcon} color={ACCENT.violet} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <KpiCard label="เผยแพร่แล้ว" value={summary.published} icon={CheckCircleIcon} color={ACCENT.green} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <KpiCard label="การมอบหมายที่ทำงานอยู่" value={summary.active} icon={PlayCircleIcon} color={ACCENT.blue} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <KpiCard label="อัตราการตอบรวม" value={`${summary.responseRate}%`} icon={HowToRegIcon} color={ACCENT.amber} caption="ทุกฟอร์มรวมกัน" />
-        </Grid>
-      </Grid>
-
-      <FilterBar
-        search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อฟอร์ม…' }}
-        filters={[
-          { key: 'category', label: 'หมวด', value: category, onChange: setCategory, options: CATEGORY_OPTIONS, minWidth: 190 },
-          { key: 'status', label: 'สถานะ', value: status, onChange: setStatus, options: STATUS_OPTIONS },
-        ]}
-        onReset={resetFilters}
-        active={filtersActive}
-      />
-
-      {filtered.length === 0 ? (
-        <Card sx={softCard}>
-          <CardContent>
-            <Stack spacing={1} sx={{ alignItems: 'center', py: 6 }}>
-              <DynamicFormIcon sx={{ fontSize: 48, color: 'text.disabled' }} />
-              <Typography variant="h6">ไม่พบฟอร์มที่ตรงกับตัวกรอง</Typography>
-              <Typography variant="body2" color="text.secondary">ปรับตัวกรองด้านบน หรือสร้างแบบฟอร์มใหม่</Typography>
-            </Stack>
-          </CardContent>
-        </Card>
-      ) : (
-        <Grid container spacing={2}>
-          {filtered.map((form) => (
-            <Grid key={form.id} size={{ xs: 12, sm: 6, lg: 4 }}>
-              <FormCard form={form} onDetails={() => setDetails(form)} />
-            </Grid>
-          ))}
-        </Grid>
-      )}
-
-      <FormDetailsDialog form={details} onClose={() => setDetails(null)} />
+        <Typography
+          variant="body2"
+          sx={{ fontWeight: 500, overflowWrap: "anywhere" }}
+        >
+          {value}
+        </Typography>
+      </Box>
     </Stack>
   );
 }
 
-void LegacyFormListPage;
+function FormDetailsDialog({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const form = useAppSelector(selectSelectedForm);
+  const status = useAppSelector(selectFormDetailStatus);
+  const version = useAppSelector(selectSelectedFormVersion);
+  const versionStatus = useAppSelector(selectFormVersionDetailStatus);
+  const [tab, setTab] = React.useState(0);
+  const loading = status === "loading";
+  const previewDraft = React.useMemo(
+    () => (form && version ? versionToDraft(form, version) : null),
+    [form, version],
+  );
 
-export default RealFormListPage;
+  const handleClose = () => {
+    setTab(0);
+    onClose();
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      fullWidth
+      maxWidth="lg"
+      scroll="paper"
+      slotProps={{ paper: { sx: { borderRadius: 3, overflow: "hidden" } } }}
+    >
+      <Box
+        sx={(theme) => ({
+          position: "relative",
+          px: { xs: 2.5, sm: 3.5 },
+          py: 3,
+          background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.14)}, ${alpha(ACCENT.indigo, 0.06)})`,
+          borderBottom: "1px solid",
+          borderColor: "divider",
+        })}
+      >
+        <IconButton
+          onClick={handleClose}
+          aria-label="ปิด"
+          sx={{ position: "absolute", top: 14, right: 14 }}
+        >
+          <CloseRoundedIcon />
+        </IconButton>
+        <Stack
+          direction="row"
+          spacing={1.5}
+          sx={{ alignItems: "center", pr: 5 }}
+        >
+          <Avatar
+            variant="rounded"
+            sx={{
+              bgcolor: alpha(ACCENT.violet, 0.12),
+              color: ACCENT.violet,
+              borderRadius: 2.25,
+            }}
+          >
+            {form?.is_template ? (
+              <ViewQuiltOutlinedIcon />
+            ) : (
+              <DescriptionOutlinedIcon />
+            )}
+          </Avatar>
+          <Box sx={{ minWidth: 0 }}>
+            {loading ? (
+              <Skeleton width={260} height={30} />
+            ) : (
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                {form?.name ?? "รายละเอียดแบบฟอร์ม"}
+              </Typography>
+            )}
+            <Typography variant="body2" color="text.secondary">
+              {form?.code ?? "กำลังโหลดข้อมูลจากระบบ"}
+            </Typography>
+          </Box>
+        </Stack>
+      </Box>
+
+      <Tabs
+        value={tab}
+        onChange={(_, nextTab: number) => setTab(nextTab)}
+        sx={{
+          px: { xs: 1.5, sm: 3 },
+          borderBottom: "1px solid",
+          borderColor: "divider",
+        }}
+      >
+        <Tab label="รายละเอียดทั่วไป" />
+        <Tab
+          label="ตัวอย่างแบบฟอร์ม"
+          icon={<VisibilityOutlinedIcon />}
+          iconPosition="start"
+        />
+      </Tabs>
+
+      <DialogContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
+        {loading ? (
+          <Stack spacing={1.5}>
+            <Skeleton height={26} />
+            <Skeleton />
+            <Skeleton width="78%" />
+            <Skeleton variant="rounded" height={150} sx={{ mt: 1 }} />
+          </Stack>
+        ) : form && tab === 0 ? (
+          <Stack spacing={3}>
+            <Box>
+              <Stack
+                direction="row"
+                sx={{ mb: 1.25, flexWrap: "wrap", gap: 0.75 }}
+              >
+                <StatusChip published={isPublished(form)} />
+                {form.is_template && (
+                  <Chip
+                    label="แม่แบบ"
+                    color={ACCENT.indigo}
+                    variant="smooth"
+                    size="sm"
+                  />
+                )}
+                <Chip
+                  label={form.is_private ? "เฉพาะผู้เกี่ยวข้อง" : "ใช้ร่วมกัน"}
+                  color={form.is_private ? ACCENT.slate : ACCENT.teal}
+                  variant="plain"
+                  size="sm"
+                />
+              </Stack>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ lineHeight: 1.7 }}
+              >
+                {form.description || "ยังไม่มีคำอธิบายสำหรับแบบฟอร์มนี้"}
+              </Typography>
+            </Box>
+
+            <Grid container spacing={2.25}>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <DetailItem
+                  icon={CategoryOutlinedIcon}
+                  label="หมวดแบบฟอร์ม"
+                  value={form.form_categories?.name ?? "ไม่ระบุ"}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <DetailItem
+                  icon={FolderCopyOutlinedIcon}
+                  label="หน่วยงาน"
+                  value={form.departments?.name ?? "ทุกหน่วยงาน"}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <DetailItem
+                  icon={HistoryRoundedIcon}
+                  label="แก้ไขล่าสุด"
+                  value={formatIsoDateTime(form.updated_at ?? form.created_at)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <DetailItem
+                  icon={SellOutlinedIcon}
+                  label="จำนวนแท็ก"
+                  value={`${form.tags.length.toLocaleString("th-TH")} แท็ก`}
+                />
+              </Grid>
+            </Grid>
+
+            {form.tags.length > 0 && (
+              <Box>
+                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+                  แท็ก
+                </Typography>
+                <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75 }}>
+                  {form.tags.map((tag) => (
+                    <Chip
+                      key={tag.id}
+                      label={tag.name}
+                      color={ACCENT.blue}
+                      variant="plain"
+                      size="sm"
+                    />
+                  ))}
+                </Stack>
+              </Box>
+            )}
+
+            <Box>
+              <Stack
+                direction="row"
+                sx={{
+                  mb: 1.25,
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                  ประวัติเวอร์ชัน
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {form.versions.length} เวอร์ชัน
+                </Typography>
+              </Stack>
+              <Stack
+                divider={<Divider flexItem />}
+                sx={{
+                  border: "1px solid",
+                  borderColor: "divider",
+                  borderRadius: 2,
+                  px: 2,
+                }}
+              >
+                {form.versions.length === 0 ? (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ py: 2.5 }}
+                  >
+                    ยังไม่มีเวอร์ชัน
+                  </Typography>
+                ) : (
+                  form.versions.map((version) => (
+                    <Stack
+                      key={version.id}
+                      direction="row"
+                      spacing={1.5}
+                      sx={{ py: 1.75, alignItems: "center" }}
+                    >
+                      <Box
+                        sx={{
+                          display: "grid",
+                          placeItems: "center",
+                          width: 36,
+                          height: 36,
+                          borderRadius: "50%",
+                          bgcolor: "action.hover",
+                          fontWeight: 500,
+                          fontSize: 12,
+                        }}
+                      >
+                        v{version.version_no}
+                      </Box>
+                      <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                          {version.name}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          สร้างเมื่อ {formatIsoDateTime(version.created_at)}
+                        </Typography>
+                      </Box>
+                      <StatusChip published={Boolean(version.published_at)} />
+                    </Stack>
+                  ))
+                )}
+              </Stack>
+            </Box>
+          </Stack>
+        ) : form && tab === 1 ? (
+          versionStatus === "loading" ? (
+            <Stack spacing={1.5}>
+              <Skeleton variant="rounded" height={190} />
+              <Skeleton variant="rounded" height={280} />
+            </Stack>
+          ) : previewDraft ? (
+            <Box sx={{ maxWidth: 900, mx: "auto" }}>
+              <Alert severity="info" sx={{ mb: 2.5 }}>
+                ตัวอย่างนี้เป็นโหมดอ่านอย่างเดียว
+                แสดงหน้าตาเดียวกับที่ผู้ประเมินจะเห็นและไม่สามารถกรอกคำตอบได้
+              </Alert>
+              <FormRenderer
+                draft={previewDraft}
+                formData={{}}
+                onChange={() => undefined}
+                readOnly
+              />
+            </Box>
+          ) : (
+            <Alert severity={versionStatus === "failed" ? "error" : "info"}>
+              {versionStatus === "failed"
+                ? "ไม่สามารถโหลดตัวอย่างแบบฟอร์มได้"
+                : "แบบฟอร์มนี้ยังไม่มีเวอร์ชันสำหรับแสดงตัวอย่าง"}
+            </Alert>
+          )
+        ) : (
+          <Alert severity="error">ไม่สามารถโหลดรายละเอียดแบบฟอร์มได้</Alert>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+void FormDetailsDialog;
+
+export default function FormListPage() {
+  const dispatch = useAppDispatch();
+  const { canManage, isViewOnly } = usePagePermission();
+  const canManagePage = canManage && !isViewOnly;
+  const forms = useAppSelector(selectForms);
+  const total = useAppSelector(selectFormsTotal);
+  const status = useAppSelector(selectFormsStatus);
+  const error = useAppSelector(selectFormsError);
+  const summary = useAppSelector(selectFormsSummary);
+  const summaryStatus = useAppSelector(selectFormsSummaryStatus);
+  const lookups = useAppSelector(selectFormBuilderLookups);
+
+  const [search, setSearch] = React.useState("");
+  const [keyword, setKeyword] = React.useState("");
+  const [recordState, setRecordState] = React.useState<RecordState>("current");
+  const [visibility, setVisibility] = React.useState<Visibility>("all");
+  const [categoryId, setCategoryId] = React.useState("all");
+  const [sort, setSort] = React.useState<SortValue>("updated_desc");
+  const [page, setPage] = React.useState(1);
+
+  React.useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setKeyword(search.trim());
+      setPage(1);
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
+
+  const query = React.useMemo<FormListQuery>(() => {
+    return {
+      page: page - 1,
+      page_size: PAGE_SIZE,
+      keyword: keyword || undefined,
+      ...SORT_QUERY[sort],
+      form_category_id: categoryId === "all" ? undefined : categoryId,
+      is_template: false,
+      is_private: visibilityQuery(visibility),
+      archived: recordState === "archived",
+    };
+  }, [categoryId, keyword, page, recordState, sort, visibility]);
+
+  React.useEffect(() => {
+    void dispatch(fetchForms(query));
+  }, [dispatch, query]);
+
+  React.useEffect(() => {
+    void dispatch(fetchFormsSummary());
+    void dispatch(fetchFormBuilderLookups());
+  }, [dispatch]);
+
+  const refresh = React.useCallback(() => {
+    void dispatch(fetchForms(query));
+    void dispatch(fetchFormsSummary());
+  }, [dispatch, query]);
+
+  const resetFilters = () => {
+    setSearch("");
+    setKeyword("");
+    setRecordState("current");
+    setVisibility("all");
+    setCategoryId("all");
+    setSort("updated_desc");
+    setPage(1);
+  };
+
+  const loading = status === "loading";
+  const firstLoad = loading && forms.length === 0;
+  const filtersActive =
+    Boolean(keyword) ||
+    recordState !== "current" ||
+    visibility !== "all" ||
+    categoryId !== "all" ||
+    sort !== "updated_desc";
+
+  return (
+    <>
+      <PageLoadingOverlay
+        open={firstLoad}
+        title="กำลังโหลดรายการแบบฟอร์ม"
+        description="ระบบกำลังดึงข้อมูลแบบฟอร์มล่าสุดจากเซิร์ฟเวอร์"
+      />
+
+      <Stack spacing={3}>
+        <PageHeader
+          eyebrow="FORM MANAGEMENT"
+          title="รายการแบบฟอร์ม"
+          description="ค้นหาแบบฟอร์ม ดูสถานะเวอร์ชัน และเตรียมแบบฟอร์มให้พร้อมสำหรับนำไปมอบหมายในขั้นตอนถัดไป"
+          icon={DescriptionOutlinedIcon}
+          gradientTo={ACCENT.violet}
+          actions={
+            canManagePage ? (
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={1}
+                sx={{ alignItems: "stretch" }}
+              >
+                <TagManagementDialog color="#ffffff" onChanged={refresh} />
+                <Box
+                  component={Link}
+                  href="/form-management/builder/add"
+                  sx={{
+                    textDecoration: "none",
+                    alignSelf: { xs: "stretch", sm: "center" },
+                  }}
+                >
+                  <Button
+                    variant="solid"
+                    color="#ffffff"
+                    startIcon={AddRoundedIcon}
+                    fullWidth
+                  >
+                    สร้างแบบฟอร์มใหม่
+                  </Button>
+                </Box>
+              </Stack>
+            ) : undefined
+          }
+        />
+
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 6, lg: 3 }}>
+            <KpiCard
+              label="แบบฟอร์มทั้งหมด"
+              value={
+                summaryStatus === "loading" ? (
+                  <Skeleton width={44} />
+                ) : (
+                  (summary?.total ?? 0)
+                )
+              }
+              caption="รายการที่ใช้งานอยู่"
+              icon={DescriptionOutlinedIcon}
+              color={ACCENT.violet}
+            />
+          </Grid>
+          <Grid size={{ xs: 6, lg: 3 }}>
+            <KpiCard
+              label="เผยแพร่แล้ว"
+              value={
+                summaryStatus === "loading" ? (
+                  <Skeleton width={44} />
+                ) : (
+                  (summary?.published ?? 0)
+                )
+              }
+              caption="พร้อมนำไปใช้งาน"
+              icon={CheckCircleRoundedIcon}
+              color={ACCENT.green}
+            />
+          </Grid>
+          <Grid size={{ xs: 6, lg: 3 }}>
+            <KpiCard
+              label="ยังไม่เผยแพร่"
+              value={
+                summaryStatus === "loading" ? (
+                  <Skeleton width={44} />
+                ) : (
+                  (summary?.draft ?? 0)
+                )
+              }
+              caption="อยู่ระหว่างจัดเตรียม"
+              icon={DraftsOutlinedIcon}
+              color={ACCENT.amber}
+            />
+          </Grid>
+          <Grid size={{ xs: 6, lg: 3 }}>
+            <KpiCard
+              label="เก็บถาวร"
+              value={
+                summaryStatus === "loading" ? (
+                  <Skeleton width={44} />
+                ) : (
+                  (summary?.archived ?? 0)
+                )
+              }
+              caption="ซ่อนจากรายการใช้งาน"
+              icon={Inventory2OutlinedIcon}
+              color={ACCENT.slate}
+            />
+          </Grid>
+        </Grid>
+
+        <Box>
+          <FilterBar
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: "ค้นหาชื่อ รหัส หรือคำอธิบาย…",
+              minWidth: 300,
+            }}
+            filters={[
+              {
+                key: "recordState",
+                label: "รายการ",
+                value: recordState,
+                onChange: (value) => {
+                  setRecordState(value as RecordState);
+                  setPage(1);
+                },
+                options: RECORD_STATE_OPTIONS,
+              },
+              {
+                key: "category",
+                label: "หมวด",
+                value: categoryId,
+                onChange: (value) => {
+                  setCategoryId(value);
+                  setPage(1);
+                },
+                options: [
+                  { value: "all", label: "ทุกหมวด" },
+                  ...lookups.categories.map((category) => ({
+                    value: category.id,
+                    label: category.name,
+                  })),
+                ],
+                minWidth: 180,
+              },
+              {
+                key: "visibility",
+                label: "การมองเห็น",
+                value: visibility,
+                onChange: (value) => {
+                  setVisibility(value as Visibility);
+                  setPage(1);
+                },
+                options: VISIBILITY_OPTIONS,
+                minWidth: 160,
+              },
+              {
+                key: "sort",
+                label: "เรียงตาม",
+                value: sort,
+                onChange: (value) => {
+                  setSort(value as SortValue);
+                  setPage(1);
+                },
+                options: SORT_OPTIONS,
+                minWidth: 150,
+              },
+            ]}
+            onReset={resetFilters}
+            active={filtersActive}
+            actions={
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ whiteSpace: "nowrap" }}
+                >
+                  พบ {total.toLocaleString("th-TH")} รายการ
+                </Typography>
+                <IconButton
+                  onClick={refresh}
+                  disabled={loading}
+                  aria-label="โหลดข้อมูลใหม่"
+                  sx={{
+                    border: "1px solid",
+                    borderColor: "divider",
+                    borderRadius: 1.5,
+                  }}
+                >
+                  <RefreshRoundedIcon />
+                </IconButton>
+              </Stack>
+            }
+          />
+          {loading && !firstLoad && (
+            <LinearProgress sx={{ mx: 1, mt: -0.5, borderRadius: 99 }} />
+          )}
+        </Box>
+
+        {error && (
+          <Alert
+            severity="error"
+            action={
+              <Button
+                variant="ghost"
+                color={ACCENT.red}
+                size="sm"
+                onClick={refresh}
+              >
+                ลองใหม่
+              </Button>
+            }
+          >
+            {error}
+          </Alert>
+        )}
+
+        {loading && forms.length === 0 ? (
+          <Grid container spacing={2}>
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Grid key={index} size={{ xs: 12, md: 6 }}>
+                <CardSkeleton />
+              </Grid>
+            ))}
+          </Grid>
+        ) : forms.length === 0 ? (
+          <Card
+            sx={[softCard, { border: "1px dashed", borderColor: "divider" }]}
+          >
+            <CardContent>
+              <Stack
+                spacing={1.25}
+                sx={{
+                  py: { xs: 5, sm: 7 },
+                  alignItems: "center",
+                  textAlign: "center",
+                }}
+              >
+                <Box
+                  sx={{
+                    display: "grid",
+                    placeItems: "center",
+                    width: 64,
+                    height: 64,
+                    borderRadius: 3,
+                    color: ACCENT.violet,
+                    bgcolor: alpha(ACCENT.violet, 0.1),
+                  }}
+                >
+                  <DescriptionOutlinedIcon sx={{ fontSize: 32 }} />
+                </Box>
+                <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                  {filtersActive
+                    ? "ไม่พบแบบฟอร์มที่ตรงกับตัวกรอง"
+                    : "ยังไม่มีแบบฟอร์มในระบบ"}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ maxWidth: 440 }}
+                >
+                  {filtersActive
+                    ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
+                    : canManagePage
+                      ? "เริ่มสร้างแบบฟอร์มแรก เพื่อเตรียมไว้ใช้กับการมอบหมายในขั้นตอนถัดไป"
+                      : "ยังไม่มีแบบฟอร์มที่คุณสามารถดูได้"}
+                </Typography>
+                {filtersActive ? (
+                  <Button
+                    variant="soft"
+                    color={ACCENT.violet}
+                    onClick={resetFilters}
+                  >
+                    ล้างตัวกรอง
+                  </Button>
+                ) : canManagePage ? (
+                  <Box
+                    component={Link}
+                    href="/form-management/builder/add"
+                    sx={{ textDecoration: "none" }}
+                  >
+                    <Button
+                      variant="solid"
+                      color={ACCENT.violet}
+                      startIcon={AddRoundedIcon}
+                    >
+                      สร้างแบบฟอร์ม
+                    </Button>
+                  </Box>
+                ) : null}
+              </Stack>
+            </CardContent>
+          </Card>
+        ) : (
+          <Grid container spacing={2}>
+            {forms.map((form) => (
+              <Grid key={form.id} size={{ xs: 12, md: 6 }}>
+                <FormCard form={form} />
+              </Grid>
+            ))}
+          </Grid>
+        )}
+
+        <AppPagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={total}
+          onPageChange={(nextPage) => {
+            setPage(nextPage);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
+      </Stack>
+    </>
+  );
+}

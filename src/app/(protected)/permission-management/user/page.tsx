@@ -4,34 +4,37 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Avatar, Box, Card, IconButton, Stack, Switch, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
+import { type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { thTH } from '@mui/x-date-pickers/locales';
 import { th } from 'date-fns/locale';
 import AddIcon from '@mui/icons-material/Add';
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import LockIcon from '@mui/icons-material/LockOutlined';
 import LockOpenIcon from '@mui/icons-material/LockOpenOutlined';
 import PasswordIcon from '@mui/icons-material/PasswordOutlined';
-import TableChartIcon from '@mui/icons-material/TableChartOutlined';
+import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
+import DataTable, { orderColumn } from '@/components/common/DataTable';
 import { alert } from '@/components/alert/AlertProvider';
 import { usePagePermission } from '@/components/layout/PagePermission';
 import { allowedUserStatuses, allowedUserTypes } from '@/components/user/UserForm';
-import { ApiError } from '@/services/apiClient';
 import * as groupPermissionService from '@/services/groupPermissionService';
 import * as statusService from '@/services/statusService';
 import * as userService from '@/services/userService';
 import type { GroupPermissionDto, RefDto, StatusDto, SystemUserDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
+import { errorMessage } from '@/utils/errorMessage';
 
 const typeColors = [ACCENT.blue, ACCENT.violet, ACCENT.cyan, ACCENT.pink];
 
@@ -45,10 +48,6 @@ function typeColor(code: string | null): string {
   return typeColors[index % typeColors.length];
 }
 
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError || error instanceof Error) return error.message;
-  return 'ดำเนินการไม่สำเร็จ';
-}
 
 function isLocked(user: SystemUserDto): boolean {
   if (!user.locked_until) return false;
@@ -594,11 +593,7 @@ export default function UserPage() {
 
   const columns = React.useMemo<GridColDef<SystemUserDto>[]>(() => {
     const base: GridColDef<SystemUserDto>[] = [
-      {
-        field: 'order', headerName: 'ลำดับ', width: 72, sortable: false, filterable: false,
-        disableColumnMenu: true, align: 'center', headerAlign: 'center',
-        renderCell: (params: GridRenderCellParams<SystemUserDto>) => params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
-      },
+      orderColumn<SystemUserDto>(),
       {
         field: 'name', headerName: 'ผู้ใช้งาน', flex: 1.5, minWidth: 250,
         renderCell: (params: GridRenderCellParams<SystemUserDto>) => {
@@ -750,7 +745,7 @@ export default function UserPage() {
   }, [busyIds, canManage, removeUser, resetPassword, router, toggleLock, toggleStatus]);
 
   return (
-    <Stack spacing={3} sx={{ minWidth: 0 }}>
+    <>
       <PageLoadingOverlay
         open={loading}
         title="กำลังโหลดรายชื่อผู้ใช้งาน"
@@ -767,17 +762,20 @@ export default function UserPage() {
           if (file) void importWorkbook(file);
         }}
       />
-      <PageHeader
-        title="ผู้ใช้งาน"
-        description={isViewOnly ? 'ดูบัญชีและประเภทผู้ใช้งาน (สิทธิ์ดูอย่างเดียว)' : 'จัดการบัญชี ประเภท และสถานะผู้ใช้งาน'}
-        actions={canManage ? (
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            <Button variant="soft" color="#188038" startIcon={TableChartIcon} onClick={downloadTemplate}>ดาวน์โหลดเทมเพลต</Button>
-            <Button variant="solid" color="#188038" startIcon={TableChartIcon} loading={importing} onClick={() => importInputRef.current?.click()}>นำเข้า</Button>
-            <Button variant="solid" startIcon={AddIcon} onClick={() => router.push('/permission-management/user/add')}>เพิ่มผู้ใช้งาน</Button>
-          </Stack>
-        ) : undefined}
-      />
+      <Stack spacing={3} sx={{ minWidth: 0 }}>
+        <PageHeader
+          eyebrow="USER MANAGEMENT"
+          title="ผู้ใช้งาน"
+          icon={ManageAccountsOutlinedIcon}
+          description={isViewOnly ? 'ดูบัญชีและประเภทผู้ใช้งาน (สิทธิ์ดูอย่างเดียว)' : 'จัดการบัญชี ประเภท และสถานะผู้ใช้งาน'}
+          actions={canManage ? (
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+              <Button variant="outlined" color="#ffffff" startIcon={FileDownloadOutlinedIcon} onClick={downloadTemplate}>ดาวน์โหลดเทมเพลต</Button>
+              <Button variant="soft" color="#ffffff" startIcon={UploadFileOutlinedIcon} loading={importing} onClick={() => importInputRef.current?.click()}>นำเข้าผู้ใช้งาน</Button>
+              <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={() => router.push('/permission-management/user/add')}>เพิ่มผู้ใช้งาน</Button>
+            </Stack>
+          ) : undefined}
+        />
 
       {loadError && (
         <Alert severity="error" action={<Button variant="ghost" size="sm" onClick={() => void loadUsers()}>ลองใหม่</Button>}>
@@ -801,28 +799,18 @@ export default function UserPage() {
         </Box>
 
         <Box sx={{ width: '100%', minWidth: 0 }}>
-          <DataGrid
+          <DataTable<SystemUserDto>
             rows={rows}
             columns={columns}
             loading={loading}
             getRowId={(row) => row.id}
-            disableRowSelectionOnClick
-            columnHeaderHeight={56}
             rowHeight={76}
-            pageSizeOptions={[10, 25, 50]}
-            initialState={{ pagination: { paginationModel: { pageSize: 10, page: 0 } } }}
-            localeText={{ noRowsLabel: 'ไม่พบผู้ใช้งาน' }}
-            sx={(theme) => ({
-              border: 'none', width: '100%', minWidth: 0, minHeight: 440,
-              '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', overflow: 'hidden', borderBottom: 'none', py: 0 },
-              '& .MuiDataGrid-columnHeaders': { borderBottom: 'none' },
-              '& .MuiDataGrid-footerContainer': { borderTop: 'none' },
-              '& .MuiDataGrid-columnHeader': { backgroundColor: alpha(theme.palette.primary.main, 0.08) },
-              '& .MuiDataGrid-columnHeaderTitle': { color: theme.palette.primary.main },
-            })}
+            noRowsLabel="ไม่พบผู้ใช้งาน"
+            sx={{ minHeight: 440 }}
           />
         </Box>
-      </Card>
-    </Stack>
+        </Card>
+      </Stack>
+    </>
   );
 }

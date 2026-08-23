@@ -6,14 +6,11 @@ import {
   FormControl,
   FormHelperText,
   FormLabel,
-  InputAdornment,
   OutlinedInput,
   Stack,
 } from '@mui/material';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import BadgeIcon from '@mui/icons-material/Badge';
-import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
-import NotesIcon from '@mui/icons-material/NotesOutlined';
 import SectionAccordion from '../SectionAccordion';
 import { softCard } from '@/theme/surfaces';
 import type { GroupFormValues } from '../groupPermissionForm';
@@ -28,13 +25,6 @@ const labelSx = {
 
 /** Reserve helper-text space so the layout doesn't jump when errors appear. */
 const helperSx = { mx: 0, mt: 0.75, minHeight: 20 } as const;
-
-/** A leading icon adornment tinted like placeholder text. */
-const leadingIcon = (Icon: typeof DriveFileRenameOutlineIcon) => (
-  <InputAdornment position="start">
-    <Icon fontSize="small" sx={{ color: 'text.disabled' }} />
-  </InputAdornment>
-);
 
 /** "ข้อมูลกลุ่ม" — group name & description (react-hook-form fields). */
 export default function GroupInfoSection({

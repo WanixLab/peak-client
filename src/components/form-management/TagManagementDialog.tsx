@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { z } from 'zod';
 import {
   Alert,
   Box,
@@ -38,6 +39,12 @@ import {
   updateTag,
 } from '@/services/formManagementService';
 import { ACCENT } from '@/theme/accents';
+import { zodFieldErrors, type FieldErrors } from './formValidation';
+
+const tagInputSchema = z.object({
+  name: z.string().trim().min(1, 'กรุณากรอกชื่อแท็ก').max(500, 'ชื่อแท็กต้องไม่เกิน 500 ตัวอักษร'),
+  description: z.string(),
+});
 
 interface TagManagementDialogProps {
   color?: string;
@@ -76,6 +83,7 @@ export default function TagManagementDialog({
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [editorError, setEditorError] = React.useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
   const [search, setSearch] = React.useState('');
   const [editor, setEditor] = React.useState<TagEditorState | null>(null);
 
@@ -106,11 +114,13 @@ export default function TagManagementDialog({
 
   const beginCreate = () => {
     setEditorError(null);
+    setFieldErrors({});
     setEditor({ ...EMPTY_EDITOR });
   };
 
   const beginEdit = (tag: FormTagDto) => {
     setEditorError(null);
+    setFieldErrors({});
     setEditor({
       mode: 'edit',
       tagId: tag.id,
@@ -121,13 +131,15 @@ export default function TagManagementDialog({
 
   const save = async () => {
     if (!editor) return;
-    const name = editor.name.trim();
-    if (!name) {
-      setEditorError('กรุณากรอกชื่อแท็ก');
+    const result = tagInputSchema.safeParse(editor);
+    if (!result.success) {
+      setFieldErrors(zodFieldErrors(result.error));
       return;
     }
+    const name = result.data.name.trim();
     setSaving(true);
     setEditorError(null);
+    setFieldErrors({});
     try {
       const input = {
         name,
@@ -258,10 +270,12 @@ export default function TagManagementDialog({
                     label="ชื่อแท็ก"
                     value={editor.name}
                     onChange={(event) => setEditor((current) => current ? { ...current, name: event.target.value } : current)}
+                    placeholder="เช่น ประเมินประจำภาคเรียน"
                     required
                     fullWidth
+                    error={Boolean(fieldErrors.name)}
+                    helperText={fieldErrors.name}
                     slotProps={{ htmlInput: { maxLength: 500 } }}
-                    helperText={`${editor.name.length}/500 ตัวอักษร`}
                   />
                   <TextField
                     label="คำอธิบาย"
@@ -274,7 +288,7 @@ export default function TagManagementDialog({
                   />
                   <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
                     <Button variant="solid" color={ACCENT.red} onClick={() => setEditor(null)} disabled={saving}>ยกเลิก</Button>
-                    <Button variant="solid" color={ACCENT.green} onClick={() => void save()} loading={saving} disabled={!editor.name.trim()}>
+                    <Button variant="solid" color={ACCENT.green} onClick={() => void save()} loading={saving}>
                       {editor.mode === 'create' ? 'เพิ่มแท็ก' : 'บันทึกการแก้ไข'}
                     </Button>
                   </Stack>

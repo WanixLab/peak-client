@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Alert, Box, Stack } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import PageHeader from '@/components/common/PageHeader';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
@@ -15,16 +15,13 @@ import UserForm, {
   type UserFormValue,
 } from '@/components/user/UserForm';
 import { alert } from '@/components/alert/AlertProvider';
-import { ApiError } from '@/services/apiClient';
 import * as statusService from '@/services/statusService';
 import * as userService from '@/services/userService';
 import type { RefDto, StatusDto, SystemUserDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
+import { confirmLeave } from '@/utils/confirmLeave';
+import { errorMessage } from '@/utils/errorMessage';
 
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError || error instanceof Error) return error.message;
-  return 'โหลดข้อมูลผู้ใช้งานไม่สำเร็จ';
-}
 
 export default function EditUserPage() {
   const router = useRouter();
@@ -60,7 +57,7 @@ export default function EditUserPage() {
         });
       })
       .catch((error: unknown) => {
-        if (current) setLoadError(errorMessage(error));
+        if (current) setLoadError(errorMessage(error, 'โหลดข้อมูลผู้ใช้งานไม่สำเร็จ'));
       })
       .finally(() => {
         if (current) setLoading(false);
@@ -71,12 +68,7 @@ export default function EditUserPage() {
   }, [id]);
 
   const leave = async () => {
-    const stay = await alert.confirm(
-      'ออกจากหน้านี้?',
-      'การเปลี่ยนแปลงที่ยังไม่บันทึกจะหายไป',
-      { confirmText: 'อยู่ต่อ', cancelText: 'ออก', dismissible: false },
-    );
-    if (!stay) back();
+    if (await confirmLeave()) back();
   };
 
   const save = async () => {
@@ -109,7 +101,7 @@ export default function EditUserPage() {
       );
       back();
     } catch (error) {
-      await alert.error('บันทึกไม่สำเร็จ', errorMessage(error));
+      await alert.error('บันทึกไม่สำเร็จ', errorMessage(error, 'โหลดข้อมูลผู้ใช้งานไม่สำเร็จ'));
     } finally {
       setSaving(false);
     }
@@ -132,11 +124,10 @@ export default function EditUserPage() {
         <Box>
           <Button
             variant="soft"
-            color={ACCENT.violet}
             startIcon={ArrowBackIcon}
             onClick={back}
           >
-            กลับไปหน้ารายการ
+            กลับหน้ารายการผู้ใช้งาน
           </Button>
         </Box>
       </Stack>
@@ -150,12 +141,12 @@ export default function EditUserPage() {
         description={user.name}
         actions={
           <Button
-            variant="ghost"
-            color={ACCENT.violet}
+            variant="soft"
+            color="#ffffff"
             startIcon={ArrowBackIcon}
             onClick={() => void leave()}
           >
-            กลับ
+            กลับหน้ารายการผู้ใช้งาน
           </Button>
         }
       />

@@ -174,6 +174,7 @@ export default function UserForm({
                 autoComplete="new-password"
                 disabled={disabled}
                 value={value.password}
+                placeholder="อย่างน้อย 8 ตัวอักษร"
                 onChange={(event) => update('password', event.target.value)}
                 onBlur={() => setTouched(true)}
               />

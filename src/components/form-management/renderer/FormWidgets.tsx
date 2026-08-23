@@ -278,6 +278,7 @@ export function ScoreSliderWidget(props: WidgetProps) {
       <TextField
         type="number"
         value={props.value ?? ''}
+        placeholder="ระบุคะแนน"
         disabled={disabled}
         onChange={(event) => props.onChange(event.target.value === '' ? undefined : Number(event.target.value))}
         slotProps={{ htmlInput: { min: minimum, max: maximum, step: props.options.canUseDecimal ? 0.5 : 1, 'aria-label': 'คะแนน' } }}

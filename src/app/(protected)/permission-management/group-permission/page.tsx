@@ -16,8 +16,9 @@ import {
   Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
+import { type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import PersonAddIcon from '@mui/icons-material/PersonAddAltOutlined';
@@ -26,6 +27,7 @@ import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
+import DataTable, { orderColumn } from '@/components/common/DataTable';
 import { MembersPicker } from '@/components/group-permission/sections/MembersSection';
 import { alert } from '@/components/alert/AlertProvider';
 import { usePagePermission } from '@/components/layout/PagePermission';
@@ -158,23 +160,7 @@ export default function GroupPermissionPage() {
 
   const columns = React.useMemo<GridColDef<GroupPermissionDto>[]>(() => {
     const base: GridColDef<GroupPermissionDto>[] = [
-      {
-        field: 'order',
-        headerName: 'ลำดับ',
-        width: 72,
-        sortable: false,
-        filterable: false,
-        disableColumnMenu: true,
-        align: 'center',
-        headerAlign: 'center',
-        renderCell: (params: GridRenderCellParams<GroupPermissionDto>) => (
-          <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
-            <Typography variant="body2" color="text.disabled" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-              {params.api.getRowIndexRelativeToVisibleRows(params.id) + 1}
-            </Typography>
-          </Stack>
-        ),
-      },
+      orderColumn<GroupPermissionDto>(),
       {
         field: 'name',
         headerName: 'ชื่อกลุ่มสิทธิ์',
@@ -292,23 +278,26 @@ export default function GroupPermissionPage() {
   }, [canManage, goEdit, requestDelete]);
 
   return (
-    <Stack spacing={3}>
+    <>
       <PageLoadingOverlay
         open={status === 'idle' || status === 'loading'}
         title="กำลังโหลดกลุ่มสิทธิ์"
         description="ระบบกำลังดึงข้อมูลกลุ่ม สมาชิก และสิทธิ์การเข้าถึง"
       />
-      <PageHeader
-        title="สิทธิ์กลุ่มผู้ใช้"
-        description={isViewOnly
-          ? 'ดูกลุ่มสิทธิ์ เมนู สมาชิก และขอบเขตการมองเห็น (สิทธิ์ดูอย่างเดียว)'
-          : 'กำหนดกลุ่มสิทธิ์ — เมนูที่เข้าถึงได้ สมาชิกในกลุ่ม และขอบเขตคณะ/สาขาที่มองเห็น'}
-        actions={canManage ? (
-          <Button variant="solid" startIcon={AddIcon} onClick={goAdd}>
-            เพิ่มกลุ่มสิทธิ์
-          </Button>
-        ) : undefined}
-      />
+      <Stack spacing={3}>
+        <PageHeader
+          eyebrow="GROUP PERMISSIONS"
+          title="สิทธิ์กลุ่มผู้ใช้"
+          icon={AdminPanelSettingsOutlinedIcon}
+          description={isViewOnly
+            ? 'ดูกลุ่มสิทธิ์ เมนู สมาชิก และขอบเขตการมองเห็น (สิทธิ์ดูอย่างเดียว)'
+            : 'กำหนดกลุ่มสิทธิ์ — เมนูที่เข้าถึงได้ สมาชิกในกลุ่ม และขอบเขตคณะ/สาขาที่มองเห็น'}
+          actions={canManage ? (
+            <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={goAdd} fullWidth>
+              เพิ่มกลุ่มสิทธิ์
+            </Button>
+          ) : undefined}
+        />
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         <Box
@@ -332,32 +321,13 @@ export default function GroupPermissionPage() {
           />
         </Box>
 
-        <DataGrid<GroupPermissionDto>
+        <DataTable<GroupPermissionDto>
           rows={rows}
           columns={columns}
           getRowId={(row) => row.id}
           loading={status === 'loading'}
-          disableRowSelectionOnClick
           columnHeaderHeight={64}
-          rowHeight={72}
-          pageSizeOptions={[10, 25, 50]}
-          initialState={{
-            pagination: { paginationModel: { pageSize: 10, page: 0 } },
-          }}
-          localeText={{ noRowsLabel: 'ไม่พบกลุ่มสิทธิ์' }}
-          sx={(theme) => ({
-            border: 'none',
-            '& .MuiDataGrid-cell': { borderBottom: 'none' },
-            '& .MuiDataGrid-columnHeaders': { borderBottom: 'none' },
-            '& .MuiDataGrid-footerContainer': { borderTop: 'none' },
-            // Soft-tinted header row (adapts to light/dark via the primary color).
-            '& .MuiDataGrid-columnHeader': {
-              backgroundColor: alpha(theme.palette.primary.main, 0.08),
-            },
-            '& .MuiDataGrid-columnHeaderTitle': {
-              color: theme.palette.primary.main,
-            },
-          })}
+          noRowsLabel="ไม่พบกลุ่มสิทธิ์"
         />
       </Card>
 
@@ -393,7 +363,8 @@ export default function GroupPermissionPage() {
             บันทึก
           </Button>
         </DialogActions>
-      </Dialog>
-    </Stack>
+        </Dialog>
+      </Stack>
+    </>
   );
 }

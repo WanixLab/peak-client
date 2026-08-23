@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Stack } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import PageHeader from '@/components/common/PageHeader';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
+import { confirmLeave } from '@/utils/confirmLeave';
 import {
   emptyGroupFormValues,
   groupFormHandlers,
@@ -18,6 +19,7 @@ import {
   toGroupPermissionInput,
   type GroupFormValues,
 } from '@/components/group-permission/groupPermissionForm';
+import { SECTION_OPEN, type SectionId } from '@/components/group-permission/groupPermissionSections';
 import GroupInfoSection from '@/components/group-permission/sections/GroupInfoSection';
 import MenuAccessSection from '@/components/group-permission/sections/MenuAccessSection';
 import MembersSection from '@/components/group-permission/sections/MembersSection';
@@ -30,17 +32,6 @@ import {
   selectGroupPermissionSaving,
 } from '@/redux/slices/groupPermissionSlice';
 
-// --- Page config -------------------------------------------------------------
-// Which section accordions start open on this page. Flip a value to true/false
-// to change the default without touching the section components.
-const SECTION_OPEN = {
-  info: true,
-  menu: false,
-  members: false,
-  scope: false,
-};
-
-type SectionId = keyof typeof SECTION_OPEN;
 
 export default function AddGroupPermissionPage() {
   const router = useRouter();
@@ -64,16 +55,8 @@ export default function AddGroupPermissionPage() {
 
   const back = () => router.push('/permission-management/group-permission');
 
-  /** Leave the page — always confirm; a stronger warning when there are edits. */
   const leave = async () => {
-    // Positive action ("อยู่ต่อ") is the confirm button (right); leaving happens
-    // via the cancel button ("ออก"). Non-dismissible so Escape can't leave.
-    const stay = await alert.confirm(
-      'ออกจากหน้านี้?',
-      isDirty ? 'การเปลี่ยนแปลงที่ยังไม่บันทึกจะหายไป' : 'ต้องการออกจากหน้านี้ใช่หรือไม่',
-      { confirmText: 'อยู่ต่อ', cancelText: 'ออก', dismissible: false },
-    );
-    if (!stay) back();
+    if (await confirmLeave(isDirty)) back();
   };
 
   /**
@@ -144,8 +127,8 @@ export default function AddGroupPermissionPage() {
         title="เพิ่มกลุ่มสิทธิ์"
         description="กำหนดชื่อกลุ่ม เมนูที่เข้าถึงได้ สมาชิก และขอบเขตคณะ/สาขา"
         actions={
-          <Button variant="ghost" color={ACCENT.violet} startIcon={ArrowBackIcon} onClick={leave}>
-            กลับ
+          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave}>
+            กลับหน้ารายการกลุ่มสิทธิ์
           </Button>
         }
       />

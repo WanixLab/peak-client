@@ -5,13 +5,14 @@ import { useParams, useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
+import { confirmLeave } from '@/utils/confirmLeave';
 import { softCard } from '@/theme/surfaces';
 import {
   emptyGroupFormValues,
@@ -21,6 +22,7 @@ import {
   toGroupPermissionInput,
   type GroupFormValues,
 } from '@/components/group-permission/groupPermissionForm';
+import { SECTION_OPEN, type SectionId } from '@/components/group-permission/groupPermissionSections';
 import GroupInfoSection from '@/components/group-permission/sections/GroupInfoSection';
 import MenuAccessSection from '@/components/group-permission/sections/MenuAccessSection';
 import MembersSection from '@/components/group-permission/sections/MembersSection';
@@ -37,17 +39,6 @@ import {
   updateGroupPermission,
 } from '@/redux/slices/groupPermissionSlice';
 
-// --- Page config -------------------------------------------------------------
-// Which section accordions start open on this page. Flip a value to true/false
-// to change the default without touching the section components.
-const SECTION_OPEN = {
-  info: true,
-  menu: false,
-  members: false,
-  scope: false,
-};
-
-type SectionId = keyof typeof SECTION_OPEN;
 
 export default function EditGroupPermissionPage() {
   const router = useRouter();
@@ -92,16 +83,8 @@ export default function EditGroupPermissionPage() {
 
   const back = () => router.push('/permission-management/group-permission');
 
-  /** Leave the page — always confirm; a stronger warning when there are edits. */
   const leave = async () => {
-    // Positive action ("อยู่ต่อ") is the confirm button (right); leaving happens
-    // via the cancel button ("ออก"). Non-dismissible so Escape can't leave.
-    const stay = await alert.confirm(
-      'ออกจากหน้านี้?',
-      isDirty ? 'การเปลี่ยนแปลงที่ยังไม่บันทึกจะหายไป' : 'ต้องการออกจากหน้านี้ใช่หรือไม่',
-      { confirmText: 'อยู่ต่อ', cancelText: 'ออก', dismissible: false },
-    );
-    if (!stay) back();
+    if (await confirmLeave(isDirty)) back();
   };
 
   /**
@@ -188,8 +171,8 @@ export default function EditGroupPermissionPage() {
               ไม่พบกลุ่มสิทธิ์ที่ต้องการแก้ไข
             </Typography>
             <Box sx={{ mt: 2 }}>
-              <Button variant="soft" color={ACCENT.violet} startIcon={ArrowBackIcon} onClick={back}>
-                กลับไปหน้ารายการ
+              <Button variant="soft" startIcon={ArrowBackIcon} onClick={back}>
+                กลับหน้ารายการกลุ่มสิทธิ์
               </Button>
             </Box>
           </CardContent>
@@ -204,8 +187,8 @@ export default function EditGroupPermissionPage() {
         title="แก้ไขกลุ่มสิทธิ์"
         description={group.name}
         actions={
-          <Button variant="ghost" color={ACCENT.violet} startIcon={ArrowBackIcon} onClick={leave}>
-            กลับ
+          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave}>
+            กลับหน้ารายการกลุ่มสิทธิ์
           </Button>
         }
       />
