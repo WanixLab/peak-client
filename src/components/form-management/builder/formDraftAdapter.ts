@@ -18,6 +18,7 @@ export function versionToDraft(form: FormDto, version: FormVersionDetailDto): Fo
     is_private: form.is_private,
     is_template: form.is_template,
     version_name: version.name,
+    version_description: version.description ?? '',
     sections: version.form_sections.map((section) => ({
       id: section.id,
       label: section.label,

@@ -31,8 +31,10 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import DraftsOutlinedIcon from '@mui/icons-material/DraftsOutlined';
 import FolderCopyOutlinedIcon from '@mui/icons-material/FolderCopyOutlined';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import NotInterestedOutlinedIcon from '@mui/icons-material/NotInterestedOutlined';
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
@@ -46,8 +48,11 @@ import FilterBar from '@/components/common/FilterBar';
 import KpiCard from '@/components/common/KpiCard';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import PageHeader from '@/components/common/PageHeader';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import FormRenderer from '@/components/form-management/renderer/FormRenderer';
+import TagManagementDialog from '@/components/form-management/TagManagementDialog';
 import type { FormDraft, FormDto, FormListQuery, FormVersionDetailDto } from '@/models';
+import { ACTIVE_STATUS_CODE, ARCHIVED_STATUS_CODE } from '@/models';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   fetchFormBuilderLookups,
@@ -70,7 +75,7 @@ import { softCard } from '@/theme/surfaces';
 import { formatIsoDateTime } from '@/utils/dateTime';
 
 const PAGE_SIZE = 8;
-type FormKind = 'all' | 'forms' | 'templates';
+type RecordState = 'current' | 'archived';
 type Visibility = 'all' | 'shared' | 'private';
 type SortValue = 'updated_desc' | 'created_desc' | 'created_asc' | 'name_asc';
 
@@ -89,19 +94,32 @@ const SORT_QUERY: Record<SortValue, Pick<FormListQuery, 'sort_field' | 'sort_dir
 };
 
 function isPublished(form: FormDto): boolean {
-  return form.versions.some((version) => Boolean(version.published_at));
+  return form.versions.some(
+    (version) =>
+      Boolean(version.published_at) &&
+      version.statuses?.code === ACTIVE_STATUS_CODE,
+  );
 }
 
 function latestVersion(form: FormDto) {
   return form.versions[0] ?? null;
 }
 
-function StatusChip({ published }: { published: boolean }) {
+function StatusChip({
+  published,
+  draftVersionNo,
+  archived,
+}: {
+  published: boolean;
+  draftVersionNo?: number;
+  archived?: boolean;
+}) {
+  const hasDraft = draftVersionNo !== undefined;
   return (
     <Chip
-      label={published ? 'เผยแพร่แล้ว' : 'ยังไม่เผยแพร่'}
-      icon={published ? CheckCircleRoundedIcon : DraftsOutlinedIcon}
-      color={published ? ACCENT.green : ACCENT.amber}
+      label={archived ? 'เก็บถาวรแล้ว' : hasDraft ? `ฉบับร่าง v${draftVersionNo}` : published ? 'พร้อมใช้งาน' : 'ไม่มีเวอร์ชันใช้งาน'}
+      icon={archived ? Inventory2OutlinedIcon : hasDraft ? DraftsOutlinedIcon : published ? CheckCircleRoundedIcon : NotInterestedOutlinedIcon}
+      color={archived ? ACCENT.slate : hasDraft ? ACCENT.amber : published ? ACCENT.green : ACCENT.red}
       variant="soft"
       size="sm"
     />
@@ -125,6 +143,7 @@ function versionToDraft(form: FormDto, version: FormVersionDetailDto): FormDraft
     is_private: form.is_private,
     is_template: form.is_template,
     version_name: version.name,
+    version_description: version.description ?? '',
     sections: version.form_sections.map((section) => ({
       id: section.id,
       label: section.label,
@@ -170,6 +189,8 @@ function versionToDraft(form: FormDto, version: FormVersionDetailDto): FormDraft
 function FormCard({ form }: { form: FormDto }) {
   const version = latestVersion(form);
   const published = isPublished(form);
+  const draftVersion = form.versions.find((item) => !item.published_at);
+  const archived = form.statuses.code === ARCHIVED_STATUS_CODE;
   const accent = form.is_template ? ACCENT.indigo : ACCENT.violet;
 
   return (
@@ -297,7 +318,7 @@ function FormCard({ form }: { form: FormDto }) {
               borderColor: 'divider',
             }}
           >
-            <StatusChip published={published} />
+            <StatusChip published={published} draftVersionNo={draftVersion?.version_no} archived={archived} />
             <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', color: 'text.secondary' }}>
               <Typography variant="caption" sx={{ whiteSpace: 'nowrap' }}>v{version?.version_no ?? 0}</Typography>
               <Typography variant="caption" sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{formatIsoDateTime(form.updated_at ?? form.created_at)}</Typography>
@@ -503,6 +524,8 @@ void FormDetailsDialog;
 
 export default function FormListPage() {
   const dispatch = useAppDispatch();
+  const { canManage, isViewOnly } = usePagePermission();
+  const canManagePage = canManage && !isViewOnly;
   const forms = useAppSelector(selectForms);
   const total = useAppSelector(selectFormsTotal);
   const status = useAppSelector(selectFormsStatus);
@@ -513,7 +536,7 @@ export default function FormListPage() {
 
   const [search, setSearch] = React.useState('');
   const [keyword, setKeyword] = React.useState('');
-  const [kind, setKind] = React.useState<FormKind>('all');
+  const [recordState, setRecordState] = React.useState<RecordState>('current');
   const [visibility, setVisibility] = React.useState<Visibility>('all');
   const [categoryId, setCategoryId] = React.useState('all');
   const [sort, setSort] = React.useState<SortValue>('updated_desc');
@@ -534,10 +557,11 @@ export default function FormListPage() {
       keyword: keyword || undefined,
       ...SORT_QUERY[sort],
       form_category_id: categoryId === 'all' ? undefined : categoryId,
-      is_template: kind === 'all' ? undefined : kind === 'templates',
+      is_template: false,
       is_private: visibility === 'all' ? undefined : visibility === 'private',
+      archived: recordState === 'archived',
     };
-  }, [categoryId, keyword, kind, page, sort, visibility]);
+  }, [categoryId, keyword, page, recordState, sort, visibility]);
 
   React.useEffect(() => {
     void dispatch(fetchForms(query));
@@ -556,7 +580,7 @@ export default function FormListPage() {
   const resetFilters = () => {
     setSearch('');
     setKeyword('');
-    setKind('all');
+    setRecordState('current');
     setVisibility('all');
     setCategoryId('all');
     setSort('updated_desc');
@@ -565,7 +589,7 @@ export default function FormListPage() {
 
   const loading = status === 'loading';
   const firstLoad = loading && forms.length === 0;
-  const filtersActive = Boolean(keyword) || kind !== 'all' || visibility !== 'all' || categoryId !== 'all' || sort !== 'updated_desc';
+  const filtersActive = Boolean(keyword) || recordState !== 'current' || visibility !== 'all' || categoryId !== 'all' || sort !== 'updated_desc';
 
   return (
     <>
@@ -575,29 +599,32 @@ export default function FormListPage() {
 
       <PageHeader
         eyebrow="FORM MANAGEMENT"
-        title="คลังแบบฟอร์ม"
+        title="รายการแบบฟอร์ม"
         description="ค้นหาแบบฟอร์ม ดูสถานะเวอร์ชัน และเตรียมแบบฟอร์มให้พร้อมสำหรับนำไปมอบหมายในขั้นตอนถัดไป"
         icon={DescriptionOutlinedIcon}
         gradientTo={ACCENT.violet}
-        actions={
-          <Box component={Link} href="/form-management/builder" sx={{ textDecoration: 'none', alignSelf: { xs: 'stretch', sm: 'center' } }}>
-            <Button variant="solid" color="#ffffff" startIcon={AddRoundedIcon} fullWidth>สร้างแบบฟอร์มใหม่</Button>
-          </Box>
-        }
+        actions={canManagePage ? (
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: 'stretch' }}>
+            <TagManagementDialog color="#ffffff" onChanged={refresh} />
+            <Box component={Link} href="/form-management/builder" sx={{ textDecoration: 'none', alignSelf: { xs: 'stretch', sm: 'center' } }}>
+              <Button variant="solid" color="#ffffff" startIcon={AddRoundedIcon} fullWidth>สร้างแบบฟอร์มใหม่</Button>
+            </Box>
+          </Stack>
+        ) : undefined}
       />
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 6, lg: 3 }}><KpiCard label="แบบฟอร์มทั้งหมด" value={summaryStatus === 'loading' ? <Skeleton width={44} /> : (summary?.total ?? 0)} caption="รายการที่ใช้งานอยู่" icon={DescriptionOutlinedIcon} color={ACCENT.violet} /></Grid>
         <Grid size={{ xs: 6, lg: 3 }}><KpiCard label="เผยแพร่แล้ว" value={summaryStatus === 'loading' ? <Skeleton width={44} /> : (summary?.published ?? 0)} caption="พร้อมนำไปใช้งาน" icon={CheckCircleRoundedIcon} color={ACCENT.green} /></Grid>
         <Grid size={{ xs: 6, lg: 3 }}><KpiCard label="ยังไม่เผยแพร่" value={summaryStatus === 'loading' ? <Skeleton width={44} /> : (summary?.draft ?? 0)} caption="อยู่ระหว่างจัดเตรียม" icon={DraftsOutlinedIcon} color={ACCENT.amber} /></Grid>
-        <Grid size={{ xs: 6, lg: 3 }}><KpiCard label="แม่แบบ" value={summaryStatus === 'loading' ? <Skeleton width={44} /> : (summary?.templates ?? 0)} caption="สำหรับเริ่มสร้างอย่างรวดเร็ว" icon={ViewQuiltOutlinedIcon} color={ACCENT.indigo} /></Grid>
+        <Grid size={{ xs: 6, lg: 3 }}><KpiCard label="เก็บถาวร" value={summaryStatus === 'loading' ? <Skeleton width={44} /> : (summary?.archived ?? 0)} caption="ซ่อนจากรายการใช้งาน" icon={Inventory2OutlinedIcon} color={ACCENT.slate} /></Grid>
       </Grid>
 
       <Box>
         <FilterBar
           search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อ รหัส หรือคำอธิบาย…', minWidth: 300 }}
           filters={[
-            { key: 'kind', label: 'ประเภท', value: kind, onChange: (value) => { setKind(value as FormKind); setPage(1); }, options: [{ value: 'all', label: 'ทั้งหมด' }, { value: 'forms', label: 'แบบฟอร์ม' }, { value: 'templates', label: 'แม่แบบ' }] },
+            { key: 'recordState', label: 'รายการ', value: recordState, onChange: (value) => { setRecordState(value as RecordState); setPage(1); }, options: [{ value: 'current', label: 'กำลังใช้งาน' }, { value: 'archived', label: 'เก็บถาวรแล้ว' }] },
             { key: 'category', label: 'หมวด', value: categoryId, onChange: (value) => { setCategoryId(value); setPage(1); }, options: [{ value: 'all', label: 'ทุกหมวด' }, ...lookups.categories.map((category) => ({ value: category.id, label: category.name }))], minWidth: 180 },
             { key: 'visibility', label: 'การมองเห็น', value: visibility, onChange: (value) => { setVisibility(value as Visibility); setPage(1); }, options: [{ value: 'all', label: 'ทั้งหมด' }, { value: 'shared', label: 'ใช้ร่วมกัน' }, { value: 'private', label: 'เฉพาะผู้เกี่ยวข้อง' }], minWidth: 160 },
             { key: 'sort', label: 'เรียงตาม', value: sort, onChange: (value) => { setSort(value as SortValue); setPage(1); }, options: SORT_OPTIONS, minWidth: 150 },
@@ -631,9 +658,19 @@ export default function FormListPage() {
               </Box>
               <Typography variant="h6" sx={{ fontWeight: 600 }}>{filtersActive ? 'ไม่พบแบบฟอร์มที่ตรงกับตัวกรอง' : 'ยังไม่มีแบบฟอร์มในระบบ'}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 440 }}>
-                {filtersActive ? 'ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง' : 'เริ่มสร้างแบบฟอร์มแรก เพื่อเตรียมไว้ใช้กับการมอบหมายในขั้นตอนถัดไป'}
+                {filtersActive
+                  ? 'ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง'
+                  : canManagePage
+                    ? 'เริ่มสร้างแบบฟอร์มแรก เพื่อเตรียมไว้ใช้กับการมอบหมายในขั้นตอนถัดไป'
+                    : 'ยังไม่มีแบบฟอร์มที่คุณสามารถดูได้'}
               </Typography>
-              {filtersActive ? <Button variant="soft" color={ACCENT.violet} onClick={resetFilters}>ล้างตัวกรอง</Button> : <Box component={Link} href="/form-management/builder" sx={{ textDecoration: 'none' }}><Button variant="solid" color={ACCENT.violet} startIcon={AddRoundedIcon}>สร้างแบบฟอร์ม</Button></Box>}
+              {filtersActive ? (
+                <Button variant="soft" color={ACCENT.violet} onClick={resetFilters}>ล้างตัวกรอง</Button>
+              ) : canManagePage ? (
+                <Box component={Link} href="/form-management/builder" sx={{ textDecoration: 'none' }}>
+                  <Button variant="solid" color={ACCENT.violet} startIcon={AddRoundedIcon}>สร้างแบบฟอร์ม</Button>
+                </Box>
+              ) : null}
             </Stack>
           </CardContent>
         </Card>

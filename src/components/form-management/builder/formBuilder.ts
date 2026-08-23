@@ -306,6 +306,7 @@ export function emptyFormDraft(): FormDraft {
     is_private: true,
     is_template: false,
     version_name: 'ฉบับร่างครั้งที่ 1',
+    version_description: '',
     sections: [
       {
         id: 'section-initial',

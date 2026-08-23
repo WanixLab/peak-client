@@ -27,6 +27,13 @@ export interface FormTagDto {
   is_active: boolean;
 }
 
+export interface CreateFormTagInput {
+  name: string;
+  description?: string;
+}
+
+export type UpdateFormTagInput = Partial<CreateFormTagInput>;
+
 export interface FormBuilderMetadataDto {
   field_types: FormFieldType[];
   validation_types: string[];
@@ -73,6 +80,7 @@ export interface FormDto {
   description: string | null;
   is_template: boolean;
   is_private: boolean;
+  can_manage?: boolean;
   is_active: boolean;
   created_by: string;
   created_at: string;
@@ -92,6 +100,7 @@ export interface FormListQuery extends PaginationQuery {
   tag_id?: string;
   is_template?: boolean;
   is_private?: boolean;
+  archived?: boolean;
 }
 
 export type FormListResult = PagedResult<FormDto>;
@@ -101,6 +110,7 @@ export interface FormListSummaryDto {
   published: number;
   draft: number;
   templates: number;
+  archived: number;
 }
 
 export interface FormSectionDto {
@@ -167,6 +177,61 @@ export interface FormVersionDetailDto extends FormVersionSummaryDto {
   form_sections: FormVersionSectionDto[];
 }
 
+export interface CreateFormVersionInput {
+  form_id: string;
+  status_id: string;
+  name: string;
+  description?: string;
+  source_version_id?: string;
+}
+
+export interface FormVersionReadinessIssueDto {
+  code: string;
+  path: string;
+  message: string;
+}
+
+export interface FormVersionReadinessDto {
+  form_version_id: string;
+  is_ready: boolean;
+  published_at: string | null;
+  issues: FormVersionReadinessIssueDto[];
+}
+
+export interface TemplateLibrarySummaryDto {
+  total: number;
+  ready: number;
+  draft: number;
+  shared: number;
+  archived: number;
+}
+
+export interface InstantiateTemplateInput {
+  status_id: string;
+  version_status_id: string;
+  source_version_id?: string;
+  department_id?: string | null;
+  form_category_id?: string | null;
+  code: string;
+  name: string;
+  description?: string;
+  version_name?: string;
+  is_private?: boolean;
+  tag_ids?: string[];
+}
+
+export interface InstantiateTemplateResult {
+  form: FormDto;
+  version: FormVersionDetailDto;
+}
+
+export interface CloneFormAsTemplateInput {
+  source_version_id: string;
+  name: string;
+  description?: string;
+  is_private?: boolean;
+}
+
 export interface BuilderOptionDraft {
   id: string;
   option_code: string;
@@ -218,6 +283,7 @@ export interface FormDraft {
   is_private: boolean;
   is_template: boolean;
   version_name: string;
+  version_description: string;
   sections: BuilderSectionDraft[];
 }
 
@@ -245,4 +311,95 @@ export interface UpdateCompleteFormResult {
   version: FormVersionDetailDto;
   section_count: number;
   field_count: number;
+}
+
+export type RubricFormulaType =
+  | 'sum'
+  | 'average'
+  | 'weighted_sum'
+  | 'weighted_average';
+
+export interface RubricMetadataDto {
+  formula_types: RubricFormulaType[];
+  level_templates: Array<{
+    code: 'five_level' | 'three_level';
+    name: string;
+    level_count: number;
+  }>;
+}
+
+export interface RubricLevelDto {
+  id: string;
+  rubric_criteria_id: string;
+  level_no: number;
+  score: string | number;
+  label: string;
+  description: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_by: string;
+  created_at: string;
+  updated_by: string | null;
+  updated_at: string | null;
+}
+
+export interface RubricCriterionDto {
+  id: string;
+  rubric_id: string;
+  field_id: string | null;
+  label: string;
+  description: string | null;
+  weight: string | number;
+  sort_order: number;
+  is_active: boolean;
+  created_by: string;
+  created_at: string;
+  updated_by: string | null;
+  updated_at: string | null;
+  rubric_levels: RubricLevelDto[];
+}
+
+export interface RubricDto {
+  id: string;
+  status_id: string;
+  form_version_id: string;
+  name: string;
+  description: string | null;
+  formula_type: RubricFormulaType;
+  pass_threshold: string | number | null;
+  is_active: boolean;
+  created_by: string;
+  created_at: string;
+  updated_by: string | null;
+  updated_at: string | null;
+  statuses: FormStatusSummaryDto;
+  form_versions: Pick<FormVersionSummaryDto, 'id' | 'version_no' | 'name' | 'published_at'> & {
+    form_id: string;
+  };
+  rubric_criteria: RubricCriterionDto[];
+}
+
+export interface SaveRubricInput {
+  status_id: string;
+  name: string;
+  description?: string;
+  formula_type: RubricFormulaType;
+  pass_threshold?: number;
+}
+
+export interface SaveRubricCriterionInput {
+  field_id?: string | null;
+  label: string;
+  description?: string;
+  weight: number;
+  sort_order?: number;
+  level_template_code?: 'five_level' | 'three_level';
+}
+
+export interface SaveRubricLevelInput {
+  level_no: number;
+  score: number;
+  label: string;
+  description?: string;
+  sort_order?: number;
 }

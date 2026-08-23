@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Alert,
   Autocomplete,
+  Avatar,
   Box,
   Card,
   Checkbox,
@@ -67,6 +68,7 @@ import PageHeader from '@/components/common/PageHeader';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import type {
   BuilderFieldDraft,
   BuilderOptionDraft,
@@ -76,7 +78,7 @@ import type {
   FormFieldType,
   FormVersionDetailDto,
 } from '@/models';
-import { DRAFT_STATUS_CODE } from '@/models';
+import { ARCHIVED_STATUS_CODE, DRAFT_STATUS_CODE } from '@/models';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   clearCreatedForm,
@@ -717,16 +719,25 @@ function SortableSection(props: SortableSectionProps) {
 export default function FormCreateBuilder() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { canManage, isViewOnly } = usePagePermission();
   const editFormId = searchParams.get('formId');
+  const requestedVersionId = searchParams.get('versionId');
+  const createAsTemplate = !editFormId && searchParams.get('type') === 'template';
   const dispatch = useAppDispatch();
   const lookups = useAppSelector(selectFormBuilderLookups);
   const lookupsStatus = useAppSelector(selectFormBuilderLookupsStatus);
   const saving = useAppSelector(selectFormSaving);
   const loadError = useAppSelector(selectFormManagementError);
-  const [draft, setDraft] = React.useState<FormDraft>(emptyFormDraft);
+  const [draft, setDraft] = React.useState<FormDraft>(() => ({
+    ...emptyFormDraft(),
+    is_template: createAsTemplate,
+    version_name: createAsTemplate ? 'แม่แบบ v1' : 'ฉบับร่างครั้งที่ 1',
+  }));
   const [selectedFieldId, setSelectedFieldId] = React.useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [previewSession, setPreviewSession] = React.useState(0);
+  const [hasPreviewed, setHasPreviewed] = React.useState(false);
+  const [guideOpen, setGuideOpen] = React.useState(true);
   const [activeLabel, setActiveLabel] = React.useState<string | null>(null);
   const [editSource, setEditSource] = React.useState<{ form: FormDto; version: FormVersionDetailDto } | null>(null);
   const [editLoading, setEditLoading] = React.useState(Boolean(editFormId));
@@ -810,12 +821,25 @@ export default function FormCreateBuilder() {
     void (async () => {
       try {
         const form = await getForm(editFormId);
-        if (form.versions.some((version) => Boolean(version.published_at))) {
-          throw new Error('แบบฟอร์มที่เผยแพร่แล้วไม่สามารถแก้ไข schema เดิมได้');
+        if (form.can_manage !== true) {
+          throw new Error('คุณมีสิทธิ์ดูรายการนี้ แต่ไม่มีสิทธิ์แก้ไข');
         }
-        const versionSummary = form.versions[0];
+        if (form.statuses.code === ARCHIVED_STATUS_CODE) {
+          throw new Error('รายการนี้ถูกเก็บถาวรแล้ว กรุณานำกลับมาใช้งานก่อนแก้ไข');
+        }
+        const versionSummary = requestedVersionId
+          ? form.versions.find((item) => item.id === requestedVersionId)
+          : form.versions.find((item) => !item.published_at);
         if (!versionSummary) throw new Error('ไม่พบฉบับร่างสำหรับแก้ไข');
+        if (versionSummary.published_at) {
+          throw new Error(
+            `v${versionSummary.version_no} เผยแพร่แล้วและไม่สามารถแก้ไข schema เดิมได้`,
+          );
+        }
         const version = await getFormVersion(versionSummary.id);
+        if (version.form_id !== form.id) {
+          throw new Error('Version ที่เลือกไม่ได้อยู่ในแบบฟอร์มนี้');
+        }
         if (cancelled) return;
         const loadedDraft = versionToDraft(form, version);
         const maxSequence = loadedDraft.sections
@@ -837,7 +861,7 @@ export default function FormCreateBuilder() {
     return () => {
       cancelled = true;
     };
-  }, [editFormId]);
+  }, [editFormId, requestedVersionId]);
 
   const setForm = <K extends keyof FormDraft>(key: K, value: FormDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -912,6 +936,7 @@ export default function FormCreateBuilder() {
 
   const openPreview = () => {
     setPreviewSession((current) => current + 1);
+    setHasPreviewed(true);
     setPreviewOpen(true);
   };
 
@@ -1140,9 +1165,9 @@ export default function FormCreateBuilder() {
       return;
     }
     const confirmed = await alert.confirm(
-      isEditMode ? 'บันทึกการแก้ไข?' : 'สร้างแบบฟอร์มนี้?',
+      isEditMode ? 'บันทึกการแก้ไข?' : `สร้าง${draft.is_template ? 'แม่แบบ' : 'แบบฟอร์ม'}นี้?`,
       `ระบบจะ${isEditMode ? 'อัปเดต' : 'สร้าง'} “${draft.name.trim()}” พร้อม ${draft.sections.length} ส่วนและ ${draft.sections.flatMap((section) => section.fields).length} คำถาม`,
-      { confirmText: isEditMode ? 'บันทึกการแก้ไข' : 'สร้างแบบฟอร์ม', cancelText: 'ตรวจสอบอีกครั้ง', icon: 'success' },
+      { confirmText: isEditMode ? 'บันทึกการแก้ไข' : `สร้าง${draft.is_template ? 'แม่แบบ' : 'แบบฟอร์ม'}`, cancelText: 'ตรวจสอบอีกครั้ง', icon: 'success' },
     );
     if (!confirmed) return;
     try {
@@ -1156,12 +1181,16 @@ export default function FormCreateBuilder() {
             }),
           ).unwrap();
       await alert.success(
-        isEditMode ? 'แก้ไขแบบฟอร์มสำเร็จ' : 'สร้างแบบฟอร์มสำเร็จ',
+        isEditMode ? 'บันทึกการแก้ไขสำเร็จ' : `สร้าง${draft.is_template ? 'แม่แบบ' : 'แบบฟอร์ม'}สำเร็จ`,
         `บันทึก ${result.section_count} ส่วน ${result.field_count} คำถามเป็นฉบับร่างแล้ว`,
       );
       setBaselineSignature(JSON.stringify(draft));
       allowNavigationRef.current = true;
-      router.push(isEditMode && editFormId ? `/form-management/forms/${editFormId}` : '/form-management/forms');
+      router.push(isEditMode && editFormId
+        ? `/form-management/forms/${editFormId}`
+        : draft.is_template
+          ? '/form-management/templates'
+          : '/form-management/forms');
     } catch (error) {
       await alert.error(isEditMode ? 'แก้ไขแบบฟอร์มไม่สำเร็จ' : 'สร้างแบบฟอร์มไม่สำเร็จ', String(error));
     }
@@ -1194,15 +1223,64 @@ export default function FormCreateBuilder() {
       : `ยังขาด ${remainingScoringWeight}% ต้องกำหนดให้ครบก่อนบันทึก`;
   const metadataFieldTypes = lookups.metadata?.field_types ?? EVALUATION_FIELD_TYPES;
   const supportedTypes = EVALUATION_FIELD_TYPES.filter((type) => metadataFieldTypes.includes(type));
+  const generalInfoReady = Boolean(draft.name.trim() && draft.version_name.trim());
+  const scoringSetupReady = fieldCount > 0 && (scoredFieldCount === 0 || scoringWeightComplete);
+  const workflowSteps = [
+    {
+      title: 'กรอกข้อมูลทั่วไป',
+      description: 'ตั้งชื่อ วัตถุประสงค์ เจ้าของฟอร์ม การมองเห็น และชื่อฉบับ',
+      done: generalInfoReady,
+    },
+    {
+      title: 'สร้าง Section และคำถาม',
+      description: 'ใช้แม่แบบหรือเพิ่มคำถามเอง แล้วลากเพื่อจัดลำดับตามที่ผู้ประเมินจะเห็น',
+      done: fieldCount > 0,
+    },
+    {
+      title: 'ตั้งคะแนนและน้ำหนัก',
+      description: 'ทำเฉพาะคำถามที่ใช้คำนวณคะแนน หากเปิดใช้คะแนน น้ำหนักรวมต้องครบ 100%',
+      done: scoringSetupReady,
+    },
+    {
+      title: 'ตรวจตัวอย่างแบบฟอร์ม',
+      description: 'ตรวจข้อความ ตัวเลือก การบังคับกรอก คะแนน และหน้าตาที่ผู้ประเมินจะเห็น',
+      done: hasPreviewed,
+    },
+    {
+      title: 'บันทึกฉบับร่าง',
+      description: 'บันทึกไว้แก้ไขต่อได้ ระบบจะยังไม่นำฉบับร่างไปใช้กับงานประเมิน',
+      done: false,
+    },
+    {
+      title: 'ตรวจและเผยแพร่',
+      description: 'หลังบันทึก ให้ตรวจรายละเอียด ตั้ง Rubric เฉพาะเมื่อจำเป็น แล้วเผยแพร่ Version',
+      done: false,
+    },
+  ];
+  const activeWorkflowStep = Math.max(0, workflowSteps.findIndex((step) => !step.done));
+
+  if (!canManage || isViewOnly) {
+    return (
+      <Stack spacing={2.5}>
+        <PageHeader
+          title={isEditMode ? 'แก้ไขแบบฟอร์ม' : 'สร้างแบบฟอร์ม'}
+          description="หน้านี้ใช้สำหรับสร้างและแก้ไขโครงสร้างแบบฟอร์ม"
+        />
+        <Alert severity="warning" action={<Button variant="ghost" color={ACCENT.amber} onClick={() => router.replace('/form-management/forms')}>กลับหน้ารายการ</Button>}>
+          บัญชีของคุณมีสิทธิ์ดูข้อมูลเท่านั้น จึงไม่สามารถสร้างหรือแก้ไขแบบฟอร์มได้
+        </Alert>
+      </Stack>
+    );
+  }
 
   if (lookupsStatus === 'loading' || lookupsStatus === 'idle' || editLoading) {
-    return <PageLoadingOverlay title={isEditMode ? 'กำลังโหลดแบบฟอร์ม' : 'กำลังเตรียมหน้าสร้างแบบฟอร์ม'} description="กำลังโหลดประเภทฟอร์ม หน่วยงาน แท็ก สถานะ และ schema จากระบบ" />;
+    return <PageLoadingOverlay title={isEditMode ? 'กำลังโหลดแบบฟอร์ม' : `กำลังเตรียมหน้าสร้าง${createAsTemplate ? 'แม่แบบ' : 'แบบฟอร์ม'}`} description="กำลังโหลดประเภทฟอร์ม หน่วยงาน แท็ก สถานะ และ schema จากระบบ" />;
   }
 
   if (lookupsStatus === 'failed' || editLoadError) {
     return (
       <Stack spacing={2}>
-        <PageHeader title={isEditMode ? 'แก้ไขแบบฟอร์ม' : 'สร้างแบบฟอร์ม'} description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง" />
+        <PageHeader title={isEditMode ? 'แก้ไขแบบฟอร์ม' : `สร้าง${createAsTemplate ? 'แม่แบบ' : 'แบบฟอร์ม'}`} description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง" />
         <Alert severity="error" action={!editLoadError ? <Button variant="ghost" color={ACCENT.red} onClick={() => dispatch(fetchFormBuilderLookups())}>ลองใหม่</Button> : undefined}>
           {editLoadError ?? loadError ?? 'โหลดข้อมูลสำหรับสร้างฟอร์มไม่สำเร็จ'}
         </Alert>
@@ -1220,21 +1298,96 @@ export default function FormCreateBuilder() {
     >
       <PageLoadingOverlay
         open={saving}
-        title={isEditMode ? 'กำลังบันทึกการแก้ไข' : 'กำลังสร้างแบบฟอร์ม'}
+        title={isEditMode ? 'กำลังบันทึกการแก้ไข' : `กำลังสร้าง${draft.is_template ? 'แม่แบบ' : 'แบบฟอร์ม'}`}
         description="ระบบกำลังบันทึกส่วน คำถาม ตัวเลือก และการตั้งค่าคะแนน กรุณารอสักครู่"
       />
       <Stack spacing={2.5}>
         <PageHeader
-          title={isEditMode ? 'แก้ไขแบบฟอร์ม' : 'สร้างแบบฟอร์ม'}
-          description={isEditMode ? 'แก้ไขข้อมูลและ schema ของฉบับร่างก่อนเผยแพร่' : 'สร้างฉบับร่าง ลากเพื่อจัดลำดับคำถาม และทดลองกรอกก่อนบันทึก'}
+          title={isEditMode ? 'แก้ไขแบบฟอร์ม' : `สร้าง${draft.is_template ? 'แม่แบบ' : 'แบบฟอร์ม'}`}
+          description={isEditMode && editSource
+            ? `กำลังแก้ไข v${editSource.version.version_no} · ฉบับร่างที่ยังไม่เผยแพร่`
+            : draft.is_template
+              ? 'ออกแบบโครงสร้างมาตรฐานสำหรับนำไปสร้างแบบฟอร์มใหม่ โดยไม่กระทบแม่แบบต้นฉบับ'
+              : 'สร้างฉบับร่าง ลากเพื่อจัดลำดับคำถาม และทดลองกรอกก่อนบันทึก'}
           actions={
             <>
-              <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={() => void navigateAway(isEditMode && editFormId ? `/form-management/forms/${editFormId}` : '/form-management/forms')} disabled={saving}>กลับหน้ารายการ</Button>
-              <Button variant="outlined" color="#ffffff" startIcon={VisibilityOutlinedIcon} onClick={openPreview} disabled={!fieldCount}>ทดลองกรอก</Button>
-              <Button variant="solid" color={ACCENT.green} startIcon={SaveOutlinedIcon} onClick={save} loading={saving}>{isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกฉบับร่าง'}</Button>
+              <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={() => void navigateAway(isEditMode && editFormId ? `/form-management/forms/${editFormId}` : draft.is_template ? '/form-management/templates' : '/form-management/forms')} disabled={saving}>กลับหน้ารายการ</Button>
+              <Button variant="outlined" color="#ffffff" startIcon={VisibilityOutlinedIcon} onClick={openPreview} disabled={!fieldCount}>ตัวอย่างแบบฟอร์ม</Button>
+              <Button variant="solid" color={ACCENT.green} startIcon={SaveOutlinedIcon} onClick={save} loading={saving}>{isEditMode ? 'บันทึกการแก้ไข' : draft.is_template ? 'บันทึกแม่แบบฉบับร่าง' : 'บันทึกฉบับร่าง'}</Button>
             </>
           }
         />
+
+        <Card sx={(theme) => ({ ...softCard(theme), overflow: 'hidden' })}>
+          <Box sx={{ height: 4, bgcolor: ACCENT.blue }} />
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', px: { xs: 2, md: 2.5 }, py: 2 }}>
+            <Avatar sx={{ width: 38, height: 38, bgcolor: alpha(ACCENT.blue, 0.11), color: ACCENT.blue }}>
+              <FormatListBulletedIcon fontSize="small" />
+            </Avatar>
+            <Box sx={{ flexGrow: 1 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>ขั้นตอนสร้างแบบฟอร์มและนำไปใช้</Typography>
+              <Typography variant="body2" color="text.secondary">ทำตามลำดับนี้เพื่อให้ Form Version พร้อมตรวจสอบและเผยแพร่</Typography>
+            </Box>
+            <Chip
+              size="small"
+              label={`ขั้นตอนปัจจุบัน ${activeWorkflowStep + 1} จาก ${workflowSteps.length}`}
+              sx={{ display: { xs: 'none', sm: 'inline-flex' }, bgcolor: alpha(ACCENT.blue, 0.09), color: ACCENT.blue, fontWeight: 500 }}
+            />
+            <IconButton aria-label={guideOpen ? 'ซ่อนคำแนะนำ' : 'แสดงคำแนะนำ'} onClick={() => setGuideOpen((current) => !current)}>
+              <ExpandMoreIcon sx={{ transform: guideOpen ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
+            </IconButton>
+          </Stack>
+          <Collapse in={guideOpen}>
+            <Divider />
+            <Stack spacing={2} sx={{ p: { xs: 2, md: 2.5 }, pt: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', xl: 'repeat(3, 1fr)' }, gap: 1.25 }}>
+                {workflowSteps.map((step, index) => {
+                  const current = index === activeWorkflowStep;
+                  const color = step.done ? ACCENT.green : current ? ACCENT.blue : ACCENT.slate;
+                  return (
+                    <Box
+                      key={step.title}
+                      sx={{
+                        display: 'flex',
+                        gap: 1.25,
+                        p: 1.5,
+                        borderRadius: 2.25,
+                        border: '1px solid',
+                        borderColor: alpha(color, current ? 0.38 : 0.18),
+                        bgcolor: alpha(color, current ? 0.065 : 0.025),
+                      }}
+                    >
+                      <Avatar sx={{ width: 32, height: 32, bgcolor: alpha(color, 0.13), color, fontSize: 13, fontWeight: 600 }}>
+                        {step.done ? <CheckBoxOutlinedIcon sx={{ fontSize: 18 }} /> : index + 1}
+                      </Avatar>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Stack direction="row" sx={{ alignItems: 'center', gap: 0.6, flexWrap: 'wrap' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{step.title}</Typography>
+                          {current && <Chip label="ทำขั้นตอนนี้" size="small" sx={{ height: 20, bgcolor: alpha(color, 0.1), color, fontSize: 10 }} />}
+                        </Stack>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.35, lineHeight: 1.55 }}>{step.description}</Typography>
+                      </Box>
+                    </Box>
+                  );
+                })}
+              </Box>
+
+              <Alert severity="info">
+                <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>สิ่งที่ควรรู้ก่อนบันทึก</Typography>
+                <Typography variant="caption" component="div" sx={{ lineHeight: 1.7 }}>
+                  รหัสคำถามระบบสร้างให้เอง ไม่ต้องกรอก · ช่องความคิดเห็นไม่ต้องเปิดใช้คะแนน · ถ้ามีคำถามให้คะแนน น้ำหนักต้องรวม 100% · Rubric เป็นตัวเลือก ใช้เมื่ออยากเปลี่ยนสูตร กำหนดคะแนนผ่าน หรือให้ผู้ประเมินเลือกระดับเกณฑ์
+                </Typography>
+              </Alert>
+
+              <Box sx={{ p: 1.75, borderRadius: 2.25, bgcolor: alpha(ACCENT.violet, 0.055), border: '1px solid', borderColor: alpha(ACCENT.violet, 0.16) }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, color: ACCENT.violet }}>หลังจากบันทึกฉบับร่างแล้วต้องทำอะไรต่อ</Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, lineHeight: 1.7 }}>
+                  1. เปิดหน้ารายละเอียดเพื่อตรวจข้อมูลและ Preview อีกครั้ง&nbsp; 2. ถ้าต้องการสูตรหรือเกณฑ์พิเศษ ให้ไปตั้งค่า Rubric&nbsp; 3. ตรวจความพร้อมและเผยแพร่ Version&nbsp; 4. Version ที่เผยแพร่แล้วจะแก้โครงสร้างเดิมไม่ได้ หากต้องแก้ให้สร้าง Version ใหม่&nbsp; 5. เมื่อเผยแพร่แล้วจึงพร้อมนำไปเชื่อมกับ Assign
+                </Typography>
+              </Box>
+            </Stack>
+          </Collapse>
+        </Card>
 
         <Card sx={(theme) => ({ ...softCard(theme), overflow: 'hidden' })}>
           <Box sx={(theme) => ({ height: 7, background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main}, ${ACCENT.cyan})` })} />
@@ -1252,6 +1405,14 @@ export default function FormCreateBuilder() {
               </TextField>
               <TextField label="ชื่อฉบับ" value={draft.version_name} onChange={(event) => setForm('version_name', event.target.value)} required />
             </Box>
+            <TextField
+              label="สรุปการเปลี่ยนแปลงของฉบับ"
+              value={draft.version_description}
+              onChange={(event) => setForm('version_description', event.target.value)}
+              placeholder="ระบุสิ่งที่เพิ่ม แก้ไข หรือแตกต่างจากฉบับก่อนหน้า (ไม่บังคับ)"
+              multiline
+              minRows={2}
+            />
             <Autocomplete
               multiple
               options={lookups.tags}
@@ -1272,15 +1433,23 @@ export default function FormCreateBuilder() {
             />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
               <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+                <Chip label={draft.is_template ? 'ประเภท: แม่แบบ' : 'ประเภท: แบบฟอร์ม'} color={draft.is_template ? 'secondary' : 'primary'} variant="outlined" />
                 <Chip label={`${draft.sections.length} ส่วน`} color="primary" variant="outlined" />
                 <Chip label={`${fieldCount} คำถาม`} color="secondary" variant="outlined" />
                 <Chip icon={<WorkspacePremiumOutlinedIcon />} label={`${scoredFieldCount} คำถามให้คะแนน`} color="warning" variant="outlined" />
               </Stack>
               <Stack direction="row" spacing={1.5}>
-                <FormControlLabel control={<Checkbox checked={draft.is_private} onChange={(_, checked) => setForm('is_private', checked)} />} label="จำกัดการเข้าถึง" />
-                <FormControlLabel control={<Checkbox checked={draft.is_template} onChange={(_, checked) => setForm('is_template', checked)} />} label="บันทึกเป็นแม่แบบ" />
+                <FormControlLabel
+                  control={<Checkbox checked={draft.is_private} onChange={(_, checked) => setForm('is_private', checked)} />}
+                  label="เฉพาะผู้เกี่ยวข้อง"
+                />
               </Stack>
             </Stack>
+            <Typography variant="caption" color="text.secondary">
+              {draft.is_private
+                ? 'ผู้สร้าง สมาชิกในหน่วยงานเจ้าของ และผู้ดูแลระบบเท่านั้นที่เห็นและแก้ไขรายการนี้'
+                : 'ไม่ได้เลือกเฉพาะผู้เกี่ยวข้อง: ผู้ใช้ที่เข้าสู่ระบบสามารถค้นหาและดูได้ แต่การแก้ไขยังจำกัดเฉพาะผู้สร้าง หน่วยงานเจ้าของ และผู้ดูแลระบบ'}
+            </Typography>
             {scoredFieldCount > 0 && (
               <Paper
                 variant="outlined"
@@ -1402,10 +1571,6 @@ export default function FormCreateBuilder() {
                   />
                 ))}
               </Stack>
-              <Divider />
-              <Button variant="soft" color={ACCENT.violet} startIcon={VisibilityOutlinedIcon} onClick={openPreview} disabled={!fieldCount} fullWidth>
-                ดูตัวอย่างแบบฟอร์ม
-              </Button>
             </Stack>
           </Paper>
         </Box>

@@ -1,8 +1,11 @@
 import { apiClient } from './apiClient';
 import type {
   ApiEnvelope,
+  CloneFormAsTemplateInput,
+  CreateFormTagInput,
   CreateCompleteFormInput,
   CreateCompleteFormResult,
+  CreateFormVersionInput,
   FormBuilderMetadataDto,
   FormCategoryDto,
   FormDto,
@@ -13,8 +16,13 @@ import type {
   FormSectionDto,
   FormTagDto,
   FormVersionDetailDto,
+  FormVersionReadinessDto,
+  InstantiateTemplateInput,
+  InstantiateTemplateResult,
+  TemplateLibrarySummaryDto,
   UpdateCompleteFormInput,
   UpdateCompleteFormResult,
+  UpdateFormTagInput,
 } from '@/models';
 
 interface CreatedOptionDto {
@@ -33,6 +41,34 @@ export async function listForms(query: FormListQuery = {}): Promise<FormListResu
   const response = await apiClient.get<ApiEnvelope<FormListResult>>(
     '/form-builder/forms',
     { query: { ...query } },
+  );
+  return response.data;
+}
+
+export async function listTemplates(
+  query: Omit<FormListQuery, 'is_template'> = {},
+): Promise<FormListResult> {
+  const response = await apiClient.get<ApiEnvelope<FormListResult>>(
+    '/template-library',
+    { query: { ...query } },
+  );
+  return response.data;
+}
+
+export async function getTemplateSummary(): Promise<TemplateLibrarySummaryDto> {
+  const response = await apiClient.get<ApiEnvelope<TemplateLibrarySummaryDto>>(
+    '/template-library/summary',
+  );
+  return response.data;
+}
+
+export async function instantiateTemplate(
+  id: string,
+  input: InstantiateTemplateInput,
+): Promise<InstantiateTemplateResult> {
+  const response = await apiClient.post<ApiEnvelope<InstantiateTemplateResult>>(
+    `/template-library/${id}/instantiate`,
+    input,
   );
   return response.data;
 }
@@ -58,6 +94,80 @@ export async function getFormVersion(id: string): Promise<FormVersionDetailDto> 
   return response.data;
 }
 
+export async function createFormVersion({
+  form_id,
+  ...input
+}: CreateFormVersionInput): Promise<FormVersionDetailDto> {
+  const response = await apiClient.post<ApiEnvelope<FormVersionDetailDto>>(
+    `/form-builder/forms/${form_id}/versions`,
+    input,
+  );
+  return response.data;
+}
+
+export async function checkFormVersionReadiness(
+  id: string,
+): Promise<FormVersionReadinessDto> {
+  const response = await apiClient.get<ApiEnvelope<FormVersionReadinessDto>>(
+    `/form-builder/versions/${id}/readiness`,
+  );
+  return response.data;
+}
+
+export async function publishFormVersion(
+  id: string,
+  statusId: string,
+): Promise<FormVersionDetailDto> {
+  const response = await apiClient.post<ApiEnvelope<FormVersionDetailDto>>(
+    `/form-builder/versions/${id}/publish`,
+    { status_id: statusId },
+  );
+  return response.data;
+}
+
+export async function deactivateFormVersion(id: string): Promise<FormVersionDetailDto> {
+  const response = await apiClient.post<ApiEnvelope<FormVersionDetailDto>>(
+    `/form-builder/versions/${id}/deactivate`,
+    {},
+  );
+  return response.data;
+}
+
+export async function reactivateFormVersion(id: string): Promise<FormVersionDetailDto> {
+  const response = await apiClient.post<ApiEnvelope<FormVersionDetailDto>>(
+    `/form-builder/versions/${id}/reactivate`,
+    {},
+  );
+  return response.data;
+}
+
+export async function archiveForm(id: string): Promise<FormDto> {
+  const response = await apiClient.post<ApiEnvelope<FormDto>>(
+    `/form-builder/forms/${id}/archive`,
+    {},
+  );
+  return response.data;
+}
+
+export async function restoreForm(id: string): Promise<FormDto> {
+  const response = await apiClient.post<ApiEnvelope<FormDto>>(
+    `/form-builder/forms/${id}/restore`,
+    {},
+  );
+  return response.data;
+}
+
+export async function cloneFormAsTemplate(
+  id: string,
+  input: CloneFormAsTemplateInput,
+): Promise<FormDto> {
+  const response = await apiClient.post<ApiEnvelope<FormDto>>(
+    `/form-builder/forms/${id}/clone-as-template`,
+    input,
+  );
+  return response.data;
+}
+
 export async function updateCompleteForm({
   form_id,
   version_id,
@@ -67,7 +177,7 @@ export async function updateCompleteForm({
     `/form-builder/versions/${version_id}/schema`,
     {
       name: draft.version_name.trim(),
-      description: draft.description.trim() || undefined,
+      description: draft.version_description.trim() || undefined,
       sections: draft.sections.map((section, sectionIndex) => ({
         label: section.label.trim(),
         description: section.description.trim() || undefined,
@@ -116,7 +226,6 @@ export async function updateCompleteForm({
       form_category_id: draft.form_category_id,
       name: draft.name.trim(),
       description: draft.description.trim() || undefined,
-      is_template: draft.is_template,
       is_private: draft.is_private,
       tag_ids: draft.tag_ids,
     },
@@ -150,6 +259,29 @@ export async function listTags(): Promise<FormTagDto[]> {
   return response.data;
 }
 
+export async function createTag(input: CreateFormTagInput): Promise<FormTagDto> {
+  const response = await apiClient.post<ApiEnvelope<FormTagDto>>(
+    '/form-builder/tags',
+    input,
+  );
+  return response.data;
+}
+
+export async function updateTag(
+  id: string,
+  input: UpdateFormTagInput,
+): Promise<FormTagDto> {
+  const response = await apiClient.put<ApiEnvelope<FormTagDto>>(
+    `/form-builder/tags/${id}`,
+    input,
+  );
+  return response.data;
+}
+
+export async function deleteTag(id: string): Promise<void> {
+  await apiClient.delete<ApiEnvelope<null>>(`/form-builder/tags/${id}`);
+}
+
 /**
  * สร้าง form พร้อม draft version และ schema ทั้งชุดผ่าน endpoint ย่อยของ
  * Form Builder API ตามลำดับ Form → Version → Section → Field → Config.
@@ -172,6 +304,7 @@ export async function createCompleteForm({
       is_private: draft.is_private,
       tag_ids: draft.tag_ids,
       initial_version_name: draft.version_name.trim(),
+      initial_version_description: draft.version_description.trim() || undefined,
       initial_version_status_id: version_status_id,
     },
   );

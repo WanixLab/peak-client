@@ -39,16 +39,25 @@ export type {
 } from './organization.model';
 export { groupDepartmentsByFaculty } from './organization.model';
 export type { StatusDto } from './status.model';
-export { ACTIVE_STATUS_CODE, DRAFT_STATUS_CODE } from './status.model';
+export {
+  ACTIVE_STATUS_CODE,
+  ARCHIVED_STATUS_CODE,
+  DRAFT_STATUS_CODE,
+  INACTIVE_STATUS_CODE,
+} from './status.model';
 export type {
   BuilderFieldDraft,
   BuilderOptionDraft,
   BuilderScoringDraft,
   BuilderSectionDraft,
+  CloneFormAsTemplateInput,
   CreateCompleteFormInput,
   CreateCompleteFormResult,
+  CreateFormTagInput,
+  CreateFormVersionInput,
   UpdateCompleteFormInput,
   UpdateCompleteFormResult,
+  UpdateFormTagInput,
   FormBuilderMetadataDto,
   FormCategoryDto,
   FormCategorySummaryDto,
@@ -70,7 +79,20 @@ export type {
   FormVersionSummaryDto,
   FormVersionDetailDto,
   FormVersionFieldDto,
+  FormVersionReadinessDto,
+  FormVersionReadinessIssueDto,
   FormVersionSectionDto,
+  InstantiateTemplateInput,
+  InstantiateTemplateResult,
+  RubricCriterionDto,
+  RubricDto,
+  RubricFormulaType,
+  RubricLevelDto,
+  RubricMetadataDto,
+  SaveRubricCriterionInput,
+  SaveRubricInput,
+  SaveRubricLevelInput,
+  TemplateLibrarySummaryDto,
 } from './formManagement.model';
 export type {
   AccountLockResult,
