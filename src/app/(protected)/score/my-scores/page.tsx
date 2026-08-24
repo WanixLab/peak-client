@@ -1,316 +1,281 @@
 'use client';
 
 import * as React from 'react';
-import {
-  Avatar,
-  Box,
-  Card,
-  CardContent,
-  Divider,
-  Grid,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
-import GradeIcon from '@mui/icons-material/Grade';
-import RateReviewIcon from '@mui/icons-material/RateReview';
-import PendingActionsIcon from '@mui/icons-material/PendingActions';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
-import PersonIcon from '@mui/icons-material/Person';
-import GroupsIcon from '@mui/icons-material/Groups';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
+import { Box, ButtonBase, Card, Collapse, Divider, Grid, LinearProgress, Stack, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
+import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import PageHeader from '@/components/common/PageHeader';
-import KpiCard from '@/components/common/KpiCard';
+import FilterBar from '@/components/common/FilterBar';
 import Chip from '@/components/common/Chip';
+import { PersonalScoreTrendChart } from '@/components/charts/ScoreReportApexCharts';
 import { useAppSelector } from '@/redux/hooks';
 import { ACCENT } from '@/theme/accents';
+import { softCard } from '@/theme/surfaces';
 import {
-  EVALUATEES,
-  entriesForTarget,
-  resolveEvaluatee,
-  gradeFor,
-  EVAL_TYPE_META,
-  type ScoreEntry,
-} from '@/data/scores';
+  ASSIGNMENT_STATUS_META,
+  EVALUATION_TYPE_META,
+  REPORT_NOW,
+  assignmentsForTarget,
+  targetInAssignment,
+  targetsForUser,
+  type AssignmentStatusCode,
+  type EvaluationAssignmentReport,
+  type EvaluationResultReport,
+  type AssignmentTargetReport,
+} from '@/data/scoreReportMock';
 
-const dateFmt = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+const dateTimeFormat = new Intl.DateTimeFormat('th-TH', {
+  day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit',
+});
 
-const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-
-/** One assignment's worth of results aimed at the current evaluatee. */
-interface ResultGroup {
-  assignmentId: string;
-  title: string;
-  subject: string;
-  subjectCode: string;
-  evalType: ScoreEntry['evalType'];
-  term: string;
-  passThreshold: number;
-  entries: ScoreEntry[];
-  avg: number | null;
-  scoredCount: number;
+interface TargetResultView {
+  assignment: EvaluationAssignmentReport;
+  target: AssignmentTargetReport;
+  result?: EvaluationResultReport;
 }
 
-function groupByAssignment(entries: ScoreEntry[]): ResultGroup[] {
-  const map = new Map<string, ScoreEntry[]>();
-  for (const e of entries) {
-    const list = map.get(e.assignmentId) ?? [];
-    list.push(e);
-    map.set(e.assignmentId, list);
-  }
-  return Array.from(map.values())
-    .map((list) => {
-      const head = list[0];
-      const scored = list.filter((e) => e.scorePercent != null).map((e) => e.scorePercent as number);
-      return {
-        assignmentId: head.assignmentId,
-        title: head.title,
-        subject: head.subject,
-        subjectCode: head.subjectCode,
-        evalType: head.evalType,
-        term: head.term,
-        passThreshold: head.passThreshold,
-        entries: list,
-        avg: scored.length ? Math.round(mean(scored) * 10) / 10 : null,
-        scoredCount: scored.length,
-      };
-    })
-    .sort((a, b) => (a.term === b.term ? a.title.localeCompare(b.title, 'th') : b.term.localeCompare(a.term)));
+const mean = (values: number[]) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+
+function deadlineText(assignment: EvaluationAssignmentReport) {
+  const due = new Date(assignment.due_at);
+  if (assignment.status.code === 'CLOSED') return `ปิดเมื่อ ${dateFormat.format(due)}`;
+  const days = Math.ceil((due.getTime() - REPORT_NOW.getTime()) / 86_400_000);
+  if (days < 0) return `เลยกำหนด ${Math.abs(days)} วัน`;
+  if (days === 0) return 'ครบกำหนดวันนี้';
+  return `ครบกำหนดใน ${days} วัน`;
 }
 
-/** A single evaluator's line inside a result card. */
-function EvaluatorRow({ entry }: { entry: ScoreEntry }) {
-  const submitted = entry.status === 'submitted' && entry.scorePercent != null;
-  const g = submitted ? gradeFor(entry.scorePercent as number) : null;
+function Metric({ label, value, caption, color }: { label: string; value: React.ReactNode; caption: string; color: string }) {
   return (
-    <Stack
-      direction="row"
-      spacing={1.5}
-      sx={{ alignItems: 'center', px: 1, py: 1, borderRadius: 1.5, '&:hover': { bgcolor: 'action.hover' } }}
-    >
-      <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-        <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
-          {entry.evaluator}
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          {submitted && entry.submittedAt ? `ส่งเมื่อ ${dateFmt.format(new Date(entry.submittedAt))}` : 'ยังไม่ส่งผล'}
-        </Typography>
-      </Box>
-      {submitted && g ? (
-        <>
-          <Typography sx={{ fontWeight: 700, color: g.color, fontVariantNumeric: 'tabular-nums' }}>
-            {entry.scorePercent}
-          </Typography>
-          <Chip size="sm" variant="soft" color={g.color} label={g.grade} />
-        </>
-      ) : (
-        <Chip size="sm" variant="outlined" color={ACCENT.amber} icon={HourglassEmptyIcon} label="รอประเมิน" />
-      )}
-    </Stack>
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>{label}</Typography>
+      <Typography variant="h5" sx={{ mt: 0.35, fontWeight: 850, color, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
+      <Typography variant="caption" color="text.secondary">{caption}</Typography>
+    </Box>
   );
 }
 
-function ResultCard({ group }: { group: ResultGroup }) {
-  const meta = EVAL_TYPE_META[group.evalType];
-  const graded = group.avg != null;
-  const g = graded ? gradeFor(group.avg as number) : null;
-  const passed = graded && (group.avg as number) >= group.passThreshold;
+function ResultCard({ view, expanded, onToggle }: { view: TargetResultView; expanded: boolean; onToggle: () => void }) {
+  const { assignment, target, result } = view;
+  const typeMeta = EVALUATION_TYPE_META[assignment.evaluation_type];
+  const assignmentMeta = ASSIGNMENT_STATUS_META[assignment.status.code as AssignmentStatusCode];
+  const matches = assignment.matches.filter((match) => match.assignment_target_id === target.id);
+  const submitted = matches.flatMap((match) => {
+    const response = match.task.latest_response;
+    return response?.score_percent == null ? [] : [{ match, response }];
+  });
+  const values = submitted.map(({ response }) => response.score_percent ?? 0);
+  const score = result?.score_percent ?? null;
+  const resultColor = result?.is_passed === true ? ACCENT.green : result?.is_passed === false ? ACCENT.red : ACCENT.amber;
+  const completion = matches.length ? Math.round((submitted.length / matches.length) * 100) : 0;
 
   return (
-    <Card sx={{ height: '100%' }}>
-      <CardContent>
-        <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
-              {group.title}
-            </Typography>
-            <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-              <Chip size="sm" variant="soft" color={meta.color} label={meta.label} />
-              <Chip size="sm" variant="outlined" color={ACCENT.blue} label={group.subjectCode} />
-              <Typography variant="caption" color="text.secondary">
-                {group.subject} · เทอม {group.term}
-              </Typography>
-            </Stack>
-          </Box>
-          {/* Average score badge */}
-          <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
-            <Typography
-              sx={{ fontSize: 30, fontWeight: 800, lineHeight: 1, color: g ? g.color : 'text.disabled', fontVariantNumeric: 'tabular-nums' }}
-            >
-              {graded ? group.avg : '—'}
-            </Typography>
-            {graded && g && (
-              <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end', mt: 0.75 }}>
-                <Chip size="sm" variant="soft" color={g.color} label={`เกรด ${g.grade}`} />
-                <Chip
-                  size="sm"
-                  variant={passed ? 'solid' : 'outlined'}
-                  color={passed ? ACCENT.green : ACCENT.pink}
-                  label={passed ? 'ผ่าน' : 'ไม่ผ่าน'}
-                />
+    <Card sx={(theme) => ({ ...softCard(theme), overflow: 'hidden' })}>
+      <Box sx={{ display: 'flex' }}>
+        <Box sx={{ width: 5, flexShrink: 0, bgcolor: resultColor }} />
+        <Box sx={{ p: { xs: 2, sm: 2.5 }, width: '100%', minWidth: 0 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between' }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Stack direction="row" spacing={0.75} useFlexGap sx={{ mb: 1, flexWrap: 'wrap' }}>
+                <Chip size="sm" variant="soft" color={typeMeta.color} label={typeMeta.label} />
+                <Chip size="sm" variant="outlined" color={assignmentMeta.color} label={assignmentMeta.label} />
+                {assignment.is_anonymous && <Chip size="sm" variant="soft" icon={LockOutlinedIcon} color={ACCENT.slate} label="ไม่เปิดเผยผู้ประเมิน" />}
               </Stack>
-            )}
-          </Box>
-        </Stack>
+              <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1.35 }}>{assignment.title}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.45 }}>
+                {assignment.course.course_code} · {assignment.course.name}
+              </Typography>
+            </Box>
+            <Box sx={{ textAlign: { sm: 'right' }, minWidth: 112 }}>
+              {score == null ? (
+                <><Typography variant="h5" sx={{ fontWeight: 800, color: 'text.disabled' }}>รอผล</Typography><Typography variant="caption" color="text.secondary">ยังคำนวณคะแนนไม่ได้</Typography></>
+              ) : (
+                <>
+                  <Stack direction="row" spacing={0.5} sx={{ justifyContent: { sm: 'flex-end' }, alignItems: 'baseline' }}>
+                    <Typography variant="h3" sx={{ fontWeight: 900, lineHeight: 1, color: resultColor, fontVariantNumeric: 'tabular-nums' }}>{score.toFixed(1)}</Typography>
+                    <Typography variant="body2" color="text.secondary">/ 100</Typography>
+                  </Stack>
+                  <Typography variant="caption" sx={{ color: resultColor, fontWeight: 800 }}>{result?.is_passed ? 'ผ่านเกณฑ์' : 'ไม่ผ่านเกณฑ์'}</Typography>
+                </>
+              )}
+            </Box>
+          </Stack>
 
-        <Divider sx={{ my: 1.5 }} />
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 1.5, md: 3 }} sx={{ mt: 2.25, alignItems: { md: 'center' } }}>
+            <Box sx={{ flex: 1 }}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.65 }}>
+                <Typography variant="caption" color="text.secondary">รับผลจากผู้ประเมิน</Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800 }}>{submitted.length}/{matches.length} คน</Typography>
+              </Stack>
+              <LinearProgress variant="determinate" value={completion} sx={{ height: 7, borderRadius: 99, bgcolor: alpha(typeMeta.color, 0.12), '& .MuiLinearProgress-bar': { borderRadius: 99, bgcolor: typeMeta.color } }} />
+            </Box>
+            <Stack direction="row" spacing={2.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><CalendarMonthOutlinedIcon sx={{ fontSize: 17, color: 'text.secondary' }} /><Typography variant="caption" color="text.secondary">{deadlineText(assignment)}</Typography></Stack>
+              {result?.calculated_at && <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><ScheduleOutlinedIcon sx={{ fontSize: 17, color: 'text.secondary' }} /><Typography variant="caption" color="text.secondary">อัปเดต {dateTimeFormat.format(new Date(result.calculated_at))}</Typography></Stack>}
+            </Stack>
+          </Stack>
 
-        <Typography variant="overline" color="text.secondary">
-          ผู้ประเมิน {group.entries.length} ท่าน · ส่งผลแล้ว {group.scoredCount}
-        </Typography>
-        <Stack sx={{ mt: 0.5 }}>
-          {group.entries.map((e) => (
-            <EvaluatorRow key={e.id} entry={e} />
-          ))}
-        </Stack>
-      </CardContent>
+          <ButtonBase onClick={onToggle} sx={{ mt: 1.75, borderRadius: 1.5, color: typeMeta.color, fontWeight: 800, fontSize: 13, py: 0.5, px: 0.75, ml: -0.75 }}>
+            {expanded ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียดผลประเมิน'}
+            <ExpandMoreIcon sx={{ ml: 0.5, fontSize: 19, transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
+          </ButtonBase>
+
+          <Collapse in={expanded} unmountOnExit>
+            <Divider sx={{ my: 2 }} />
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, md: 4 }}>
+                <Box sx={(theme) => ({ p: 1.75, borderRadius: 2, bgcolor: alpha(theme.palette.text.primary, 0.035), height: '100%' })}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>ภาพรวมคะแนน</Typography>
+                  <Stack spacing={1.25} sx={{ mt: 1.25 }}>
+                    <Stack direction="row" sx={{ justifyContent: 'space-between' }}><Typography variant="body2" color="text.secondary">คะแนนต่ำสุด</Typography><Typography variant="body2" sx={{ fontWeight: 800 }}>{values.length ? Math.min(...values).toFixed(1) : '—'}</Typography></Stack>
+                    <Stack direction="row" sx={{ justifyContent: 'space-between' }}><Typography variant="body2" color="text.secondary">คะแนนเฉลี่ย</Typography><Typography variant="body2" sx={{ fontWeight: 800 }}>{values.length ? mean(values).toFixed(1) : '—'}</Typography></Stack>
+                    <Stack direction="row" sx={{ justifyContent: 'space-between' }}><Typography variant="body2" color="text.secondary">คะแนนสูงสุด</Typography><Typography variant="body2" sx={{ fontWeight: 800 }}>{values.length ? Math.max(...values).toFixed(1) : '—'}</Typography></Stack>
+                    <Stack direction="row" sx={{ justifyContent: 'space-between' }}><Typography variant="body2" color="text.secondary">ช่วงคะแนน</Typography><Typography variant="body2" sx={{ fontWeight: 800 }}>{values.length ? (Math.max(...values) - Math.min(...values)).toFixed(1) : '—'}</Typography></Stack>
+                  </Stack>
+                </Box>
+              </Grid>
+              <Grid size={{ xs: 12, md: 8 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>ผลจากผู้ประเมิน</Typography>
+                <Stack spacing={1}>
+                  {matches.map((match, index) => {
+                    const response = match.task.latest_response;
+                    const hasScore = response?.score_percent != null;
+                    return (
+                      <Stack key={match.id} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.15, border: '1px solid', borderColor: 'divider', borderRadius: 1.75 }}>
+                        <Box sx={{ width: 30, height: 30, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: alpha(hasScore ? ACCENT.green : ACCENT.amber, 0.12), color: hasScore ? ACCENT.green : ACCENT.amber }}>{hasScore ? <CheckCircleOutlineIcon sx={{ fontSize: 18 }} /> : <ScheduleOutlinedIcon sx={{ fontSize: 18 }} />}</Box>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{assignment.is_anonymous ? `ผู้ประเมินคนที่ ${index + 1}` : match.evaluator.user.name}</Typography>
+                          <Typography variant="caption" color="text.secondary">{response?.submitted_at ? `ส่งเมื่อ ${dateTimeFormat.format(new Date(response.submitted_at))}` : match.task.status.name}</Typography>
+                        </Box>
+                        <Typography variant="body2" sx={{ fontWeight: 850, color: hasScore ? 'text.primary' : 'text.disabled', fontVariantNumeric: 'tabular-nums' }}>{hasScore ? response.score_percent?.toFixed(1) : '—'}</Typography>
+                      </Stack>
+                    );
+                  })}
+                </Stack>
+              </Grid>
+            </Grid>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+              คะแนนสุดท้ายคำนวณจากผลที่ส่งแล้ว {result?.evaluator_count ?? 0} คน · ส่งใหม่ได้ {assignment.can_resubmit ? `ไม่เกิน ${assignment.max_attempts} ครั้ง` : 'ไม่ได้'}
+            </Typography>
+          </Collapse>
+        </Box>
+      </Box>
     </Card>
   );
 }
 
 export default function MyScoresPage() {
-  const theme = useTheme();
   const user = useAppSelector((state) => state.auth.user);
+  const [selectedTargetId, setSelectedTargetId] = React.useState('');
+  const [search, setSearch] = React.useState('');
+  const [courseId, setCourseId] = React.useState('all');
+  const [evaluationType, setEvaluationType] = React.useState('all');
+  const [status, setStatus] = React.useState('all');
+  const [expandedId, setExpandedId] = React.useState<string | null>(null);
 
-  // Default identity: the logged-in user if they are themselves an evaluatee,
-  // otherwise the first available one (demo fallback). The select lets QA/any
-  // multi-role user look through another evaluatee's results.
-  const defaultName = resolveEvaluatee(user?.name)?.name ?? '';
-  const [selected, setSelected] = React.useState(defaultName);
-  const identity = React.useMemo(
-    () => EVALUATEES.find((e) => e.name === selected) ?? EVALUATEES[0],
-    [selected],
-  );
+  const visibleTargets = targetsForUser(user?.id);
+  const target = visibleTargets.find((item) => item.entityId === selectedTargetId) ?? visibleTargets[0];
+  const views: TargetResultView[] = (() => {
+    if (!target) return [];
+    return assignmentsForTarget(target.entityId).map((assignment) => {
+      const assignmentTarget = targetInAssignment(assignment, target.entityId)!;
+      return { assignment, target: assignmentTarget, result: assignment.results.find((result) => result.assignment_target_id === assignmentTarget.id) };
+    });
+  })();
 
-  const entries = React.useMemo(() => entriesForTarget(identity?.name ?? ''), [identity]);
-  const groups = React.useMemo(() => groupByAssignment(entries), [entries]);
+  const courses = Array.from(new Map(views.map(({ assignment }) => [assignment.course.id, assignment.course])).values());
+  const filteredViews = (() => {
+    const query = search.trim().toLocaleLowerCase('th');
+    return views.filter((view) => {
+      const resultState = view.result?.is_passed === true ? 'passed' : view.result?.is_passed === false ? 'failed' : 'pending';
+      const haystack = `${view.assignment.title} ${view.assignment.course.course_code} ${view.assignment.course.name}`.toLocaleLowerCase('th');
+      return (!query || haystack.includes(query)) && (courseId === 'all' || view.assignment.course.id === courseId) && (evaluationType === 'all' || view.assignment.evaluation_type === evaluationType) && (status === 'all' || resultState === status);
+    });
+  })();
 
-  const summary = React.useMemo(() => {
-    const scored = entries.filter((e) => e.scorePercent != null).map((e) => e.scorePercent as number);
-    const pending = entries.filter((e) => e.status === 'pending').length;
-    const gradedGroups = groups.filter((g) => g.avg != null);
-    const passed = gradedGroups.filter((g) => (g.avg as number) >= g.passThreshold).length;
-    return {
-      avg: scored.length ? mean(scored).toFixed(1) : '—',
-      received: scored.length,
-      pending,
-      passed,
-      gradedGroups: gradedGroups.length,
-    };
-  }, [entries, groups]);
+  const summary = (() => {
+    const results = views.flatMap((view) => view.result?.score_percent == null ? [] : [view.result]);
+    const scores = results.map((result) => result.score_percent ?? 0);
+    const allMatches = views.flatMap((view) => view.assignment.matches.filter((match) => match.assignment_target_id === view.target.id));
+    const submitted = allMatches.filter((match) => match.task.latest_response?.score_percent != null).length;
+    return { average: mean(scores), published: results.length, passed: results.filter((result) => result.is_passed).length, completion: allMatches.length ? Math.round((submitted / allMatches.length) * 100) : 0 };
+  })();
 
-  const IdentityIcon = identity?.kind === 'group' ? GroupsIcon : PersonIcon;
-  const identityColor = identity?.kind === 'group' ? ACCENT.violet : ACCENT.blue;
+  const trend = views.flatMap((view) => view.result?.score_percent == null ? [] : [{ label: view.assignment.course.course_code, score: view.result.score_percent, date: view.result.calculated_at ?? view.assignment.due_at }]).sort((a, b) => a.date.localeCompare(b.date));
+  const filtersActive = Boolean(search || courseId !== 'all' || evaluationType !== 'all' || status !== 'all');
 
   return (
     <Stack spacing={3}>
-      <PageHeader
-        title="คะแนนของฉัน"
-        description="ผลการประเมินที่คุณได้รับ — รวมทุกงานที่คุณถูกประเมิน แยกตามผู้ประเมินแต่ละท่าน"
-      />
+      <PageHeader eyebrow="MY PERFORMANCE" title="ผลการประเมินของฉัน" description="ติดตามคะแนนของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} color="#312E81" gradientTo="#7C3AED" actions={<Chip size="sm" variant="soft" color="#FFFFFF" label="MOCK DATA" />} />
 
-      {/* Identity card — who these results belong to, with a "view as" switcher */}
-      <Card
-        sx={{
-          border: 0,
-          color: 'common.white',
-          background: `linear-gradient(120deg, #5B21B6 0%, ${identityColor} 70%, #7C3AED 100%)`,
-        }}
-      >
-        <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={2}
-            sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
-          >
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'center', minWidth: 0 }}>
-              <Avatar sx={{ width: 56, height: 56, bgcolor: 'rgba(255,255,255,0.18)', color: 'common.white' }}>
-                <IdentityIcon sx={{ fontSize: 30 }} />
-              </Avatar>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="h5" sx={{ fontWeight: 700 }} noWrap>
-                  {identity?.name ?? '—'}
-                </Typography>
-                <Typography sx={{ opacity: 0.9 }}>
-                  {identity?.kind === 'group' ? 'ผู้ถูกประเมิน · แบบกลุ่ม/ทีม' : 'ผู้ถูกประเมิน · รายบุคคล'} ·{' '}
-                  {identity?.tasks ?? 0} งานประเมิน
-                </Typography>
-              </Box>
-            </Stack>
-            <TextField
-              select
-              size="small"
-              label="ดูในฐานะ"
-              value={identity?.name ?? ''}
-              onChange={(e) => setSelected(e.target.value)}
-              sx={{
-                minWidth: 240,
-                bgcolor: 'rgba(255,255,255,0.16)',
-                borderRadius: 1,
-                '& .MuiInputLabel-root, & .MuiInputBase-input, & .MuiSvgIcon-root': { color: 'common.white' },
-                '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.4)' },
-              }}
-            >
-              {EVALUATEES.map((e) => (
-                <MenuItem key={e.name} value={e.name}>
-                  {e.kind === 'group' ? '👥 ' : '👤 '}
-                  {e.name}
-                </MenuItem>
-              ))}
-            </TextField>
+      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ alignItems: { md: 'center' } }}>
+          <Box sx={{ minWidth: 180 }}><Typography variant="subtitle2" sx={{ fontWeight: 850 }}>กำลังดูคะแนนของ</Typography><Typography variant="caption" color="text.secondary">เฉพาะตัวคุณและกลุ่มที่เป็นสมาชิก</Typography></Box>
+          <Stack direction="row" spacing={1} sx={{ overflowX: 'auto', pb: 0.25, flex: 1 }}>
+            {visibleTargets.map((item) => {
+              const selected = item.entityId === target?.entityId;
+              const Icon = item.type === 'GROUP' ? GroupsOutlinedIcon : PersonOutlineIcon;
+              const color = item.type === 'GROUP' ? ACCENT.violet : ACCENT.blue;
+              return (
+                <ButtonBase key={item.entityId} onClick={() => setSelectedTargetId(item.entityId)} sx={{ flexShrink: 0, gap: 1, px: 1.5, py: 1.1, borderRadius: 2, border: '1px solid', borderColor: selected ? color : 'divider', bgcolor: selected ? alpha(color, 0.09) : 'transparent', color: selected ? color : 'text.primary', textAlign: 'left' }}>
+                  <Icon sx={{ fontSize: 21 }} />
+                  <Box><Typography variant="body2" sx={{ fontWeight: 800, lineHeight: 1.2 }}>{item.type === 'STUDENT' ? 'คะแนนของฉัน' : item.name}</Typography><Typography variant="caption" sx={{ color: selected ? 'inherit' : 'text.secondary' }}>{item.type === 'STUDENT' ? item.code : `กลุ่ม ${item.code}`}</Typography></Box>
+                </ButtonBase>
+              );
+            })}
           </Stack>
-        </CardContent>
+          <Chip size="sm" variant="soft" icon={LockOutlinedIcon} color={ACCENT.green} label="จำกัดตามสมาชิก" />
+        </Stack>
       </Card>
 
-      {/* Personal KPI row */}
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <KpiCard label="คะแนนเฉลี่ยของฉัน" value={summary.avg} icon={GradeIcon} color={ACCENT.violet} caption="เฉลี่ยจากผลที่ได้รับ" />
+        <Grid size={{ xs: 12, lg: 7 }}>
+          <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 2.5 }, height: '100%' })}>
+            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}><Box><Typography variant="h6" sx={{ fontWeight: 850 }}>แนวโน้มคะแนน</Typography><Typography variant="body2" color="text.secondary">คะแนนที่ประกาศแล้ว เรียงตามช่วงเวลา</Typography></Box><QueryStatsOutlinedIcon sx={{ color: ACCENT.violet }} /></Stack>
+            {trend.length ? <PersonalScoreTrendChart data={trend.map(({ label, score }) => ({ label, score }))} /> : <Box sx={{ height: 220, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">ยังไม่มีคะแนนสำหรับสร้างแนวโน้ม</Typography></Box>}
+          </Card>
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <KpiCard label="ผลที่ได้รับแล้ว" value={summary.received} icon={RateReviewIcon} color={ACCENT.blue} caption="จำนวนการประเมิน" />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <KpiCard label="รอผลประเมิน" value={summary.pending} icon={PendingActionsIcon} color={ACCENT.amber} caption="ยังไม่ส่งคะแนน" />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <KpiCard label="ผ่านเกณฑ์" value={`${summary.passed}/${summary.gradedGroups}`} icon={EmojiEventsIcon} color={ACCENT.green} caption="ตามเกณฑ์รูบริก" />
+        <Grid size={{ xs: 12, lg: 5 }}>
+          <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 2.5 }, height: '100%' })}>
+            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}><Box><Typography variant="h6" sx={{ fontWeight: 850 }}>สรุปภาพรวม</Typography><Typography variant="body2" color="text.secondary">คำนวณตามขอบเขตที่เลือก</Typography></Box><InsightsOutlinedIcon sx={{ color: ACCENT.blue }} /></Stack>
+            <Grid container spacing={2.25} sx={{ mt: 0.5 }}>
+              <Grid size={6}><Metric label="คะแนนเฉลี่ย" value={summary.published ? summary.average.toFixed(1) : '—'} caption={`${summary.published} ผลที่ประกาศ`} color={ACCENT.violet} /></Grid>
+              <Grid size={6}><Metric label="ผ่านเกณฑ์" value={`${summary.passed}/${summary.published}`} caption="จากผลที่คำนวณแล้ว" color={ACCENT.green} /></Grid>
+              <Grid size={6}><Metric label="การตอบกลับ" value={`${summary.completion}%`} caption="สัดส่วนผู้ประเมินที่ส่งแล้ว" color={ACCENT.blue} /></Grid>
+              <Grid size={6}><Metric label="งานทั้งหมด" value={views.length} caption="ในขอบเขตที่กำลังดู" color={ACCENT.amber} /></Grid>
+            </Grid>
+            <Divider sx={{ my: 2 }} />
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><CheckCircleOutlineIcon sx={{ fontSize: 19, color: ACCENT.green }} /><Typography variant="body2" color="text.secondary">ดูคะแนนต่ำสุด–เฉลี่ย–สูงสุด ช่วงคะแนน และสถานะผู้ประเมินได้ในแต่ละรายการ</Typography></Stack>
+          </Card>
         </Grid>
       </Grid>
 
-      {/* Result cards, one per evaluation */}
-      <Box>
-        <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>
-          ผลการประเมินรายงาน ({groups.length})
-        </Typography>
-        {groups.length === 0 ? (
-          <Card
-            sx={{
-              p: 5,
-              textAlign: 'center',
-              border: 'none',
-              boxShadow: 'none',
-              bgcolor: alpha(theme.palette.text.primary, 0.03),
-            }}
-          >
-            <CheckCircleIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-            <Typography color="text.secondary" sx={{ mt: 1 }}>
-              ยังไม่มีการประเมินสำหรับผู้ใช้นี้
-            </Typography>
-          </Card>
-        ) : (
-          <Grid container spacing={2}>
-            {groups.map((g) => (
-              <Grid key={g.assignmentId} size={{ xs: 12, md: 6 }}>
-                <ResultCard group={g} />
-              </Grid>
-            ))}
-          </Grid>
-        )}
-      </Box>
+      <Box><Typography variant="h6" sx={{ fontWeight: 850 }}>รายการผลประเมิน</Typography><Typography variant="body2" color="text.secondary">ค้นหาและเปิดดูที่มาของคะแนนแต่ละรายการ</Typography></Box>
+      <FilterBar
+        search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่องาน รหัสวิชา หรือชื่อวิชา…' }}
+        filters={[
+          { key: 'course', label: 'วิชา', value: courseId, onChange: setCourseId, minWidth: 180, options: [{ value: 'all', label: 'ทุกวิชา' }, ...courses.map((course) => ({ value: course.id, label: `${course.course_code} — ${course.name}` }))] },
+          { key: 'type', label: 'รูปแบบ', value: evaluationType, onChange: setEvaluationType, minWidth: 155, options: [{ value: 'all', label: 'ทุกรูปแบบ' }, ...Object.entries(EVALUATION_TYPE_META).map(([value, meta]) => ({ value, label: meta.label }))] },
+          { key: 'result', label: 'ผลลัพธ์', value: status, onChange: setStatus, minWidth: 140, options: [{ value: 'all', label: 'ทุกผลลัพธ์' }, { value: 'passed', label: 'ผ่านเกณฑ์' }, { value: 'failed', label: 'ไม่ผ่านเกณฑ์' }, { value: 'pending', label: 'รอผล' }] },
+        ]}
+        active={filtersActive}
+        onReset={() => { setSearch(''); setCourseId('all'); setEvaluationType('all'); setStatus('all'); }}
+      />
+
+      <Stack spacing={1.5}>
+        {filteredViews.map((view) => <ResultCard key={view.assignment.id} view={view} expanded={expandedId === view.assignment.id} onToggle={() => setExpandedId((current) => current === view.assignment.id ? null : view.assignment.id)} />)}
+        {!filteredViews.length && <Card sx={(theme) => ({ ...softCard(theme), py: 7, textAlign: 'center' })}><AssessmentOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} /><Typography sx={{ mt: 1, fontWeight: 800 }}>ไม่พบผลประเมิน</Typography><Typography variant="body2" color="text.secondary">ลองเปลี่ยนคำค้นหาหรือตัวกรอง</Typography></Card>}
+      </Stack>
     </Stack>
   );
 }
