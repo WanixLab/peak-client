@@ -1,5 +1,6 @@
 "use client";
 
+import SortableOptions from "./SortableOptions";
 import ConditionEditor from "./ConditionEditor";
 import Button from "@/components/common/Button";
 import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, isOptionField } from "@/components/form-management/builder/formBuilder";
@@ -308,59 +309,14 @@ export default function SortableField({
               <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                 ตัวเลือกคำตอบ
               </Typography>
-              {field.options.map((option, index) => (
-                <Stack
-                  key={option.id}
-                  direction="row"
-                  spacing={1}
-                  sx={{ alignItems: "center" }}
-                >
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ width: 22, textAlign: "center" }}
-                  >
-                    {index + 1}
-                  </Typography>
-                  <TextField
-                    size="small"
-                    value={option.label}
-                    placeholder={`ตัวเลือกที่ ${index + 1}`}
-                    onChange={(event) =>
-                      onUpdateOption(option.id, { label: event.target.value })
-                    }
-                    fullWidth
-                  />
-                  {field.scoring.enabled &&
-                    field.scoring.scoring_type === "option" && (
-                      <TextField
-                        size="small"
-                        type="number"
-                        label="คะแนน"
-                        value={option.score ?? ""}
-                        placeholder="เช่น 5"
-                        onChange={(event) =>
-                          onUpdateOption(option.id, {
-                            score:
-                              event.target.value === ""
-                                ? undefined
-                                : Number(event.target.value),
-                          })
-                        }
-                        sx={{ width: 112, flexShrink: 0 }}
-                      />
-                    )}
-                  {field.field_type !== "yes_no" && (
-                    <IconButton
-                      color="error"
-                      size="small"
-                      onClick={() => onDeleteOption(option.id)}
-                    >
-                      <DeleteOutlineIcon fontSize="small" />
-                    </IconButton>
-                  )}
-                </Stack>
-              ))}
+              <SortableOptions
+                options={field.options}
+                scored={field.scoring.enabled && field.scoring.scoring_type === "option"}
+                fixed={field.field_type === "yes_no"}
+                onReorder={(options) => onUpdate({ options })}
+                onUpdate={onUpdateOption}
+                onDelete={onDeleteOption}
+              />
               {field.field_type !== "yes_no" && (
                 <Button
                   variant="ghost"
