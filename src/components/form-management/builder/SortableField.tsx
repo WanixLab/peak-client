@@ -1,5 +1,6 @@
 "use client";
 
+import ConditionEditor from "./ConditionEditor";
 import Button from "@/components/common/Button";
 import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, isOptionField } from "@/components/form-management/builder/formBuilder";
 import type { BuilderFieldDraft, BuilderOptionDraft, FormFieldType } from "@/models";
@@ -22,6 +23,7 @@ import { FIELD_COLORS, FIELD_ICONS, fieldDndId, hasDecimalOptionScore } from "./
  * reported upward, so the page owning the draft stays the single source.
  */
 export interface SortableFieldProps {
+  fields: BuilderFieldDraft[];
   field: BuilderFieldDraft;
   selected: boolean;
   onSelect: () => void;
@@ -39,6 +41,7 @@ export interface SortableFieldProps {
 
 export default function SortableField({
   field,
+  fields,
   selected,
   onSelect,
   onUpdate,
@@ -145,6 +148,7 @@ export default function SortableField({
             {FIELD_TYPE_META[field.field_type].label}
           </Typography>
         </Box>
+        {!!field.conditions?.length && <Chip size="small" color="info" variant="outlined" label={`${field.conditions.length} เงื่อนไข`} />}
         {field.scoring.enabled && (
           <Chip
             size="small"
@@ -227,6 +231,7 @@ export default function SortableField({
               ))}
             </TextField>
           </Box>
+          <ConditionEditor field={field} fields={fields} onChange={(conditions) => onUpdate({ conditions })} />
           <TextField
             label="คำอธิบายเพิ่มเติม"
             value={field.description}

@@ -23,6 +23,7 @@ import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOu
 import type { FormDraft } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { toRjsfSchema } from '../builder/formBuilder';
+import { activeAnswers, resolveConditions } from '../conditionalLogic';
 import { FORM_WIDGETS } from './FormWidgets';
 
 interface FormRendererProps {
@@ -169,10 +170,12 @@ const FORM_TEMPLATES = {
 };
 
 export default function FormRenderer({ draft, formData, onChange, readOnly = false }: FormRendererProps) {
-  const { schema, uiSchema } = React.useMemo(() => toRjsfSchema(draft), [draft]);
-  const fieldCount = draft.sections.reduce((sum, section) => sum + section.fields.length, 0);
+  const { schema, uiSchema } = React.useMemo(() => toRjsfSchema(draft, formData), [draft, formData]);
+  const states = resolveConditions(draft, formData);
+  const fieldCount = [...states.values()].filter((state) => state.visible && state.enabled).length;
+  const filteredAnswers = activeAnswers(draft, formData);
   const scoredCount = draft.sections.reduce((sum, section) => sum + section.fields.filter((field) => field.scoring.enabled).length, 0);
-  const answeredCount = Math.min(countAnswered(formData), fieldCount);
+  const answeredCount = Math.min(countAnswered(filteredAnswers), fieldCount);
   const progress = fieldCount ? (answeredCount / fieldCount) * 100 : 0;
 
   return (
@@ -235,12 +238,12 @@ export default function FormRenderer({ draft, formData, onChange, readOnly = fal
         validator={validator}
         widgets={FORM_WIDGETS}
         templates={FORM_TEMPLATES}
-        formData={formData}
+        formData={readOnly ? formData : filteredAnswers}
         readonly={readOnly}
         liveValidate={!readOnly}
         showErrorList={false}
         transformErrors={translateErrors}
-        onChange={(event) => onChange((event.formData ?? {}) as Record<string, unknown>)}
+        onChange={(event) => onChange(activeAnswers(draft, (event.formData ?? {}) as Record<string, unknown>))}
         onSubmit={() => undefined}
       >
         <></>

@@ -1,5 +1,6 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import { z } from 'zod';
+import { conditionErrors, resolveConditions } from '../conditionalLogic';
 import type {
   BuilderFieldDraft,
   BuilderOptionDraft,
@@ -438,13 +439,14 @@ function fieldUiSchema(field: BuilderFieldDraft, questionNumber: number): UiSche
   }
 }
 
-export function toRjsfSchema(draft: FormDraft): {
+export function toRjsfSchema(draft: FormDraft, answers: Record<string, unknown> = {}): {
   schema: RJSFSchema;
   uiSchema: UiSchema;
 } {
   const properties: Record<string, RJSFSchema> = {};
   const required: string[] = [];
   const uiSchema: UiSchema = {};
+  const states = resolveConditions(draft, answers);
   let questionNumber = 0;
 
   draft.sections.forEach((section, sectionIndex) => {
@@ -458,9 +460,15 @@ export function toRjsfSchema(draft: FormDraft): {
 
     section.fields.forEach((field) => {
       if (!isScoreCommentPair) questionNumber += 1;
+      const state = states.get(field.field_code)!;
+      if (!state.visible) return;
       sectionProperties[field.field_code] = fieldSchema(field);
       sectionUi[field.field_code] = fieldUiSchema(field, isScoreCommentPair ? 0 : questionNumber);
-      if (field.is_required) sectionRequired.push(field.field_code);
+      if (!state.enabled) {
+        sectionUi[field.field_code]['ui:disabled'] = true;
+        delete sectionProperties[field.field_code].default;
+      }
+      if (field.is_required && state.enabled) sectionRequired.push(field.field_code);
     });
 
     properties[sectionKey] = {
@@ -498,6 +506,7 @@ export const formDraftSchema = z.custom<FormDraft>(
   if (!draft.version_name.trim()) addIssue('กรุณากรอกชื่อฉบับ', ['version_name']);
   if (!draft.sections.length) addIssue('ฟอร์มต้องมีอย่างน้อย 1 ส่วน', ['sections']);
 
+  conditionErrors(draft).forEach((message) => addIssue(message, ['sections']));
   const fieldCodes = new Set<string>();
   let totalScoringWeight = 0;
   let scoredFieldCount = 0;

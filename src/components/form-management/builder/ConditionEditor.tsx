@@ -1,0 +1,43 @@
+'use client';
+
+import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import type { BuilderConditionDraft, BuilderFieldDraft } from '@/models';
+import { CONDITION_ACTIONS, CONDITION_OPERATORS } from '../conditionalLogic';
+
+export default function ConditionEditor({ field, fields, onChange }: {
+  field: BuilderFieldDraft; fields: BuilderFieldDraft[];
+  onChange: (conditions: BuilderConditionDraft[]) => void;
+}) {
+  const rules = field.conditions ?? [];
+  const sources = fields.filter((item) => item.field_code !== field.field_code);
+  const update = (index: number, changes: Partial<BuilderConditionDraft>) => onChange(rules.map((rule, i) => i === index ? { ...rule, ...changes } : rule));
+  return <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}><Stack spacing={1.5}>
+    <Typography variant="subtitle2">เงื่อนไขระหว่างคำถาม (Conditional Logic)</Typography>
+    <Typography variant="caption" color="text.secondary">แสดง/เปิดให้กรอกเมื่อครบทุกเงื่อนไข ส่วนซ่อน/ปิดการกรอกทำงานเมื่อเข้าเงื่อนไขใดเงื่อนไขหนึ่ง คำตอบที่ซ่อนหรือปิดจะถูกล้าง</Typography>
+    {rules.map((rule, index) => {
+      const source = sources.find((item) => item.field_code === rule.source_field_code);
+      const choices = source?.field_type === 'yes_no'
+        ? [{ value: 'true', label: source.options[0]?.label || 'ใช่' }, { value: 'false', label: source.options[1]?.label || 'ไม่ใช่' }]
+        : source?.options ?? [];
+      const operators = Object.entries(CONDITION_OPERATORS).filter(([key]) => source?.field_type === 'number' || !['greater_than', 'greater_than_or_equal', 'less_than', 'less_than_or_equal'].includes(key));
+      return <Stack key={index} spacing={1} sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 1.5 }}>
+        <TextField select label="การทำงาน" value={rule.action} onChange={(event) => update(index, { action: event.target.value as BuilderConditionDraft['action'] })}>
+          {Object.entries(CONDITION_ACTIONS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+        </TextField>
+        <TextField select label="คำถามต้นทาง" value={source ? rule.source_field_code : ''} onChange={(event) => update(index, { source_field_code: event.target.value, compare_value: '', operator: 'equals' })} error={!source} helperText={!source ? 'เลือกคำถามต้นทาง' : undefined}>
+          <MenuItem value="">เลือกคำถาม</MenuItem>
+          {sources.map((item) => <MenuItem key={item.field_code} value={item.field_code}>{item.label} ({item.field_code})</MenuItem>)}
+        </TextField>
+        <TextField select label="เงื่อนไข" value={rule.operator} onChange={(event) => update(index, { operator: event.target.value as BuilderConditionDraft['operator'] })}>
+          {operators.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+        </TextField>
+        {!['is_empty', 'is_not_empty'].includes(rule.operator) && <TextField label="คำตอบที่ใช้เปรียบเทียบ" select={choices.length > 0} type={source?.field_type === 'number' ? 'number' : 'text'} value={rule.compare_value} onChange={(event) => update(index, { compare_value: event.target.value })}>
+          {choices.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
+        </TextField>}
+        <Button color="error" onClick={() => onChange(rules.filter((_, i) => i !== index))}>ลบเงื่อนไข {index + 1}</Button>
+      </Stack>;
+    })}
+    {!sources.length && <Alert severity="info">เพิ่มคำถามอีกข้อก่อนตั้งเงื่อนไข</Alert>}
+    <Button disabled={!sources.length} onClick={() => onChange([...rules, { source_field_code: '', operator: 'equals', action: 'show', compare_value: '' }])}>เพิ่มเงื่อนไข</Button>
+  </Stack></Paper>;
+}

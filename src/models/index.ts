@@ -110,3 +110,5 @@ export type {
   AuditLogQuery,
   AuditLogSummary,
 } from './auditLog.model';
+
+export type { BuilderConditionDraft, ConditionAction, ConditionOperator } from './formManagement.model';

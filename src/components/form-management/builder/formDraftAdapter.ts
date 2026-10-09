@@ -28,6 +28,10 @@ export function versionToDraft(form: FormDto, version: FormVersionDetailDto): Fo
           field.form_field_validations.find((item) => item.validation_type === type);
         const scoring = field.form_field_scoring;
         return {
+          conditions: version.form_sections.flatMap((part) => part.form_fields).flatMap((source) =>
+            (source.form_field_conditions_form_field_conditions_source_field_idToform_fields ?? [])
+              .filter((rule) => rule.target_field_id === field.id)
+              .map((rule) => ({ source_field_code: source.field_code, operator: rule.operator, action: rule.action_type, compare_value: rule.compare_value ?? '' }))),
           id: field.id,
           field_code: field.field_code,
           field_type: field.field_type,

@@ -187,6 +187,7 @@ export default function FormBuilderCanvas({
                 field_code: field.field_code,
                 label: field.label,
                 description: field.description,
+                conditions: field.conditions,
                 is_required: field.is_required,
                 is_read_only: field.is_read_only,
               }
@@ -703,6 +704,7 @@ export default function FormBuilderCanvas({
             >
               {draft.sections.map((section, index) => (
                 <SortableSection
+                  fields={draft.sections.flatMap((item) => item.fields)}
                   key={section.id}
                   section={section}
                   index={index}

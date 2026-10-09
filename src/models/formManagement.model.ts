@@ -162,6 +162,13 @@ export interface FormFieldOptionDto {
 }
 
 export interface FormVersionFieldDto extends FormFieldDto {
+  form_field_conditions_form_field_conditions_source_field_idToform_fields?: Array<{
+    id: string;
+    target_field_id: string;
+    operator: ConditionOperator;
+    action_type: ConditionAction;
+    compare_value: string | null;
+  }>;
   form_field_validations: FormFieldValidationDto[];
   form_field_scoring: FormFieldScoringDto | null;
   form_field_options: FormFieldOptionDto[];
@@ -250,6 +257,7 @@ export interface BuilderScoringDraft {
 }
 
 export interface BuilderFieldDraft {
+  conditions?: BuilderConditionDraft[];
   id: string;
   field_code: string;
   field_type: FormFieldType;
@@ -264,6 +272,15 @@ export interface BuilderFieldDraft {
   max_length?: number;
   options: BuilderOptionDraft[];
   scoring: BuilderScoringDraft;
+}
+
+export type ConditionOperator = 'equals' | 'not_equals' | 'greater_than' | 'greater_than_or_equal' | 'less_than' | 'less_than_or_equal' | 'contains' | 'not_contains' | 'is_empty' | 'is_not_empty';
+export type ConditionAction = 'show' | 'hide' | 'enable' | 'disable';
+export interface BuilderConditionDraft {
+  source_field_code: string;
+  operator: ConditionOperator;
+  action: ConditionAction;
+  compare_value: string;
 }
 
 export interface BuilderSectionDraft {

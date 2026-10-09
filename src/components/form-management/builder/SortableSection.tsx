@@ -14,6 +14,7 @@ import SortableField from "./SortableField";
 
 /** One draggable section holding its ordered list of question cards. */
 export interface SortableSectionProps {
+  fields: BuilderFieldDraft[];
   section: BuilderSectionDraft;
   index: number;
   canDelete: boolean;
@@ -128,6 +129,7 @@ export default function SortableSection(props: SortableSectionProps) {
         >
           {section.fields.map((field) => (
             <SortableField
+                  fields={props.fields}
               key={field.id}
               field={field}
               selected={props.selectedFieldId === field.id}

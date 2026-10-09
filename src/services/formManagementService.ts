@@ -1,3 +1,5 @@
+import { conditionErrors } from '@/components/form-management/conditionalLogic';
+import type { FormDraft } from '@/models';
 import { apiClient } from './apiClient';
 import type {
   ApiEnvelope,
@@ -168,11 +170,28 @@ export async function cloneFormAsTemplate(
   return response.data;
 }
 
+async function saveConditions(draft: FormDraft, fields: Array<{ id: string; field_code: string }>): Promise<void> {
+  const ids = new Map(fields.map((field) => [field.field_code, field.id]));
+  for (const target of draft.sections.flatMap((section) => section.fields)) {
+    for (const rule of target.conditions ?? []) {
+      const sourceId = ids.get(rule.source_field_code);
+      const targetId = ids.get(target.field_code);
+      if (!sourceId || !targetId) throw new Error('ไม่พบคำถามสำหรับบันทึกเงื่อนไข');
+      await apiClient.post(`/form-builder/fields/${sourceId}/conditions`, {
+        target_field_id: targetId, operator: rule.operator, action_type: rule.action,
+        compare_value: ['is_empty', 'is_not_empty'].includes(rule.operator) ? undefined : rule.compare_value,
+      });
+    }
+  }
+}
+
 export async function updateCompleteForm({
   form_id,
   version_id,
   draft,
 }: UpdateCompleteFormInput): Promise<UpdateCompleteFormResult> {
+  const errors = conditionErrors(draft);
+  if (errors.length) throw new Error(errors.join('\n'));
   const schemaResponse = await apiClient.put<ApiEnvelope<FormVersionDetailDto>>(
     `/form-builder/versions/${version_id}/schema`,
     {
@@ -219,6 +238,8 @@ export async function updateCompleteForm({
       })),
     },
   );
+  await saveConditions(draft, schemaResponse.data.form_sections.flatMap((section) => section.form_fields));
+  const savedVersion = await getFormVersion(version_id);
   const formResponse = await apiClient.put<ApiEnvelope<FormDto>>(
     `/form-builder/forms/${form_id}`,
     {
@@ -232,7 +253,7 @@ export async function updateCompleteForm({
   );
   return {
     form: formResponse.data,
-    version: schemaResponse.data,
+    version: savedVersion,
     section_count: draft.sections.length,
     field_count: draft.sections.reduce((sum, section) => sum + section.fields.length, 0),
   };
@@ -291,6 +312,8 @@ export async function createCompleteForm({
   version_status_id,
   draft,
 }: CreateCompleteFormInput): Promise<CreateCompleteFormResult> {
+  const errors = conditionErrors(draft);
+  if (errors.length) throw new Error(errors.join('\n'));
   const formResponse = await apiClient.post<ApiEnvelope<FormDto>>(
     '/form-builder/forms',
     {
@@ -315,6 +338,7 @@ export async function createCompleteForm({
     throw new Error('สร้างฟอร์มแล้ว แต่ API ไม่ได้คืน version สำหรับบันทึกคำถาม');
   }
 
+  const createdFields: FormFieldDto[] = [];
   let fieldCount = 0;
   for (const [sectionIndex, section] of draft.sections.entries()) {
     const sectionResponse = await apiClient.post<ApiEnvelope<FormSectionDto>>(
@@ -341,6 +365,7 @@ export async function createCompleteForm({
           sort_order: fieldIndex + 1,
         },
       );
+      createdFields.push(fieldResponse.data);
       fieldCount += 1;
       const fieldId = fieldResponse.data.id;
 
@@ -405,6 +430,7 @@ export async function createCompleteForm({
     }
   }
 
+  await saveConditions(draft, createdFields);
   return {
     form,
     version_id: version.id,
