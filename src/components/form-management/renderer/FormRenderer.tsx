@@ -69,8 +69,11 @@ function FormObjectTemplate({
   const sectionNumber = Number(pathPart.match(/\d+/)?.[0] ?? 1);
   return (
     <Paper
+      data-form-section={pathPart}
+      tabIndex={-1}
       elevation={0}
       sx={{
+        scrollMarginTop: 96,
         overflow: 'hidden',
         border: '1px solid',
         borderColor: 'divider',
