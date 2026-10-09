@@ -49,6 +49,8 @@ import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import {
   FORMS,
+  EVAL_TYPE_META,
+  type EvalType,
   FORMULA_META,
   addAssignment,
   getAssignment,
@@ -65,7 +67,15 @@ import WizardNotice from '@/components/assignment/WizardNotice';
 import PeopleMultiSelect from '@/components/assignment/PeopleMultiSelect';
 import { ReviewFlowNode, ReviewStatTile } from '@/components/assignment/ReviewPreview';
 
-interface Draft {
+import AssignmentSettings, { DEFAULT_ASSIGNMENT_SETTINGS, AssignmentSettingsSummary, validAssignmentSettings, type AssignmentSettingsValue } from '@/components/assignment/AssignmentSettings';
+
+import CoursePicker from '@/components/assignment/CoursePicker';
+import { useAssignmentCourses } from '@/components/assignment/useAssignmentCourses';
+
+interface Draft extends AssignmentSettingsValue {
+  description: string;
+  type: EvalType;
+  course_id: string | null;
   title: string;
   formId: string;
   rubricId: string;
@@ -80,6 +90,10 @@ interface Draft {
 }
 
 const EMPTY_DRAFT: Draft = {
+  ...DEFAULT_ASSIGNMENT_SETTINGS,
+  description: '',
+  type: 'committee',
+  course_id: '',
   title: '',
   formId: '',
   rubricId: '',
@@ -133,6 +147,12 @@ export default function EditAssignmentPage() {
     if (!editingAssignment) return EMPTY_DRAFT;
 
     return {
+      is_anonymous: editingAssignment.is_anonymous ?? false,
+      can_resubmit: editingAssignment.can_resubmit ?? false,
+      max_attempts: editingAssignment.can_resubmit ? (editingAssignment.max_attempts ?? 2) : 1,
+      description: editingAssignment.description ?? '',
+      type: editingAssignment.type,
+      course_id: editingAssignment.course_id ?? null,
       title: editingAssignment.title,
       formId: editingAssignment.formId,
       rubricId: editingAssignment.rubricId,
@@ -151,6 +171,12 @@ export default function EditAssignmentPage() {
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
+  const { courses, loading: coursesLoading, error: coursesError, retry: retryCourses } = useAssignmentCourses();
+  const selectedCourse = courses.find((course) => course.id === draft.course_id) ?? (
+    draft.course_id === null && editingAssignment && !editingAssignment.course_id
+      ? courses.find((course) => course.course_code === editingAssignment.subjectCode)
+      : undefined
+  );
   const form = getForm(draft.formId);
   const rubricOptions = draft.formId ? rubricsForForm(draft.formId) : [];
   const rubric = getRubric(draft.rubricId);
@@ -178,10 +204,10 @@ export default function EditAssignmentPage() {
     .filter((s) => s.topics.length > 0);
 
   const stepValid = [
-    Boolean(draft.formId && draft.rubricId && draft.title.trim()),
+    Boolean(draft.formId && draft.rubricId && draft.title.trim() && selectedCourse && !coursesLoading && !coursesError),
     draft.evaluators.length > 0 && draft.targets.length > 0,
     !draft.splitByTopic || allTopicsOwned,
-    scheduleValid,
+    scheduleValid && validAssignmentSettings(draft),
   ];
 
   // เมื่อเปลี่ยนแบบฟอร์ม ให้เลือกเกณฑ์แรกของแบบฟอร์มนั้นเป็นค่าเริ่มต้น และล้างการแบ่งหัวข้อเดิม
@@ -204,14 +230,20 @@ export default function EditAssignmentPage() {
     setDraft((d) => ({ ...d, topicOwner: { ...d.topicOwner, [label]: evaluator } }));
 
   const handleSave = async () => {
+    if (!stepValid.every(Boolean) || generated === 0 || !selectedCourse) return;
     await save({
       id: editingAssignment?.id ?? uid('asg-'),
       title: draft.title.trim(),
+      description: draft.description.trim(),
+      is_anonymous: draft.is_anonymous,
+      can_resubmit: draft.can_resubmit,
+      max_attempts: draft.can_resubmit ? draft.max_attempts : 1,
       formId: draft.formId,
       rubricId: draft.rubricId,
-      type: editingAssignment?.type ?? 'committee',
-      subjectCode: editingAssignment?.subjectCode ?? form?.category ?? 'การประเมิน',
-      subject: editingAssignment?.subject ?? form?.name ?? 'แบบประเมิน',
+      type: draft.type,
+      course_id: selectedCourse.id,
+      subjectCode: selectedCourse.course_code,
+      subject: selectedCourse.name,
       evaluators: draft.evaluators,
       targets: draft.targets,
       assignedDate: draft.assignedDate?.toISOString() ?? '',
@@ -351,6 +383,24 @@ export default function EditAssignmentPage() {
                 </FormHelperText>
               </FormControl>
 
+              <FormControl fullWidth>
+                <FormLabel sx={fieldLabelSx} htmlFor="assignment-description">คำอธิบายการประเมิน</FormLabel>
+                <OutlinedInput id="assignment-description" multiline minRows={3} value={draft.description} onChange={(e) => set('description', e.target.value)} placeholder="คำชี้แจงหรือรายละเอียดเพิ่มเติมสำหรับการประเมิน" />
+              </FormControl>
+              <FormControl fullWidth>
+                <FormLabel sx={fieldLabelSx} id="evaluation-type-label">ประเภทการประเมิน</FormLabel>
+                <Select labelId="evaluation-type-label" value={draft.type} onChange={(e) => set('type', e.target.value as EvalType)}>
+                  {Object.entries(EVAL_TYPE_META).map(([value, meta]) => <MenuItem key={value} value={value}>{meta.label}</MenuItem>)}
+                </Select>
+              </FormControl>
+              <CoursePicker
+                courses={courses}
+                value={selectedCourse ?? null}
+                loading={coursesLoading}
+                error={coursesError}
+                onChange={(course) => set('course_id', course?.id ?? '')}
+                onRetry={retryCourses}
+              />
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <FormControl fullWidth required>
@@ -836,6 +886,8 @@ export default function EditAssignmentPage() {
                 </Grid>
               </LocalizationProvider>
 
+              <AssignmentSettings value={draft} onChange={(settings) => setDraft((previous) => ({ ...previous, ...settings }))} />
+
               <Card
                 sx={{
                   overflow: 'hidden',
@@ -889,7 +941,7 @@ export default function EditAssignmentPage() {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      พร้อมสร้าง
+                      {stepValid.every(Boolean) ? 'พร้อมบันทึก' : 'ตรวจสอบข้อมูล'}
                     </Box>
                   </Stack>
                 </Box>
@@ -901,6 +953,11 @@ export default function EditAssignmentPage() {
                     '&:last-child': { pb: { xs: 2, sm: 2.5 } },
                   }}
                 >
+                  <Box sx={{ mb: 2.5 }}>
+                    <Typography variant="body2" sx={{ mb: 1 }}>ประเภท: {EVAL_TYPE_META[draft.type].label} · รายวิชา: {selectedCourse ? selectedCourse.course_code + ' — ' + selectedCourse.name : 'ยังไม่ได้เลือกรายวิชา'}</Typography>
+                    {draft.description && <Typography variant="body2" sx={{ mb: 1, whiteSpace: 'pre-wrap' }}>{draft.description}</Typography>}
+                    <AssignmentSettingsSummary value={draft} />
+                  </Box>
                   <Stack spacing={2.25}>
                     <Box>
                       <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.25 }}>
@@ -1091,7 +1148,7 @@ export default function EditAssignmentPage() {
             <Button
               variant="solid"
               color={ACCENT.green}
-              disabled={!stepValid[3] || generated === 0}
+              disabled={!stepValid.every(Boolean) || generated === 0}
               onClick={handleSave}
             >
               {isEditing ? 'บันทึกการแก้ไข' : 'สร้างการมอบหมาย'}

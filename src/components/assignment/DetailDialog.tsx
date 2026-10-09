@@ -35,6 +35,7 @@ import {
   type Assignment,
 } from '@/data/formManagement';
 import { dateFmt, initials } from './formKit';
+import { AssignmentSettingsSummary } from './AssignmentSettings';
 
 // --- กล่องรายละเอียด --------------------------------------------------------
 
@@ -63,6 +64,8 @@ export default function DetailDialog({ a, onClose }: { a: Assignment | null; onC
       </DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2.5}>
+          {a.description && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{a.description}</Typography>}
+          <AssignmentSettingsSummary value={a} />
           <Box>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>ลำดับการให้คะแนน</Typography>
             <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.75, alignItems: 'center' }}>

@@ -30,8 +30,8 @@ export const STEP_META = [
     icon: RuleIcon,
   },
   {
-    label: 'กำหนดการ & ตรวจสอบ',
-    description: 'กำหนดวันดำเนินการและตรวจสอบข้อมูลก่อนสร้างงาน',
+    label: 'ตั้งค่า & ตรวจสอบ',
+    description: 'กำหนดวันดำเนินการ การเปิดเผยชื่อ และเงื่อนไขการส่งคำตอบ',
     icon: FactCheckIcon,
   },
 ];

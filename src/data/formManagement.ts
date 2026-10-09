@@ -336,6 +336,13 @@ export interface EvaluatorSplit {
 }
 
 export interface Assignment {
+  /** Foreign key to courses.id; absent only in legacy mock assignments. */
+  course_id?: string;
+  description?: string;
+  is_anonymous?: boolean;
+  can_resubmit?: boolean;
+  /** Total submissions allowed, including the first submission. */
+  max_attempts?: number;
   id: string;
   title: string;
   formId: string;
