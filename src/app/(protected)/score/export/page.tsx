@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Box, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
+import { Card, CardContent, Grid, Stack, Typography } from '@mui/material';
 import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import PrintIcon from '@mui/icons-material/Print';
@@ -19,9 +19,6 @@ import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import {
-  SCORE_ENTRIES,
-  SCORE_SUBJECTS,
-  SCORE_TERMS,
   EVAL_TYPE_META,
   gradeFor,
   toCsv,
@@ -30,6 +27,31 @@ import {
   type ScoreEntry,
 } from '@/data/scores';
 
+import { REPORT_ASSIGNMENTS, answerText, isSubmitted } from '@/data/scoreReportMock';
+import { ALL_SEMESTERS, ACTIVE_SEMESTER_ID, yearOfSemester } from '@/data/academicData';
+
+type ReportEntry = Omit<ScoreEntry, 'rubricId' | 'formula' | 'passThreshold'> & { isPassed: boolean | null; answers: string };
+const SCORE_ENTRIES: ReportEntry[] = REPORT_ASSIGNMENTS.flatMap((assignment) => assignment.matches.map((match) => {
+  const response = match.task.latest_response;
+  const submitted = isSubmitted(response);
+  const target = assignment.targets.find((item) => item.id === match.assignment_target_id)!;
+  const date = new Date(assignment.start_at).getTime();
+  const semester = ALL_SEMESTERS.find((item) => date >= new Date(item.start).getTime() && date <= new Date(item.end).getTime()) ?? ALL_SEMESTERS.find((item) => item.id === ACTIVE_SEMESTER_ID);
+  return {
+    id: match.id, assignmentId: assignment.id, title: assignment.title,
+    subjectCode: assignment.course.course_code, subject: assignment.course.name,
+    evalType: assignment.evaluation_type.toLowerCase() as EvalType,
+    evaluator: assignment.is_anonymous ? 'ผู้ประเมินคนที่ ' + (assignment.matches.filter((item) => item.assignment_target_id === target.id).findIndex((item) => item.id === match.id) + 1) : match.evaluator.user.name,
+    target: target.name, targetKind: target.target_type === 'GROUP' ? 'group' : 'student',
+    status: submitted ? 'submitted' : 'pending', scorePercent: submitted ? response.score_percent : null,
+    submittedAt: submitted ? response.submitted_at : null, isPassed: submitted ? response.is_passed : null,
+    term: semester ? String(yearOfSemester(semester.id) ?? '') + ' / ' + semester.id.split('-')[1] : '—',
+    answers: submitted ? assignment.fields.map((field) => field.label + ': ' + answerText(field, response.answers.find((answer) => answer.field_id === field.id)?.value ?? null)).join('\n') : '',
+  };
+}));
+const SCORE_SUBJECTS = Array.from(new Map(SCORE_ENTRIES.map((entry) => [entry.subjectCode, entry.subject])).entries()).map(([code, name]) => ({ code, name }));
+const SCORE_TERMS = Array.from(new Set(SCORE_ENTRIES.map((entry) => entry.term))).sort().reverse();
+
 const dateFmt = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
 const EVAL_TYPES = Object.keys(EVAL_TYPE_META) as EvalType[];
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -37,7 +59,7 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.l
 type ReportType = 'raw' | 'byTarget' | 'bySubject';
 
 const REPORTS: { id: ReportType; label: string; icon: typeof TableRowsIcon; color: string }[] = [
-  { id: 'raw', label: 'รายการคะแนนทั้งหมด', icon: TableRowsIcon, color: ACCENT.violet },
+  { id: 'raw', label: 'รายการผลการประเมินทั้งหมด', icon: TableRowsIcon, color: ACCENT.violet },
   { id: 'byTarget', label: 'สรุปตามผู้ถูกประเมิน', icon: PersonIcon, color: ACCENT.blue },
   { id: 'bySubject', label: 'สรุปตามวิชา', icon: MenuBookIcon, color: ACCENT.cyan },
 ];
@@ -51,7 +73,7 @@ function AvgCell({ value }: { value: number | null }) {
       </Typography>
     );
   return (
-    <Typography variant="body2" sx={{ fontWeight: 700, color: gradeFor(value).color, fontVariantNumeric: 'tabular-nums' }}>
+    <Typography variant="body2" sx={{ fontWeight: 500, color: gradeFor(value).color, fontVariantNumeric: 'tabular-nums' }}>
       {value.toFixed(1)}
     </Typography>
   );
@@ -64,22 +86,23 @@ interface BuiltReport {
 }
 
 /** Turn the filtered entries into the columns/rows/CSV for the chosen report. */
-function buildReport(type: ReportType, entries: ScoreEntry[]): BuiltReport {
+function buildReport(type: ReportType, entries: ReportEntry[]): BuiltReport {
   if (type === 'byTarget') {
-    const map = new Map<string, ScoreEntry[]>();
+    const map = new Map<string, ReportEntry[]>();
     for (const e of entries) map.set(e.target, [...(map.get(e.target) ?? []), e]);
     const rows = Array.from(map.entries()).map(([target, list], i) => {
       const scored = list.filter((e) => e.scorePercent != null);
       const avg = scored.length ? Math.round(mean(scored.map((e) => e.scorePercent as number)) * 10) / 10 : null;
-      const passed = scored.filter((e) => (e.scorePercent as number) >= e.passThreshold).length;
+      const judged = list.filter((e) => e.isPassed != null);
+      const passed = judged.filter((e) => e.isPassed === true).length;
       return {
         id: i,
         target,
         kind: list[0].targetKind === 'group' ? 'กลุ่ม' : 'รายบุคคล',
         evaluations: list.length,
-        submitted: scored.length,
+        submitted: list.filter((e) => e.status === 'submitted').length,
         avg,
-        passRate: scored.length ? Math.round((passed / scored.length) * 100) : null,
+        passRate: judged.length ? Math.round((passed / judged.length) * 100) : null,
       };
     });
     const columns: GridColDef[] = [
@@ -114,20 +137,21 @@ function buildReport(type: ReportType, entries: ScoreEntry[]): BuiltReport {
   }
 
   if (type === 'bySubject') {
-    const map = new Map<string, ScoreEntry[]>();
+    const map = new Map<string, ReportEntry[]>();
     for (const e of entries) map.set(e.subjectCode, [...(map.get(e.subjectCode) ?? []), e]);
     const rows = Array.from(map.entries()).map(([code, list], i) => {
       const scored = list.filter((e) => e.scorePercent != null);
       const avg = scored.length ? Math.round(mean(scored.map((e) => e.scorePercent as number)) * 10) / 10 : null;
-      const passed = scored.filter((e) => (e.scorePercent as number) >= e.passThreshold).length;
+      const judged = list.filter((e) => e.isPassed != null);
+      const passed = judged.filter((e) => e.isPassed === true).length;
       return {
         id: i,
         subjectCode: code,
         subject: list[0].subject,
         evaluations: list.length,
-        submitted: scored.length,
+        submitted: list.filter((e) => e.status === 'submitted').length,
         avg,
-        passRate: scored.length ? Math.round((passed / scored.length) * 100) : null,
+        passRate: judged.length ? Math.round((passed / judged.length) * 100) : null,
       };
     });
     const columns: GridColDef[] = [
@@ -164,12 +188,14 @@ function buildReport(type: ReportType, entries: ScoreEntry[]): BuiltReport {
   // raw
   const rows = entries.map((e) => ({
     id: e.id,
+    title: e.title,
     target: e.target,
     subjectCode: e.subjectCode,
     subject: e.subject,
     evaluator: e.evaluator,
     evalType: EVAL_TYPE_META[e.evalType].label,
     term: e.term,
+    answers: e.answers,
     scorePercent: e.scorePercent,
     status: e.status === 'submitted' ? 'ส่งแล้ว' : 'รอประเมิน',
     submittedAt: e.submittedAt,
@@ -177,6 +203,7 @@ function buildReport(type: ReportType, entries: ScoreEntry[]): BuiltReport {
   const columns: GridColDef[] = [
     { field: 'target', headerName: 'ผู้ถูกประเมิน', flex: 1.2, minWidth: 170 },
     { field: 'subjectCode', headerName: 'รหัสวิชา', width: 100 },
+    { field: 'title', headerName: 'งานประเมิน', minWidth: 240, flex: 1 },
     { field: 'evaluator', headerName: 'ผู้ประเมิน', flex: 1, minWidth: 140 },
     { field: 'evalType', headerName: 'รูปแบบ', width: 120 },
     { field: 'term', headerName: 'เทอม', width: 90, align: 'center', headerAlign: 'center' },
@@ -189,6 +216,7 @@ function buildReport(type: ReportType, entries: ScoreEntry[]): BuiltReport {
       headerAlign: 'center',
       renderCell: (p: GridRenderCellParams) => <AvgCell value={p.value as number | null} />,
     },
+    { field: 'answers', headerName: 'คำตอบรายข้อ', minWidth: 280, flex: 1 },
     { field: 'status', headerName: 'สถานะ', width: 110 },
     {
       field: 'submittedAt',
@@ -198,8 +226,8 @@ function buildReport(type: ReportType, entries: ScoreEntry[]): BuiltReport {
     },
   ];
   const csv = toCsv(
-    ['ผู้ถูกประเมิน', 'รหัสวิชา', 'วิชา', 'ผู้ประเมิน', 'รูปแบบ', 'เทอม', 'คะแนน', 'สถานะ', 'วันที่ส่ง'],
-    rows.map((r) => [r.target, r.subjectCode, r.subject, r.evaluator, r.evalType, r.term, r.scorePercent ?? '', r.status, r.submittedAt ?? '']),
+    ['ผู้ถูกประเมิน', 'รหัสวิชา', 'วิชา', 'ผู้ประเมิน', 'รูปแบบ', 'เทอม', 'คะแนน', 'สถานะ', 'วันที่ส่ง', 'คำตอบรายข้อ', 'งานประเมิน'],
+    rows.map((r) => [r.target, r.subjectCode, r.subject, r.evaluator, r.evalType, r.term, r.scorePercent ?? '', r.status, r.submittedAt ?? '', r.answers, r.title]),
   );
   return { columns, rows, csv };
 }
@@ -227,12 +255,13 @@ export default function ExportReportPage() {
 
   const summary = React.useMemo(() => {
     const scored = entries.filter((e) => e.scorePercent != null).map((e) => e.scorePercent as number);
-    const passed = entries.filter((e) => e.scorePercent != null && (e.scorePercent as number) >= e.passThreshold).length;
+    const judged = entries.filter((e) => e.isPassed != null);
+    const passed = judged.filter((e) => e.isPassed === true).length;
     return {
       rows: report.rows.length,
       targets: new Set(entries.map((e) => e.target)).size,
       avg: scored.length ? mean(scored).toFixed(1) : '—',
-      passRate: scored.length ? Math.round((passed / scored.length) * 100) : 0,
+      passRate: judged.length ? Math.round((passed / judged.length) * 100) : null,
     };
   }, [entries, report.rows.length]);
 
@@ -350,7 +379,7 @@ export default function ExportReportPage() {
           <KpiCard label="คะแนนเฉลี่ย" value={summary.avg} icon={GradeIcon} color={ACCENT.blue} caption="เฉพาะที่ส่งแล้ว" />
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
-          <KpiCard label="อัตราผ่าน" value={`${summary.passRate}%`} icon={TrendingUpIcon} color={ACCENT.green} caption="ตามเกณฑ์รูบริก" />
+          <KpiCard label="อัตราผ่าน" value={summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TrendingUpIcon} color={ACCENT.green} caption="เฉพาะผลที่มีเกณฑ์ตัดสิน" />
         </Grid>
       </Grid>
 

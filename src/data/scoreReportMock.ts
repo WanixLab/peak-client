@@ -66,12 +66,48 @@ export interface AssignmentTargetReport {
   member_user_ids: string[];
 }
 
+export interface ReportField {
+  id: string;
+  label: string;
+  type: 'TEXT' | 'NUMBER' | 'CHOICE' | 'MULTIPLE_CHOICE' | 'BOOLEAN' | 'DATE' | 'DATETIME';
+  unit?: string;
+  options?: { id: string; label: string }[];
+}
+
+/** Report DTO joining response values with field and option metadata. */
+export interface ReportAnswer {
+  field_id: string;
+  value: string | number | boolean | string[] | null;
+}
+
+export function isSubmitted(response: EvaluationResponseReport | null | undefined): response is EvaluationResponseReport {
+  return response?.status.code === 'SUBMITTED';
+}
+
+export function resultStateFor(result: EvaluationResultReport | undefined, submitted: number, total: number) {
+  if (result?.is_passed === true) return 'PASSED';
+  if (result?.is_passed === false) return 'FAILED';
+  if (submitted > 0 && submitted === total) return 'COMPLETED';
+  if (submitted > 0) return 'PARTIAL';
+  return 'PENDING';
+}
+
+export function answerText(field: ReportField, value: ReportAnswer['value']): string {
+  if (value == null) return 'ไม่ได้ตอบ';
+  const label = (id: string) => field.options?.find((option) => option.id === id)?.label ?? id;
+  if (Array.isArray(value)) return value.length ? value.map(label).join(', ') : 'ไม่ได้เลือก';
+  if (typeof value === 'boolean') return value ? 'ใช่' : 'ไม่ใช่';
+  if (field.type === 'CHOICE') return label(String(value));
+  return String(value) + (field.unit ? ' ' + field.unit : '');
+}
+
 export interface EvaluationResponseReport {
   /** evaluation_responses.id */
   id: string;
   status: StatusRef;
   evaluation_task_id: string;
   attempt_no: number;
+  answers: ReportAnswer[];
   started_at: string | null;
   submitted_at: string | null;
   total_score: number | null;
@@ -121,6 +157,8 @@ export interface EvaluationAssignmentReport {
   id: string;
   status: StatusRef;
   form_version_id: string;
+  has_scoring: boolean;
+  fields: ReportField[];
   course_id: string;
   title: string;
   description: string;
@@ -238,9 +276,11 @@ interface AssignmentSeed {
   startAt: string;
   dueAt: string;
   anonymous?: boolean;
+  qualitative?: boolean;
+  submitted?: boolean[];
   evaluators: UserRef[];
   targets: TargetSeed[];
-  /** Row-major evaluator x target score. null means no submitted response. */
+  /** Row-major scores; submission flags can independently represent unscored responses. */
   scores: Array<number | null>;
 }
 
@@ -281,8 +321,9 @@ function buildAssignment(seed: AssignmentSeed): EvaluationAssignmentReport {
       const score = seed.scores[scoreIndex] ?? null;
       const matchId = `${seed.id}-match-${evaluatorIndex + 1}-${targetIndex + 1}`;
       const taskId = `${seed.id}-task-${evaluatorIndex + 1}-${targetIndex + 1}`;
-      const submittedAt = score == null ? null : addDays(startAt, 2 + scoreIndex * 3);
-      const inProgress = score == null && scoreIndex % 3 === 0 && seed.status === 'ACTIVE';
+      const submitted = seed.submitted?.[scoreIndex] ?? score != null;
+      const submittedAt = submitted ? addDays(startAt, 2 + scoreIndex * 3) : null;
+      const inProgress = !submitted && scoreIndex % 3 === 0 && seed.status === 'ACTIVE';
       matches.push({
         id: matchId,
         assignment_id: seed.id,
@@ -296,21 +337,26 @@ function buildAssignment(seed: AssignmentSeed): EvaluationAssignmentReport {
         },
         task: {
           id: taskId,
-          status: score != null ? STATUS.task.COMPLETED : inProgress ? STATUS.task.IN_PROGRESS : STATUS.task.PENDING,
+          status: submitted ? STATUS.task.COMPLETED : inProgress ? STATUS.task.IN_PROGRESS : STATUS.task.PENDING,
           assignment_match_id: matchId,
-          started_at: score != null || inProgress ? addDays(startAt, 1 + scoreIndex * 2, 10) : null,
+          started_at: submitted || inProgress ? addDays(startAt, 1 + scoreIndex * 2, 10) : null,
           completed_at: submittedAt,
-          latest_response: score == null ? null : {
+          latest_response: !submitted ? null : {
             id: `${taskId}-response-1`,
             status: STATUS.response.SUBMITTED,
             evaluation_task_id: taskId,
             attempt_no: 1,
+            answers: [
+              { field_id: 'feedback', value: evaluatorIndex % 2 ? 'ควรอธิบายขั้นตอนและเพิ่มหลักฐานประกอบให้ชัดเจน' : 'สื่อสารได้ชัดเจน และรับผิดชอบงานที่ได้รับมอบหมาย' },
+              { field_id: 'strengths', value: evaluatorIndex % 2 ? ['teamwork'] : ['communication', 'teamwork'] },
+              { field_id: 'hours', value: evaluatorIndex === 0 ? 0 : 6 },
+            ],
             started_at: addDays(startAt, 1 + scoreIndex * 2, 10),
             submitted_at: submittedAt,
             total_score: score,
-            max_score: 100,
+            max_score: seed.qualitative ? null : 100,
             score_percent: score,
-            is_passed: score >= 60,
+            is_passed: score == null ? null : score >= 60,
           },
         },
       });
@@ -324,8 +370,9 @@ function buildAssignment(seed: AssignmentSeed): EvaluationAssignmentReport {
       const score = match.task.latest_response?.score_percent;
       return score == null ? [] : [score];
     });
-    if (submitted.length === 0) return [];
-    const percent = Math.round(mean(submitted) * 100) / 100;
+    const submittedCount = targetMatches.filter((match) => isSubmitted(match.task.latest_response)).length;
+    if (submittedCount === 0) return [];
+    const percent = submitted.length ? Math.round(mean(submitted) * 100) / 100 : null;
     const calculatedAt = targetMatches
       .map((match) => match.task.latest_response?.submitted_at)
       .filter((value): value is string => Boolean(value))
@@ -336,10 +383,10 @@ function buildAssignment(seed: AssignmentSeed): EvaluationAssignmentReport {
       assignment_id: seed.id,
       assignment_target_id: target.id,
       final_score: percent,
-      max_score: 100,
+      max_score: seed.qualitative ? null : 100,
       score_percent: percent,
-      evaluator_count: submitted.length,
-      is_passed: percent >= 60,
+      evaluator_count: submittedCount,
+      is_passed: percent == null ? null : percent >= 60,
       calculated_at: calculatedAt,
     }];
   });
@@ -348,6 +395,12 @@ function buildAssignment(seed: AssignmentSeed): EvaluationAssignmentReport {
     id: seed.id,
     status: STATUS.assignment[seed.status],
     form_version_id: `form-version-${seed.id}`,
+    has_scoring: !seed.qualitative,
+    fields: [
+      { id: 'feedback', label: 'ข้อเสนอแนะ', type: 'TEXT' },
+      { id: 'strengths', label: 'จุดเด่นที่พบ', type: 'MULTIPLE_CHOICE', options: [{ id: 'communication', label: 'การสื่อสาร' }, { id: 'teamwork', label: 'การทำงานร่วมกัน' }, { id: 'planning', label: 'การวางแผน' }] },
+      { id: 'hours', label: 'เวลาที่ทำงานร่วมกัน', type: 'NUMBER', unit: 'ชั่วโมง' },
+    ],
     course_id: course.id,
     title: seed.title,
     description: seed.description,
@@ -367,6 +420,12 @@ function buildAssignment(seed: AssignmentSeed): EvaluationAssignmentReport {
 export const REPORT_NOW = new Date('2026-08-24T14:30:00+07:00');
 
 export const REPORT_ASSIGNMENTS: EvaluationAssignmentReport[] = [
+  buildAssignment({
+    id: 'assignment-feedback', status: 'ACTIVE', course: 'CS310', title: 'สะท้อนผลการทำงานร่วมกัน (ไม่มีคะแนน)',
+    description: 'รวบรวมข้อเสนอแนะและจุดเด่นโดยไม่คิดคะแนน', evaluationType: 'PEER', anonymous: true, qualitative: true,
+    startAt: '2026-08-01', dueAt: '2026-08-30', evaluators: [USERS.u03, USERS.u04],
+    targets: [TARGETS.student1, TARGETS.student2], scores: [null, null, null, null], submitted: [true, true, true, false],
+  }),
   buildAssignment({
     id: 'assignment-se402-final', status: 'CLOSED', course: 'SE402', title: 'นำเสนอความก้าวหน้าโครงงาน รอบปลายภาค',
     description: 'คณะกรรมการประเมินผลงาน การนำเสนอ และการตอบคำถาม', evaluationType: 'COMMITTEE',
