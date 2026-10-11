@@ -62,6 +62,8 @@ const ACTION_META: Record<string, { label: string; color: string }> = {
   DELETE: { label: 'ลบ', color: ACCENT.red },
   RESTORE: { label: 'กู้คืน', color: ACCENT.amber },
   READ: { label: 'ดูข้อมูล', color: ACCENT.blue },
+  LOGIN: { label: 'เข้าสู่ระบบ', color: ACCENT.green },
+  LOGOUT: { label: 'ออกจากระบบ', color: ACCENT.slate },
 };
 
 const SOURCE_LABELS: Record<string, string> = {
