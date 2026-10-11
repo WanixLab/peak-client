@@ -205,7 +205,7 @@ export interface GroupFormContext {
 /** Build the create/update payload from the form's values. */
 export function toGroupPermissionInput(
   values: GroupFormValues,
-  ctx: GroupFormContext & { statusId: string },
+  ctx: GroupFormContext & { statusCode: string },
 ): CreateGroupPermissionInput {
   const byId = new Map(flattenMenus(ctx.menuCatalog).map((n) => [n.id, n]));
 
@@ -222,7 +222,7 @@ export function toGroupPermissionInput(
   return {
     name: values.name.trim(),
     description: values.description.trim(),
-    status_id: ctx.statusId,
+    status_code: ctx.statusCode,
     user_ids: values.userIds,
     menus,
     scopes: toScopeInput(values, ctx.faculties),

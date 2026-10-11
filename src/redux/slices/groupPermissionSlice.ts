@@ -3,7 +3,6 @@ import type { RootState } from '../store';
 import { ApiError } from '@/services/apiClient';
 import * as groupPermissionService from '@/services/groupPermissionService';
 import * as organizationService from '@/services/organizationService';
-import * as statusService from '@/services/statusService';
 import * as userService from '@/services/userService';
 import type {
   CreateGroupPermissionInput,
@@ -11,7 +10,6 @@ import type {
   FacultyDto,
   GroupMenuNodeDto,
   GroupPermissionDto,
-  StatusDto,
   SystemUserDto,
   UpdateGroupPermissionInput,
 } from '@/models';
@@ -20,7 +18,7 @@ import type {
  * Group-permission CRUD slice.
  *
  * Beyond the list itself it holds the **lookups** the add/edit form needs —
- * the menu catalog, every user, faculties, departments and the status list.
+ * the menu catalog, every user, faculties and departments.
  * They're fetched together by `fetchGroupPermissionLookups` because a form is
  * unusable until all of them have arrived, and they change rarely enough that
  * one load per session is plenty.
@@ -35,7 +33,6 @@ export interface GroupPermissionLookups {
   users: SystemUserDto[];
   faculties: FacultyDto[];
   departments: DepartmentDto[];
-  statuses: StatusDto[];
 }
 
 export interface GroupPermissionState {
@@ -56,7 +53,6 @@ const emptyLookups: GroupPermissionLookups = {
   users: [],
   faculties: [],
   departments: [],
-  statuses: [],
 };
 
 const initialState: GroupPermissionState = {
@@ -109,21 +105,20 @@ export const fetchGroupPermission = createAsyncThunk<
   }
 });
 
-/** Menu catalog + users + faculties + departments + statuses, in parallel. */
+/** Menu catalog + users + faculties + departments, in parallel. */
 export const fetchGroupPermissionLookups = createAsyncThunk<
   GroupPermissionLookups,
   void,
   { rejectValue: string }
 >('groupPermission/fetchLookups', async (_, { rejectWithValue }) => {
   try {
-    const [menuCatalog, users, faculties, departments, statuses] = await Promise.all([
+    const [menuCatalog, users, faculties, departments] = await Promise.all([
       groupPermissionService.availableMenus(),
       userService.list(),
       organizationService.listFaculties(),
       organizationService.listDepartments(),
-      statusService.list(),
     ]);
-    return { menuCatalog, users, faculties, departments, statuses };
+    return { menuCatalog, users, faculties, departments };
   } catch (err) {
     return rejectWithValue(messageOf(err));
   }

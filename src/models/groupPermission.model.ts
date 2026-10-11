@@ -139,8 +139,8 @@ export interface GroupPermissionScopeItemInput {
 export interface CreateGroupPermissionInput {
   name: string;
   description?: string;
-  /** `statuses.id` — required by the backend; see `services/statusService`. */
-  status_id: string;
+  /** Stable status code resolved to a database ID by the backend. */
+  status_code: string;
   is_system?: boolean;
   is_active?: boolean;
   user_ids?: string[];

@@ -365,20 +365,15 @@ export default function UserPage() {
 
   const toggleStatus = React.useCallback(async (user: SystemUserDto, active: boolean) => {
     const code = active ? 'ACTIVE' : 'INACTIVE';
-    const target = statuses.find((item) => item.code.toUpperCase() === code);
-    if (!target) {
-      await alert.error('เปลี่ยนสถานะไม่สำเร็จ', `ไม่พบสถานะ ${code} ในระบบ`);
-      return;
-    }
     setBusy(user.id, true);
     try {
-      replaceUser(await userService.update(user.id, { status_id: target.id }));
+      replaceUser(await userService.update(user.id, { status_code: code }));
     } catch (error) {
       await alert.error('เปลี่ยนสถานะไม่สำเร็จ', errorMessage(error));
     } finally {
       setBusy(user.id, false);
     }
-  }, [replaceUser, setBusy, statuses]);
+  }, [replaceUser, setBusy]);
 
   const toggleLock = React.useCallback(async (user: SystemUserDto) => {
     const locked = isLocked(user);
@@ -472,8 +467,6 @@ export default function UserPage() {
       }
 
       const typeByCode = new Map(userTypes.map((item) => [item.code?.toUpperCase(), item.id]));
-      const activeStatusId = statuses.find((item) => item.code.toUpperCase() === 'ACTIVE')?.id;
-      if (!activeStatusId) throw new Error('ไม่พบสถานะ ACTIVE ในระบบ');
       const groupByName = new Map(
         groups.map((group) => [group.name.trim().toLocaleLowerCase('th'), group]),
       );
@@ -509,7 +502,7 @@ export default function UserPage() {
             username,
             password: temporaryPassword,
             user_type_id: typeId,
-            status_id: activeStatusId,
+            status_code: 'ACTIVE',
             must_change_password: true,
           });
           try {
@@ -573,7 +566,7 @@ export default function UserPage() {
     } finally {
       setImporting(false);
     }
-  }, [groups, loadUsers, statuses, userTypes]);
+  }, [groups, loadUsers, userTypes]);
 
   const typeOptions = React.useMemo(() => [...userTypes].sort((left, right) => left.name.localeCompare(right.name, 'th')), [userTypes]);
   const statusOptions = React.useMemo(() => [...statuses].sort((left, right) => left.name.localeCompare(right.name, 'th')), [statuses]);
@@ -581,7 +574,7 @@ export default function UserPage() {
     const query = search.trim().toLocaleLowerCase('th');
     return users.filter((user) => {
       const matchesStatus = status === 'all'
-        || (status === 'SUSPENDED' ? isLocked(user) : !isLocked(user) && user.status.id === status);
+        || (status === 'SUSPENDED' ? isLocked(user) : !isLocked(user) && user.status.code === status);
       return (userType === 'all' || user.user_type.id === userType)
         && matchesStatus
         && (!query
@@ -790,7 +783,7 @@ export default function UserPage() {
             disableCard
             filters={[
               { key: 'userType', label: 'ประเภทผู้ใช้งาน', value: userType, onChange: setUserType, minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, ...typeOptions.map((type) => ({ value: type.id, label: type.name }))] },
-              { key: 'status', label: 'สถานะ', value: status, onChange: setStatus, minWidth: 140, options: [{ value: 'all', label: 'ทุกสถานะ' }, ...statusOptions.map((item) => ({ value: item.id, label: item.name })), { value: 'SUSPENDED', label: 'ถูกระงับ' }] },
+              { key: 'status', label: 'สถานะ', value: status, onChange: setStatus, minWidth: 140, options: [{ value: 'all', label: 'ทุกสถานะ' }, ...statusOptions.map((item) => ({ value: item.code, label: item.name })), { value: 'SUSPENDED', label: 'ถูกระงับ' }] },
             ]}
             search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อ อีเมล หรือชื่อผู้ใช้…', minWidth: 280 }}
             active={search !== '' || userType !== 'all' || status !== 'all'}

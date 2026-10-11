@@ -29,7 +29,7 @@ export interface CreateSystemUserInput {
   name: string;
   email: string;
   password: string;
-  status_id: string;
+  status_code: string;
   user_type_id: string;
   profile_url?: string;
   must_change_password?: boolean;
@@ -40,7 +40,7 @@ export interface UpdateSystemUserInput {
   name?: string;
   email?: string;
   profile_url?: string;
-  status_id?: string;
+  status_code?: string;
   user_type_id?: string;
   must_change_password?: boolean;
 }

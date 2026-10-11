@@ -6,6 +6,9 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
+import CloseIcon from '@mui/icons-material/CloseRounded';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
@@ -61,7 +64,7 @@ export default function EditGroupPermissionPage() {
     defaultValues: emptyGroupFormValues(),
     mode: 'onTouched',
   });
-  const { register, control, formState, getValues, reset } = methods;
+  const { register, control, formState, reset } = methods;
   // Read `isDirty` during render so RHF subscribes and keeps it current.
   const { isDirty } = formState;
   const form = useWatch({ control }) as GroupFormValues;
@@ -89,17 +92,10 @@ export default function EditGroupPermissionPage() {
 
   /**
    * `PUT /group-permission/:id` — members, menus and scopes are sent in full,
-   * so whatever the form holds becomes the group's new set. `statusId` decides
+   * so whatever the form holds becomes the group's new set. `statusCode` decides
    * how it lands: ACTIVE = ready to use, DRAFT = saved but not in use yet.
    */
-  const save = async (values: GroupFormValues, statusId: string | undefined, statusCode: string) => {
-    if (!statusId) {
-      await alert.error(
-        'บันทึกไม่ได้',
-        `ไม่พบสถานะ ${statusCode} ในระบบ (statuses) — โปรดตรวจสอบข้อมูลตั้งต้นของฐานข้อมูล`,
-      );
-      return;
-    }
+  const save = async (values: GroupFormValues, statusCode: string) => {
     try {
       await dispatch(
         updateGroupPermission({
@@ -107,7 +103,7 @@ export default function EditGroupPermissionPage() {
           input: toGroupPermissionInput(values, {
             menuCatalog: lookups.menuCatalog,
             faculties: lookups.faculties,
-            statusId,
+            statusCode,
           }),
         }),
       ).unwrap();
@@ -132,15 +128,12 @@ export default function EditGroupPermissionPage() {
     ))) {
       return;
     }
-    await save(values, lookups.activeStatusId, ACTIVE_STATUS_CODE);
+    await save(values, ACTIVE_STATUS_CODE);
   };
 
-  // Save as draft: persist the current form without enforcing validation, so an
-  // in-progress edit can be stored even if a required field is momentarily empty.
-  // Storing it as DRAFT also pulls a live group back out of use.
-  const handleSaveDraft = async () => {
-    const data = getValues();
-    const name = data.name.trim() || 'ฉบับร่างไม่มีชื่อ';
+  // Drafts use the same validation as saving an active group.
+  const handleSaveDraft = async (data: GroupFormValues) => {
+    const name = data.name.trim();
     if (!(await alert.confirm(
       'ยืนยันการบันทึกฉบับร่าง?',
       `เก็บ “${name}” เป็นฉบับร่างใช่หรือไม่ — ยังไม่มีผลกับสมาชิกจนกว่าจะเปิดใช้งาน`,
@@ -148,7 +141,7 @@ export default function EditGroupPermissionPage() {
     ))) {
       return;
     }
-    await save({ ...data, name }, lookups.draftStatusId, DRAFT_STATUS_CODE);
+    await save({ ...data, name }, DRAFT_STATUS_CODE);
   };
 
   if (groupStatus === 'loading' || (!group && groupStatus !== 'failed')) {
@@ -245,13 +238,13 @@ export default function EditGroupPermissionPage() {
           />
 
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button variant="solid" color={ACCENT.red} onClick={leave} disabled={saving}>
+            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} onClick={leave} disabled={saving}>
               ยกเลิก
             </Button>
-            <Button variant="solid" color={ACCENT.slate} onClick={handleSaveDraft} disabled={saving}>
+            <Button variant="outlined" color={ACCENT.green} startIcon={SaveOutlinedIcon} onClick={submit(handleSaveDraft)} disabled={saving}>
               บันทึกฉบับร่าง
             </Button>
-            <Button variant="solid" color={ACCENT.green} onClick={submit(handleSubmit)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} onClick={submit(handleSubmit)} disabled={saving}>
               บันทึกและใช้งาน
             </Button>
           </Stack>

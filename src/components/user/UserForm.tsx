@@ -46,7 +46,7 @@ export interface UserFormValue {
   password: string;
   profile_url: string;
   user_type_id: string;
-  status_id: string;
+  status_code: string;
   must_change_password: boolean;
 }
 
@@ -58,7 +58,7 @@ export function emptyUserForm(): UserFormValue {
     password: '',
     profile_url: '',
     user_type_id: '',
-    status_id: '',
+    status_code: '',
     must_change_password: true,
   };
 }
@@ -71,7 +71,7 @@ export function isUserFormValid(value: UserFormValue, requirePassword: boolean):
       value.username.trim() &&
       isEmail(value.email) &&
       value.user_type_id &&
-      value.status_id &&
+      value.status_code &&
       (!requirePassword || value.password.length >= 8),
   );
 }
@@ -202,15 +202,15 @@ export default function UserForm({
               </Select>
               <FormHelperText sx={helperSx}>กำหนดประเภทการใช้งานในระบบ</FormHelperText>
             </FormControl>
-            <FormControl fullWidth required error={touched && !value.status_id}>
+            <FormControl fullWidth required error={touched && !value.status_code}>
               <FormLabel sx={labelSx}>สถานะ</FormLabel>
               <Select
                 disabled={disabled}
-                value={value.status_id}
-                onChange={(event) => update('status_id', event.target.value)}
+                value={value.status_code}
+                onChange={(event) => update('status_code', event.target.value)}
               >
                 {statuses.map((status) => (
-                  <MenuItem key={status.id} value={status.id}>
+                  <MenuItem key={status.code} value={status.code}>
                     {status.name}
                   </MenuItem>
                 ))}

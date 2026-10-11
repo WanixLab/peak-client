@@ -4,6 +4,8 @@ import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Alert, Box, Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
+import CloseIcon from '@mui/icons-material/CloseRounded';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
@@ -52,7 +54,7 @@ export default function EditUserPage() {
           password: '',
           profile_url: userRow.profile_url ?? '',
           user_type_id: userRow.user_type.id,
-          status_id: userRow.status.id,
+          status_code: userRow.status.code ?? '',
           must_change_password: userRow.must_change_password,
         });
       })
@@ -90,7 +92,7 @@ export default function EditUserPage() {
         name: form.name.trim(),
         email: form.email.trim(),
         profile_url: form.profile_url.trim(),
-        status_id: form.status_id,
+        status_code: form.status_code,
         user_type_id: form.user_type_id,
         must_change_password: form.must_change_password,
       });
@@ -159,12 +161,13 @@ export default function EditUserPage() {
         onChange={setForm}
       />
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-        <Button variant="solid" color={ACCENT.red} disabled={saving} onClick={() => void leave()}>
+        <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={saving} onClick={() => void leave()}>
           ยกเลิก
         </Button>
         <Button
           variant="solid"
           color={ACCENT.green}
+          startIcon={SaveOutlinedIcon}
           loading={saving}
           onClick={() => void save()}
         >

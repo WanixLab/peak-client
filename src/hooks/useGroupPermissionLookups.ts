@@ -7,14 +7,12 @@ import {
   selectGroupPermissionLookups,
   selectGroupPermissionLookupsStatus,
 } from '@/redux/slices/groupPermissionSlice';
-import { activeStatusId, draftStatusId } from '@/services/statusService';
 import { groupDepartmentsByFaculty } from '@/models';
 import type { FacultyWithDepartments, GroupMenuNodeDto, SystemUserDto } from '@/models';
 
 /**
  * Everything the group-permission form needs besides the group itself: the
- * menu catalog, the user list, the faculty/department tree and the id of the
- * `ACTIVE` status (which `POST /group-permission` requires).
+ * menu catalog, the user list, the faculty/department tree.
  *
  * Fetches once per session — the data changes rarely, and the form can't be
  * rendered until all of it has arrived.
@@ -27,10 +25,6 @@ export interface GroupPermissionLookupsView {
   menuCatalog: GroupMenuNodeDto[];
   users: SystemUserDto[];
   faculties: FacultyWithDepartments[];
-  /** `statuses.id` of `ACTIVE` — undefined until the lookups have loaded. */
-  activeStatusId: string | undefined;
-  /** `statuses.id` of `DRAFT` — saved, but not in use yet. */
-  draftStatusId: string | undefined;
   loading: boolean;
   failed: boolean;
   /** True once every lookup is in — the form can render. */
@@ -55,8 +49,6 @@ export function useGroupPermissionLookups(): GroupPermissionLookupsView {
     menuCatalog: lookups.menuCatalog,
     users: lookups.users,
     faculties,
-    activeStatusId: activeStatusId(lookups.statuses),
-    draftStatusId: draftStatusId(lookups.statuses),
     loading: status === 'loading' || status === 'idle',
     failed: status === 'failed',
     ready: status === 'succeeded',

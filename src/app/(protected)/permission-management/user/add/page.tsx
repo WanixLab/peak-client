@@ -4,6 +4,8 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
+import CloseIcon from '@mui/icons-material/CloseRounded';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
@@ -44,9 +46,9 @@ export default function AddUserPage() {
         setUserTypes(selectableTypes);
         setForm((value) => ({
           ...value,
-          status_id:
-            selectableStatuses.find((status) => status.code.toUpperCase() === 'ACTIVE')?.id ??
-            selectableStatuses[0]?.id ??
+          status_code:
+            selectableStatuses.find((status) => status.code.toUpperCase() === 'ACTIVE')?.code ??
+            selectableStatuses[0]?.code ??
             '',
           user_type_id: selectableTypes[0]?.id ?? '',
         }));
@@ -88,7 +90,7 @@ export default function AddUserPage() {
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
-        status_id: form.status_id,
+        status_code: form.status_code,
         user_type_id: form.user_type_id,
         ...(form.profile_url.trim() ? { profile_url: form.profile_url.trim() } : {}),
         must_change_password: form.must_change_password,
@@ -140,12 +142,13 @@ export default function AddUserPage() {
             onChange={setForm}
           />
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button variant="solid" color={ACCENT.red} disabled={saving} onClick={() => void leave()}>
+            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={saving} onClick={() => void leave()}>
               ยกเลิก
             </Button>
             <Button
               variant="solid"
               color={ACCENT.green}
+              startIcon={SaveOutlinedIcon}
               loading={saving}
               onClick={() => void save()}
             >
