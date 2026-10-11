@@ -193,6 +193,8 @@ export interface FilterBarProps {
   leading?: ReactNode;
   /** Render bare (no wrapping Card), e.g. inside an existing toolbar. */
   disableCard?: boolean;
+  /** Hide only the card border, preserving its surface and spacing. */
+  disableBorder?: boolean;
   /** Horizontal alignment of the toolbar controls on md+ screens. */
   align?: 'left' | 'right';
 }
@@ -512,15 +514,18 @@ export default function FilterBar({
   actions,
   leading,
   disableCard = false,
+  disableBorder = false,
   align = 'left',
 }: FilterBarProps) {
   const inner = (
     <Box
+      data-filter-bar
       sx={{
         display: 'flex',
-        flexDirection: { xs: 'column', md: 'row' },
+        minWidth: 0,
+        flexDirection: align === 'right' ? { xs: 'column', lg: 'row' } : { xs: 'column', md: 'row' },
         flexWrap: { md: 'wrap' },
-        alignItems: { md: 'center' },
+        alignItems: align === 'right' ? { lg: 'center' } : { md: 'center' },
         justifyContent: { md: align === 'right' ? 'flex-end' : 'flex-start' },
         gap: 1.5,
       }}
@@ -531,47 +536,58 @@ export default function FilterBar({
         </Box>
       )}
 
-      {search && (
-        <SearchField
-          value={search.value}
-          onChange={search.onChange}
-          placeholder={search.placeholder}
-          sx={{ ...fieldSx, width: { xs: '100%', md: search.minWidth ?? 320 }, flexShrink: 0 }}
-        />
-      )}
+      <Box sx={align === 'right' ? {
+        display: 'flex',
+        flex: 1,
+        minWidth: 0,
+        flexDirection: { xs: 'column', md: 'row' },
+        flexWrap: 'wrap',
+        alignItems: { md: 'center' },
+        justifyContent: 'flex-end',
+        gap: 1.5,
+      } : { display: 'contents' }}>
+        {search && (
+          <SearchField
+            value={search.value}
+            onChange={search.onChange}
+            placeholder={search.placeholder}
+            sx={{ ...fieldSx, width: { xs: '100%', md: search.minWidth ?? 320 }, flexShrink: 0 }}
+          />
+        )}
 
-      {filters.map((f) => (
-        <FilterField key={f.key} f={f} />
-      ))}
+        {filters.map((f) => (
+          <FilterField key={f.key} f={f} />
+        ))}
 
-      {onReset && (
-        <Button
-          size="small"
-          color="inherit"
-          startIcon={<RestartAltIcon />}
-          onClick={onReset}
-          disabled={!active}
-          sx={{
-            alignSelf: { xs: 'flex-start', md: 'center' },
-            flexShrink: 0,
-            borderRadius: 2,
-            px: 1.5,
-            color: 'text.secondary',
-            '&:hover': { backgroundColor: 'var(--mui-palette-action-hover)' },
-          }}
-        >
-          Reset
-        </Button>
-      )}
+        {onReset && (
+          <Button
+            size="small"
+            color="inherit"
+            startIcon={<RestartAltIcon />}
+            onClick={onReset}
+            disabled={!active}
+            sx={{
+              alignSelf: { xs: 'flex-start', md: 'center' },
+              flexShrink: 0,
+              borderRadius: 2,
+              px: 1.5,
+              color: 'text.secondary',
+              '&:hover': { backgroundColor: 'var(--mui-palette-action-hover)' },
+            }}
+          >
+            Reset
+          </Button>
+        )}
 
-      {actions && <Box sx={{ ml: { md: 'auto' } }}>{actions}</Box>}
+        {actions && <Box sx={{ ml: align === 'right' ? undefined : { md: 'auto' } }}>{actions}</Box>}
+      </Box>
     </Box>
   );
 
   if (disableCard) return inner;
 
   return (
-    <Card>
+    <Card sx={disableBorder ? { border: 0 } : undefined}>
       <CardContent>{inner}</CardContent>
     </Card>
   );
