@@ -1,0 +1,47 @@
+'use client';
+
+import { useParams, useRouter } from 'next/navigation';
+import { Alert, Stack } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import GroupsIcon from '@mui/icons-material/Groups';
+import Button from '@/components/common/Button';
+import PageHeader from '@/components/common/PageHeader';
+import GroupForm, { type GroupFormValues } from './GroupForm';
+import { useGroups } from './GroupsProvider';
+import { SUBJECTS } from '@/data/academicData';
+
+export default function GroupEditorPage() {
+  const params = useParams<{ groupId?: string; subjectId?: string }>();
+  const router = useRouter();
+  const { groups, setGroups, setSubjectId } = useGroups();
+  const group = groups.find((item) => item.id === params.groupId);
+  const subject = SUBJECTS.find((item) => item.id === (group?.subjectId ?? params.subjectId));
+  const back = () => {
+    if (subject) setSubjectId(subject.id);
+    router.push('/academic-data/groups');
+  };
+  const save = (input: GroupFormValues) => {
+    if (!subject) return;
+    const values = { name: input.name, memberIds: input.memberships.map((member) => member.studentId), memberDetails: input.memberships };
+    const id = `grp-${crypto.randomUUID()}`;
+    setGroups((previous) => group
+      ? previous.map((item) => item.id === group.id ? { ...item, ...values } : item)
+      : [...previous, { ...values, id, subjectId: subject.id }]);
+    back();
+  };
+
+  return (
+    <Stack spacing={2.5}>
+      <PageHeader title={params.groupId ? 'แก้ไขกลุ่ม' : 'เพิ่มกลุ่มใหม่'} icon={GroupsIcon}
+        eyebrow="ACADEMIC DATA"
+        description="ตั้งชื่อกลุ่ม เลือกสมาชิก และกำหนดบทบาทสำหรับการทำงานร่วมกัน"
+        actions={
+          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={back}>กลับหน้ารายการ</Button>
+        } />
+      {!subject || (params.groupId && !group) ? <Alert severity="warning">ไม่พบกลุ่มหรือรายวิชาที่ต้องการ</Alert> : (
+        <GroupForm key={group?.id ?? subject.id} subject={subject} onClose={back} onSubmit={save}
+          initial={group ? { name: group.name, memberships: group.memberDetails ?? group.memberIds.map((studentId, index) => ({ studentId, roleId: index === 0 ? 'LEADER' : 'MEMBER', position: '' })) } : undefined} />
+      )}
+    </Stack>
+  );
+}

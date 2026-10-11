@@ -161,7 +161,7 @@ export default function OrganizationPage() {
         title="โครงสร้างองค์กร"
         description="ข้อมูลจาก faculties และ departments — ภาควิชาต้องสังกัดคณะ และใช้เป็นฐานอ้างอิงของรายวิชาและนักศึกษา"
         actions={
-          <Button variant="solid" startIcon={AddIcon} onClick={openAdd}>
+          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd}>
             เพิ่มหน่วยงาน
           </Button>
         }

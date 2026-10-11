@@ -1,5 +1,10 @@
 'use client';
 
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
+
+
 import * as React from 'react';
 import { Stack } from '@mui/material';
 import { useForm, useWatch } from 'react-hook-form';
@@ -63,10 +68,10 @@ export default function UnitFormDialog({
       }
       actions={(close) => (
         <>
-          <Button variant="solid" color={ACCENT.red} onClick={close}>
+          <Button variant="solid" color={ACCENT.red} onClick={close} startIcon={CloseRoundedIcon}>
             ยกเลิก
           </Button>
-          <Button variant="solid" onClick={submit}>
+          <Button variant="solid" onClick={submit} startIcon={SaveOutlinedIcon}>
             บันทึก
           </Button>
         </>

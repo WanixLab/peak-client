@@ -335,7 +335,7 @@ export default function CoursesPage() {
         title="รายวิชา"
         description="ข้อมูลจากตาราง courses — รหัสวิชา ชื่อวิชา ภาควิชา ประเภทการประเมิน และสถานะ"
         actions={
-          <Button variant="solid" startIcon={AddIcon} onClick={openAdd}>
+          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd}>
             เพิ่มวิชา
           </Button>
         }

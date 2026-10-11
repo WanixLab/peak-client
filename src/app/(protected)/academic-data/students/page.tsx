@@ -311,7 +311,7 @@ export default function StudentsPage() {
         title="นักศึกษา"
         description="ข้อมูลจากตาราง students — ผูกบัญชีผู้ใช้ ภาควิชา รหัสนักศึกษา และปีที่เข้าศึกษา"
         actions={
-          <Button variant="solid" startIcon={AddIcon} onClick={openAdd}>
+          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd}>
             เพิ่มนักศึกษา
           </Button>
         }

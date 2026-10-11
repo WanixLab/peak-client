@@ -257,8 +257,6 @@ export const studentName = (id: string) => studentById(id)?.name ?? '—';
 export interface Group {
   id: string;
   subjectId: string;
-  /** รหัสสั้นของทีม เช่น "T5" */
-  code: string;
   name: string;
   memberIds: string[];
   /** UI representation of group_members.role_id and group_members.position. */
@@ -269,15 +267,15 @@ const ids = (students: Student[]) => students.map((s) => s.id);
 
 export const GROUPS: Group[] = [
   // SE402 — สอดคล้องกับทีม T5/T3/T7 ใน teamOralEvaluation.ts เป๊ะ ๆ
-  { id: 'grp-t5', subjectId: 'subj-se402', code: 'T5', name: 'TTT Brother — Automate Object Detection System', memberIds: ids(T5_STUDENTS) },
-  { id: 'grp-t3', subjectId: 'subj-se402', code: 'T3', name: 'CodeCraft — Smart Warehouse', memberIds: ids(T3_STUDENTS) },
-  { id: 'grp-t7', subjectId: 'subj-se402', code: 'T7', name: 'NovaSoft — Hospital Queue Platform', memberIds: ids(T7_STUDENTS) },
+  { id: 'grp-t5', subjectId: 'subj-se402', name: 'TTT Brother — Automate Object Detection System', memberIds: ids(T5_STUDENTS) },
+  { id: 'grp-t3', subjectId: 'subj-se402', name: 'CodeCraft — Smart Warehouse', memberIds: ids(T3_STUDENTS) },
+  { id: 'grp-t7', subjectId: 'subj-se402', name: 'NovaSoft — Hospital Queue Platform', memberIds: ids(T7_STUDENTS) },
   // CS499 — คนละทีมกับ SE402 แม้ใช้นักศึกษาคนเดิมบางส่วน (ลงเรียนพร้อมกันได้)
-  { id: 'grp-a', subjectId: 'subj-cs499', code: 'ทีม A', name: 'ทีม A', memberIds: ['st-66160237', 'st-66160223', 'st-66160228'] },
-  { id: 'grp-b', subjectId: 'subj-cs499', code: 'ทีม B', name: 'ทีม B', memberIds: ['st-66160101', 'st-66160102', 'st-66160103'] },
-  { id: 'grp-c', subjectId: 'subj-cs499', code: 'ทีม C', name: 'ทีม C', memberIds: ['st-66160201', 'st-66160202', 'st-66160203'] },
-  { id: 'grp-d', subjectId: 'subj-cs499', code: 'ทีม D', name: 'ทีม D', memberIds: ['st-66160348', 'st-66160093', 'st-66160383'] },
-  { id: 'grp-e', subjectId: 'subj-cs499', code: 'ทีม E', name: 'ทีม E', memberIds: ['st-66160104', 'st-66160105', 'st-66160106'] },
+  { id: 'grp-a', subjectId: 'subj-cs499', name: 'ทีม A', memberIds: ['st-66160237', 'st-66160223', 'st-66160228'] },
+  { id: 'grp-b', subjectId: 'subj-cs499', name: 'ทีม B', memberIds: ['st-66160101', 'st-66160102', 'st-66160103'] },
+  { id: 'grp-c', subjectId: 'subj-cs499', name: 'ทีม C', memberIds: ['st-66160201', 'st-66160202', 'st-66160203'] },
+  { id: 'grp-d', subjectId: 'subj-cs499', name: 'ทีม D', memberIds: ['st-66160348', 'st-66160093', 'st-66160383'] },
+  { id: 'grp-e', subjectId: 'subj-cs499', name: 'ทีม E', memberIds: ['st-66160104', 'st-66160105', 'st-66160106'] },
 ];
 
 export const groupsForSubject = (subjectId: string) => GROUPS.filter((g) => g.subjectId === subjectId);

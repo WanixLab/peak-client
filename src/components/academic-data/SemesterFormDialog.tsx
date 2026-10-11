@@ -1,5 +1,10 @@
 'use client';
 
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
+
+
 import * as React from 'react';
 import { Stack } from '@mui/material';
 import { useForm } from 'react-hook-form';
@@ -56,10 +61,10 @@ export default function SemesterFormDialog({
       subtitle={`กำหนดช่วงเวลาของปีการศึกษา ${year}`}
       actions={(close) => (
         <>
-          <Button variant="solid" color={ACCENT.red} onClick={close}>
+          <Button variant="solid" color={ACCENT.red} onClick={close} startIcon={CloseRoundedIcon}>
             ยกเลิก
           </Button>
-          <Button variant="solid" color={ACCENT.green} onClick={submit}>
+          <Button variant="solid" color={ACCENT.green} onClick={submit} startIcon={SaveOutlinedIcon}>
             บันทึก
           </Button>
         </>

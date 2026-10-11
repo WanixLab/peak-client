@@ -1,17 +1,17 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
+import { usePagePermission } from "@/components/layout/PagePermission";
+import { useGroups } from "@/components/academic-data/GroupsProvider";
+import FilterBar from "@/components/common/FilterBar";
 import {
   Alert,
-  Avatar,
   Box,
-  Card,
-  CardContent,
   Grid,
   Stack,
   Typography,
 } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import AddIcon from "@mui/icons-material/Add";
 import GroupsIcon from "@mui/icons-material/Groups";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
@@ -23,14 +23,9 @@ import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
 import AppPagination from "@/components/common/AppPagination";
 import GroupCard from "@/components/academic-data/GroupCard";
-import GroupFormDialog, {
-  type GroupFormValues,
-} from "@/components/academic-data/GroupFormDialog";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
-import { softCard } from "@/theme/surfaces";
 import {
-  GROUPS as SEED_GROUPS,
   SUBJECTS,
   type Group,
 } from "@/data/academicData";
@@ -41,19 +36,15 @@ const GROUPABLE_SUBJECTS = SUBJECTS;
 const GROUPS_PER_PAGE = 6;
 
 export default function GroupsPage() {
-  const [groups, setGroups] = React.useState<Group[]>(SEED_GROUPS);
-  const [subjectId, setSubjectId] = React.useState<string>(
-    GROUPABLE_SUBJECTS[0]?.id ?? "",
-  );
-  const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [editing, setEditing] = React.useState<Group | null>(null);
-  const [formKey, setFormKey] = React.useState(0);
+  const router = useRouter();
+  const { canManage } = usePagePermission();
+  const { groups, setGroups, subjectId, setSubjectId } = useGroups();
   const [page, setPage] = React.useState(1);
-
+  const [search, setSearch] = React.useState("");
   const subject = SUBJECTS.find((s) => s.id === subjectId) ?? null;
   const subjectGroups = React.useMemo(
-    () => groups.filter((g) => g.subjectId === subjectId),
-    [groups, subjectId],
+    () => groups.filter((g) => g.subjectId === subjectId && g.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())),
+    [groups, subjectId, search],
   );
   const pageCount = Math.max(1, Math.ceil(subjectGroups.length / GROUPS_PER_PAGE));
   const currentPage = Math.min(page, pageCount);
@@ -77,53 +68,15 @@ export default function GroupsPage() {
     };
   }, [groups]);
 
-  const openAdd = () => {
-    setEditing(null);
-    setFormKey((k) => k + 1);
-    setDialogOpen(true);
-  };
-  const openEdit = (group: Group) => {
-    setEditing(group);
-    setFormKey((k) => k + 1);
-    setDialogOpen(true);
-  };
-
-  const handleSubmit = (input: GroupFormValues) => {
-    const memberIds = input.memberships.map(
-      (membership) => membership.studentId,
-    );
-    setGroups((prev) =>
-      editing
-        ? prev.map((g) =>
-            g.id === editing.id
-              ? {
-                  ...g,
-                  name: input.name,
-                  memberIds,
-                  memberDetails: input.memberships,
-                }
-              : g,
-          )
-        : [
-            ...prev,
-            {
-              id: `grp-${Date.now()}`,
-              code: `G${String(prev.length + 1).padStart(2, "0")}`,
-              name: input.name,
-              memberIds,
-              memberDetails: input.memberships,
-              subjectId,
-            },
-          ],
-    );
-    setDialogOpen(false);
-  };
+  const openAdd = () => router.push(`/academic-data/groups/add/${encodeURIComponent(subjectId)}`);
+  const openEdit = (group: Group) => router.push(`/academic-data/groups/edit/${encodeURIComponent(group.id)}`);
 
   const handleDelete = async (group: Group) => {
+    if (!canManage) return;
     if (
       !(await alert.confirm(
         "ลบกลุ่ม?",
-        `ลบ “${group.code} — ${group.name}” ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
+        `ลบ “${group.name}” ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
         {
           confirmText: "ลบ",
           cancelText: "ยกเลิก",
@@ -134,14 +87,18 @@ export default function GroupsPage() {
     )
       return;
     setGroups((previous) => previous.filter((item) => item.id !== group.id));
-    await alert.success("ลบแล้ว", `ลบกลุ่ม “${group.code}” เรียบร้อย`);
+    await alert.success("ลบแล้ว", `ลบกลุ่ม “${group.name}” เรียบร้อย`);
   };
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={2.5}>
       <PageHeader
         title="กลุ่ม / ทีม"
-        description="ข้อมูลจาก groups และ group_members — ความสัมพันธ์ของกลุ่มกับรายวิชาถูกกำหนดที่สมาชิกกลุ่ม"
+        description="จัดการทีม สมาชิก และบทบาทสำหรับแต่ละรายวิชา"
+        eyebrow="ACADEMIC DATA"
+        icon={GroupsIcon}
+        gradientTo={ACCENT.violet}
+        actions={canManage ? <Button color="#ffffff" startIcon={AddIcon} onClick={openAdd} disabled={!subject}>เพิ่มกลุ่มใหม่</Button> : undefined}
       />
 
       <Grid container spacing={2}>
@@ -180,56 +137,14 @@ export default function GroupsPage() {
         </Grid>
       </Grid>
 
-      <Card sx={(theme) => ({ ...softCard(theme), overflow: "hidden" })}>
-        <CardContent
-          sx={{
-            p: { xs: 2, sm: 2.5 },
-            "&:last-child": { pb: { xs: 2, sm: 2.5 } },
-          }}
-        >
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ alignItems: "center", mb: 1.5 }}
-          >
-            <Avatar
-              variant="rounded"
-              sx={{
-                width: 32,
-                height: 32,
-                borderRadius: 1.5,
-                bgcolor: alpha(ACCENT.cyan, 0.12),
-                color: ACCENT.cyan,
-              }}
-            >
-              <MenuBookIcon fontSize="small" />
-            </Avatar>
-            <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                เลือกวิชา
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                เลือกวิชาเพื่อดูและจัดการทีม
-              </Typography>
-            </Box>
-          </Stack>
-          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
-            {GROUPABLE_SUBJECTS.map((s) => (
-              <Chip
-                key={s.id}
-                label={`${s.code} — ${s.name}`}
-                color={ACCENT.violet}
-                variant={s.id === subjectId ? "solid" : "outlined"}
-                selected={s.id === subjectId}
-                onClick={() => {
-                  setSubjectId(s.id);
-                  setPage(1);
-                }}
-              />
-            ))}
-          </Stack>
-        </CardContent>
-      </Card>
+      <FilterBar
+        search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: 'ค้นหาชื่อกลุ่ม…' }}
+        filters={[{ key: 'subject', label: 'รายวิชา', value: subjectId,
+          onChange: (value) => { setSubjectId(value); setPage(1); },
+          options: GROUPABLE_SUBJECTS.map((item) => ({ value: item.id, label: `${item.code} — ${item.name}` })), minWidth: 280 }]}
+        active={Boolean(search) || subjectId !== GROUPABLE_SUBJECTS[0]?.id}
+        onReset={() => { setSearch(''); setSubjectId(GROUPABLE_SUBJECTS[0]?.id ?? ''); setPage(1); }}
+      />
 
       {subject && (
         <>
@@ -238,19 +153,16 @@ export default function GroupsPage() {
             spacing={1.5}
             sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}
           >
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
               {subject.code} — {subject.name}
             </Typography>
             <Box sx={{ flexGrow: 1 }} />
-            <Button variant="solid" startIcon={AddIcon} onClick={openAdd}>
-              เพิ่มกลุ่ม
-            </Button>
+            <Chip label={`${subjectGroups.length} กลุ่ม`} color={ACCENT.violet} variant="soft" size="sm" />
           </Stack>
 
           {subjectGroups.length === 0 ? (
             <Alert severity="info" icon={<GroupsIcon fontSize="inherit" />}>
-              วิชานี้ยังไม่มีสมาชิกกลุ่ม — กด “เพิ่มกลุ่ม”
-              เพื่อเริ่มจัดนักศึกษาเป็นทีม
+              {search ? "ไม่พบกลุ่มที่ค้นหา ลองเปลี่ยนคำค้นหา" : "ยังไม่มีกลุ่มในวิชานี้ กดเพิ่มกลุ่มเพื่อเริ่มจัดทีมของคุณ"}
             </Alert>
           ) : (
             <Stack spacing={2.5}>
@@ -259,6 +171,7 @@ export default function GroupsPage() {
                   <Grid key={g.id} size={{ xs: 12, sm: 6, lg: 4 }}>
                     <GroupCard
                       group={g}
+                      canManage={canManage}
                       onEdit={() => openEdit(g)}
                       onDelete={() => handleDelete(g)}
                     />
@@ -277,27 +190,6 @@ export default function GroupsPage() {
         </>
       )}
 
-      <GroupFormDialog
-        key={formKey}
-        open={dialogOpen}
-        subject={subject}
-        initial={
-          editing
-            ? {
-                name: editing.name,
-                memberships:
-                  editing.memberDetails ??
-                  editing.memberIds.map((studentId, index) => ({
-                    studentId,
-                    roleId: index === 0 ? "LEADER" : "MEMBER",
-                    position: "",
-                  })),
-              }
-            : undefined
-        }
-        onClose={() => setDialogOpen(false)}
-        onSubmit={handleSubmit}
-      />
     </Stack>
   );
 }

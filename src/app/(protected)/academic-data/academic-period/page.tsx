@@ -412,7 +412,7 @@ export default function AcademicTermPage() {
         title="ปีการศึกษา / ภาคเรียน"
         description="จัดการข้อมูล academic_years และ semesters สำหรับใช้เป็นข้อมูลอ้างอิงของระบบ"
         actions={
-          <Button variant="solid" startIcon={AddIcon} onClick={openAddYear}>
+          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAddYear}>
             เพิ่มปีการศึกษา
           </Button>
         }

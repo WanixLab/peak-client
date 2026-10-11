@@ -42,10 +42,12 @@ const AVATAR_PALETTE = [
 /** การ์ดสรุปหนึ่งกลุ่ม — แสดงสมาชิกและจำนวนตามบทบาท พร้อมปุ่มแก้ไข/ลบ */
 export default function GroupCard({
   group,
+  canManage = true,
   onEdit,
   onDelete,
 }: {
   group: Group;
+  canManage?: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -73,32 +75,12 @@ export default function GroupCard({
           height: '100%',
           position: 'relative',
           overflow: 'hidden',
-          '@keyframes groupCardSheen': {
-            '0%': { backgroundPosition: '0% 50%' },
-            '100%': { backgroundPosition: '200% 50%' },
-          },
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            inset: '0 0 auto 0',
-            height: 4,
-            backgroundImage: `linear-gradient(90deg, ${alpha(ACCENT.violet, 0.35)}, ${
-              ACCENT.violet
-            }, ${alpha(ACCENT.violet, 0.35)}, ${ACCENT.violet}, ${alpha(
-              ACCENT.violet,
-              0.35,
-            )})`,
-            backgroundSize: '200% 100%',
-            backgroundPosition: '0% 50%',
-          },
-          '&:hover::before': {
-            animation: 'groupCardSheen 2.5s linear infinite',
-            '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-          },
+
+
         },
       ]}
     >
-      <CardContent sx={{ p: 2.25, pt: 2.5, '&:last-child': { pb: 2.25 } }}>
+      <CardContent sx={{ p: { xs: 2.25, sm: 2.5 }, height: '100%', display: 'flex', flexDirection: 'column', '&:last-child': { pb: { xs: 2.25, sm: 2.5 } } }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', mb: 2 }}>
           <Avatar
             variant="rounded"
@@ -108,9 +90,9 @@ export default function GroupCard({
                 0.08,
               )})`,
               color: ACCENT.violet,
-              width: 44,
-              height: 44,
-              borderRadius: 2.5,
+              width: 48,
+              height: 48,
+              borderRadius: 2.25,
               boxShadow: `inset 0 0 0 1px ${alpha(ACCENT.violet, 0.15)}`,
             }}
           >
@@ -120,8 +102,8 @@ export default function GroupCard({
             <Typography
               variant="subtitle1"
               sx={{
-                fontWeight: 500,
-                lineHeight: 1.35,
+                fontWeight: 600,
+                lineHeight: 1.6, minHeight: '3.2em',
                 display: '-webkit-box',
                 WebkitBoxOrient: 'vertical',
                 WebkitLineClamp: 2,
@@ -131,12 +113,16 @@ export default function GroupCard({
               {group.name}
             </Typography>
           </Box>
-          <Stack direction="row" spacing={0.25}>
+          {canManage && <Stack direction="row" spacing={0.25}>
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
+                aria-label={`แก้ไขกลุ่ม ${group.name}`}
                 onClick={onEdit}
-                sx={{ '&:hover': { bgcolor: alpha(ACCENT.blue, 0.1), color: ACCENT.blue } }}
+                sx={{
+                  color: 'text.secondary',
+                  '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) },
+                }}
               >
                 <EditIcon fontSize="small" />
               </IconButton>
@@ -144,6 +130,7 @@ export default function GroupCard({
             <Tooltip title="ลบ">
               <IconButton
                 size="small"
+                aria-label={`ลบกลุ่ม ${group.name}`}
                 onClick={onDelete}
                 sx={{
                   color: 'text.secondary',
@@ -153,16 +140,14 @@ export default function GroupCard({
                 <DeleteIcon fontSize="small" />
               </IconButton>
             </Tooltip>
-          </Stack>
+          </Stack>}
         </Stack>
 
         <Box
           sx={{
-            p: 1.5,
+            p: 2, flexGrow: 1,
             borderRadius: 2.5,
-            bgcolor: alpha(ACCENT.violet, 0.05),
-            border: '1px solid',
-            borderColor: alpha(ACCENT.violet, 0.12),
+            bgcolor: 'action.hover',
           }}
         >
           <Stack
@@ -180,6 +165,7 @@ export default function GroupCard({
               label={`${members.length} คน`}
             />
           </Stack>
+          {members.length === 0 && <Typography color="text.secondary" sx={{ mb: 2 }}>ยังไม่มีสมาชิกในทีม</Typography>}
           <AvatarGroup
             max={5}
             sx={{
