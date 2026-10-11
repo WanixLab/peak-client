@@ -24,6 +24,8 @@ export interface PageHeaderProps {
   compact?: boolean;
   /** พื้นหลังของกลุ่มปุ่ม เพื่อให้อ่านง่ายบน gradient */
   actionsSurface?: 'glass' | 'none';
+  /** ให้กลุ่มปุ่มชิดขวาและขึ้นบรรทัดใหม่เมื่อพื้นที่ไม่พอ */
+  wrapActions?: boolean;
 }
 
 /**
@@ -42,19 +44,20 @@ export default function PageHeader({
   variant = 'card',
   compact = false,
   actionsSurface = 'glass',
+  wrapActions = false,
 }: PageHeaderProps) {
   const content = (
     <Stack
-      direction={{ xs: 'column', sm: 'row' }}
+      direction={wrapActions ? { xs: 'column', lg: 'row' } : { xs: 'column', sm: 'row' }}
       spacing={2.5}
       sx={{
         position: 'relative',
         zIndex: 1,
         justifyContent: 'space-between',
-        alignItems: { sm: 'center' },
+        alignItems: wrapActions ? { xs: 'stretch', lg: 'center' } : { sm: 'center' },
       }}
     >
-      <Stack direction="row" spacing={1.75} sx={{ minWidth: 0, alignItems: 'center' }}>
+      <Stack direction="row" spacing={1.75} sx={{ minWidth: 0, alignItems: 'center', ...(wrapActions && { flex: 1 }) }}>
         {Icon && (
           <Box
             sx={{
@@ -89,7 +92,15 @@ export default function PageHeader({
           )}
           <Typography
             variant={compact ? 'h5' : 'h4'}
-            sx={{ fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.25 }}
+            sx={{
+              fontWeight: 800,
+              letterSpacing: '-0.02em',
+              lineHeight: 1.25,
+              ...(wrapActions && {
+                fontSize: { xs: compact ? '1.25rem' : '1.5rem', sm: compact ? '1.5rem' : '2.125rem' },
+                overflowWrap: 'anywhere',
+              }),
+            }}
           >
             {title}
           </Typography>
@@ -101,6 +112,7 @@ export default function PageHeader({
                 maxWidth: 760,
                 color: variant === 'card' ? alpha('#fff', 0.8) : 'text.secondary',
                 lineHeight: 1.65,
+                ...(wrapActions && { overflowWrap: 'anywhere' }),
               }}
             >
               {description}
@@ -112,9 +124,37 @@ export default function PageHeader({
         <Stack
           direction="row"
           spacing={1}
+          useFlexGap={wrapActions}
           sx={{
             flexShrink: 0,
-            alignSelf: { xs: 'stretch', sm: 'center' },
+            alignSelf: { xs: wrapActions ? 'flex-end' : 'stretch', sm: 'center' },
+            ...(wrapActions && {
+              minWidth: 0,
+              alignSelf: { xs: 'flex-end', lg: 'center' },
+              display: { xs: 'grid', lg: 'flex' },
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' },
+              width: { xs: 240, sm: 480, lg: 'auto' },
+              maxWidth: { xs: '100%', lg: '60%' },
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+              '& > *': {
+                maxWidth: '100%',
+                minWidth: 0,
+                display: 'flex',
+                '&:last-child:nth-child(odd)': {
+                  gridColumn: { sm: '2', lg: 'auto' },
+                },
+              },
+              '& button': {
+                width: { xs: '100%', lg: 'auto' },
+                maxWidth: '100%',
+                height: { xs: '100%', lg: 'auto' },
+                minHeight: { xs: 44, lg: 40 },
+                py: 1,
+                whiteSpace: 'normal',
+                overflowWrap: 'anywhere',
+              },
+            }),
             ...(variant === 'card' && actionsSurface === 'glass' && {
               p: 0.75,
               border: '1px solid',
