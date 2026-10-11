@@ -530,21 +530,11 @@ export default function TemplateLibraryPage() {
       return;
     }
     setUseErrors({});
-    const draftStatus = lookups.statuses.find(
-      (status) => status.code === DRAFT_STATUS_CODE,
-    );
-    if (!draftStatus) {
-      await alert.error(
-        "สร้างแบบฟอร์มไม่ได้",
-        "ไม่พบสถานะ DRAFT ในระบบ กรุณาตรวจสอบ master statuses",
-      );
-      return;
-    }
     setInstantiating(true);
     try {
       const created = await instantiateTemplate(useTarget.id, {
-        status_id: draftStatus.id,
-        version_status_id: draftStatus.id,
+        status_code: DRAFT_STATUS_CODE,
+        version_status_code: DRAFT_STATUS_CODE,
         source_version_id: sourceVersionId,
         code: generateFormCode(),
         name: formName.trim(),

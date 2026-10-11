@@ -34,7 +34,6 @@ import FolderCopyOutlinedIcon from "@mui/icons-material/FolderCopyOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import NotInterestedOutlinedIcon from "@mui/icons-material/NotInterestedOutlined";
 import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
@@ -61,13 +60,11 @@ import {
   type Visibility,
 } from "@/components/form-management/formListQuery";
 import {
-  isPublished,
   latestVersion,
 } from "@/components/form-management/formVersions";
 import FormRenderer from "@/components/form-management/renderer/FormRenderer";
 import TagManagementDialog from "@/components/form-management/TagManagementDialog";
 import type { FormDto, FormListQuery } from "@/models";
-import { ARCHIVED_STATUS_CODE } from "@/models";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
   fetchFormBuilderLookups,
@@ -85,6 +82,7 @@ import {
   selectSelectedForm,
   selectSelectedFormVersion,
 } from "@/redux/slices/formManagementSlice";
+import FormPublicationStatus, { VersionStatusChip } from "@/components/form-management/FormPublicationStatus";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
@@ -93,56 +91,8 @@ const PAGE_SIZE = 8;
 
 const SORT_OPTIONS = sortOptions();
 
-function StatusChip({
-  published,
-  draftVersionNo,
-  archived,
-}: {
-  published: boolean;
-  draftVersionNo?: number;
-  archived?: boolean;
-}) {
-  const hasDraft = draftVersionNo !== undefined;
-  return (
-    <Chip
-      label={
-        archived
-          ? "เก็บถาวรแล้ว"
-          : hasDraft
-            ? `ฉบับร่าง v${draftVersionNo}`
-            : published
-              ? "พร้อมใช้งาน"
-              : "ไม่มีเวอร์ชันใช้งาน"
-      }
-      icon={
-        archived
-          ? Inventory2OutlinedIcon
-          : hasDraft
-            ? DraftsOutlinedIcon
-            : published
-              ? CheckCircleRoundedIcon
-              : NotInterestedOutlinedIcon
-      }
-      color={
-        archived
-          ? ACCENT.slate
-          : hasDraft
-            ? ACCENT.amber
-            : published
-              ? ACCENT.green
-              : ACCENT.red
-      }
-      variant="soft"
-      size="sm"
-    />
-  );
-}
-
 function FormCard({ form }: { form: FormDto }) {
   const version = latestVersion(form);
-  const published = isPublished(form);
-  const draftVersion = form.versions.find((item) => !item.published_at);
-  const archived = form.statuses.code === ARCHIVED_STATUS_CODE;
   const accent = form.is_template ? ACCENT.indigo : ACCENT.violet;
 
   return (
@@ -324,7 +274,7 @@ function FormCard({ form }: { form: FormDto }) {
           <Box sx={{ flexGrow: 1, minHeight: 10 }} />
 
           <Stack
-            direction="row"
+            direction={{ xs: "column", sm: "row" }}
             spacing={1.5}
             sx={{
               mt: 2,
@@ -335,11 +285,7 @@ function FormCard({ form }: { form: FormDto }) {
               borderColor: "divider",
             }}
           >
-            <StatusChip
-              published={published}
-              draftVersionNo={draftVersion?.version_no}
-              archived={archived}
-            />
+            <FormPublicationStatus form={form} explain />
             <Stack
               direction="row"
               spacing={1.25}
@@ -543,7 +489,7 @@ function FormDetailsDialog({
                 direction="row"
                 sx={{ mb: 1.25, flexWrap: "wrap", gap: 0.75 }}
               >
-                <StatusChip published={isPublished(form)} />
+                <FormPublicationStatus form={form} explain />
                 {form.is_template && (
                   <Chip
                     label="แม่แบบ"
@@ -681,7 +627,7 @@ function FormDetailsDialog({
                           สร้างเมื่อ {formatIsoDateTime(version.created_at)}
                         </Typography>
                       </Box>
-                      <StatusChip published={Boolean(version.published_at)} />
+                      <VersionStatusChip version={version} />
                     </Stack>
                   ))
                 )}
@@ -876,7 +822,7 @@ export default function FormListPage() {
           </Grid>
           <Grid size={{ xs: 6, lg: 3 }}>
             <KpiCard
-              label="ยังไม่เผยแพร่"
+              label="มีฉบับร่าง"
               value={
                 summaryStatus === "loading" ? (
                   <Skeleton width={44} />
@@ -884,7 +830,7 @@ export default function FormListPage() {
                   (summary?.draft ?? 0)
                 )
               }
-              caption="อยู่ระหว่างจัดเตรียม"
+              caption="รวมฟอร์มที่เผยแพร่เวอร์ชันเดิมแล้ว"
               icon={DraftsOutlinedIcon}
               color={ACCENT.amber}
             />

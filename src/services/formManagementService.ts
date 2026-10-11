@@ -118,11 +118,11 @@ export async function checkFormVersionReadiness(
 
 export async function publishFormVersion(
   id: string,
-  statusId: string,
+  statusCode: string,
 ): Promise<FormVersionDetailDto> {
   const response = await apiClient.post<ApiEnvelope<FormVersionDetailDto>>(
     `/form-builder/versions/${id}/publish`,
-    { status_id: statusId },
+    { status_code: statusCode },
   );
   return response.data;
 }
@@ -308,8 +308,8 @@ export async function deleteTag(id: string): Promise<void> {
  * Form Builder API ตามลำดับ Form → Version → Section → Field → Config.
  */
 export async function createCompleteForm({
-  form_status_id,
-  version_status_id,
+  form_status_code,
+  version_status_code,
   draft,
 }: CreateCompleteFormInput): Promise<CreateCompleteFormResult> {
   const errors = conditionErrors(draft);
@@ -317,7 +317,7 @@ export async function createCompleteForm({
   const formResponse = await apiClient.post<ApiEnvelope<FormDto>>(
     '/form-builder/forms',
     {
-      status_id: form_status_id,
+      status_code: form_status_code,
       department_id: draft.department_id,
       form_category_id: draft.form_category_id,
       code: draft.code.trim(),
@@ -328,7 +328,7 @@ export async function createCompleteForm({
       tag_ids: draft.tag_ids,
       initial_version_name: draft.version_name.trim(),
       initial_version_description: draft.version_description.trim() || undefined,
-      initial_version_status_id: version_status_id,
+      initial_version_status_code: version_status_code,
     },
   );
 

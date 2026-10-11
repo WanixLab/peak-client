@@ -92,16 +92,6 @@ export default function AddFormBuilderPage() {
       return;
     }
     setDraftErrors({});
-    const draftStatus = lookups.statuses.find(
-      (status) => status.code === DRAFT_STATUS_CODE,
-    );
-    if (!draftStatus) {
-      await alert.error(
-        "บันทึกไม่ได้",
-        "ไม่พบสถานะ DRAFT ในระบบ กรุณาตรวจสอบ master statuses",
-      );
-      return;
-    }
     const confirmed = await alert.confirm(
       `สร้าง${noun}นี้?`,
       `ระบบจะสร้าง “${draft.name.trim()}” พร้อม ${draft.sections.length} ส่วนและ ${draft.sections.flatMap((section) => section.fields).length} คำถาม`,
@@ -111,8 +101,8 @@ export default function AddFormBuilderPage() {
     try {
       const result = await dispatch(
         createFormWithSchema({
-          form_status_id: draftStatus.id,
-          version_status_id: draftStatus.id,
+          form_status_code: DRAFT_STATUS_CODE,
+          version_status_code: DRAFT_STATUS_CODE,
           draft,
         }),
       ).unwrap();

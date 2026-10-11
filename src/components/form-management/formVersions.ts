@@ -1,5 +1,5 @@
-import type { FormDto } from '@/models';
-import { ACTIVE_STATUS_CODE } from '@/models';
+import type { FormDto, FormVersionSummaryDto } from '@/models';
+import { ACTIVE_STATUS_CODE, PUBLISHED_STATUS_CODE } from '@/models';
 
 /**
  * Reading a form's version list.
@@ -7,7 +7,7 @@ import { ACTIVE_STATUS_CODE } from '@/models';
  * A form carries every version it has ever had, so "is this usable?" is always
  * a question about the versions rather than the form row itself:
  *  - a *published* version has a `published_at`,
- *  - an *active* version is published **and** still carries `ACTIVE` status
+ *  - an *active* version is published **and** still carries `PUBLISHED` status (or legacy `ACTIVE`)
  *    (a published version can later be deactivated),
  *  - anything without `published_at` is the editable draft.
  *
@@ -20,8 +20,12 @@ export const publishedVersions = (form: FormDto) =>
   form.versions.filter((version) => Boolean(version.published_at));
 
 /** Published versions that are still switched on — what a user actually gets. */
+export const isLiveVersion = (version: FormVersionSummaryDto) =>
+  Boolean(version.published_at) &&
+  [PUBLISHED_STATUS_CODE, ACTIVE_STATUS_CODE].includes(version.statuses?.code ?? '');
+
 export const activeVersions = (form: FormDto) =>
-  publishedVersions(form).filter((version) => version.statuses?.code === ACTIVE_STATUS_CODE);
+  publishedVersions(form).filter(isLiveVersion);
 
 /** The single editable draft, if the form has one. */
 export const draftVersion = (form: FormDto) =>

@@ -56,11 +56,8 @@ import { zodFieldErrors, type FieldErrors } from "@/components/form-management/f
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
   clearSelectedForm,
-  fetchFormBuilderLookups,
   fetchFormDetails,
   fetchFormVersionDetails,
-  selectFormBuilderLookups,
-  selectFormBuilderLookupsStatus,
   selectFormDetailStatus,
   selectFormVersionDetailStatus,
   selectFormsError,
@@ -77,11 +74,13 @@ import {
   reactivateFormVersion,
   restoreForm,
 } from "@/services/formManagementService";
+import FormPublicationStatus, { VersionStatusChip } from "@/components/form-management/FormPublicationStatus";
+import { isLiveVersion } from "@/components/form-management/formVersions";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
 import {
-  ACTIVE_STATUS_CODE,
+  PUBLISHED_STATUS_CODE,
   ARCHIVED_STATUS_CODE,
   DRAFT_STATUS_CODE,
   INACTIVE_STATUS_CODE,
@@ -146,8 +145,6 @@ export default function FormDetailPage() {
   const formStatus = useAppSelector(selectFormDetailStatus);
   const versionStatus = useAppSelector(selectFormVersionDetailStatus);
   const error = useAppSelector(selectFormsError);
-  const lookups = useAppSelector(selectFormBuilderLookups);
-  const lookupsStatus = useAppSelector(selectFormBuilderLookupsStatus);
   const { canManage, isViewOnly } = usePagePermission();
   const canManageForms = canManage && !isViewOnly;
   const { canManage: canManageTemplates } = usePagePermission(
@@ -190,9 +187,6 @@ export default function FormDetailPage() {
     };
   }, [dispatch, formId]);
 
-  React.useEffect(() => {
-    if (lookupsStatus === "idle") void dispatch(fetchFormBuilderLookups());
-  }, [dispatch, lookupsStatus]);
 
   const draftVersion =
     form?.versions.find((item) => !item.published_at) ?? null;
@@ -200,7 +194,7 @@ export default function FormDetailPage() {
     form?.versions.filter((item) => Boolean(item.published_at)) ?? [];
   const activeVersion =
     publishedVersions.find(
-      (item) => item.statuses?.code === ACTIVE_STATUS_CODE,
+      (item) => isLiveVersion(item),
     ) ?? null;
   const latestPublishedVersion = publishedVersions[0] ?? null;
   const nextVersionNo =
@@ -242,21 +236,11 @@ export default function FormDetailPage() {
       return;
     }
     setVersionErrors({});
-    const draftStatus = lookups.statuses.find(
-      (status) => status.code === DRAFT_STATUS_CODE,
-    );
-    if (!draftStatus) {
-      await alert.error(
-        "สร้าง Version ไม่ได้",
-        "ไม่พบสถานะ DRAFT ในระบบ กรุณาตรวจสอบ master statuses",
-      );
-      return;
-    }
     setCreatingVersion(true);
     try {
       const created = await createFormVersion({
         form_id: form.id,
-        status_id: draftStatus.id,
+        status_code: DRAFT_STATUS_CODE,
         name: versionName.trim(),
         description: changeSummary.trim() || undefined,
         source_version_id: sourceVersionId,
@@ -282,16 +266,6 @@ export default function FormDetailPage() {
   };
 
   const handlePublishVersion = async (versionId: string) => {
-    const publishedStatus = lookups.statuses.find(
-      (status) => status.code === ACTIVE_STATUS_CODE,
-    );
-    if (!publishedStatus) {
-      await alert.error(
-        "เผยแพร่ไม่ได้",
-        "ไม่พบสถานะ ACTIVE ในระบบ กรุณาตรวจสอบ master statuses",
-      );
-      return;
-    }
     setPublishingVersionId(versionId);
     try {
       const readiness = await checkFormVersionReadiness(versionId);
@@ -317,7 +291,7 @@ export default function FormDetailPage() {
       if (!confirmed) return;
       const publishedVersion = await publishFormVersion(
         versionId,
-        publishedStatus.id,
+        PUBLISHED_STATUS_CODE,
       );
       await dispatch(fetchFormDetails(formId)).unwrap();
       await dispatch(fetchFormVersionDetails(versionId)).unwrap();
@@ -567,6 +541,7 @@ export default function FormDetailPage() {
     <Stack spacing={3}>
       <PageHeader
         eyebrow="FORM DETAILS"
+        wrapActions
         title={form.name}
         description={`${form.code} · ดูข้อมูลและหน้าตาแบบฟอร์มก่อนนำไปใช้งาน`}
         icon={
@@ -661,39 +636,8 @@ export default function FormDetailPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 6, lg: 3 }}>
           <KpiCard
-            label="สถานะล่าสุด"
-            value={
-              <Chip
-                label={
-                  archived
-                    ? "เก็บถาวรแล้ว"
-                    : draftVersion
-                      ? `ฉบับร่าง v${draftVersion.version_no}`
-                      : activeVersion
-                        ? `${form.is_template ? "พร้อมใช้เป็นต้นแบบ" : "พร้อมมอบหมาย"} v${activeVersion.version_no}`
-                        : "ไม่มีเวอร์ชันใช้งาน"
-                }
-                icon={
-                  archived
-                    ? ArchiveOutlinedIcon
-                    : draftVersion
-                      ? DraftsOutlinedIcon
-                      : activeVersion
-                        ? CheckCircleRoundedIcon
-                        : NotInterestedOutlinedIcon
-                }
-                color={
-                  archived
-                    ? ACCENT.slate
-                    : draftVersion
-                      ? ACCENT.amber
-                      : activeVersion
-                        ? ACCENT.green
-                        : ACCENT.red
-                }
-                variant="soft"
-              />
-            }
+            label="สถานะการเผยแพร่"
+            value={<FormPublicationStatus form={form} />}
             icon={
               archived
                 ? ArchiveOutlinedIcon
@@ -716,7 +660,7 @@ export default function FormDetailPage() {
               archived
                 ? "ซ่อนจากรายการปกติ"
                 : draftVersion
-                  ? "แก้ไขและตรวจสอบก่อนเผยแพร่"
+                  ? activeVersion ? `v${activeVersion.version_no} ยังใช้งานอยู่ · v${draftVersion.version_no} ยังไม่เผยแพร่` : "แก้ไขและตรวจสอบก่อนเผยแพร่"
                   : activeVersion
                     ? form.is_template
                       ? "พร้อมนำไปสร้างแบบฟอร์มใหม่"
@@ -936,28 +880,7 @@ export default function FormDetailPage() {
                             )}
                           </Typography>
                         </Box>
-                        <Chip
-                          label={
-                            !item.published_at
-                              ? "ฉบับร่าง"
-                              : item.statuses?.code === ACTIVE_STATUS_CODE
-                                ? "พร้อมใช้งาน"
-                                : item.statuses?.code === INACTIVE_STATUS_CODE
-                                  ? "เลิกใช้งานแล้ว"
-                                  : "เผยแพร่แล้ว"
-                          }
-                          color={
-                            !item.published_at
-                              ? ACCENT.amber
-                              : item.statuses?.code === ACTIVE_STATUS_CODE
-                                ? ACCENT.green
-                                : item.statuses?.code === INACTIVE_STATUS_CODE
-                                  ? ACCENT.red
-                                  : ACCENT.slate
-                          }
-                          variant="soft"
-                          size="sm"
-                        />
+                        <VersionStatusChip version={item} />
                       </Stack>
                       {item.description && (
                         <Typography
@@ -1009,7 +932,7 @@ export default function FormDetailPage() {
                         {canManageRecord &&
                           !archived &&
                           item.published_at &&
-                          item.statuses?.code === ACTIVE_STATUS_CODE && (
+                          isLiveVersion(item) && (
                             <Button
                               variant="ghost"
                               color={ACCENT.red}

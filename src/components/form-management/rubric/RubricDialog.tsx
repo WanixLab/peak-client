@@ -14,7 +14,7 @@ import { zodFieldErrors, type FieldErrors } from '../formValidation';
 
 const rubricInputSchema = z.object({
   name: z.string().trim().min(1, 'กรุณากรอกชื่อ Rubric').max(500, 'ชื่อ Rubric ต้องไม่เกิน 500 ตัวอักษร'),
-  statusId: z.string().min(1, 'กรุณาเลือกสถานะ'),
+  statusCode: z.string().min(1, 'กรุณาเลือกสถานะ'),
   threshold: z.string().refine((value) => value === '' || (Number.isFinite(Number(value)) && Number(value) >= 0), 'คะแนนผ่านต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป'),
 });
 
@@ -38,16 +38,16 @@ export default function RubricDialog({ open, initial, statuses, metadata, formHa
   const [description, setDescription] = React.useState(initial?.description ?? '');
   const [formula, setFormula] = React.useState<RubricFormulaType>(initial?.formula_type ?? 'weighted_average');
   const [threshold, setThreshold] = React.useState(initial?.pass_threshold == null ? '' : String(initial.pass_threshold));
-  const [statusId, setStatusId] = React.useState(initial?.status_id ?? statuses.find((item) => item.code === DRAFT_STATUS_CODE)?.id ?? statuses[0]?.id ?? '');
+  const [statusCode, setStatusCode] = React.useState(initial?.statuses.code ?? statuses.find((item) => item.code === DRAFT_STATUS_CODE)?.code ?? statuses[0]?.code ?? '');
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const submit = () => {
-    const result = rubricInputSchema.safeParse({ name, statusId, threshold });
+    const result = rubricInputSchema.safeParse({ name, statusCode, threshold });
     if (!result.success) {
       setErrors(zodFieldErrors(result.error));
       return;
     }
     setErrors({});
-    void onSave({ status_id: statusId, name: name.trim(), description: description.trim() || undefined, formula_type: formula, pass_threshold: threshold === '' ? undefined : num(threshold) });
+    void onSave({ status_code: statusCode, name: name.trim(), description: description.trim() || undefined, formula_type: formula, pass_threshold: threshold === '' ? undefined : num(threshold) });
   };
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
@@ -63,7 +63,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, formHa
           <Typography variant="body2" sx={{ fontWeight: 500 }}>{FORMULA_LABEL[formula]}</Typography>
           <Typography variant="caption">{FORMULA_HELP[formula]}{formHasWeights && !formula.startsWith('weighted') ? ' น้ำหนักที่ตั้งไว้ใน Form จะไม่ถูกนำมาใช้กับสูตรนี้' : ''}</Typography>
         </Alert>
-        <TextField select label="สถานะ" required value={statusId} onChange={(e) => setStatusId(e.target.value)} error={Boolean(errors.statusId)} helperText={errors.statusId}>{statuses.filter((item) => [DRAFT_STATUS_CODE, ACTIVE_STATUS_CODE].includes(item.code)).map((item) => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}</TextField>
+        <TextField select label="สถานะ" required value={statusCode} onChange={(e) => setStatusCode(e.target.value)} error={Boolean(errors.statusCode)} helperText={errors.statusCode}>{statuses.filter((item) => [DRAFT_STATUS_CODE, ACTIVE_STATUS_CODE].includes(item.code)).map((item) => <MenuItem key={item.code} value={item.code}>{item.name}</MenuItem>)}</TextField>
         <Alert severity="info">Rubric นี้จะผูกกับเวอร์ชันที่เลือกอยู่ และแก้ไขไม่ได้หลังเผยแพร่เวอร์ชัน</Alert>
       </Stack></DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>

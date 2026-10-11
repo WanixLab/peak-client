@@ -3,7 +3,6 @@ import type { RootState } from '../store';
 import { ApiError } from '@/services/apiClient';
 import * as formManagementService from '@/services/formManagementService';
 import * as organizationService from '@/services/organizationService';
-import * as statusService from '@/services/statusService';
 import type {
   CreateCompleteFormInput,
   CreateCompleteFormResult,
@@ -16,7 +15,6 @@ import type {
   FormListSummaryDto,
   FormTagDto,
   FormVersionDetailDto,
-  StatusDto,
   UpdateCompleteFormInput,
   UpdateCompleteFormResult,
 } from '@/models';
@@ -26,7 +24,6 @@ export interface FormBuilderLookups {
   categories: FormCategoryDto[];
   tags: FormTagDto[];
   departments: DepartmentDto[];
-  statuses: StatusDto[];
 }
 
 export interface FormManagementState {
@@ -53,7 +50,6 @@ const initialState: FormManagementState = {
     categories: [],
     tags: [],
     departments: [],
-    statuses: [],
   },
   lookupsStatus: 'idle',
   saving: false,
@@ -83,14 +79,13 @@ export const fetchFormBuilderLookups = createAsyncThunk<
   { rejectValue: string }
 >('formManagement/fetchBuilderLookups', async (_, { rejectWithValue }) => {
   try {
-    const [metadata, categories, tags, departments, statuses] = await Promise.all([
+    const [metadata, categories, tags, departments] = await Promise.all([
       formManagementService.getBuilderMetadata(),
       formManagementService.listCategories(),
       formManagementService.listTags(),
       organizationService.listDepartments(),
-      statusService.list(),
     ]);
-    return { metadata, categories, tags, departments, statuses };
+    return { metadata, categories, tags, departments };
   } catch (error) {
     return rejectWithValue(messageOf(error));
   }

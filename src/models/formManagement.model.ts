@@ -94,7 +94,7 @@ export interface FormDto {
 }
 
 export interface FormListQuery extends PaginationQuery {
-  status_id?: string;
+  status_code?: string;
   department_id?: string;
   form_category_id?: string;
   tag_id?: string;
@@ -186,7 +186,7 @@ export interface FormVersionDetailDto extends FormVersionSummaryDto {
 
 export interface CreateFormVersionInput {
   form_id: string;
-  status_id: string;
+  status_code: string;
   name: string;
   description?: string;
   source_version_id?: string;
@@ -214,8 +214,8 @@ export interface TemplateLibrarySummaryDto {
 }
 
 export interface InstantiateTemplateInput {
-  status_id: string;
-  version_status_id: string;
+  status_code: string;
+  version_status_code: string;
   source_version_id?: string;
   department_id?: string | null;
   form_category_id?: string | null;
@@ -305,8 +305,8 @@ export interface FormDraft {
 }
 
 export interface CreateCompleteFormInput {
-  form_status_id: string;
-  version_status_id: string;
+  form_status_code: string;
+  version_status_code: string;
   draft: FormDraft;
 }
 
@@ -397,7 +397,7 @@ export interface RubricDto {
 }
 
 export interface SaveRubricInput {
-  status_id: string;
+  status_code: string;
   name: string;
   description?: string;
   formula_type: RubricFormulaType;
