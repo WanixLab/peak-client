@@ -36,7 +36,6 @@ import FolderCopyOutlinedIcon from "@mui/icons-material/FolderCopyOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
-import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
 import ViewQuiltOutlinedIcon from "@mui/icons-material/ViewQuiltOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
@@ -662,6 +661,8 @@ export default function TemplateLibraryPage() {
 
         <Box>
           <FilterBar
+            align="right"
+            leading={<Typography variant="subtitle2">รายการแม่แบบ {total.toLocaleString("th-TH")} รายการ</Typography>}
             search={{
               value: search,
               onChange: setSearch,
@@ -722,29 +723,6 @@ export default function TemplateLibraryPage() {
             ]}
             onReset={resetFilters}
             active={filtersActive}
-            actions={
-              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ whiteSpace: "nowrap" }}
-                >
-                  พบ {total.toLocaleString("th-TH")} แม่แบบ
-                </Typography>
-                <IconButton
-                  onClick={refresh}
-                  disabled={loading}
-                  aria-label="โหลดข้อมูลใหม่"
-                  sx={{
-                    border: "1px solid",
-                    borderColor: "divider",
-                    borderRadius: 1.5,
-                  }}
-                >
-                  <RefreshRoundedIcon />
-                </IconButton>
-              </Stack>
-            }
           />
           {loading && !firstLoad && (
             <LinearProgress sx={{ mx: 1, mt: -0.5, borderRadius: 99 }} />

@@ -5,13 +5,14 @@ import { GlobalStyles } from '@mui/material';
 /**
  * Field presentation shared by every Form Management route, including dialogs
  * rendered through a portal. Labels stay above the control and helper text is
- * reserved for validation errors only.
+ * reserved for validation errors only. Shared filter bars retain their standard
+ * floating labels and field alignment across routes.
  */
 export default function FormManagementFieldStyles() {
   return (
     <GlobalStyles
       styles={{
-        '.MuiTextField-root': {
+        '.MuiTextField-root:not([data-filter-bar] .MuiTextField-root)': {
           '& > .MuiInputLabel-root': {
             position: 'relative',
             inset: 'auto',

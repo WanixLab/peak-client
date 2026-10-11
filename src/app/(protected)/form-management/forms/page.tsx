@@ -35,7 +35,6 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
-import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
 import ViewQuiltOutlinedIcon from "@mui/icons-material/ViewQuiltOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
@@ -854,11 +853,13 @@ export default function FormListPage() {
 
         <Box>
           <FilterBar
+            align="right"
+            leading={<Typography variant="subtitle2">รายการแบบฟอร์ม {total.toLocaleString("th-TH")} รายการ</Typography>}
             search={{
               value: search,
               onChange: setSearch,
               placeholder: "ค้นหาชื่อ รหัส หรือคำอธิบาย…",
-              minWidth: 300,
+              minWidth: 320,
             }}
             filters={[
               {
@@ -913,29 +914,6 @@ export default function FormListPage() {
             ]}
             onReset={resetFilters}
             active={filtersActive}
-            actions={
-              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ whiteSpace: "nowrap" }}
-                >
-                  พบ {total.toLocaleString("th-TH")} รายการ
-                </Typography>
-                <IconButton
-                  onClick={refresh}
-                  disabled={loading}
-                  aria-label="โหลดข้อมูลใหม่"
-                  sx={{
-                    border: "1px solid",
-                    borderColor: "divider",
-                    borderRadius: 1.5,
-                  }}
-                >
-                  <RefreshRoundedIcon />
-                </IconButton>
-              </Stack>
-            }
           />
           {loading && !firstLoad && (
             <LinearProgress sx={{ mx: 1, mt: -0.5, borderRadius: 99 }} />
