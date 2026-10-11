@@ -360,6 +360,8 @@ export default function EvaluationHistoryPage() {
       </Grid>
 
       <FilterBar
+        align="right"
+        leading={<Typography variant="subtitle2">ประวัติการประเมิน {rows.length} รายการ</Typography>}
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาผู้ประเมิน, ทีม, วงรอบ…' }}
         filters={[
           { key: 'team', label: 'ทีม', value: teamFilter, onChange: setTeamFilter, options: TEAM_OPTIONS },

@@ -138,6 +138,8 @@ export default function GroupsPage() {
       </Grid>
 
       <FilterBar
+        align="right"
+        leading={<Typography variant="subtitle2">รายการกลุ่ม {subjectGroups.length} รายการ</Typography>}
         search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: 'ค้นหาชื่อกลุ่ม…' }}
         filters={[{ key: 'subject', label: 'รายวิชา', value: subjectId,
           onChange: (value) => { setSubjectId(value); setPage(1); },

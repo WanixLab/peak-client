@@ -472,6 +472,7 @@ export default function AcademicTermPage() {
             รายการภาคเรียน {rows.length} รายการ
           </Typography>
           <FilterBar
+            align="right"
             disableCard
             search={{
               value: search,

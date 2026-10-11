@@ -393,6 +393,7 @@ export default function CoursesPage() {
             รายการรายวิชา {rows.length} รายการ
           </Typography>
           <FilterBar
+            align="right"
             disableCard
             search={{
               value: search,

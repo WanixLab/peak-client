@@ -73,7 +73,7 @@ export default function MyEvaluationsPage() {
         </Tabs>
       </Box><Divider />
       <Box sx={{ p: { xs: 1.5, sm: 2.5 } }}>
-        <FilterBar search={{ value: search, onChange: changeFilter(setSearch), placeholder: 'ค้นหางาน กลุ่ม นักศึกษา หรือแบบฟอร์ม…' }} filters={[
+        <FilterBar disableBorder align="right" leading={<Typography variant="subtitle2">รายการประเมิน {filtered.length} รายการ</Typography>} search={{ value: search, onChange: changeFilter(setSearch), placeholder: 'ค้นหางาน กลุ่ม นักศึกษา หรือแบบฟอร์ม…' }} filters={[
           { key: 'category', label: 'แบบประเมิน', value: category, onChange: changeFilter(setCategory), options: [{ value: 'all', label: 'ทุกแบบประเมิน' }, ...Array.from(new Set(tasks.map((task) => task.category))).map((value) => ({ value, label: value }))] },
           { key: 'course', label: 'รายวิชา', value: course, onChange: changeFilter(setCourse), options: [{ value: 'all', label: 'ทุกรายวิชา' }, ...Array.from(new Set(tasks.map((task) => task.assignment.course))).map((value) => ({ value, label: value }))], minWidth: 230 },
           { key: 'target', label: 'ผู้รับการประเมิน', value: targetType, onChange: changeFilter(setTargetType), options: [{ value: 'all', label: 'ทุกประเภท' }, { value: 'group', label: 'กลุ่ม' }, { value: 'student', label: 'นักศึกษา' }] },

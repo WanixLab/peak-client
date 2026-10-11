@@ -367,6 +367,7 @@ export default function StudentsPage() {
             รายการนักศึกษา {rows.length} รายการ
           </Typography>
           <FilterBar
+            align="right"
             disableCard
             search={{
               value: search,

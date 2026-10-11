@@ -507,9 +507,6 @@ export default function AuditLogPage() {
               <AssignmentTurnedInOutlinedIcon color="primary" />
               <Box>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>รายการเหตุการณ์</Typography>
-                <Typography variant="caption" color="text.secondary">
-                  พบ {summary.total.toLocaleString('th-TH')} รายการตามตัวกรอง
-                </Typography>
               </Box>
             </Stack>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
@@ -529,6 +526,7 @@ export default function AuditLogPage() {
           <FilterBar
             disableCard
             align="right"
+            leading={<Typography variant="subtitle2">รายการบันทึก {summary.total.toLocaleString('th-TH')} รายการ</Typography>}
             search={{
               value: search,
               onChange: (value) => { setSearch(value); resetPage(); },
