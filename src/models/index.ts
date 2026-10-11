@@ -41,6 +41,7 @@ export { groupDepartmentsByFaculty } from './organization.model';
 export type { StatusDto } from './status.model';
 export {
   ACTIVE_STATUS_CODE,
+  PUBLISHED_STATUS_CODE,
   ARCHIVED_STATUS_CODE,
   DRAFT_STATUS_CODE,
   INACTIVE_STATUS_CODE,
