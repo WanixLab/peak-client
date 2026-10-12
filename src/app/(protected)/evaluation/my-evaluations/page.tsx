@@ -63,7 +63,7 @@ export default function MyEvaluationsPage() {
         ['pending', 'ยังไม่เริ่ม', PendingActionsIcon, ACCENT.amber, 'รอเริ่มการประเมิน'],
         ['draft', 'กำลังประเมิน', EditNoteIcon, ACCENT.blue, 'กลับมาทำต่อได้'],
         ['submitted', 'ส่งแล้ว', CheckCircleOutlineIcon, ACCENT.green, 'ตรวจสอบการประเมินย้อนหลัง'],
-      ] as const).map(([key, label, icon, color, caption]) => <Grid key={key} size={{ xs: 6, lg: 3 }}><KpiCard label={label} value={ready ? counts[key] : '—'} icon={icon} color={color} caption={caption} onClick={() => { setTab(key); setPage(1); }} /></Grid>)}
+      ] as const).map(([key, label, icon, color, caption]) => <Grid key={key} size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label={label} value={ready ? counts[key] : '—'} icon={icon} color={color} caption={caption} onClick={() => { setTab(key); setPage(1); }} /></Grid>)}
     </Grid>
     <Card sx={softCard}>
       <Box sx={{ px: { xs: 2, sm: 3 }, pt: 2.5 }}>

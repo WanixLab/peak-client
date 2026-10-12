@@ -33,21 +33,14 @@ import * as statusService from '@/services/statusService';
 import * as userService from '@/services/userService';
 import type { GroupPermissionDto, RefDto, StatusDto, SystemUserDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
+import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
 import { errorMessage } from '@/utils/errorMessage';
-
-const typeColors = [ACCENT.blue, ACCENT.violet, ACCENT.cyan, ACCENT.pink];
+import ImportReviewDialog from '@/components/common/ImportReviewDialog';
 
 function initials(name: string): string {
   return name.split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 }
-
-function typeColor(code: string | null): string {
-  const value = code ?? '';
-  const index = [...value].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return typeColors[index % typeColors.length];
-}
-
 
 function isLocked(user: SystemUserDto): boolean {
   if (!user.locked_until) return false;
@@ -118,11 +111,86 @@ function SuspensionUntilPicker({
   );
 }
 
-function downloadTemplate(): void {
+async function downloadTemplate(groups: GroupPermissionDto[]): Promise<void> {
+  if (!groups.length) throw new Error('ยังโหลดกลุ่มสิทธิ์จากระบบไม่สำเร็จ กรุณาลองใหม่');
+  const response = await fetch('/templates/user-import-template.xlsx');
+  if (!response.ok) throw new Error('ดาวน์โหลดเทมเพลตไม่สำเร็จ');
+  const { default: JSZip } = await import('jszip');
+  const zip = await JSZip.loadAsync(await response.arrayBuffer());
+  const parser = new DOMParser();
+  const workbookFile = zip.file('xl/workbook.xml');
+  const relationshipsFile = zip.file('xl/_rels/workbook.xml.rels');
+  if (!workbookFile || !relationshipsFile) throw new Error('รูปแบบเทมเพลตไม่ถูกต้อง');
+  const workbook = parser.parseFromString(await workbookFile.async('text'), 'application/xml');
+  const relationId = Array.from(workbook.getElementsByTagNameNS('*', 'sheet'))
+    .find((sheet) => sheet.getAttribute('name') === 'กรอกข้อมูล')?.getAttribute('r:id');
+  const relationships = parser.parseFromString(await relationshipsFile.async('text'), 'application/xml');
+  const target = Array.from(relationships.getElementsByTagNameNS('*', 'Relationship'))
+    .find((item) => item.getAttribute('Id') === relationId)?.getAttribute('Target');
+  const path = target?.startsWith('/') ? target.slice(1) : target ? `xl/${target.replace(/^\.\//, '')}` : '';
+  const sheetFile = path ? zip.file(path) : null;
+  if (!sheetFile) throw new Error('ไม่พบชีตกรอกข้อมูลในเทมเพลต');
+  const namespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const sheet = parser.parseFromString(await sheetFile.async('text'), 'application/xml');
+  const sheetData = sheet.getElementsByTagNameNS(namespace, 'sheetData')[0];
+  const cols = sheet.getElementsByTagNameNS(namespace, 'cols')[0];
+  if (!sheetData || !cols) throw new Error('โครงสร้างชีตกรอกข้อมูลไม่ถูกต้อง');
+  const groupColumn = document.createElementNS(namespace, 'col');
+  groupColumn.setAttribute('min', '7');
+  groupColumn.setAttribute('max', '7');
+  groupColumn.setAttribute('hidden', '1');
+  groupColumn.setAttribute('width', '0');
+  groupColumn.setAttribute('customWidth', '1');
+  cols.appendChild(groupColumn);
+  Array.from(cols.children)
+    .sort((left, right) => Number(left.getAttribute('min')) - Number(right.getAttribute('min')))
+    .forEach((column) => cols.appendChild(column));
+  groups.forEach((group, index) => {
+    const rowNumber = index + 1;
+    let row = Array.from(sheetData.children).find((item) => item.getAttribute('r') === String(rowNumber));
+    if (!row) {
+      row = document.createElementNS(namespace, 'row');
+      row.setAttribute('r', String(rowNumber));
+      sheetData.appendChild(row);
+    }
+    const cell = document.createElementNS(namespace, 'c');
+    cell.setAttribute('r', `G${rowNumber}`);
+    cell.setAttribute('t', 'inlineStr');
+    const inline = document.createElementNS(namespace, 'is');
+    const text = document.createElementNS(namespace, 't');
+    text.textContent = group.name;
+    inline.appendChild(text);
+    cell.appendChild(inline);
+    row.appendChild(cell);
+  });
+  const dimension = sheet.getElementsByTagNameNS(namespace, 'dimension')[0];
+  if (dimension) dimension.setAttribute('ref', 'A1:G205');
+  const validations = sheet.getElementsByTagNameNS(namespace, 'dataValidations')[0];
+  if (!validations) throw new Error('ไม่พบรายการตรวจสอบข้อมูลในเทมเพลต');
+  const validation = document.createElementNS(namespace, 'dataValidation');
+  validation.setAttribute('type', 'list');
+  validation.setAttribute('allowBlank', '0');
+  validation.setAttribute('showErrorMessage', '1');
+  validation.setAttribute('errorTitle', 'เลือกกลุ่มสิทธิ์');
+  validation.setAttribute('error', 'กรุณาเลือกกลุ่มสิทธิ์จากรายการในระบบ');
+  validation.setAttribute('sqref', 'E6:E205');
+  const formula = document.createElementNS(namespace, 'formula1');
+  formula.textContent = `$G$1:$G$${groups.length}`;
+  validation.appendChild(formula);
+  validations.appendChild(validation);
+  validations.setAttribute('count', String(validations.children.length));
+  const serialized = new XMLSerializer().serializeToString(sheet);
+  zip.file(path, serialized);
+  const blob = await zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
   const anchor = window.document.createElement('a');
-  anchor.href = '/templates/user-import-template.xlsx';
+  anchor.href = url;
   anchor.download = 'user-import-template.xlsx';
   anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 function generateTemporaryPassword(): string {
@@ -139,6 +207,12 @@ interface ImportResultRow {
   password: string;
   status: 'สำเร็จ' | 'ไม่สำเร็จ';
   detail: string;
+}
+
+interface UserImportReviewRow extends ImportResultRow {
+  rowNumber: number;
+  typeId?: string;
+  groupIds?: string[];
 }
 
 async function downloadImportResult(rows: ImportResultRow[]): Promise<void> {
@@ -271,13 +345,15 @@ function formatDatabaseDate(value: string | null): string {
 export default function UserPage() {
   const router = useRouter();
   const { canManage, isViewOnly } = usePagePermission();
-  const importInputRef = React.useRef<HTMLInputElement>(null);
+  const importReviewRowsRef = React.useRef<UserImportReviewRow[]>([]);
   const [users, setUsers] = React.useState<SystemUserDto[]>([]);
   const [statuses, setStatuses] = React.useState<StatusDto[]>([]);
   const [userTypes, setUserTypes] = React.useState<RefDto[]>([]);
   const [groups, setGroups] = React.useState<GroupPermissionDto[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [importing, setImporting] = React.useState(false);
+  const [importDialogOpen, setImportDialogOpen] = React.useState(false);
+  const [downloadingTemplate, setDownloadingTemplate] = React.useState(false);
   const [busyIds, setBusyIds] = React.useState<Set<string>>(() => new Set());
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState('');
@@ -339,6 +415,17 @@ export default function UserPage() {
       return next;
     });
   }, []);
+
+  const handleDownloadTemplate = React.useCallback(async () => {
+    setDownloadingTemplate(true);
+    try {
+      await downloadTemplate(groups);
+    } catch (error) {
+      await alert.error('ดาวน์โหลดเทมเพลตไม่สำเร็จ', errorMessage(error));
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  }, [groups]);
 
   const replaceUser = React.useCallback((updated: SystemUserDto) => {
     setUsers((current) => current.map((item) => (item.id === updated.id ? updated : item)));
@@ -450,123 +537,103 @@ export default function UserPage() {
     }
   }, [setBusy]);
 
-  const importWorkbook = React.useCallback(async (file: File) => {
+  const parseUserImport = React.useCallback(async (file: File): Promise<UserImportReviewRow[]> => {
+    const { default: readXlsxFile, readSheetNames } = await import('read-excel-file');
+    const sheetNames = await readSheetNames(file);
+    if (!sheetNames.includes('กรอกข้อมูล')) throw new Error('ไม่พบ sheet “กรอกข้อมูล” กรุณาใช้ไฟล์เทมเพลตจากระบบ');
+    const workbookRows = await readXlsxFile(file, { sheet: 'กรอกข้อมูล' });
+    const expectedHeaders = ['ชื่อ-นามสกุล *', 'อีเมล *', 'ชื่อผู้ใช้ *', 'บทบาท *', 'กลุ่มสิทธิ์ *'];
+    const actualHeaders = expectedHeaders.map((_header, index) => String(workbookRows[3]?.[index] ?? '').trim());
+    if (actualHeaders.some((header, index) => header !== expectedHeaders[index])) {
+      throw new Error('ชื่อหัวคอลัมน์ไม่ตรงกับเทมเพลต กรุณาดาวน์โหลดไฟล์ใหม่แล้วกรอกอีกครั้ง');
+    }
+
+    const typeByCode = new Map(userTypes.map((item) => [item.code?.toUpperCase(), item.id]));
+    const groupByName = new Map(groups.map((group) => [group.name.trim().toLocaleLowerCase('th'), group]));
+    const parsed: UserImportReviewRow[] = [];
+    for (let rowIndex = 5; rowIndex < workbookRows.length; rowIndex += 1) {
+      const rowNumber = rowIndex + 1;
+      const [name, email, username, role, groupNamesText] = [0, 1, 2, 3, 4]
+        .map((column) => String(workbookRows[rowIndex]?.[column] ?? '').trim());
+      if (![name, email, username, role, groupNamesText].some(Boolean)) continue;
+      const resultBase = { rowNumber, name, email, username, groups: groupNamesText, password: '' };
+      try {
+        if (!name || !email || !username || !role || !groupNamesText) throw new Error('กรอกข้อมูลที่มีเครื่องหมาย * ไม่ครบ');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('รูปแบบอีเมลไม่ถูกต้อง');
+        const typeId = typeByCode.get(role.toUpperCase());
+        if (!typeId) throw new Error(`บทบาท “${role}” ไม่ถูกต้อง`);
+        const groupNames = groupNamesText.split(',').map((value) => value.trim()).filter(Boolean);
+        const selectedGroups = groupNames.map((groupName) => {
+          const group = groupByName.get(groupName.toLocaleLowerCase('th'));
+          if (!group) throw new Error(`ไม่พบกลุ่มสิทธิ์ “${groupName}”`);
+          return group;
+        });
+        parsed.push({ ...resultBase, status: 'สำเร็จ', detail: 'ข้อมูลพร้อมเพิ่มเข้าระบบ', typeId, groupIds: selectedGroups.map((group) => group.id) });
+      } catch (error) {
+        parsed.push({ ...resultBase, status: 'ไม่สำเร็จ', detail: errorMessage(error) });
+      }
+    }
+    if (!parsed.length) throw new Error('ไม่พบข้อมูล กรุณากรอกข้อมูลจริงตั้งแต่แถวที่ 6 เป็นต้นไป');
+    importReviewRowsRef.current = parsed;
+    return parsed;
+  }, [groups, userTypes]);
+
+  const canSelectUserImport = React.useCallback((row: UserImportReviewRow) => Boolean(row.typeId && row.groupIds), []);
+  const confirmUserImport = React.useCallback(async (selectedRows: UserImportReviewRow[]) => {
     setImporting(true);
+    const selectedRowNumbers = new Set(selectedRows.map((row) => row.rowNumber));
+    const results: ImportResultRow[] = [];
+    const failures: string[] = [];
     try {
-      const { default: readXlsxFile, readSheetNames } = await import('read-excel-file');
-      const sheetNames = await readSheetNames(file);
-      if (!sheetNames.includes('กรอกข้อมูล')) {
-        throw new Error('ไม่พบ sheet “กรอกข้อมูล” กรุณาใช้ไฟล์เทมเพลตจากระบบ');
-      }
-      const workbookRows = await readXlsxFile(file, { sheet: 'กรอกข้อมูล' });
-
-      const expectedHeaders = ['ชื่อ-นามสกุล *', 'อีเมล *', 'ชื่อผู้ใช้ *', 'บทบาท *', 'กลุ่มสิทธิ์ *'];
-      const actualHeaders = expectedHeaders.map((_header, index) => String(workbookRows[3]?.[index] ?? '').trim());
-      if (actualHeaders.some((header, index) => header !== expectedHeaders[index])) {
-        throw new Error('ชื่อหัวคอลัมน์ไม่ตรงกับเทมเพลต กรุณาดาวน์โหลดไฟล์ใหม่แล้วกรอกอีกครั้ง');
-      }
-
-      const typeByCode = new Map(userTypes.map((item) => [item.code?.toUpperCase(), item.id]));
-      const groupByName = new Map(
-        groups.map((group) => [group.name.trim().toLocaleLowerCase('th'), group]),
-      );
-      const failures: string[] = [];
-      const results: ImportResultRow[] = [];
-
-      for (let rowIndex = 5; rowIndex < workbookRows.length; rowIndex += 1) {
-        const rowNumber = rowIndex + 1;
-        const [name, email, username, role, groupNamesText] = [0, 1, 2, 3, 4]
-          .map((column) => String(workbookRows[rowIndex]?.[column] ?? '').trim());
-        if (![name, email, username, role, groupNamesText].some(Boolean)) continue;
-
+      for (const candidate of importReviewRowsRef.current) {
+        if (!canSelectUserImport(candidate)) {
+          results.push(candidate);
+          failures.push(`แถว ${candidate.rowNumber}: ${candidate.detail}`);
+          continue;
+        }
+        if (!selectedRowNumbers.has(candidate.rowNumber)) {
+          results.push({ ...candidate, password: '', status: 'ไม่สำเร็จ', detail: 'ผู้ใช้เลือกไม่เพิ่มรายการนี้' });
+          continue;
+        }
+        let createdUser: SystemUserDto | null = null;
+        const temporaryPassword = generateTemporaryPassword();
         try {
-          if (!name || !email || !username || !role || !groupNamesText) {
-            throw new Error('กรอกข้อมูลที่มีเครื่องหมาย * ไม่ครบ');
-          }
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            throw new Error('รูปแบบอีเมลไม่ถูกต้อง');
-          }
-          const typeId = typeByCode.get(role.toUpperCase());
-          if (!typeId) throw new Error(`บทบาท “${role}” ไม่ถูกต้อง`);
-
-          const groupNames = groupNamesText.split(',').map((value) => value.trim()).filter(Boolean);
-          const selectedGroups = groupNames.map((groupName) => {
-            const group = groupByName.get(groupName.toLocaleLowerCase('th'));
-            if (!group) throw new Error(`ไม่พบกลุ่มสิทธิ์ “${groupName}”`);
-            return group;
-          });
-          const temporaryPassword = generateTemporaryPassword();
-          const createdUser = await userService.create({
-            name,
-            email,
-            username,
+          createdUser = await userService.create({
+            name: candidate.name,
+            email: candidate.email,
+            username: candidate.username,
             password: temporaryPassword,
-            user_type_id: typeId,
+            user_type_id: candidate.typeId!,
             status_code: 'ACTIVE',
             must_change_password: true,
           });
-          try {
-            for (const group of selectedGroups) {
-              await groupPermissionService.addUsers(group.id, [createdUser.id]);
-            }
-          } catch (error) {
-            await userService.remove(createdUser.id).catch(() => undefined);
-            throw error;
-          }
-          results.push({
-            name,
-            email,
-            username,
-            groups: groupNamesText,
-            password: temporaryPassword,
-            status: 'สำเร็จ',
-            detail: 'สร้างบัญชีและเพิ่มเข้ากลุ่มสิทธิ์แล้ว',
-          });
+          for (const groupId of candidate.groupIds ?? []) await groupPermissionService.addUsers(groupId, [createdUser.id]);
+          results.push({ ...candidate, password: temporaryPassword, status: 'สำเร็จ', detail: 'สร้างบัญชีและเพิ่มเข้ากลุ่มสิทธิ์แล้ว' });
         } catch (error) {
+          if (createdUser) await userService.remove(createdUser.id).catch(() => undefined);
           const detail = errorMessage(error);
-          failures.push(`แถว ${rowNumber}: ${detail}`);
-          results.push({
-            name,
-            email,
-            username,
-            groups: groupNamesText,
-            password: '',
-            status: 'ไม่สำเร็จ',
-            detail,
-          });
+          failures.push(`แถว ${candidate.rowNumber}: ${detail}`);
+          results.push({ ...candidate, password: '', status: 'ไม่สำเร็จ', detail });
         }
-      }
-      if (results.length === 0) {
-        throw new Error('ไม่พบข้อมูล กรุณากรอกข้อมูลจริงตั้งแต่แถวที่ 6 เป็นต้นไป');
       }
       await loadUsers();
       const importedCount = results.filter((row) => row.status === 'สำเร็จ').length;
       try {
         await downloadImportResult(results);
       } catch (error) {
-        await alert.warning(
-          'นำเข้าข้อมูลแล้ว แต่ดาวน์โหลดผลลัพธ์ไม่สำเร็จ',
-          `${errorMessage(error)} (สำเร็จ ${importedCount}, ไม่สำเร็จ ${failures.length})`,
-        );
+        await alert.warning('เพิ่มข้อมูลแล้ว แต่ดาวน์โหลดผลลัพธ์ไม่สำเร็จ', `${errorMessage(error)} (สำเร็จ ${importedCount}, ไม่สำเร็จ ${results.length - importedCount})`);
         return;
       }
-      if (failures.length > 0) {
-        await alert.warning(
-          `นำเข้าสำเร็จ ${importedCount} รายการ, ไม่สำเร็จ ${failures.length} รายการ`,
-          `${failures.slice(0, 5).join('\n')}\nระบบดาวน์โหลดไฟล์ผลลัพธ์ทั้งหมดแล้ว`,
-        );
+      if (failures.length || results.some((row) => row.detail.includes('เลือกไม่เพิ่ม'))) {
+        await alert.warning(`เพิ่มผู้ใช้สำเร็จ ${importedCount} รายการ`, `${failures.slice(0, 5).join('\n') || 'มีบางรายการที่ยกเลิก'}\nดาวน์โหลดไฟล์ผลการนำเข้าแล้ว`);
       } else {
-        await alert.success(
-          'นำเข้าสำเร็จ',
-          `เพิ่มผู้ใช้งาน ${importedCount} รายการ และดาวน์โหลดไฟล์ผลการนำเข้าแล้ว`,
-        );
+        await alert.success('เพิ่มผู้ใช้สำเร็จ', `เพิ่มผู้ใช้งาน ${importedCount} รายการ และดาวน์โหลดไฟล์ผลการนำเข้าแล้ว`);
       }
-    } catch (error) {
-      await alert.error('นำเข้าไม่สำเร็จ', errorMessage(error));
+      importReviewRowsRef.current = [];
     } finally {
       setImporting(false);
     }
-  }, [groups, loadUsers, userTypes]);
+  }, [canSelectUserImport, loadUsers]);
 
   const typeOptions = React.useMemo(() => [...userTypes].sort((left, right) => left.name.localeCompare(right.name, 'th')), [userTypes]);
   const statusOptions = React.useMemo(() => [...statuses].sort((left, right) => left.name.localeCompare(right.name, 'th')), [statuses]);
@@ -590,7 +657,7 @@ export default function UserPage() {
       {
         field: 'name', headerName: 'ผู้ใช้งาน', flex: 1.5, minWidth: 250,
         renderCell: (params: GridRenderCellParams<SystemUserDto>) => {
-          const avatarColor = typeColor(params.row.user_type.code);
+          const avatarColor = userTypeColor(params.row.user_type.code);
           const hasProfile = Boolean(params.row.profile_url);
           return (
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', width: '100%', minWidth: 0, overflow: 'hidden' }}>
@@ -632,7 +699,7 @@ export default function UserPage() {
         field: 'user_type', headerName: 'ประเภทผู้ใช้งาน', width: 165,
         valueGetter: (_value, row) => row.user_type.name,
         renderCell: (params: GridRenderCellParams<SystemUserDto>) => (
-          <Chip size="sm" variant="plain" label={params.row.user_type.name} color={typeColor(params.row.user_type.code)} />
+          <Chip size="sm" variant="plain" label={params.row.user_type.name} color={userTypeColor(params.row.user_type.code)} />
         ),
       },
       {
@@ -739,21 +806,30 @@ export default function UserPage() {
 
   return (
     <>
+      <ImportReviewDialog<UserImportReviewRow>
+        open={importDialogOpen}
+        title="นำเข้าผู้ใช้งาน"
+        description="เลือกไฟล์ Excel เพื่อตรวจข้อมูลก่อน จากนั้นเลือกผู้ใช้ที่ต้องการเพิ่มเข้าระบบ"
+        parseFile={parseUserImport}
+        getRowKey={(row) => String(row.rowNumber)}
+        canSelect={canSelectUserImport}
+        renderRow={(row) => (
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', py: 0.5 }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.name || 'ไม่มีชื่อ'} · {row.username || 'ไม่มีชื่อผู้ใช้'}</Typography>
+              <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} · {row.email || 'ไม่มีอีเมล'} · กลุ่มสิทธิ์: {row.groups || '—'}</Typography>
+              {!canSelectUserImport(row) && <Typography variant="caption" sx={{ display: 'block' }} color="error.main">{row.detail}</Typography>}
+            </Box>
+            <Chip size="sm" color={canSelectUserImport(row) ? ACCENT.green : ACCENT.red} variant="plain" label={canSelectUserImport(row) ? 'พร้อมเพิ่ม' : 'ตรวจไม่ผ่าน'} />
+          </Stack>
+        )}
+        onConfirm={confirmUserImport}
+        onClose={() => { setImportDialogOpen(false); importReviewRowsRef.current = []; }}
+      />
       <PageLoadingOverlay
         open={loading}
         title="กำลังโหลดรายชื่อผู้ใช้งาน"
         description="ระบบกำลังดึงข้อมูลบัญชี ประเภท และสถานะผู้ใช้งาน"
-      />
-      <input
-        ref={importInputRef}
-        hidden
-        type="file"
-        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (file) void importWorkbook(file);
-        }}
       />
       <Stack spacing={3} sx={{ minWidth: 0 }}>
         <PageHeader
@@ -763,8 +839,8 @@ export default function UserPage() {
           description={isViewOnly ? 'ดูบัญชีและประเภทผู้ใช้งาน (สิทธิ์ดูอย่างเดียว)' : 'จัดการบัญชี ประเภท และสถานะผู้ใช้งาน'}
           actions={canManage ? (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
-              <Button variant="outlined" color="#ffffff" startIcon={FileDownloadOutlinedIcon} onClick={downloadTemplate}>ดาวน์โหลดเทมเพลต</Button>
-              <Button variant="soft" color="#ffffff" startIcon={UploadFileOutlinedIcon} loading={importing} onClick={() => importInputRef.current?.click()}>นำเข้าผู้ใช้งาน</Button>
+              <Button variant="outlined" color="#ffffff" startIcon={FileDownloadOutlinedIcon} loading={downloadingTemplate} disabled={loading} onClick={() => void handleDownloadTemplate()}>ดาวน์โหลดเทมเพลต</Button>
+              <Button variant="soft" color="#ffffff" startIcon={UploadFileOutlinedIcon} loading={importing} onClick={() => setImportDialogOpen(true)}>นำเข้าผู้ใช้งาน</Button>
               <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={() => router.push('/permission-management/user/add')}>เพิ่มผู้ใช้งาน</Button>
             </Stack>
           ) : undefined}

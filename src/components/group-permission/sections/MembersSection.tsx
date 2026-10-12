@@ -8,24 +8,15 @@ import PeopleIcon from '@mui/icons-material/People';
 import SectionAccordion from '../SectionAccordion';
 import FilterBar from '@/components/common/FilterBar';
 import Chip from '@/components/common/Chip';
-import { ACCENT } from '@/theme/accents';
+import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
 import { userTypeOptions, type UserTypeOption } from '../groupPermissionForm';
 import type { SystemUserDto } from '@/models';
 
-/** Accent per user type, assigned by position so colours stay stable. */
-const TYPE_COLORS = [
-  ACCENT.blue,
-  ACCENT.violet,
-  ACCENT.cyan,
-  ACCENT.amber,
-  ACCENT.pink,
-  ACCENT.teal,
-  ACCENT.indigo,
-] as const;
-
-const colorOfType = (types: UserTypeOption[], typeId: string): string =>
-  TYPE_COLORS[Math.max(0, types.findIndex((t) => t.id === typeId)) % TYPE_COLORS.length];
+const colorOfType = (types: UserTypeOption[], typeId: string): string => {
+  const type = types.find((item) => item.id === typeId);
+  return userTypeColor(type?.code);
+};
 
 /**
  * Initials for an avatar: strips leading Thai academic/title prefixes

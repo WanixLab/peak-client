@@ -44,10 +44,6 @@ const DEPARTMENT_OPTIONS = DEPARTMENTS.map((department) => ({
   value: department.id,
   label: department.name,
 }));
-const STATUS_OPTIONS = [
-  { value: 'published', label: 'เผยแพร่แล้ว' },
-  { value: 'draft', label: 'ฉบับร่าง' },
-];
 
 /** กล่องเพิ่ม/แก้ไขวิชา — remount ใหม่ทุกครั้งที่เปิด (ผ่าน `key`) เพื่อ seed จาก `initial` */
 export default function SubjectFormDialog({
@@ -58,15 +54,15 @@ export default function SubjectFormDialog({
 }: {
   open: boolean;
   initial?: SubjectInput;
-  onClose: () => void;
-  onSubmit: (input: SubjectInput) => void;
+  onClose: () => void | Promise<void>;
+  onSubmit: (input: SubjectInput) => void | Promise<void>;
 }) {
   const { control, handleSubmit, formState } = useForm<SubjectFormValues>({
     resolver: zodResolver(subjectFormSchema),
     defaultValues: initial ? { ...emptyValues(), ...initial } : emptyValues(),
     mode: 'onTouched',
   });
-  const { errors, isDirty } = formState;
+  const { errors, isDirty, isSubmitting } = formState;
   const evaluationMode = useWatch({ control, name: 'evaluationMode' });
 
   const normalize = (data: SubjectFormValues): SubjectInput => ({
@@ -75,7 +71,9 @@ export default function SubjectFormDialog({
     name: data.name.trim(),
   });
 
-  const submit = handleSubmit((data) => onSubmit(normalize(data)));
+  const submit = handleSubmit(async (data) => {
+    if (await alert.confirm('ยืนยันการบันทึก?', 'ต้องการบันทึกข้อมูลใช่หรือไม่', { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' })) await onSubmit({ ...normalize(data), status: 'published' });
+  });
 
   // Save draft still runs zod validation, then forces status = "draft".
   const saveDraft = handleSubmit(async (data) => {
@@ -85,7 +83,7 @@ export default function SubjectFormDialog({
       `เก็บ “${input.name}” เป็นฉบับร่างใช่หรือไม่`,
       { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' },
     );
-    if (confirmed) onSubmit(input);
+    if (confirmed) await onSubmit(input);
   });
 
   return (
@@ -100,13 +98,13 @@ export default function SubjectFormDialog({
       }
       actions={(close) => (
         <>
-          <Button variant="solid" color={ACCENT.red} onClick={close} startIcon={CloseRoundedIcon}>
+          <Button variant="solid" color={ACCENT.red} disabled={isSubmitting} onClick={close} startIcon={CloseRoundedIcon}>
             ยกเลิก
           </Button>
-          <Button variant="solid" color={ACCENT.slate} onClick={saveDraft} startIcon={SaveOutlinedIcon}>
+          <Button variant="outlined" color={ACCENT.green} disabled={isSubmitting} onClick={saveDraft} startIcon={SaveOutlinedIcon}>
             บันทึกฉบับร่าง
           </Button>
-          <Button variant="solid" color={ACCENT.green} onClick={submit} startIcon={SaveOutlinedIcon}>
+          <Button variant="solid" color={ACCENT.green} loading={isSubmitting} onClick={submit} startIcon={SaveOutlinedIcon}>
             บันทึก
           </Button>
         </>
@@ -159,13 +157,6 @@ export default function SubjectFormDialog({
           label="สาขา"
           options={DEPARTMENT_OPTIONS}
           helperText="เลือกสาขาที่รับผิดชอบรายวิชานี้"
-        />
-        <RHFSelect
-          control={control}
-          name="status"
-          label="สถานะ"
-          options={STATUS_OPTIONS}
-          helperText="กำหนดสถานะการใช้งานรายวิชา"
         />
       </Stack>
     </FormDialogShell>

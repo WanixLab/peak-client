@@ -102,7 +102,7 @@ export default function GroupsPage() {
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="กลุ่มทั้งหมด"
             value={summary.totalGroups}
@@ -110,7 +110,7 @@ export default function GroupsPage() {
             color={ACCENT.violet}
           />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="วิชาที่ใช้กลุ่ม"
             value={summary.groupableSubjects}
@@ -118,7 +118,7 @@ export default function GroupsPage() {
             color={ACCENT.cyan}
           />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="นักศึกษาที่อยู่ในกลุ่ม"
             value={summary.studentsGrouped}
@@ -126,7 +126,7 @@ export default function GroupsPage() {
             color={ACCENT.green}
           />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="ขนาดกลุ่มเฉลี่ย"
             value={summary.avgSize}

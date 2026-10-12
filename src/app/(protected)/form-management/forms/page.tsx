@@ -789,7 +789,7 @@ export default function FormListPage() {
         />
 
         <Grid container spacing={2}>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="แบบฟอร์มทั้งหมด"
               value={
@@ -804,7 +804,7 @@ export default function FormListPage() {
               color={ACCENT.violet}
             />
           </Grid>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="เผยแพร่แล้ว"
               value={
@@ -819,7 +819,7 @@ export default function FormListPage() {
               color={ACCENT.green}
             />
           </Grid>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="มีฉบับร่าง"
               value={
@@ -834,7 +834,7 @@ export default function FormListPage() {
               color={ACCENT.amber}
             />
           </Grid>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="เก็บถาวร"
               value={

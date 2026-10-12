@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
+import { useAcademicData } from "@/components/academic-data/AcademicDataProvider";
 import {
   Avatar,
   Box,
@@ -23,15 +25,12 @@ import DeleteIcon from "@mui/icons-material/DeleteOutlined";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import GroupsIcon from "@mui/icons-material/Groups";
-import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
+import DraftIcon from "@mui/icons-material/EditNoteOutlined";
 import PageHeader from "@/components/common/PageHeader";
 import KpiCard from "@/components/common/KpiCard";
 import FilterBar from "@/components/common/FilterBar";
 import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
-import SubjectFormDialog, {
-  type SubjectInput,
-} from "@/components/academic-data/SubjectFormDialog";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
@@ -39,23 +38,20 @@ import { dataGridSx } from "@/theme/dataGrid";
 import {
   DEPARTMENTS,
   EVAL_MODE_META,
-  SUBJECTS,
   departmentName,
-  evaluationsOfSubject,
   type EvaluationMode,
   type Subject,
 } from "@/data/academicData";
 
 export default function CoursesPage() {
-  const [subjects, setSubjects] = React.useState<Subject[]>(SUBJECTS);
+  const { subjects, setSubjects } = useAcademicData();
+  const router = useRouter();
   const [search, setSearch] = React.useState("");
   const [dept, setDept] = React.useState("all");
   const [status, setStatus] = React.useState("all");
   const [mode, setMode] = React.useState("all");
 
-  const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [editing, setEditing] = React.useState<Subject | null>(null);
-  const [formKey, setFormKey] = React.useState(0);
+
 
   const rows = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -77,33 +73,13 @@ export default function CoursesPage() {
       published: subjects.filter((s) => s.status === "published").length,
       groupMode: subjects.filter((s) => s.evaluationMode !== "individual")
         .length,
-      evaluations: subjects.reduce(
-        (sum, s) => sum + evaluationsOfSubject(s).length,
-        0,
-      ),
+      drafts: subjects.filter((s) => s.status === "draft").length,
     }),
     [subjects],
   );
 
-  const openAdd = () => {
-    setEditing(null);
-    setFormKey((k) => k + 1);
-    setDialogOpen(true);
-  };
-  const openEdit = (subject: Subject) => {
-    setEditing(subject);
-    setFormKey((k) => k + 1);
-    setDialogOpen(true);
-  };
-
-  const handleSubmit = (input: SubjectInput) => {
-    setSubjects((prev) =>
-      editing
-        ? prev.map((s) => (s.id === editing.id ? { ...s, ...input } : s))
-        : [...prev, { ...input, id: `subj-${Date.now()}` }],
-    );
-    setDialogOpen(false);
-  };
+  const openAdd = () => router.push('/academic-data/courses/add');
+  const openEdit = (item: Subject) => router.push(`/academic-data/courses/edit/${encodeURIComponent(item.id)}`);
 
   const requestDelete = async (subject: Subject) => {
     if (
@@ -120,8 +96,7 @@ export default function CoursesPage() {
     await alert.success("ลบแล้ว", `ลบรายวิชา “${subject.code}” เรียบร้อย`);
   };
 
-  const columns = React.useMemo<GridColDef<Subject>[]>(
-    () => [
+  const columns: GridColDef<Subject>[] = [
       {
         field: "sequence",
         headerName: "ลำดับ",
@@ -181,11 +156,7 @@ export default function CoursesPage() {
               <Typography variant="body2" noWrap>
                 {params.row.name}
               </Typography>
-              {params.row.description && (
-                <Typography variant="caption" color="text.secondary" noWrap>
-                  {params.row.description}
-                </Typography>
-              )}
+
             </Box>
           </Stack>
         ),
@@ -222,23 +193,19 @@ export default function CoursesPage() {
         },
       },
       {
-        field: "evaluations",
-        headerName: "การประเมิน",
-        width: 130,
-        align: "center",
-        headerAlign: "center",
-        renderCell: (params: GridRenderCellParams<Subject>) => {
-          const n = evaluationsOfSubject(params.row).length;
-          return (
-            <Chip
-              size="sm"
-              icon={AssignmentIndIcon}
-              label={`${n} รายการ`}
-              color={n > 0 ? ACCENT.green : ACCENT.pink}
-              variant="plain"
-            />
-          );
-        },
+        field: "description",
+        headerName: "รายละเอียด",
+        flex: 1.5,
+        minWidth: 240,
+        renderCell: (params: GridRenderCellParams<Subject>) => (
+          <Stack sx={{ height: "100%", justifyContent: "center", minWidth: 0, width: "100%" }}>
+            <Tooltip title={params.row.description || ""}>
+              <Typography variant="body2" color="text.secondary" noWrap>
+                {params.row.description?.trim() || "—"}
+              </Typography>
+            </Tooltip>
+          </Stack>
+        ),
       },
       {
         field: "status",
@@ -256,7 +223,7 @@ export default function CoursesPage() {
             <Chip
               size="sm"
               label="ฉบับร่าง"
-              color={ACCENT.gray}
+              color={ACCENT.amber}
               variant="plain"
             />
           ),
@@ -313,9 +280,7 @@ export default function CoursesPage() {
           </Stack>
         ),
       },
-    ],
-    [],
-  );
+    ];
 
   const filtersActive =
     dept !== "all" ||
@@ -330,8 +295,11 @@ export default function CoursesPage() {
   };
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={2.5}>
       <PageHeader
+        eyebrow="ACADEMIC DATA"
+        icon={MenuBookIcon}
+        gradientTo={ACCENT.violet}
         title="รายวิชา"
         description="ข้อมูลจากตาราง courses — รหัสวิชา ชื่อวิชา ภาควิชา ประเภทการประเมิน และสถานะ"
         actions={
@@ -342,7 +310,7 @@ export default function CoursesPage() {
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="วิชาทั้งหมด"
             value={summary.total}
@@ -350,7 +318,7 @@ export default function CoursesPage() {
             color={ACCENT.violet}
           />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="เผยแพร่แล้ว"
             value={summary.published}
@@ -358,7 +326,7 @@ export default function CoursesPage() {
             color={ACCENT.green}
           />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="ประเมินเป็นกลุ่ม"
             value={summary.groupMode}
@@ -367,13 +335,13 @@ export default function CoursesPage() {
             caption="รวมโหมด “ได้ทั้งสองแบบ”"
           />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
-            label="การประเมินทั้งหมด"
-            value={summary.evaluations}
-            icon={AssignmentIndIcon}
+            label="รายวิชาฉบับร่าง"
+            value={summary.drafts}
+            icon={DraftIcon}
             color={ACCENT.amber}
-            caption="รวมทุกวิชา"
+            caption="รายวิชาที่ยังไม่เผยแพร่"
           />
         </Grid>
       </Grid>
@@ -458,24 +426,6 @@ export default function CoursesPage() {
         />
       </Card>
 
-      <SubjectFormDialog
-        key={formKey}
-        open={dialogOpen}
-        initial={
-          editing
-            ? {
-                code: editing.code,
-                name: editing.name,
-                description: editing.description ?? "",
-                departmentId: editing.departmentId,
-                status: editing.status,
-                evaluationMode: editing.evaluationMode,
-              }
-            : undefined
-        }
-        onClose={() => setDialogOpen(false)}
-        onSubmit={handleSubmit}
-      />
     </Stack>
   );
 }

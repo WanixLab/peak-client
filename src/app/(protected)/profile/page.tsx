@@ -33,9 +33,8 @@ import { fetchSession } from '@/redux/slices/authSlice';
 import { ApiError } from '@/services/apiClient';
 import * as authService from '@/services/authService';
 import { ACCENT } from '@/theme/accents';
+import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
-
-const avatarColors = [ACCENT.blue, ACCENT.violet, ACCENT.cyan, ACCENT.pink];
 
 interface ProfileFormValue {
   name: string;
@@ -51,11 +50,6 @@ function initials(name: string): string {
     .slice(0, 2)
     .join('')
     .toUpperCase();
-}
-
-function avatarColor(code: string): string {
-  const index = [...code].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return avatarColors[index % avatarColors.length];
 }
 
 function displayDateTime(value: string | null | undefined): string {
@@ -151,7 +145,7 @@ export default function ProfilePage() {
       && passwordMatches
       && password.next !== password.current,
   );
-  const color = avatarColor(user?.userType?.code ?? user?.role ?? 'USER');
+  const color = userTypeColor(user?.userType?.code ?? user?.role ?? 'USER');
   const hasProfile = Boolean(profile.profile_url.trim());
 
   const saveProfile = async () => {

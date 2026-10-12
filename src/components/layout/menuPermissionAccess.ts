@@ -6,7 +6,12 @@ import type {
 
 const VIEW_ACTION = 'VIEW';
 const MANAGE_ACTION = 'MANAGE';
-const OPERATION_ROUTES = new Set(['add', 'edit']);
+const OPERATION_ROUTES = new Set(['add', 'edit', 'import']);
+/**
+ * Read-only sub-routes of a menu page (`.../view/{id}`). The keyword — not the
+ * id — marks the route, because record ids are not always UUIDs.
+ */
+const DETAIL_ROUTES = new Set(['view']);
 const UUID_ROUTE_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RENAMED_ROUTE_PREFIXES = new Map([
   ['/user-management', '/permission-management'],
@@ -59,6 +64,9 @@ function findPermissionEntry(
     const firstSegment = nestedSegments[0];
     if (OPERATION_ROUTES.has(firstSegment)) {
       return [{ entry, menuPath, isOperationRoute: true }];
+    }
+    if (DETAIL_ROUTES.has(firstSegment)) {
+      return [{ entry, menuPath, isOperationRoute: false }];
     }
     return nestedSegments.length === 1 && UUID_ROUTE_SEGMENT.test(firstSegment)
       ? [{ entry, menuPath, isOperationRoute: false }]

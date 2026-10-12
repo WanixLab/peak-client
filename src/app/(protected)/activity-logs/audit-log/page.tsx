@@ -482,16 +482,16 @@ export default function AuditLogPage() {
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, lg: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard variant="compact" label="ทั้งหมด" value={summary.total} icon={FactCheckOutlinedIcon} color={ACCENT.blue} />
         </Grid>
-        <Grid size={{ xs: 6, lg: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard variant="compact" label="สำเร็จ" value={summary.success} icon={CheckCircleOutlineIcon} color={ACCENT.green} />
         </Grid>
-        <Grid size={{ xs: 6, lg: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard variant="compact" label="ล้มเหลว" value={summary.failed} icon={ErrorOutlineIcon} color={ACCENT.red} />
         </Grid>
-        <Grid size={{ xs: 6, lg: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard variant="compact" label="โมดูลที่เกี่ยวข้อง" value={summary.module_count} icon={Inventory2OutlinedIcon} color={ACCENT.violet} />
         </Grid>
       </Grid>

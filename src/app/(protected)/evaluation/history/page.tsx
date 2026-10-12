@@ -345,16 +345,16 @@ export default function EvaluationHistoryPage() {
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard label="การประเมินที่ส่งแล้ว" value={summary.count} icon={HistoryIcon} color={ACCENT.violet} caption="ตามที่แสดง" />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard label="คะแนนเฉลี่ยที่ให้" value={`${summary.avg}/${SCALE_MAX}`} icon={GradeIcon} color={ACCENT.green} caption="เฉลี่ยของที่แสดง" />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard label="ทีมที่ประเมิน" value={summary.teams} icon={GroupsIcon} color={ACCENT.blue} caption="หัวข้อเดียวกันทุกทีม" />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard label="ผู้ประเมิน" value={summary.advisors} icon={SupervisorAccountIcon} color={ACCENT.cyan} caption="แบ่งหัวข้อไม่ทับ" />
         </Grid>
       </Grid>

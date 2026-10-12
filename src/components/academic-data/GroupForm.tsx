@@ -11,7 +11,7 @@ import Button from '@/components/common/Button';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
-import { STUDENTS, type Subject } from '@/data/academicData';
+import { type Subject } from '@/data/academicData';
 import StudentMembersPicker, {
   type StudentGroupMembership,
 } from '@/components/academic-data/StudentMembersPicker';
@@ -20,6 +20,8 @@ import {
   type GroupFormValues,
 } from '@/components/validate/groupForm';
 import { labelSx, RHFText } from './formKit';
+
+import { useAcademicData } from './AcademicDataProvider';
 
 export type { GroupFormValues };
 
@@ -35,6 +37,7 @@ export default function GroupForm({
   onClose: () => void;
   onSubmit: (input: GroupFormValues) => void;
 }) {
+  const { students } = useAcademicData();
   const { control, handleSubmit, setValue, formState } = useForm<GroupFormValues>({
     resolver: zodResolver(groupFormSchema),
     defaultValues: initial ?? { name: '', memberships: [] },
@@ -77,7 +80,7 @@ export default function GroupForm({
             เลือกนักศึกษา กำหนดบทบาท และระบุตำแหน่งหน้าที่ของแต่ละคน
           </Typography>
           <StudentMembersPicker
-            students={STUDENTS}
+            students={students}
             memberships={memberships}
             onChange={setMemberships}
           />

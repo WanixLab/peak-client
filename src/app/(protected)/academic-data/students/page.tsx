@@ -1,6 +1,13 @@
 "use client";
 
+import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
+import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
+import UploadIcon from '@mui/icons-material/UploadFileOutlined';
+import { downloadStudentTemplate } from '@/utils/studentImport';
+import StudentImportDialog from '@/components/academic-data/StudentImportDialog';
 import * as React from "react";
+import { useRouter } from "next/navigation";
+import { useAcademicData } from "@/components/academic-data/AcademicDataProvider";
 import {
   Avatar,
   Box,
@@ -29,18 +36,11 @@ import KpiCard from "@/components/common/KpiCard";
 import FilterBar from "@/components/common/FilterBar";
 import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
-import StudentFormDialog, {
-  type StudentInput,
-} from "@/components/academic-data/StudentFormDialog";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { dataGridSx } from "@/theme/dataGrid";
 import {
-  DEPARTMENTS,
-  GROUPS,
-  STUDENTS,
-  departmentName,
   type Student,
 } from "@/data/academicData";
 
@@ -53,21 +53,19 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
-const ENROLL_YEARS = Array.from(new Set(STUDENTS.map((s) => s.enrollYear)))
-  .sort()
-  .reverse();
-const groupsOfStudent = (studentId: string) =>
-  GROUPS.filter((g) => g.memberIds.includes(studentId));
-
 export default function StudentsPage() {
-  const [students, setStudents] = React.useState<Student[]>(STUDENTS);
+  const { students, setStudents, groups, setGroups, organization } = useAcademicData();
+  const router = useRouter();
+  const DEPARTMENTS = organization.flatMap((faculty) => faculty.children ?? []);
+  const departmentName = (id: string) => DEPARTMENTS.find((item) => item.id === id)?.name ?? '—';
+  const ENROLL_YEARS = Array.from(new Set(students.map((student) => student.enrollYear))).sort().reverse();
+  const groupsOfStudent = (id: string) => groups.filter((group) => group.memberIds.includes(id));
   const [search, setSearch] = React.useState("");
   const [dept, setDept] = React.useState("all");
   const [year, setYear] = React.useState("all");
+  const [importDialogOpen, setImportDialogOpen] = React.useState(false);
 
-  const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [editing, setEditing] = React.useState<Student | null>(null);
-  const [formKey, setFormKey] = React.useState(0);
+
 
   const rows = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -82,34 +80,17 @@ export default function StudentsPage() {
   }, [students, search, dept, year]);
 
   const summary = React.useMemo(() => {
-    const groupedIds = new Set(GROUPS.flatMap((g) => g.memberIds));
+    const groupedIds = new Set(groups.flatMap((g) => g.memberIds));
     return {
       total: students.length,
       departments: new Set(students.map((s) => s.departmentId)).size,
       grouped: students.filter((s) => groupedIds.has(s.id)).length,
       ungrouped: students.filter((s) => !groupedIds.has(s.id)).length,
     };
-  }, [students]);
+  }, [students, groups]);
 
-  const openAdd = () => {
-    setEditing(null);
-    setFormKey((k) => k + 1);
-    setDialogOpen(true);
-  };
-  const openEdit = (student: Student) => {
-    setEditing(student);
-    setFormKey((k) => k + 1);
-    setDialogOpen(true);
-  };
-
-  const handleSubmit = (input: StudentInput) => {
-    setStudents((prev) =>
-      editing
-        ? prev.map((s) => (s.id === editing.id ? { ...s, ...input } : s))
-        : [...prev, { ...input, id: `st-${Date.now()}` }],
-    );
-    setDialogOpen(false);
-  };
+  const openAdd = () => router.push('/academic-data/students/add');
+  const openEdit = (item: Student) => router.push(`/academic-data/students/edit/${encodeURIComponent(item.id)}`);
 
   const handleDelete = async (student: Student) => {
     if (
@@ -128,11 +109,11 @@ export default function StudentsPage() {
     setStudents((previous) =>
       previous.filter((item) => item.id !== student.id),
     );
+    setGroups((items) => items.map((group) => ({ ...group, memberIds: group.memberIds.filter((id) => id !== student.id), memberDetails: group.memberDetails?.filter((member) => member.studentId !== student.id) })));
     await alert.success("ลบแล้ว", `ลบนักศึกษา “${student.name}” เรียบร้อย`);
   };
 
-  const columns = React.useMemo<GridColDef<Student>[]>(
-    () => [
+  const columns: GridColDef<Student>[] = [
       {
         field: "sequence",
         headerName: "ลำดับ",
@@ -244,7 +225,7 @@ export default function StudentsPage() {
       {
         field: "actions",
         headerName: "จัดการ",
-        width: 100,
+        width: 140,
         sortable: false,
         filterable: false,
         disableColumnMenu: true,
@@ -260,6 +241,9 @@ export default function StudentsPage() {
               justifyContent: "center",
             }}
           >
+            <Tooltip title="ดูรายละเอียด / โปรไฟล์">
+              <IconButton size="small" aria-label="ดูรายละเอียดนักศึกษา" onClick={() => router.push(`/academic-data/students/view/${encodeURIComponent(params.row.id)}`)} sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}><VisibilityIcon fontSize="small" /></IconButton>
+            </Tooltip>
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
@@ -293,9 +277,7 @@ export default function StudentsPage() {
           </Box>
         ),
       },
-    ],
-    [],
-  );
+    ];
 
   const filtersActive =
     dept !== "all" || year !== "all" || search.trim() !== "";
@@ -306,19 +288,29 @@ export default function StudentsPage() {
   };
 
   return (
-    <Stack spacing={3}>
+    <>
+    <StudentImportDialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} />
+    <Stack spacing={2.5}>
       <PageHeader
+        eyebrow="ACADEMIC DATA"
+        icon={PeopleIcon}
+        gradientTo={ACCENT.violet}
         title="นักศึกษา"
         description="ข้อมูลจากตาราง students — ผูกบัญชีผู้ใช้ ภาควิชา รหัสนักศึกษา และปีที่เข้าศึกษา"
+        wrapActions
         actions={
+          <>
+          <Button variant="soft" color="#ffffff" startIcon={DownloadIcon} onClick={downloadStudentTemplate}>โหลดเทมเพลต</Button>
+          <Button variant="soft" color="#ffffff" startIcon={UploadIcon} onClick={() => setImportDialogOpen(true)}>นำเข้านักศึกษา</Button>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd}>
             เพิ่มนักศึกษา
           </Button>
+          </>
         }
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="นักศึกษาทั้งหมด"
             value={summary.total}
@@ -326,7 +318,7 @@ export default function StudentsPage() {
             color={ACCENT.violet}
           />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="สาขาที่มีนักศึกษา"
             value={summary.departments}
@@ -334,7 +326,7 @@ export default function StudentsPage() {
             color={ACCENT.blue}
           />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="สังกัดกลุ่มแล้ว"
             value={summary.grouped}
@@ -342,7 +334,7 @@ export default function StudentsPage() {
             color={ACCENT.green}
           />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="ยังไม่มีกลุ่ม"
             value={summary.ungrouped}
@@ -418,23 +410,7 @@ export default function StudentsPage() {
         />
       </Card>
 
-      <StudentFormDialog
-        key={formKey}
-        open={dialogOpen}
-        enrollYears={ENROLL_YEARS}
-        initial={
-          editing
-            ? {
-                code: editing.code,
-                name: editing.name,
-                departmentId: editing.departmentId,
-                enrollYear: editing.enrollYear,
-              }
-            : undefined
-        }
-        onClose={() => setDialogOpen(false)}
-        onSubmit={handleSubmit}
-      />
     </Stack>
+    </>
   );
 }

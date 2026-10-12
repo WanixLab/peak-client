@@ -256,6 +256,7 @@ export function toFormValues(
 export interface UserTypeOption {
   id: string;
   label: string;
+  code: string | null;
   /** How many users carry this type — shown on the picker card. */
   count: number;
 }
@@ -266,7 +267,12 @@ export function userTypeOptions(users: SystemUserDto[]): UserTypeOption[] {
   for (const user of users) {
     const existing = byId.get(user.user_type.id);
     if (existing) existing.count += 1;
-    else byId.set(user.user_type.id, { id: user.user_type.id, label: user.user_type.name, count: 1 });
+    else byId.set(user.user_type.id, {
+      id: user.user_type.id,
+      label: user.user_type.name,
+      code: user.user_type.code,
+      count: 1,
+    });
   }
   return [...byId.values()].sort((a, b) => a.label.localeCompare(b.label));
 }

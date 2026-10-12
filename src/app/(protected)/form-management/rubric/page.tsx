@@ -747,7 +747,7 @@ export default function RubricConfigPage() {
         )}
 
         <Grid container spacing={2}>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="Rubric ในเวอร์ชัน"
               value={loading ? <Skeleton width={40} /> : rubrics.length}
@@ -755,7 +755,7 @@ export default function RubricConfigPage() {
               color={ACCENT.violet}
             />
           </Grid>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="หัวข้อเกณฑ์"
               value={
@@ -772,7 +772,7 @@ export default function RubricConfigPage() {
               color={ACCENT.blue}
             />
           </Grid>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="คำถามให้คะแนน"
               value={loading ? <Skeleton width={40} /> : allScoredFields.length}
@@ -781,7 +781,7 @@ export default function RubricConfigPage() {
               caption={`พร้อมใช้ ${scoredFields.length} จาก ${allFields.length} คำถาม`}
             />
           </Grid>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="น้ำหนัก Rubric ที่เลือก"
               value={

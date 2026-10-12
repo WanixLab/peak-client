@@ -3,7 +3,6 @@
 import {
   Avatar,
   Box,
-  Chip,
   Divider,
   ListItemIcon,
   MenuItem,
@@ -15,6 +14,8 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import PersonIcon from '@mui/icons-material/Person';
 import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
+import Chip from '@/components/common/Chip';
+import { userTypeColor } from '@/theme/userTypeColors';
 
 function initials(name: string): string {
   return name
@@ -30,6 +31,7 @@ interface AccountMenuContentProps {
   name: string;
   username: string;
   role?: string;
+  roleCode?: string;
   avatarUrl?: string;
   avatarColor: string;
   onOpenProfile: () => void;
@@ -42,6 +44,7 @@ export default function AccountMenuContent({
   name,
   username,
   role,
+  roleCode,
   avatarUrl,
   avatarColor,
   onOpenProfile,
@@ -79,11 +82,9 @@ export default function AccountMenuContent({
             {username}
           </Typography>
           {role && (
-            <Chip
-              size="small"
-              label={role}
-              sx={{ mt: 0.75, height: 22, fontSize: 11, fontWeight: 600 }}
-            />
+            <Box sx={{ mt: 0.75, display: 'flex' }}>
+              <Chip size="sm" variant="plain" label={role} color={userTypeColor(roleCode)} />
+            </Box>
           )}
         </Box>
       </Stack>

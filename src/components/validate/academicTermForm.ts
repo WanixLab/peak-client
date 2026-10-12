@@ -35,3 +35,25 @@ export const semesterFormSchema = z
   });
 
 export type SemesterDraft = z.infer<typeof semesterFormSchema>;
+
+/** A year and its semesters are validated and saved as one unit. */
+export const buildAcademicPeriodSchema = (existingYears: string[], initial?: string) =>
+  buildYearFormSchema(existingYears, initial)
+    .extend({
+      semesters: z.array(semesterFormSchema.safeExtend({ id: z.string() })),
+    })
+    .superRefine((data, context) => {
+      const labels = new Set<string>();
+      data.semesters.forEach((semester, index) => {
+        if (labels.has(semester.label)) {
+          context.addIssue({
+            code: 'custom',
+            path: ['semesters', index, 'label'],
+            message: 'ภาคเรียนซ้ำในปีการศึกษานี้',
+          });
+        }
+        labels.add(semester.label);
+      });
+    });
+
+export type AcademicPeriodFormValues = z.infer<ReturnType<typeof buildAcademicPeriodSchema>>;

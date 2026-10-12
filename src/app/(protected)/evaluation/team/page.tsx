@@ -508,16 +508,16 @@ export default function TeamOralEvaluationPage() {
 
       {/* KPI */}
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard label="วงรอบทั้งหมด" value={rounds.length} icon={EventRepeatIcon} color={ACCENT.violet} caption="รอบละ 2 เดือน" />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard label="หัวข้อประเมิน" value={TOPICS.length} icon={ChecklistIcon} color={ACCENT.blue} caption="ให้คะแนน 5 ระดับ" />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard label="อาจารย์ผู้ประเมิน" value={ADVISORS.length} icon={SupervisorAccountIcon} color={ACCENT.cyan} caption="แบ่งหัวข้อไม่ทับกัน" />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="คะแนนเฉลี่ยล่าสุด"
             value={latestAvg ? `${latestAvg.avg.toFixed(2)} / 5` : '—'}

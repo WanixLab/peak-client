@@ -1,0 +1,96 @@
+"use client";
+
+import * as React from 'react';
+import { Alert, Box, Card, Divider, FormControlLabel, Radio, RadioGroup, Stack, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import BusinessIcon from '@mui/icons-material/Business';
+import AccountTreeIcon from '@mui/icons-material/AccountTree';
+import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
+import CloseIcon from '@mui/icons-material/CloseRounded';
+import SaveIcon from '@mui/icons-material/SaveOutlined';
+import Button from '@/components/common/Button';
+import Chip from '@/components/common/Chip';
+import PageHeader from '@/components/common/PageHeader';
+import { alert } from '@/components/alert/AlertProvider';
+import { confirmLeave } from '@/utils/confirmLeave';
+import { ACCENT } from '@/theme/accents';
+import { softCard } from '@/theme/surfaces';
+import type { OrgUnit } from '@/data/academicData';
+import { unitFormSchema, type UnitDraft } from '@/components/validate/orgUnitForm';
+import { RHFSelect, RHFText } from './formKit';
+
+export type { UnitDraft };
+
+export default function UnitEditorForm({ mode, initial, faculties, onClose, onSubmit }: {
+  mode: 'add' | 'edit';
+  initial: UnitDraft;
+  faculties: OrgUnit[];
+  onClose: () => void | Promise<void>;
+  onSubmit: (draft: UnitDraft) => void | Promise<void>;
+}) {
+  const { control, handleSubmit, setValue, formState: { errors, isDirty, isSubmitting } } = useForm<UnitDraft>({
+    resolver: zodResolver(unitFormSchema), defaultValues: initial, mode: 'onTouched',
+  });
+  const { kind, parentId } = useWatch({ control });
+  const isDepartment = kind === 'department';
+  const parent = faculties.find((faculty) => faculty.id === parentId);
+  const label = isDepartment ? 'ภาควิชา / สาขา' : 'คณะ';
+  const accent = isDepartment ? ACCENT.cyan : ACCENT.violet;
+  const Icon = isDepartment ? AccountTreeIcon : BusinessIcon;
+  const leave = async () => { if (!isSubmitting && await confirmLeave(isDirty)) await onClose(); };
+  const submit = handleSubmit(async (data) => {
+    if (await alert.confirm('ยืนยันการบันทึก?', `บันทึก “${data.name.trim()}”${isDepartment && parent ? ` ภายใต้${parent.name}` : ''} ใช่หรือไม่`, { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' })) await onSubmit({ ...data, name: data.name.trim() });
+  });
+
+  return (
+    <Stack component="form" onSubmit={submit} spacing={2.5}>
+      <PageHeader eyebrow="ACADEMIC DATA" icon={AccountTreeIcon} gradientTo={ACCENT.violet}
+        title={mode === 'add' ? 'เพิ่มหน่วยงาน' : 'แก้ไขหน่วยงาน'}
+        description={mode === 'add' ? 'กำหนดประเภท ชื่อ และสังกัด เพื่อจัดโครงสร้างคณะและสาขา' : 'ปรับปรุงชื่อหน่วยงานและเลือกคณะต้นสังกัดของภาควิชา / สาขา'}
+        actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave}>กลับหน้ารายการ</Button>} />
+          <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+            <Box component="fieldset" disabled={isSubmitting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
+              <Stack spacing={3}>
+                <Box>
+                  <Typography id="unit-kind-label" variant="subtitle1" sx={{ fontWeight: 700 }}>01 · ประเภทหน่วยงาน</Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+                    {mode === 'add' ? 'เลือกตำแหน่งของหน่วยงานในโครงสร้าง' : 'ประเภทหน่วยงานและคณะต้นสังกัดที่เลือก'}
+                  </Typography>
+                  {mode === 'add' ? <>
+                    <RadioGroup aria-labelledby="unit-kind-label" value={kind} onChange={(_event, value) => {
+                      setValue('kind', value as UnitDraft['kind'], { shouldDirty: true });
+                      setValue('parentId', value === 'department' ? faculties[0]?.id ?? '' : '', { shouldDirty: true, shouldValidate: true });
+                    }} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+                      {([
+                        { value: 'faculty', title: 'คณะ', detail: 'หน่วยงานหลัก รองรับภาควิชาและสาขา', icon: BusinessIcon, color: ACCENT.violet },
+                        { value: 'department', title: 'ภาควิชา / สาขา', detail: 'หน่วยงานย่อยภายใต้คณะที่เลือก', icon: AccountTreeIcon, color: ACCENT.cyan },
+                      ] as const).map((option) => <FormControlLabel key={option.value} value={option.value}
+                        disabled={isSubmitting || (option.value === 'department' && faculties.length === 0)}
+                        control={<Radio size="small" sx={{ '&.Mui-checked': { color: option.color } }} />}
+                        sx={{ m: 0, p: 1.5, border: 1, borderRadius: 2, alignItems: 'flex-start', borderColor: kind === option.value ? option.color : 'divider', bgcolor: kind === option.value ? alpha(option.color, 0.06) : 'transparent', '& .MuiFormControlLabel-label': { flex: 1 }, '&:focus-within': { outline: `2px solid ${option.color}`, outlineOffset: 2 } }}
+                        label={<Stack spacing={1} sx={{ py: 0.5 }}><option.icon sx={{ color: option.color, fontSize: 26 }} /><Typography variant="subtitle2">{option.title}</Typography><Typography variant="caption" color="text.secondary">{option.detail}</Typography></Stack>} />)}
+                    </RadioGroup>
+                    {faculties.length === 0 && <Alert severity="info" sx={{ mt: 2 }}>เพิ่มคณะก่อน จึงจะเพิ่มภาควิชาหรือสาขาภายใต้คณะได้</Alert>}
+                  </> : <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Chip icon={Icon} label={label} color={accent} variant="plain" /><Typography variant="body2" color="text.secondary">{isDepartment ? parent?.name ?? 'ไม่พบคณะต้นสังกัด' : 'หน่วยงานระดับบน'}</Typography></Stack>}
+                </Box>
+                <Divider />
+                <Box>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>02 · ข้อมูลหน่วยงาน</Typography>
+                  <Stack spacing={1.5}>
+                    {isDepartment && <RHFSelect control={control} name="parentId" label="คณะต้นสังกัด" required options={faculties.map((faculty) => ({ value: faculty.id, label: faculty.name }))} errorMessage={errors.parentId?.message} helperText="หน่วยงานนี้จะปรากฏภายใต้คณะที่เลือก" />}
+                    <RHFText control={control} name="name" label={isDepartment ? 'ชื่อภาควิชา / สาขา' : 'ชื่อคณะ'} required placeholder={isDepartment ? 'เช่น สาขาวิศวกรรมคอมพิวเตอร์' : 'เช่น คณะวิศวกรรมศาสตร์'} errorMessage={errors.name?.message} helperText="ใช้ชื่อเต็มที่ต้องการแสดงในระบบ" />
+                  </Stack>
+                </Box>
+              </Stack>
+            </Box>
+          </Card>
+
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+        <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={isSubmitting} onClick={leave}>ยกเลิก</Button>
+        <Button type="submit" variant="solid" color={ACCENT.green} startIcon={SaveIcon} loading={isSubmitting}>บันทึก</Button>
+      </Stack>
+    </Stack>
+  );
+}

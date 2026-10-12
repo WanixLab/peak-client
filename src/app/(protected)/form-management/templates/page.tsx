@@ -621,7 +621,7 @@ export default function TemplateLibraryPage() {
         />
 
         <Grid container spacing={2}>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="แม่แบบทั้งหมด"
               value={summary?.total ?? <Skeleton width={44} />}
@@ -630,7 +630,7 @@ export default function TemplateLibraryPage() {
               color={ACCENT.indigo}
             />
           </Grid>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="พร้อมใช้งาน"
               value={summary?.ready ?? <Skeleton width={44} />}
@@ -639,7 +639,7 @@ export default function TemplateLibraryPage() {
               color={ACCENT.green}
             />
           </Grid>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="กำลังจัดเตรียม"
               value={summary?.draft ?? <Skeleton width={44} />}
@@ -648,7 +648,7 @@ export default function TemplateLibraryPage() {
               color={ACCENT.amber}
             />
           </Grid>
-          <Grid size={{ xs: 6, lg: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
               label="เก็บถาวร"
               value={summary?.archived ?? <Skeleton width={44} />}

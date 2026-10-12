@@ -6,6 +6,7 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 
 
 import * as React from 'react';
+import { alert } from '@/components/alert/AlertProvider';
 import { Stack } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -38,17 +39,19 @@ export default function SemesterFormDialog({
   open: boolean;
   year: string;
   initial?: SemesterDraft;
-  onClose: () => void;
-  onSubmit: (draft: SemesterDraft) => void;
+  onClose: () => void | Promise<void>;
+  onSubmit: (draft: SemesterDraft) => void | Promise<void>;
 }) {
   const { control, handleSubmit, formState } = useForm<SemesterDraft>({
     resolver: zodResolver(semesterFormSchema),
     defaultValues: initial ?? EMPTY,
     mode: 'onTouched',
   });
-  const { errors, isDirty } = formState;
+  const { errors, isDirty, isSubmitting } = formState;
 
-  const submit = handleSubmit((data) => onSubmit(data));
+  const submit = handleSubmit(async (data) => {
+    if (await alert.confirm('ยืนยันการบันทึก?', 'ต้องการบันทึกข้อมูลใช่หรือไม่', { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' })) await onSubmit(data);
+  });
 
   return (
     <FormDialogShell
@@ -61,10 +64,10 @@ export default function SemesterFormDialog({
       subtitle={`กำหนดช่วงเวลาของปีการศึกษา ${year}`}
       actions={(close) => (
         <>
-          <Button variant="solid" color={ACCENT.red} onClick={close} startIcon={CloseRoundedIcon}>
+          <Button variant="solid" color={ACCENT.red} disabled={isSubmitting} onClick={close} startIcon={CloseRoundedIcon}>
             ยกเลิก
           </Button>
-          <Button variant="solid" color={ACCENT.green} onClick={submit} startIcon={SaveOutlinedIcon}>
+          <Button variant="solid" color={ACCENT.green} loading={isSubmitting} onClick={submit} startIcon={SaveOutlinedIcon}>
             บันทึก
           </Button>
         </>

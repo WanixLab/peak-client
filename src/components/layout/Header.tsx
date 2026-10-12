@@ -37,6 +37,7 @@ import { logoutUser } from '@/redux/slices/authSlice';
 import { useSession } from '@/hooks/useSession';
 import { appConfig, layoutConfig } from '@/config';
 import { ACCENT } from '@/theme/accents';
+import { userTypeColor } from '@/theme/userTypeColors';
 import {
   headerSystemUpdates,
   systemUpdateCategoryLabels,
@@ -49,8 +50,6 @@ import { useNotifications } from '@/components/notifications/NotificationProvide
 import Breadcrumbs from './Breadcrumbs';
 import AccountMenuContent from './AccountMenuContent';
 import ThemeToggle from './ThemeToggle';
-
-const avatarColors = [ACCENT.blue, ACCENT.violet, ACCENT.cyan, ACCENT.pink];
 
 const notificationColors: Record<NotificationCategory, string> = {
   assignment: ACCENT.blue,
@@ -71,11 +70,6 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-function avatarColor(code: string): string {
-  const index = [...code].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return avatarColors[index % avatarColors.length];
-}
-
 /**
  * Top header bar for the content column: sidebar toggle + breadcrumb trail on
  * the left, notifications, theme switch and the user menu on the right.
@@ -89,7 +83,7 @@ export default function Header() {
   // `useSession()` = ข้อมูล session ที่ล็อกอินอยู่ (session.username / .name / .role …)
   const session = useSession();
   const user = session.user;
-  const userAvatarColor = avatarColor(user?.userType?.code ?? user?.role ?? 'USER');
+  const userAvatarColor = userTypeColor(user?.userType?.code ?? user?.role ?? 'USER');
   const hasProfile = Boolean(user?.profile_url);
   const {
     notifications,
@@ -641,6 +635,7 @@ export default function Header() {
             name={user?.name ?? 'User'}
             username={user?.username ?? ''}
             role={user?.userType?.name ?? user?.role}
+            roleCode={user?.userType?.code ?? user?.role}
             avatarUrl={user?.profile_url ?? undefined}
             avatarColor={userAvatarColor}
             onOpenProfile={handleOpenProfile}

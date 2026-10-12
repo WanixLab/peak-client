@@ -20,8 +20,10 @@ import PeopleIcon from '@mui/icons-material/People';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import { softCardHover } from '@/theme/surfaces';
-import { membersOf, type Group } from '@/data/academicData';
+import { type Group } from '@/data/academicData';
 import { STUDENT_GROUP_ROLES } from '@/components/academic-data/StudentMembersPicker';
+
+import { useAcademicData } from './AcademicDataProvider';
 
 const initials = (name: string) =>
   name
@@ -51,7 +53,8 @@ export default function GroupCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const members = membersOf(group);
+  const { students } = useAcademicData();
+  const members = students.filter((student) => group.memberIds.includes(student.id));
   const roleCounts = (
     group.memberDetails ??
     members.map((member, index) => ({

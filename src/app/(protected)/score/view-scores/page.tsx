@@ -288,10 +288,10 @@ export default function ViewScoresPage() {
       <PageHeader eyebrow="SCORE ANALYTICS" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} color="#0F172A" gradientTo="#4338CA" actions={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Chip size="sm" variant="soft" color="#FFFFFF" label="MOCK DATA" /><Button variant="soft" color="#FFFFFF" startIcon={FileDownloadOutlinedIcon} onClick={() => exportCsv(rows)}>ส่งออก CSV</Button></Stack>} />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, lg: 3 }}><KpiCard label="ผลลัพธ์ทั้งหมด" value={summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
-        <Grid size={{ xs: 6, lg: 3 }}><KpiCard label="คะแนนเฉลี่ย" value={summary.scored ? summary.average.toFixed(1) : '—'} icon={QueryStatsOutlinedIcon} color={ACCENT.blue} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
-        <Grid size={{ xs: 6, lg: 3 }}><KpiCard label="อัตราผ่าน" value={summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
-        <Grid size={{ xs: 6, lg: 3 }}><KpiCard label="รอผล" value={summary.pending} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ผลลัพธ์ทั้งหมด" value={summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="คะแนนเฉลี่ย" value={summary.scored ? summary.average.toFixed(1) : '—'} icon={QueryStatsOutlinedIcon} color={ACCENT.blue} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="อัตราผ่าน" value={summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="รอผล" value={summary.pending} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
       </Grid>
 
       <Grid container spacing={2}>

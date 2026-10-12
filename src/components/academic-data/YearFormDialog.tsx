@@ -6,6 +6,7 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 
 
 import * as React from 'react';
+import { alert } from '@/components/alert/AlertProvider';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import SchoolIcon from '@mui/icons-material/SchoolOutlined';
@@ -27,8 +28,8 @@ export default function YearFormDialog({
   open: boolean;
   initial?: string;
   existingYears: string[];
-  onClose: () => void;
-  onSubmit: (year: string) => void;
+  onClose: () => void | Promise<void>;
+  onSubmit: (year: string) => void | Promise<void>;
 }) {
   const schema = React.useMemo(
     () => buildYearFormSchema(existingYears, initial),
@@ -39,9 +40,11 @@ export default function YearFormDialog({
     defaultValues: { year: initial ?? '' },
     mode: 'onTouched',
   });
-  const { errors, isDirty } = formState;
+  const { errors, isDirty, isSubmitting } = formState;
 
-  const submit = handleSubmit((data) => onSubmit(data.year.trim()));
+  const submit = handleSubmit(async (data) => {
+    if (await alert.confirm('ยืนยันการบันทึก?', 'ต้องการบันทึกข้อมูลใช่หรือไม่', { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' })) await onSubmit(data.year.trim());
+  });
 
   return (
     <FormDialogShell
@@ -56,10 +59,10 @@ export default function YearFormDialog({
       }
       actions={(close) => (
         <>
-          <Button variant="solid" color={ACCENT.red} onClick={close} startIcon={CloseRoundedIcon}>
+          <Button variant="solid" color={ACCENT.red} disabled={isSubmitting} onClick={close} startIcon={CloseRoundedIcon}>
             ยกเลิก
           </Button>
-          <Button variant="solid" color={ACCENT.green} onClick={submit} startIcon={SaveOutlinedIcon}>
+          <Button variant="solid" color={ACCENT.green} loading={isSubmitting} onClick={submit} startIcon={SaveOutlinedIcon}>
             บันทึก
           </Button>
         </>

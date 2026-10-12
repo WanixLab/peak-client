@@ -1,6 +1,12 @@
 'use client';
 
 import * as React from 'react';
+import { usePathname } from 'next/navigation';
+import PageHeader from '@/components/common/PageHeader';
+import Button from '@/components/common/Button';
+import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
+import { confirmLeave } from '@/utils/confirmLeave';
+import { Card } from '@mui/material';
 import {
   Avatar,
   Box,
@@ -203,9 +209,18 @@ export function FormDialogShell({
   children: React.ReactNode;
   actions: (close: () => void) => React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const isPage = /\/(add|edit)(\/|$)/.test(pathname);
   const close = async () => {
-    if (await confirmDiscard(isDirty)) onClose();
+    if (await (isPage ? confirmLeave(isDirty) : confirmDiscard(isDirty))) onClose();
   };
+  if (isPage) return (
+    <Stack spacing={3}>
+      <PageHeader title={String(title)} description={typeof subtitle === 'string' ? subtitle : undefined} actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={close}>กลับหน้ารายการ</Button>} />
+      <Card sx={{ p: { xs: 2, sm: 3 } }}>{children}</Card>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>{actions(close)}</Stack>
+    </Stack>
+  );
 
   return (
     <Dialog

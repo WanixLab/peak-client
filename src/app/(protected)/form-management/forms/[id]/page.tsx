@@ -634,7 +634,7 @@ export default function FormDetailPage() {
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, lg: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             label="สถานะการเผยแพร่"
             value={<FormPublicationStatus form={form} />}
@@ -669,7 +669,7 @@ export default function FormDetailPage() {
             }
           />
         </Grid>
-        <Grid size={{ xs: 6, lg: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             label="ประเภท"
             value={form.is_template ? "แม่แบบ" : "แบบฟอร์ม"}
@@ -684,7 +684,7 @@ export default function FormDetailPage() {
             }
           />
         </Grid>
-        <Grid size={{ xs: 6, lg: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             label="การมองเห็น"
             value={form.is_private ? "จำกัดสิทธิ์" : "ใช้ร่วมกัน"}
@@ -697,7 +697,7 @@ export default function FormDetailPage() {
             }
           />
         </Grid>
-        <Grid size={{ xs: 6, lg: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             label="เวอร์ชัน"
             value={form.versions.length}

@@ -1,7 +1,8 @@
 'use client';
 
 import { createContext, useContext, useState, type Dispatch, type SetStateAction, type ReactNode } from 'react';
-import { GROUPS, SUBJECTS, type Group } from '@/data/academicData';
+import { SUBJECTS, type Group } from '@/data/academicData';
+import { useAcademicData } from './AcademicDataProvider';
 
 const GroupsContext = createContext<{
   groups: Group[];
@@ -11,7 +12,7 @@ const GroupsContext = createContext<{
 } | null>(null);
 
 export function GroupsProvider({ children }: { children: ReactNode }) {
-  const [groups, setGroups] = useState<Group[]>(GROUPS);
+  const { groups, setGroups } = useAcademicData();
   const [subjectId, setSubjectId] = useState(SUBJECTS[0]?.id ?? '');
   return <GroupsContext.Provider value={{ groups, setGroups, subjectId, setSubjectId }}>{children}</GroupsContext.Provider>;
 }

@@ -191,6 +191,8 @@ export const evaluationsOfSubject = (subject: Subject) =>
 
 export interface Student {
   id: string;
+  /** Linked account in the academic-data prototype. */
+  userId?: string;
   code: string;
   name: string;
   departmentId: string;
