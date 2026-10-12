@@ -9,6 +9,7 @@ import SectionAccordion from '../SectionAccordion';
 import FilterBar from '@/components/common/FilterBar';
 import Chip from '@/components/common/Chip';
 import { userTypeColor } from '@/theme/userTypeColors';
+import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { userTypeOptions, type UserTypeOption } from '../groupPermissionForm';
 import type { SystemUserDto } from '@/models';
