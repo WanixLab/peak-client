@@ -107,7 +107,7 @@ export type FormListResult = PagedResult<FormDto>;
 
 export interface FormListSummaryDto {
   total: number;
-  published: number;
+  active: number;
   draft: number;
   templates: number;
   archived: number;

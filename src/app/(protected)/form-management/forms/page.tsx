@@ -806,15 +806,15 @@ export default function FormListPage() {
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
-              label="เผยแพร่แล้ว"
+              label="พร้อมใช้งาน"
               value={
                 summaryStatus === "loading" ? (
                   <Skeleton width={44} />
                 ) : (
-                  (summary?.published ?? 0)
+                  (summary?.active ?? 0)
                 )
               }
-              caption="พร้อมนำไปใช้งาน"
+              caption="มีเวอร์ชันที่เปิดใช้งาน"
               icon={CheckCircleRoundedIcon}
               color={ACCENT.green}
             />
@@ -829,7 +829,7 @@ export default function FormListPage() {
                   (summary?.draft ?? 0)
                 )
               }
-              caption="รวมฟอร์มที่เผยแพร่เวอร์ชันเดิมแล้ว"
+              caption="รวมฟอร์มที่มีเวอร์ชันเดิมใช้งานอยู่"
               icon={DraftsOutlinedIcon}
               color={ACCENT.amber}
             />

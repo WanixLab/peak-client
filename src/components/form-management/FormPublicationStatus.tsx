@@ -19,7 +19,7 @@ export function VersionStatusChip({
   const live = isLiveVersion(version);
   return (
     <Chip
-      label={`${draft ? "ฉบับร่าง" : live ? "เผยแพร่แล้ว" : "ปิดใช้งาน"} v${version.version_no}`}
+      label={`${draft ? "ฉบับร่าง" : live ? "พร้อมใช้งาน" : "ปิดใช้งาน"} v${version.version_no}`}
       color={draft ? ACCENT.amber : live ? ACCENT.green : ACCENT.slate}
       variant="soft"
       size="sm"
@@ -57,7 +57,7 @@ export default function FormPublicationStatus({
         {draft && <VersionStatusChip version={draft} />}
         {!live && !draft && (
           <Chip
-            label="ไม่มีเวอร์ชันที่เผยแพร่อยู่"
+            label="ไม่มีเวอร์ชันที่เปิดใช้งาน"
             color={ACCENT.slate}
             variant="soft"
             size="sm"

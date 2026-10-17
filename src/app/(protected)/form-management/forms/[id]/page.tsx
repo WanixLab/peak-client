@@ -80,7 +80,7 @@ import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
 import {
-  PUBLISHED_STATUS_CODE,
+  ACTIVE_STATUS_CODE,
   ARCHIVED_STATUS_CODE,
   DRAFT_STATUS_CODE,
   INACTIVE_STATUS_CODE,
@@ -291,12 +291,12 @@ export default function FormDetailPage() {
       if (!confirmed) return;
       const publishedVersion = await publishFormVersion(
         versionId,
-        PUBLISHED_STATUS_CODE,
+        ACTIVE_STATUS_CODE,
       );
       await dispatch(fetchFormDetails(formId)).unwrap();
       await dispatch(fetchFormVersionDetails(versionId)).unwrap();
       await alert.success(
-        `เผยแพร่ v${publishedVersion.version_no} แล้ว`,
+        `เผยแพร่ v${publishedVersion.version_no} และเปิดใช้งานแล้ว`,
         "Version นี้ถูกล็อกและพร้อมนำไปใช้ในขั้นตอน Assign",
       );
     } catch (publishError) {
@@ -636,7 +636,7 @@ export default function FormDetailPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
-            label="สถานะการเผยแพร่"
+            label="สถานะการใช้งาน"
             value={<FormPublicationStatus form={form} />}
             icon={
               archived

@@ -509,7 +509,7 @@ export default function TemplateLibraryPage() {
     if (!source) {
       void alert.warning(
         "ยังใช้แม่แบบนี้ไม่ได้",
-        "ต้องเผยแพร่แม่แบบอย่างน้อย 1 Version ก่อนนำไปสร้างแบบฟอร์ม",
+        "ต้องมีแม่แบบที่เปิดใช้งานอย่างน้อย 1 Version ก่อนนำไปสร้างแบบฟอร์ม",
       );
       return;
     }
@@ -587,7 +587,7 @@ export default function TemplateLibraryPage() {
         <PageHeader
           eyebrow="TEMPLATE LIBRARY"
           title="คลังแม่แบบฟอร์ม"
-          description="เลือกแม่แบบที่เผยแพร่แล้วเพื่อสร้างแบบฟอร์มฉบับร่างใหม่ โดยต้นฉบับจะไม่ถูกแก้ไข"
+          description="เลือกแม่แบบที่พร้อมใช้งานเพื่อสร้างแบบฟอร์มฉบับร่างใหม่ โดยต้นฉบับจะไม่ถูกแก้ไข"
           icon={ViewQuiltOutlinedIcon}
           gradientTo={ACCENT.indigo}
           actions={
@@ -634,7 +634,7 @@ export default function TemplateLibraryPage() {
             <KpiCard
               label="พร้อมใช้งาน"
               value={summary?.ready ?? <Skeleton width={44} />}
-              caption="มี Version เผยแพร่แล้ว"
+              caption="มี Version ที่เปิดใช้งาน"
               icon={CheckCircleRoundedIcon}
               color={ACCENT.green}
             />
@@ -643,7 +643,7 @@ export default function TemplateLibraryPage() {
             <KpiCard
               label="กำลังจัดเตรียม"
               value={summary?.draft ?? <Skeleton width={44} />}
-              caption="ยังไม่มี Version เผยแพร่"
+              caption="ยังไม่มี Version ที่เปิดใช้งาน"
               icon={DraftsOutlinedIcon}
               color={ACCENT.amber}
             />

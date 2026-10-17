@@ -7,7 +7,7 @@ import { ACTIVE_STATUS_CODE, PUBLISHED_STATUS_CODE } from '@/models';
  * A form carries every version it has ever had, so "is this usable?" is always
  * a question about the versions rather than the form row itself:
  *  - a *published* version has a `published_at`,
- *  - an *active* version is published **and** still carries `PUBLISHED` status (or legacy `ACTIVE`)
+ *  - an *active* version is published **and** still carries `ACTIVE` status (or legacy `PUBLISHED`)
  *    (a published version can later be deactivated),
  *  - anything without `published_at` is the editable draft.
  *
