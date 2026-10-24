@@ -324,8 +324,8 @@ export const FIELD_TYPE_META: Record<
   FormFieldType,
   { label: string; defaultLabel: string; group: 'basic' | 'choice' }
 > = {
-  text: { label: 'ความคิดเห็นสั้น', defaultLabel: 'ความคิดเห็นสั้น', group: 'basic' },
-  textarea: { label: 'ความคิดเห็น / ข้อเสนอแนะ', defaultLabel: 'ความคิดเห็นและข้อเสนอแนะ', group: 'basic' },
+  text: { label: 'ข้อความ (แบบเดิม)', defaultLabel: 'ความคิดเห็นสั้น', group: 'basic' },
+  textarea: { label: 'ข้อความ / ความคิดเห็น', defaultLabel: 'ความคิดเห็นและข้อเสนอแนะ', group: 'basic' },
   number: { label: 'คะแนน / ตัวเลข', defaultLabel: 'กรอกคะแนนประเมิน', group: 'basic' },
   date: { label: 'วันที่', defaultLabel: 'เลือกวันที่', group: 'basic' },
   datetime: { label: 'วันที่และเวลา', defaultLabel: 'เลือกวันที่และเวลา', group: 'basic' },
@@ -335,8 +335,8 @@ export const FIELD_TYPE_META: Record<
   yes_no: { label: 'ใช่ / ไม่ใช่', defaultLabel: 'ผลการประเมินใช่หรือไม่', group: 'choice' },
 };
 
+/** ข้อความสั้น/ยาวรวมเป็นชนิดเดียว ('textarea' แบบ rich text) — 'text' ยังรองรับสำหรับฟอร์มเดิม */
 export const EVALUATION_FIELD_TYPES: FormFieldType[] = [
-  'text',
   'textarea',
   'radio',
   'checkbox',
@@ -394,11 +394,8 @@ function fieldSchema(field: BuilderFieldDraft): RJSFSchema {
         })),
       };
     default:
-      return {
-        ...common,
-        type: 'string',
-        maxLength: field.max_length,
-      };
+      // ความยาวของคำตอบ rich text นับจากข้อความล้วน จึงตรวจใน FormRenderer แทน maxLength ของ HTML
+      return { ...common, type: 'string' };
   }
 }
 
@@ -416,9 +413,8 @@ function fieldUiSchema(field: BuilderFieldDraft, questionNumber: number): UiSche
   } satisfies UiSchema;
   switch (field.field_type) {
     case 'text':
-      return { ...options, 'ui:widget': 'TextAnswerWidget' };
     case 'textarea':
-      return { ...options, 'ui:widget': 'LongTextWidget', 'ui:options': { ...options['ui:options'], rows: 4 } };
+      return { ...options, 'ui:widget': 'RichTextWidget', 'ui:options': { ...options['ui:options'], maxLength: field.max_length } };
     case 'number':
       return field.scoring.enabled
         ? { ...options, 'ui:widget': 'ScoreSliderWidget' }

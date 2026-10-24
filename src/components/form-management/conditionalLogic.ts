@@ -1,4 +1,5 @@
 import type { BuilderConditionDraft, FormDraft } from '@/models';
+import { richTextToPlainText } from './renderer/richText';
 
 export const CONDITION_OPERATORS = {
   equals: 'เท่ากับ', not_equals: 'ไม่เท่ากับ', contains: 'มีคำตอบ / ข้อความ',
@@ -16,7 +17,7 @@ export function matchesCondition(rule: BuilderConditionDraft, value: unknown): b
   if (isEmptyAnswer(value)) return false;
   const compare = rule.compare_value;
   const equal = Array.isArray(value) ? value.some((item) => String(item) === compare) : String(value) === compare;
-  const contains = Array.isArray(value) ? equal : String(value).includes(compare);
+  const contains = Array.isArray(value) ? equal : (typeof value === 'string' ? richTextToPlainText(value) : String(value)).includes(compare);
   switch (rule.operator) {
     case 'equals': return equal;
     case 'not_equals': return !equal;
