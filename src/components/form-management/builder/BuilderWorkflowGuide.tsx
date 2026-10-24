@@ -10,19 +10,11 @@ export interface BuilderWorkflowStep {
   done: boolean;
 }
 
-const BEFORE_SAVE_NOTES = [
-  "รหัสคำถามสร้างอัตโนมัติ",
-  "ความคิดเห็นไม่ต้องเปิดคะแนน",
-  "น้ำหนักคำถามที่ให้คะแนนรวม 100%",
-  "Rubric (ไม่บังคับ): สูตรคะแนน คะแนนผ่าน หรือระดับเกณฑ์พิเศษ",
-];
+const BEFORE_SAVE_NOTE =
+  "ระบบสร้างรหัสคำถามให้เอง คำถามแบบแสดงความคิดเห็นไม่ต้องเปิดคะแนน หน้านี้แค่เลือกว่าข้อไหนให้คะแนน ส่วนตัวเลขคะแนนตั้งที่หน้า Rubric";
 
-const AFTER_SAVE_STEPS = [
-  "ตรวจรายละเอียดและตัวอย่าง",
-  "ตั้ง Rubric (ถ้ามี)",
-  "ตรวจและเผยแพร่",
-  "เชื่อม Assign",
-];
+const AFTER_SAVE_NOTE =
+  "ไปหน้า Rubric เพื่อตั้งคะแนนเต็ม น้ำหนัก และคะแนนของตัวเลือก แล้วเผยแพร่และนำไปมอบหมายงาน";
 
 /** Compact progress row, the next thing to do, and the two always-visible notes. */
 export default function BuilderWorkflowGuide({
@@ -86,7 +78,7 @@ export default function BuilderWorkflowGuide({
         {currentStep && (
           <Box sx={{ pl: 1.5, borderLeft: "2px solid", borderColor: "primary.main" }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              ขั้นต่อไป: {currentStep.title}
+              ถัดไป: {currentStep.title}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {currentStep.description}
@@ -97,33 +89,22 @@ export default function BuilderWorkflowGuide({
         <Stack spacing={1.25}>
           <Alert severity="warning" role="note">
             <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-              สิ่งที่ควรรู้ก่อนบันทึก
+              ก่อนบันทึก
             </Typography>
-            <Typography variant="caption" component="div" sx={{ lineHeight: 1.7 }}>
-              {BEFORE_SAVE_NOTES.join(" · ")}
+            <Typography variant="body2" component="div" sx={{ lineHeight: 1.7 }}>
+              {BEFORE_SAVE_NOTE}
             </Typography>
           </Alert>
 
           <Box sx={{ px: 0.5 }}>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "baseline" } }}>
-              <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>
-                หลังบันทึกฉบับร่าง
-              </Typography>
-              <Box component="ol" sx={{
-                display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75,
-                listStyle: "none", m: 0, p: 0, color: "text.secondary",
-                fontSize: 13, lineHeight: 1.7,
-              }}>
-                {AFTER_SAVE_STEPS.map((label, index) => (
-                  <Box component="li" key={label} sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                    {index > 0 && <Box component="span" aria-hidden="true" sx={{ color: "text.disabled" }}>→</Box>}
-                    {label}
-                  </Box>
-                ))}
-              </Box>
-            </Stack>
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-              แก้โครงสร้างหลังเผยแพร่ ต้องสร้างเวอร์ชันใหม่
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              หลังบันทึกแล้ว
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {AFTER_SAVE_NOTE}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+              ถ้าเผยแพร่แล้วอยากแก้คำถาม ต้องสร้างเวอร์ชันใหม่
             </Typography>
           </Box>
         </Stack>

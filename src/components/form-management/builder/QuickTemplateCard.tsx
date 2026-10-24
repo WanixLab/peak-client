@@ -1,16 +1,22 @@
 "use client";
 
 import AddIcon from "@mui/icons-material/Add";
+import type { SvgIconComponent } from "@mui/icons-material";
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 
 /** A one-click shortcut that drops a ready-made section or question set in. */
 export default function QuickTemplateCard({
   label,
   description,
+  icon: Icon,
+  color,
   onAdd,
 }: {
   label: string;
   description: string;
+  icon: SvgIconComponent;
+  color: string;
   onAdd: () => void;
 }) {
   return (
@@ -29,7 +35,21 @@ export default function QuickTemplateCard({
         "&:hover .quick-add": { color: "text.primary" },
       }}
     >
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+      <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
+        <Box
+          sx={{
+            width: 34,
+            height: 34,
+            flexShrink: 0,
+            display: "grid",
+            placeItems: "center",
+            borderRadius: 2,
+            bgcolor: alpha(color, 0.12),
+            color,
+          }}
+        >
+          <Icon sx={{ fontSize: 19 }} />
+        </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontWeight: 500 }}>
             {label}

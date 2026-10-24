@@ -222,6 +222,7 @@ export async function updateCompleteForm({
             ...(field.max_length === undefined ? [] : [{ validation_type: 'max_length', value_number: field.max_length, error_message: `กรอกได้ไม่เกิน ${field.max_length} ตัวอักษร` }]),
             ...(field.min_value === undefined ? [] : [{ validation_type: 'min', value_number: field.min_value, error_message: `ค่าต้องไม่น้อยกว่า ${field.min_value}` }]),
             ...(field.max_value === undefined ? [] : [{ validation_type: 'max', value_number: field.max_value, error_message: `ค่าต้องไม่เกิน ${field.max_value}` }]),
+            ...(field.step === undefined ? [] : [{ validation_type: 'step', value_number: field.step }]),
           ],
           scoring: field.scoring.enabled
             ? {
@@ -425,6 +426,12 @@ export async function createCompleteForm({
             value_number: field.max_value,
             error_message: `ค่าต้องไม่เกิน ${field.max_value}`,
           },
+        );
+      }
+      if (field.step !== undefined) {
+        await apiClient.post<ApiEnvelope<CreatedValidationDto>>(
+          `/form-builder/fields/${fieldId}/validations`,
+          { validation_type: 'step', value_number: field.step },
         );
       }
     }

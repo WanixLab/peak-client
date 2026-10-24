@@ -1,20 +1,19 @@
 "use client";
 
 import * as React from "react";
-import Button from "@/components/common/Button";
 import PaletteItem from "@/components/form-management/builder/PaletteItem";
 import QuickTemplateCard from "@/components/form-management/builder/QuickTemplateCard";
 import SortableSection from "@/components/form-management/builder/SortableSection";
-import { hasDecimalOptionScore, sectionDndId } from "@/components/form-management/builder/builderFieldMeta";
-import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, SCORING_QUESTION_PRESETS, SECTION_TEMPLATES, createField, createScoringField, createSection, createSectionsFromTemplate } from "@/components/form-management/builder/formBuilder";
-import type { ScoringQuestionPresetId, SectionTemplateId } from "@/components/form-management/builder/formBuilder";
+import { FIELD_COLORS, FIELD_ICONS, SECTION_TEMPLATE_STYLE, hasDecimalOptionScore, paletteDndId, sectionDndId } from "@/components/form-management/builder/builderFieldMeta";
+import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, SECTION_TEMPLATES, createField, createSection, createSectionsFromTemplate } from "@/components/form-management/builder/formBuilder";
+import type { SectionTemplateId } from "@/components/form-management/builder/formBuilder";
 import type { BuilderFieldDraft, BuilderOptionDraft, BuilderSectionDraft, FormDraft, FormFieldType } from "@/models";
 import { ACCENT } from "@/theme/accents";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import AddIcon from "@mui/icons-material/Add";
-import { Autocomplete, Box, ButtonBase, Card, Chip, LinearProgress, MenuItem, Paper, Stack, Switch, TextField, Typography } from "@mui/material";
+import { Autocomplete, Box, ButtonBase, Card, Chip, MenuItem, Paper, Stack, Switch, TextField, Typography } from "@mui/material";
 import { builderDraftStats } from "./builderDraftStats";
 import type { FormBuilderLookups } from "@/redux/slices/formManagementSlice";
 import type { FieldErrors } from "@/components/form-management/formValidation";
@@ -85,22 +84,6 @@ export default function FormBuilderCanvas({
     fieldSequenceRef.current += 1;
     const field = createField(type, fieldSequenceRef.current);
     const targetId = sectionId ?? draft.sections.at(-1)?.id;
-    if (!targetId) return;
-    setDraft((current) => ({
-      ...current,
-      sections: current.sections.map((section) =>
-        section.id === targetId
-          ? { ...section, fields: [...section.fields, field] }
-          : section,
-      ),
-    }));
-    setSelectedFieldId(field.id);
-  };
-
-  const addScoringFieldToSection = (presetId: ScoringQuestionPresetId) => {
-    fieldSequenceRef.current += 1;
-    const field = createScoringField(presetId, fieldSequenceRef.current);
-    const targetId = draft.sections.at(-1)?.id;
     if (!targetId) return;
     setDraft((current) => ({
       ...current,
@@ -265,38 +248,6 @@ export default function FormBuilderCanvas({
     });
   };
 
-  const distributeScoringWeights = () => {
-    setDraft((current) => {
-      const scoredCount = current.sections.reduce(
-        (sum, section) =>
-          sum + section.fields.filter((field) => field.scoring.enabled).length,
-        0,
-      );
-      if (!scoredCount) return current;
-
-      const baseWeightInHundredths = Math.floor(10000 / scoredCount);
-      let scoredIndex = 0;
-      return {
-        ...current,
-        sections: current.sections.map((section) => ({
-          ...section,
-          fields: section.fields.map((field) => {
-            if (!field.scoring.enabled) return field;
-            const weightInHundredths =
-              scoredIndex === scoredCount - 1
-                ? 10000 - baseWeightInHundredths * (scoredCount - 1)
-                : baseWeightInHundredths;
-            scoredIndex += 1;
-            return {
-              ...field,
-              scoring: { ...field.scoring, weight: weightInHundredths / 100 },
-            };
-          }),
-        })),
-      };
-    });
-  };
-
 
   const onDragStart = ({ active }: DragStartEvent) => {
     const data = active.data.current;
@@ -392,14 +343,7 @@ export default function FormBuilderCanvas({
   };
 
 
-  const {
-    fieldCount,
-    scoredFieldCount,
-    displayedScoringWeight,
-    scoringWeightAccent,
-    scoringWeightStatus,
-    totalScoringWeight,
-  } = builderDraftStats(draft);
+  const { fieldCount, scoredFieldCount } = builderDraftStats(draft);
   const metadataFieldTypes = lookups.metadata?.field_types ?? EVALUATION_FIELD_TYPES;
   const supportedTypes = EVALUATION_FIELD_TYPES.filter((type) =>
     metadataFieldTypes.includes(type),
@@ -587,7 +531,7 @@ export default function FormBuilderCanvas({
                 <Typography variant="body2" sx={{ fontWeight: 500 }}>
                   เฉพาะผู้เกี่ยวข้อง
                 </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.6 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ display: "block", lineHeight: 1.6 }}>
                   {draft.is_private
                     ? "ผู้สร้าง สมาชิกในหน่วยงานเจ้าของ และผู้ดูแลระบบเท่านั้นที่เห็นและแก้ไขรายการนี้"
                     : "ผู้ใช้ที่เข้าสู่ระบบค้นหาและดูได้ แต่การแก้ไขยังจำกัดเฉพาะผู้สร้าง หน่วยงานเจ้าของ และผู้ดูแลระบบ"}
@@ -596,31 +540,12 @@ export default function FormBuilderCanvas({
             </Stack>
             {scoredFieldCount > 0 && (
               <Box sx={{ pt: 2, borderTop: "1px solid", borderColor: "divider" }}>
-                <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                    น้ำหนักคะแนนรวม
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: scoringWeightAccent, fontVariantNumeric: "tabular-nums" }}>
-                    {displayedScoringWeight}%
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: scoringWeightAccent, flex: 1, minWidth: 160 }}>
-                    {scoringWeightStatus}
-                  </Typography>
-                  <Button variant="ghost" color={scoringWeightAccent} size="sm" onClick={distributeScoringWeights}>
-                    เฉลี่ยให้ครบ 100%
-                  </Button>
-                </Stack>
-                <LinearProgress
-                  variant="determinate"
-                  value={Math.min(100, Math.max(0, totalScoringWeight))}
-                  sx={{
-                    mt: 1,
-                    height: 4,
-                    borderRadius: 99,
-                    bgcolor: "action.hover",
-                    "& .MuiLinearProgress-bar": { borderRadius: 99, bgcolor: scoringWeightAccent },
-                  }}
-                />
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                  เลือกให้คะแนน {scoredFieldCount} ข้อ
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ display: "block", lineHeight: 1.6 }}>
+                  คะแนนเต็ม น้ำหนัก และคะแนนของแต่ละตัวเลือก ตั้งได้ที่หน้า Rubric หลังบันทึกฉบับร่าง
+                </Typography>
               </Box>
             )}
           </Stack>
@@ -696,33 +621,26 @@ export default function FormBuilderCanvas({
           <Stack spacing={2} sx={{ position: { lg: "sticky" }, top: { lg: 84 } }}>
             <Paper variant="outlined" sx={{ p: 1, borderRadius: 3 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, px: 1.25, pt: 1 }}>
-                เพิ่มคำถาม
+                คลังคำถาม
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ display: "block", px: 1.25, pb: 1 }}>
                 กดหรือลากไปวางในส่วนที่ต้องการ
               </Typography>
+              {/* Same list, same order as the "ชนิดคำตอบ" menu on each card. */}
               <Stack spacing={0.25}>
                 {supportedTypes.map((type) => (
                   <PaletteItem
                     key={type}
-                    type={type}
+                    dndId={paletteDndId(type)}
+                    data={{ fieldType: type }}
+                    icon={FIELD_ICONS[type]}
+                    color={FIELD_COLORS[type]}
+                    label={FIELD_TYPE_META[type].label}
+                    description={FIELD_TYPE_META[type].hint}
                     onAdd={() => addFieldToSection(type)}
                   />
                 ))}
               </Stack>
-            </Paper>
-            <Paper variant="outlined" sx={{ p: 1, borderRadius: 3 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, px: 1.25, pt: 1, pb: 0.75 }}>
-                คำถามให้คะแนน
-              </Typography>
-              {SCORING_QUESTION_PRESETS.map((preset) => (
-                <QuickTemplateCard
-                  key={preset.id}
-                  label={preset.label}
-                  description={preset.description}
-                  onAdd={() => addScoringFieldToSection(preset.id)}
-                />
-              ))}
             </Paper>
             <Paper variant="outlined" sx={{ p: 1, borderRadius: 3 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, px: 1.25, pt: 1, pb: 0.75 }}>
@@ -733,6 +651,8 @@ export default function FormBuilderCanvas({
                   key={template.id}
                   label={template.label}
                   description={template.description}
+                  icon={SECTION_TEMPLATE_STYLE[template.id].icon}
+                  color={SECTION_TEMPLATE_STYLE[template.id].color}
                   onAdd={() => addSectionTemplate(template.id)}
                 />
               ))}

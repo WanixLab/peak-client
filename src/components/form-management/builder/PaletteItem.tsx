@@ -1,28 +1,40 @@
 "use client";
 
-import { FIELD_TYPE_META } from "@/components/form-management/builder/formBuilder";
-import type { FormFieldType } from "@/models";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import AddIcon from "@mui/icons-material/Add";
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import { FIELD_COLORS, FIELD_ICONS, paletteDndId } from "./builderFieldMeta";
+import type { SvgIconComponent } from "@mui/icons-material";
 
-/** One draggable question type in the builder palette. */
+/**
+ * One draggable entry of the builder's question library — a plain question
+ * type or a ready-scored preset. `data` is what the canvas reads on drop.
+ */
 export default function PaletteItem({
-  type,
+  dndId,
+  data,
+  icon: Icon,
+  color,
+  label,
+  description,
   onAdd,
 }: {
-  type: FormFieldType;
+  dndId: string;
+  data: Record<string, unknown>;
+  icon: SvgIconComponent;
+  color: string;
+  label: string;
+  /** Shown as a tooltip on the label, for presets whose name needs a hint. */
+  description?: string;
   onAdd: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: paletteDndId(type),
-      data: { kind: "palette", fieldType: type },
-    });
-  const Icon = FIELD_ICONS[type];
-  const color = FIELD_COLORS[type];
+    useDraggable({ id: dndId, data: { kind: "palette", ...data } });
+  const text = (
+    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+      {label}
+    </Typography>
+  );
   return (
     <Box
       ref={setNodeRef}
@@ -47,13 +59,17 @@ export default function PaletteItem({
       }}
     >
       <Icon sx={{ fontSize: 18, color }} />
-      <Typography variant="body2" sx={{ fontWeight: 500 }}>
-        {FIELD_TYPE_META[type].label}
-      </Typography>
+      {description ? (
+        <Tooltip title={description} placement="left">
+          {text}
+        </Tooltip>
+      ) : (
+        text
+      )}
       <Tooltip title="เพิ่มคำถามนี้">
         <IconButton
           size="small"
-          aria-label={`เพิ่มคำถาม ${FIELD_TYPE_META[type].label}`}
+          aria-label={`เพิ่มคำถาม ${label}`}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();

@@ -3,7 +3,7 @@
 import SortableOptions from "./SortableOptions";
 import ConditionEditor from "./ConditionEditor";
 import Button from "@/components/common/Button";
-import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, isOptionField } from "@/components/form-management/builder/formBuilder";
+import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, hasFixedOptions, isOptionField, isScorableField, withNumericSettings, withScoring } from "@/components/form-management/builder/formBuilder";
 import type { BuilderFieldDraft, BuilderOptionDraft, FormFieldType } from "@/models";
 import { ACCENT } from "@/theme/accents";
 import { useSortable } from "@dnd-kit/sortable";
@@ -13,9 +13,9 @@ import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
-import { Box, Card, Checkbox, Collapse, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography } from "@mui/material";
+import { Box, Card, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { FIELD_COLORS, FIELD_ICONS, fieldDndId, hasDecimalOptionScore } from "./builderFieldMeta";
+import { FIELD_COLORS, FIELD_ICONS, fieldDndId } from "./builderFieldMeta";
 
 /**
  * One question card inside a section — drag handle, type switch, label and
@@ -108,7 +108,7 @@ export default function SortableField({
           )}
           {field.scoring.enabled && (
             <Typography variant="caption" sx={{ color: ACCENT.amber, fontWeight: 500 }}>
-              ให้คะแนน{field.scoring.weight !== undefined ? ` ${field.scoring.weight}%` : ""}
+              ให้คะแนน
             </Typography>
           )}
           {!!field.conditions?.length && (
@@ -221,11 +221,11 @@ export default function SortableField({
                 value={field.min_value ?? ""}
                 placeholder="เช่น 0"
                 onChange={(event) =>
-                  onUpdate({
+                  onUpdate(withNumericSettings(field, {
                     min_value: event.target.value
                       ? Number(event.target.value)
                       : undefined,
-                  })
+                  }))
                 }
               />
               <TextField
@@ -234,15 +234,76 @@ export default function SortableField({
                 value={field.max_value ?? ""}
                 placeholder="เช่น 100"
                 onChange={(event) =>
-                  onUpdate({
+                  onUpdate(withNumericSettings(field, {
                     max_value: event.target.value
                       ? Number(event.target.value)
                       : undefined,
-                  })
+                  }))
                 }
               />
             </Stack>
           )}
+
+          {field.field_type === "star_rating" && (
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" } }}>
+              <TextField
+                select
+                label="จำนวนดาว"
+                value={field.max_value ?? 5}
+                onChange={(event) => onUpdate(withNumericSettings(field, { max_value: Number(event.target.value) }))}
+                sx={{ minWidth: 160 }}
+              >
+                {[3, 4, 5, 6, 7, 8, 9, 10].map((count) => (
+                  <MenuItem key={count} value={count}>{count} ดวง</MenuItem>
+                ))}
+              </TextField>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={field.step === 0.5}
+                    onChange={(_, checked) => onUpdate(withNumericSettings(field, { step: checked ? 0.5 : 1 }))}
+                  />
+                }
+                label="ให้ครึ่งดาวได้"
+              />
+            </Stack>
+          )}
+
+          {field.field_type === "linear_scale" && (() => {
+            // Whole numbers only: a typed "2.7" is cut to 2, an empty box stays empty.
+            const toInteger = (raw: string) => (raw === "" ? undefined : Math.trunc(Number(raw)));
+            const invalid =
+              field.min_value !== undefined &&
+              field.max_value !== undefined &&
+              field.min_value >= field.max_value;
+            return (
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                <TextField
+                  type="number"
+                  label="เริ่มที่"
+                  required
+                  value={field.min_value ?? ""}
+                  placeholder="เช่น 0"
+                  onChange={(event) => onUpdate(withNumericSettings(field, { min_value: toInteger(event.target.value) }))}
+                  error={invalid || field.min_value === undefined}
+                  slotProps={{ htmlInput: { step: 1, inputMode: "numeric" } }}
+                  sx={{ maxWidth: { sm: 180 } }}
+                />
+                <TextField
+                  type="number"
+                  label="สูงสุดที่"
+                  required
+                  value={field.max_value ?? ""}
+                  placeholder="เช่น 10"
+                  onChange={(event) => onUpdate(withNumericSettings(field, { max_value: toInteger(event.target.value) }))}
+                  error={invalid || field.max_value === undefined}
+                  helperText={invalid ? "ค่าสูงสุดต้องมากกว่าค่าเริ่มต้น" : undefined}
+                  slotProps={{ htmlInput: { step: 1, inputMode: "numeric" } }}
+                  sx={{ maxWidth: { sm: 180 } }}
+                />
+              </Stack>
+            );
+          })()}
 
           {isOptionField(field.field_type) && (
             <Stack spacing={1}>
@@ -251,13 +312,12 @@ export default function SortableField({
               </Typography>
               <SortableOptions
                 options={field.options}
-                scored={field.scoring.enabled && field.scoring.scoring_type === "option"}
-                fixed={field.field_type === "yes_no"}
+                fixed={hasFixedOptions(field.field_type)}
                 onReorder={(options) => onUpdate({ options })}
                 onUpdate={onUpdateOption}
                 onDelete={onDeleteOption}
               />
-              {field.field_type !== "yes_no" && (
+              {!hasFixedOptions(field.field_type) && (
                 <Button
                   variant="ghost"
                   color={ACCENT.violet}
@@ -271,8 +331,7 @@ export default function SortableField({
             </Stack>
           )}
 
-          {(isOptionField(field.field_type) ||
-            field.field_type === "number") && (
+          {isScorableField(field.field_type) && (
             <Box
               sx={{
                 p: 1.5,
@@ -292,134 +351,15 @@ export default function SortableField({
                     <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                       ใช้คำถามนี้คำนวณคะแนน
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      กำหนดคะแนนและน้ำหนักสำหรับคำนวณผลประเมิน
+                    <Typography variant="body2" color="text.secondary">
+                      ตั้งคะแนนเต็ม น้ำหนัก และคะแนนของแต่ละตัวเลือกได้ที่หน้า Rubric
                     </Typography>
                   </Box>
                   <Switch
                     checked={field.scoring.enabled}
-                    onChange={(_, enabled) =>
-                      onUpdate({
-                        scoring: {
-                          ...field.scoring,
-                          enabled,
-                          scoring_type:
-                            field.field_type === "number"
-                              ? "numeric"
-                              : "option",
-                          min_score:
-                            field.field_type === "number"
-                              ? field.min_value
-                              : (field.scoring.min_score ?? 1),
-                          max_score:
-                            field.field_type === "number"
-                              ? field.max_value
-                              : (field.scoring.max_score ??
-                                field.options.length),
-                          can_use_decimal:
-                            field.field_type === "number"
-                              ? field.scoring.can_use_decimal
-                              : hasDecimalOptionScore(field.options),
-                        },
-                        options:
-                          enabled && isOptionField(field.field_type)
-                            ? field.options.map((option, index) => ({
-                                ...option,
-                                score: option.score ?? index + 1,
-                              }))
-                            : field.options,
-                      })
-                    }
+                    onChange={(_, enabled) => onUpdate(withScoring(field, enabled))}
                   />
                 </Stack>
-                <Collapse in={field.scoring.enabled} unmountOnExit>
-                  <Stack spacing={1.5}>
-                    <Box
-                      sx={{
-                        display: "grid",
-                        gridTemplateColumns: {
-                          xs: "1fr 1fr",
-                          md: "repeat(3, minmax(0, 1fr))",
-                        },
-                        gap: 1.25,
-                      }}
-                    >
-                      <TextField
-                        size="small"
-                        type="number"
-                        label="คะแนนต่ำสุด"
-                        value={field.scoring.min_score ?? ""}
-                        placeholder="เช่น 1"
-                        onChange={(event) =>
-                          onUpdate({
-                            scoring: {
-                              ...field.scoring,
-                              min_score:
-                                event.target.value === ""
-                                  ? undefined
-                                  : Number(event.target.value),
-                            },
-                          })
-                        }
-                      />
-                      <TextField
-                        size="small"
-                        type="number"
-                        label="คะแนนสูงสุด"
-                        value={field.scoring.max_score ?? ""}
-                        placeholder="เช่น 5"
-                        onChange={(event) =>
-                          onUpdate({
-                            scoring: {
-                              ...field.scoring,
-                              max_score:
-                                event.target.value === ""
-                                  ? undefined
-                                  : Number(event.target.value),
-                            },
-                          })
-                        }
-                      />
-                      <TextField
-                        size="small"
-                        type="number"
-                        label="น้ำหนัก (%)"
-                        value={field.scoring.weight ?? ""}
-                        placeholder="เช่น 20"
-                        onChange={(event) =>
-                          onUpdate({
-                            scoring: {
-                              ...field.scoring,
-                              weight:
-                                event.target.value === ""
-                                  ? undefined
-                                  : Number(event.target.value),
-                            },
-                          })
-                        }
-                        slotProps={{ htmlInput: { min: 0, max: 100 } }}
-                      />
-                    </Box>
-                    {field.field_type === "number" && (
-                      <FormControlLabel
-                        control={
-                          <Checkbox
-                            checked={field.scoring.can_use_decimal}
-                            onChange={(_, checked) =>
-                              onUpdate({
-                                scoring: {
-                                  ...field.scoring,
-                                  can_use_decimal: checked,
-                                },
-                              })
-                            }
-                          />
-                        }
-                        label="อนุญาตคะแนนทศนิยม"
-                      />
-                    )}
-                  </Stack>
-                </Collapse>
               </Stack>
             </Box>
           )}

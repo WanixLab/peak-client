@@ -44,6 +44,7 @@ export function versionToDraft(form: FormDto, version: FormVersionDetailDto): Fo
           min_value: numberOrUndefined(validation('min')?.value_number),
           max_value: numberOrUndefined(validation('max')?.value_number),
           max_length: numberOrUndefined(validation('max_length')?.value_number),
+          step: numberOrUndefined(validation('step')?.value_number),
           options: field.form_field_options.map((option) => ({
             id: option.id,
             option_code: option.option_code,
