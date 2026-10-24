@@ -31,7 +31,6 @@ import {
 } from '@/redux/slices/academicTermSlice';
 import { buildAcademicPeriodSchema, type AcademicPeriodFormValues } from '@/components/validate/academicTermForm';
 import { RHFSelect, RHFText } from './formKit';
-import OrganizationQuickAdd from './OrganizationQuickAdd';
 
 const TERM_LABELS = ['ภาคเรียนที่ 1', 'ภาคเรียนที่ 2', 'ภาคฤดูร้อน'];
 const emptySemester = (label = TERM_LABELS[0]) => ({ id: '', label, start: '', end: '' });
@@ -123,7 +122,6 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
   });
 
   return (
-    // คณะ/ภาควิชามีฟอร์มของตัวเอง (บันทึกทันที) จึงแยก <form> ของปีการศึกษาไว้ไม่ให้ซ้อนกัน
     <Stack spacing={3}>
       <PageHeader
         title={initial ? 'แก้ไขปีการศึกษา / ภาคเรียน' : 'เพิ่มปีการศึกษา / ภาคเรียน'}
@@ -189,7 +187,6 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
         </Stack>
       </Box>
       </Box>
-      <OrganizationQuickAdd disabled={isSubmitting} />
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
         <Typography variant="body2" color="text.secondary">บันทึกปีการศึกษาและภาคเรียน {fields.length} รายการพร้อมกัน</Typography>
         <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
