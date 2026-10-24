@@ -78,7 +78,6 @@ import LevelDialog from "@/components/form-management/rubric/LevelDialog";
 import RubricDialog from "@/components/form-management/rubric/RubricDialog";
 import {
   DEFAULT_METADATA,
-  FORMULA_HELP,
   FORMULA_LABEL,
   messageOf,
   num,
@@ -111,7 +110,7 @@ export default function RubricConfigPage() {
   const [editingCriterion, setEditingCriterion] =
     React.useState<RubricCriterionDto | null>(null);
   const [levelOpen, setLevelOpen] = React.useState(false);
-  const [rubricGuideOpen, setRubricGuideOpen] = React.useState(true);
+  const [rubricGuideOpen, setRubricGuideOpen] = React.useState(false);
   const [levelCriterion, setLevelCriterion] =
     React.useState<RubricCriterionDto | null>(null);
   const [editingLevel, setEditingLevel] = React.useState<RubricLevelDto | null>(
@@ -543,7 +542,7 @@ export default function RubricConfigPage() {
           <Alert severity="info">ยังไม่มีแบบฟอร์มที่คุณสามารถเข้าถึงได้</Alert>
         )}
         {versionSummary?.published_at && (
-          <Alert severity="info" icon={<LockIcon />}>
+          <Alert severity="warning" icon={<LockIcon />}>
             เวอร์ชันนี้เผยแพร่แล้ว จึงเปิดดู Rubric ได้อย่างเดียว
             หากต้องการแก้ไขให้สร้างเวอร์ชันใหม่
           </Alert>
@@ -581,168 +580,67 @@ export default function RubricConfigPage() {
                 >
                   <RuleIcon fontSize="small" />
                 </Avatar>
-                <Box sx={{ flexGrow: 1 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                    เลือกใช้ Rubric แบบไหน
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    ดูความพร้อมของ Form ก่อน แล้วเลือกเฉพาะสิ่งที่ต้องการเพิ่ม
-                    ระบบจะไม่นำคะแนนจาก Form และ Rubric มาคิดซ้ำกัน
-                  </Typography>
-                </Box>
-                <IconButton
-                  aria-label={
-                    rubricGuideOpen ? "ซ่อนคำแนะนำ Rubric" : "แสดงคำแนะนำ Rubric"
-                  }
-                  onClick={() => setRubricGuideOpen((current) => !current)}
-                >
-                  <ExpandMoreIcon
-                    sx={{
-                      transform: rubricGuideOpen ? "rotate(180deg)" : "none",
-                      transition: "transform .2s",
-                    }}
-                  />
-                </IconButton>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                  เลือกวิธีให้คะแนน
+                </Typography>
             </Stack>
-            <Collapse in={rubricGuideOpen}>
-              <Divider />
-              <CardContent sx={{ p: { xs: 2.25, sm: 2.5 } }}>
-
+            <Divider />
+            <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
               <Alert
-                severity={
-                  formScoringReady
-                    ? "success"
-                    : allScoredFields.length
-                      ? "warning"
-                      : "info"
-                }
+                severity={formScoringReady ? "success" : allScoredFields.length ? "warning" : "info"}
                 sx={{ mb: 2 }}
               >
                 {formScoringReady
-                  ? `Form นี้มีคำถามให้คะแนน ${allScoredFields.length} ข้อ และน้ำหนักครบ 100% ใช้คำนวณแบบถ่วงน้ำหนักมาตรฐานได้ทันทีโดยไม่ต้องสร้าง Rubric`
+                  ? `Form พร้อมใช้ · ${allScoredFields.length} ข้อ · น้ำหนัก 100%`
                   : allScoredFields.length
-                    ? `Form มีคำถามให้คะแนน ${allScoredFields.length} ข้อ แต่คำถามที่มีน้ำหนักพร้อมใช้ ${scoredFields.length} ข้อ น้ำหนักรวม ${formWeightTotal.toFixed(2)}% กรุณาตั้งน้ำหนักให้ครบใน Form Builder`
-                    : "Form นี้ยังไม่มีคำถามที่ตั้งค่าคะแนน หากต้องการใช้คะแนนจากคำถาม ให้ตั้งค่า Scoring ใน Form Builder ก่อน"}
+                    ? `Form พร้อมใช้ ${scoredFields.length}/${allScoredFields.length} ข้อ · น้ำหนัก ${formWeightTotal.toFixed(2)}% — ตั้งน้ำหนักให้ครบใน Form Builder`
+                    : "Form ยังไม่มีคำถามให้คะแนน · ตั้งค่า Scoring ใน Form Builder"}
               </Alert>
-
               <Grid container spacing={1.5}>
-                <Grid size={{ xs: 12, md: 4 }}>
-                  <Box
-                    sx={{
-                      height: "100%",
-                      p: 1.75,
-                      borderRadius: 2.5,
-                      bgcolor: alpha(ACCENT.green, 0.055),
-                      border: "1px solid",
-                      borderColor: alpha(ACCENT.green, 0.18),
-                    }}
-                  >
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      sx={{ alignItems: "center", mb: 0.75 }}
-                    >
-                      <CheckIcon sx={{ color: ACCENT.green }} />
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                        ใช้คะแนนจาก Form โดยตรง
-                      </Typography>
-                    </Stack>
-                    <Typography variant="body2" color="text.secondary">
-                      ไม่ต้องสร้าง Rubric ระบบใช้คะแนนและน้ำหนักใน Form
-                      คำนวณแบบถ่วงน้ำหนักมาตรฐาน
-                    </Typography>
-                  </Box>
-                </Grid>
-                <Grid size={{ xs: 12, md: 4 }}>
-                  <Box
-                    sx={{
-                      height: "100%",
-                      p: 1.75,
-                      borderRadius: 2.5,
-                      bgcolor: alpha(ACCENT.cyan, 0.055),
-                      border: "1px solid",
-                      borderColor: alpha(ACCENT.cyan, 0.18),
-                    }}
-                  >
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      sx={{ alignItems: "center", mb: 0.75 }}
-                    >
-                      <FormulaIcon sx={{ color: ACCENT.cyan }} />
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                        ปรับสูตรหรือคะแนนผ่าน
-                      </Typography>
-                    </Stack>
-                    <Typography variant="body2" color="text.secondary">
-                      สร้าง Rubric แล้วใช้ “สร้างจากคำถามทั้งหมด”
-                      ระบบจะดึงคำถามและน้ำหนักจาก Form ให้อัตโนมัติ
-                    </Typography>
-                  </Box>
-                </Grid>
-                <Grid size={{ xs: 12, md: 4 }}>
-                  <Box
-                    sx={{
-                      height: "100%",
-                      p: 1.75,
-                      borderRadius: 2.5,
-                      bgcolor: alpha(ACCENT.violet, 0.055),
-                      border: "1px solid",
-                      borderColor: alpha(ACCENT.violet, 0.18),
-                    }}
-                  >
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      sx={{ alignItems: "center", mb: 0.75 }}
-                    >
-                      <ScaleIcon sx={{ color: ACCENT.violet }} />
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                        ให้ผู้ประเมินเลือกระดับ
-                      </Typography>
-                    </Stack>
-                    <Typography variant="body2" color="text.secondary">
-                      สร้างหัวข้อแบบระดับ Rubric กำหนดน้ำหนักใน Rubric
-                      และใช้แม่แบบ 3 หรือ 5 ระดับได้
-                    </Typography>
-                  </Box>
-                </Grid>
-              </Grid>
-
-              <Divider sx={{ my: 2.25 }} />
-              <Typography
-                variant="subtitle2"
-                sx={{ mb: 1.25, fontWeight: 600 }}
-              >
-                ความหมายของสูตรคำนวณ
-              </Typography>
-              <Grid container spacing={1.25}>
-                {metadata.formula_types.map((formula) => (
-                  <Grid key={formula} size={{ xs: 12, sm: 6 }}>
-                    <Box
-                      sx={{
-                        height: "100%",
-                        p: 1.5,
-                        borderRadius: 2,
-                        bgcolor: "action.hover",
-                      }}
-                    >
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {FORMULA_LABEL[formula]}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {FORMULA_HELP[formula]}
-                      </Typography>
+                {[
+                  { title: "ใช้คะแนนจาก Form", description: "ใช้คะแนนและน้ำหนักที่ตั้งไว้ ไม่ต้องสร้าง Rubric", icon: CheckIcon, color: ACCENT.green },
+                  { title: "กำหนดสูตรเอง", description: "ปรับสูตรคำนวณและคะแนนผ่านด้วย Rubric", icon: FormulaIcon, color: ACCENT.cyan },
+                  { title: "ประเมินแบบระดับ", description: "ให้ผู้ประเมินเลือกระดับ เช่น 3 หรือ 5 ระดับ", icon: ScaleIcon, color: ACCENT.violet },
+                ].map(({ title, description, icon: Icon, color }) => (
+                  <Grid key={title} size={{ xs: 12, md: 4 }}>
+                    <Box sx={{ height: "100%", p: 1.75, borderRadius: 2.5, bgcolor: alpha(color, 0.055), border: "1px solid", borderColor: alpha(color, 0.18) }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 0.75 }}>
+                        <Icon sx={{ color }} />
+                        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{title}</Typography>
+                      </Stack>
+                      <Typography variant="body2" color="text.secondary">{description}</Typography>
                     </Box>
                   </Grid>
                 ))}
               </Grid>
-              <Alert severity="info" icon={<LockIcon />} sx={{ mt: 2 }}>
-                เมื่อเพิ่มหัวข้อแรกแล้ว Rubric จะล็อกวิธีให้คะแนนทั้งชุด
-                หากต้องการเปลี่ยนวิธี ต้องลบหัวข้อทั้งหมดก่อน
-              </Alert>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-expanded={rubricGuideOpen}
+                aria-controls="rubric-guide-details"
+                onClick={() => setRubricGuideOpen((current) => !current)}
+                endIcon={<ExpandMoreIcon sx={{ transform: rubricGuideOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} />}
+                style={{ marginTop: 12 }}
+              >
+                {rubricGuideOpen ? "ซ่อนรายละเอียด" : "ดูรายละเอียด"}
+              </Button>
+              <Collapse in={rubricGuideOpen} id="rubric-guide-details">
+                <Stack spacing={1} sx={{ pt: 1 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    <strong>กำหนดสูตรเอง:</strong> สร้าง Rubric แล้วเลือก “สร้างจากคำถามทั้งหมด” เพื่อดึงคำถามและน้ำหนักจาก Form
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    <strong>ประเมินแบบระดับ:</strong> สร้างหัวข้อแบบระดับ กำหนดน้ำหนักใน Rubric แล้วใช้แม่แบบ 3 หรือ 5 ระดับ
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    ระบบไม่นำคะแนนจาก Form และ Rubric มาคิดซ้ำกัน
+                  </Typography>
+                  <Alert severity="info" icon={<LockIcon />}>
+                    เมื่อเพิ่มหัวข้อแรกแล้ว Rubric จะล็อกวิธีให้คะแนน หากต้องการเปลี่ยน ต้องลบหัวข้อทั้งหมดก่อน
+                  </Alert>
+                </Stack>
+              </Collapse>
             </CardContent>
-            </Collapse>
           </Card>
         )}
 
