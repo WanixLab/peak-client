@@ -5,6 +5,21 @@
  */
 export type { ApiEnvelope, PagedResult, PaginationQuery, RefDto } from './api.model';
 export type {
+  AcademicTermDto,
+  CreateAcademicTermInput,
+  SemesterDto,
+  SemesterInput,
+  UpdateAcademicTermInput,
+} from './academicTerm.model';
+export type {
+  AcademicGroupDto,
+  AcademicGroupMemberDto,
+  AcademicGroupMemberListQuery,
+  AcademicGroupMemberUserDto,
+} from './academicGroup.model';
+export type { CourseDto, CourseListQuery } from './course.model';
+export type { StudentDto, StudentListQuery, StudentUserRefDto } from './student.model';
+export type {
   AuthTokens,
   AuthUserDto,
   ChangePasswordInput,
@@ -32,10 +47,18 @@ export type {
   UserPermissionGroupDto,
 } from './groupPermission.model';
 export type {
+  CreateDepartmentInput,
+  CreateFacultyInput,
+  DepartmentCountDto,
   DepartmentDto,
+  FacultyDepartmentDto,
   FacultyDto,
   FacultyRefDto,
   FacultyWithDepartments,
+  FacultyWithDepartmentsDto,
+  OrganizationSummaryDto,
+  UpdateDepartmentInput,
+  UpdateFacultyInput,
 } from './organization.model';
 export { groupDepartmentsByFaculty } from './organization.model';
 export type { StatusDto } from './status.model';

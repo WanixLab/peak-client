@@ -13,6 +13,10 @@ export const buildYearFormSchema = (existingYears: string[], initial?: string) =
       .trim()
       .min(1, 'กรุณากรอกปีการศึกษา')
       .refine(
+        (value) => /^\d{4}$/.test(value) && Number(value) >= 2400 && Number(value) <= 2800,
+        'กรุณากรอกปี พ.ศ. 4 หลัก (2400–2800)',
+      )
+      .refine(
         (value) => value === initial || !existingYears.includes(value),
         'มีปีการศึกษานี้อยู่แล้ว',
       ),

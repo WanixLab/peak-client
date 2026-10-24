@@ -5,13 +5,11 @@ import { Alert, Stack } from '@mui/material';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { confirmLeave } from '@/utils/confirmLeave';
-import { flattenOrg } from '@/data/academicData';
 import { useAcademicData } from './AcademicDataProvider';
 import SubjectFormDialog from './SubjectFormDialog';
 import StudentFormDialog from './StudentFormDialog';
-import UnitEditorForm from './UnitEditorForm';
+import OrganizationEditorPage from './OrganizationEditorPage';
 import AcademicPeriodEditorPage from './AcademicPeriodEditorPage';
-import { insertNode, updateNode, moveDepartment } from './orgMutations';
 
 type Section = 'courses' | 'students' | 'organization' | 'academic-period';
 export default function AcademicEditorPage({ section, mode, semester = false }: {
@@ -45,14 +43,6 @@ export default function AcademicEditorPage({ section, mode, semester = false }: 
       await done();
     }} />;
   }
-  if (section === 'organization') {
-    const current = flattenOrg(data.organization).find((item) => item.id === id);
-    if (mode === 'edit' && !current) return missing();
-    const parent = data.organization.find((item) => item.children?.some((child) => child.id === id));
-    return <UnitEditorForm key={id ?? 'add'} mode={mode} initial={current ? { name: current.name, kind: current.kind, parentId: parent?.id ?? '' } : { name: '', kind: 'faculty', parentId: '' }} faculties={data.organization.filter((item) => item.kind === 'faculty')} onClose={back} onSubmit={async (input) => {
-      data.setOrganization((rows) => current ? (current.kind === 'department' ? moveDepartment(rows, current.id, input.parentId, input.name) : updateNode(rows, current.id, { name: input.name })) : insertNode(rows, { id: `org-${crypto.randomUUID()}`, name: input.name, kind: input.kind, ...(input.kind === 'faculty' ? { children: [] } : {}) }, input.kind === 'department' ? input.parentId : undefined));
-      await done();
-    }} />;
-  }
+  if (section === 'organization') return <OrganizationEditorPage mode={mode} />;
   return <AcademicPeriodEditorPage mode={mode} semester={semester} />;
 }

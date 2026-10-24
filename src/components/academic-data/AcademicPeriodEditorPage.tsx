@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Box, Card, Divider, Stack, Typography } from '@mui/material';
+import { Alert, Box, Card, CircularProgress, Divider, Stack, Typography } from '@mui/material';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import AddIcon from '@mui/icons-material/AddRounded';
@@ -15,13 +15,23 @@ import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
 import { alert } from '@/components/alert/AlertProvider';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { confirmLeave } from '@/utils/confirmLeave';
-import type { AcademicYear } from '@/data/academicData';
+import type { AcademicTermDto } from '@/models';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  createAcademicTerm,
+  fetchAcademicTerms,
+  selectAcademicTermError,
+  selectAcademicTerms,
+  selectAcademicTermsStatus,
+  updateAcademicTerm,
+} from '@/redux/slices/academicTermSlice';
 import { buildAcademicPeriodSchema, type AcademicPeriodFormValues } from '@/components/validate/academicTermForm';
-import { useAcademicData } from './AcademicDataProvider';
 import { RHFSelect, RHFText } from './formKit';
+import OrganizationQuickAdd from './OrganizationQuickAdd';
 
 const TERM_LABELS = ['ภาคเรียนที่ 1', 'ภาคเรียนที่ 2', 'ภาคฤดูร้อน'];
 const emptySemester = (label = TERM_LABELS[0]) => ({ id: '', label, start: '', end: '' });
@@ -31,32 +41,54 @@ export default function AcademicPeriodEditorPage({ mode, semester = false }: {
   semester?: boolean;
 }) {
   const { id, year } = useParams<{ id?: string; year?: string }>();
-  const { years } = useAcademicData();
   const router = useRouter();
+  const dispatch = useAppDispatch();
+  const years = useAppSelector(selectAcademicTerms);
+  const status = useAppSelector(selectAcademicTermsStatus);
+  const error = useAppSelector(selectAcademicTermError);
+  // Refetch on open so the duplicate-year check sees the latest list; wait for
+  // this fetch rather than rendering the form from a list loaded earlier.
+  const [fetched, setFetched] = React.useState(false);
+  React.useEffect(() => {
+    void dispatch(fetchAcademicTerms()).finally(() => setFetched(true));
+  }, [dispatch]);
+  if (!fetched) return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
+  if (status === 'failed') {
+    return <Stack spacing={2}>
+      <Alert severity="error">{error}</Alert>
+      <Button onClick={() => router.push('/academic-data/academic-period')}>กลับหน้ารายการ</Button>
+    </Stack>;
+  }
   // Old semester links open the same complete year editor.
   const initial = semester
-    ? years.find((item) => mode === 'add' ? item.year === year : item.semesters.some((term) => term.id === id))
-    : years.find((item) => item.year === id);
+    ? years.find((item) => mode === 'add' ? String(item.year) === year : item.semesters.some((term) => term.id === id))
+    : years.find((item) => item.id === id);
   if ((mode === 'edit' || semester) && !initial) {
     return <Stack spacing={2}>
       <Alert severity="warning">ไม่พบปีการศึกษาที่ต้องการ</Alert>
       <Button onClick={() => router.push('/academic-data/academic-period')}>กลับหน้ารายการ</Button>
     </Stack>;
   }
-  return <AcademicPeriodForm key={`${initial?.year ?? 'new'}-${semester}-${mode}`} initial={initial} appendSemester={semester && mode === 'add'} />;
+  return <AcademicPeriodForm key={`${initial?.id ?? 'new'}-${semester}-${mode}`} years={years} initial={initial} appendSemester={semester && mode === 'add'} />;
 }
 
-function AcademicPeriodForm({ initial, appendSemester }: { initial?: AcademicYear; appendSemester: boolean }) {
-  const { years, setYears } = useAcademicData();
+function AcademicPeriodForm({ years, initial, appendSemester }: { years: AcademicTermDto[]; initial?: AcademicTermDto; appendSemester: boolean }) {
+  const dispatch = useAppDispatch();
   const router = useRouter();
-  const schema = React.useMemo(() => buildAcademicPeriodSchema(years.map((item) => item.year), initial?.year), [years, initial?.year]);
-  const unusedLabel = TERM_LABELS.find((label) => !initial?.semesters.some((term) => term.label === label));
+  // route add/edit ถูกกันจากส่วนกลางแล้ว — เช็กซ้ำใน handler ก่อนยิง mutation อีกชั้น
+  const { canManage } = usePagePermission();
+  const initialYear = initial ? String(initial.year) : undefined;
+  const schema = React.useMemo(() => buildAcademicPeriodSchema(years.map((item) => String(item.year)), initialYear), [years, initialYear]);
+  const initialSemesters = (initial?.semesters ?? []).map((term) => ({ id: term.id, label: term.name, start: term.start_date, end: term.end_date }));
+  // Keep names saved outside the standard labels selectable for their own row.
+  const labelOptions = [...TERM_LABELS, ...initialSemesters.map((term) => term.label).filter((label) => !TERM_LABELS.includes(label))];
+  const unusedLabel = TERM_LABELS.find((label) => !initialSemesters.some((term) => term.label === label));
   const { control, handleSubmit, getValues, formState: { errors, isDirty, isSubmitting } } = useForm<AcademicPeriodFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      year: initial?.year ?? '',
+      year: initialYear ?? '',
       semesters: initial
-        ? [...initial.semesters, ...(appendSemester && unusedLabel ? [emptySemester(unusedLabel)] : [])]
+        ? [...initialSemesters, ...(appendSemester && unusedLabel ? [emptySemester(unusedLabel)] : [])]
         : [emptySemester()],
     },
     mode: 'onTouched',
@@ -73,24 +105,33 @@ function AcademicPeriodForm({ initial, appendSemester }: { initial?: AcademicYea
     if (await alert.confirm('นำภาคเรียนออก?', `นำ “${term.label}” ออกจากปีการศึกษานี้ การเปลี่ยนแปลงจะมีผลเมื่อกดบันทึก`, { confirmText: 'นำออก', cancelText: 'ยกเลิก', danger: true })) remove(index);
   };
   const save = handleSubmit(async (input) => {
+    if (!canManage) return;
     if (!(await alert.confirm('ยืนยันการบันทึก?', `บันทึกปีการศึกษา ${input.year} พร้อมภาคเรียน ${input.semesters.length} รายการใช่หรือไม่`, { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' }))) return;
-    const record: AcademicYear = {
-      year: input.year,
-      semesters: input.semesters.map((term) => ({ ...term, id: term.id || `semester-${crypto.randomUUID()}` })).sort((a, b) => a.start.localeCompare(b.start)),
+    const payload = {
+      year: Number(input.year),
+      semesters: input.semesters.map((term) => ({ ...(term.id ? { id: term.id } : {}), name: term.label, start_date: term.start, end_date: term.end })),
     };
-    setYears((previous) => (initial ? previous.map((item) => item.year === initial.year ? record : item) : [...previous, record]).sort((a, b) => b.year.localeCompare(a.year)));
-    await alert.success('บันทึกสำเร็จ', `บันทึกปีการศึกษา ${record.year} และภาคเรียนเรียบร้อยแล้ว`);
+    try {
+      if (initial) await dispatch(updateAcademicTerm({ id: initial.id, input: payload })).unwrap();
+      else await dispatch(createAcademicTerm(payload)).unwrap();
+    } catch (message) {
+      await alert.error('บันทึกไม่สำเร็จ', String(message));
+      return;
+    }
+    await alert.success('บันทึกสำเร็จ', `บันทึกปีการศึกษา ${payload.year} และภาคเรียนเรียบร้อยแล้ว`);
     back();
   });
 
   return (
-    <Stack component="form" onSubmit={save} spacing={3}>
+    // คณะ/ภาควิชามีฟอร์มของตัวเอง (บันทึกทันที) จึงแยก <form> ของปีการศึกษาไว้ไม่ให้ซ้อนกัน
+    <Stack spacing={3}>
       <PageHeader
         title={initial ? 'แก้ไขปีการศึกษา / ภาคเรียน' : 'เพิ่มปีการศึกษา / ภาคเรียน'}
         description="จัดการปีการศึกษาและภาคเรียนทั้งหมดในหน้าเดียว แล้วบันทึกพร้อมกัน"
         icon={SchoolIcon}
         actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave}>กลับหน้ารายการ</Button>}
       />
+      <Box component="form" onSubmit={save}>
       <Box component="fieldset" disabled={isSubmitting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
         <Stack spacing={3}>
           <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
@@ -137,7 +178,7 @@ function AcademicPeriodForm({ initial, appendSemester }: { initial?: AcademicYea
                     <Button size="sm" variant="ghost" color={ACCENT.red} startIcon={DeleteIcon} disabled={isSubmitting} onClick={() => void removeSemester(index)}>นำออก</Button>
                   </Stack>
                   <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                    <RHFSelect control={control} name={`semesters.${index}.label`} label="ภาคเรียน" required options={TERM_LABELS.map((label) => ({ value: label, label, disabled: values.semesters?.some((term, other) => other !== index && term.label === label) }))} errorMessage={errors.semesters?.[index]?.label?.message} />
+                    <RHFSelect control={control} name={`semesters.${index}.label`} label="ภาคเรียน" required options={labelOptions.map((label) => ({ value: label, label, disabled: values.semesters?.some((term, other) => other !== index && term.label === label) }))} errorMessage={errors.semesters?.[index]?.label?.message} />
                     <RHFText control={control} name={`semesters.${index}.start`} label="วันเริ่ม" type="date" required errorMessage={errors.semesters?.[index]?.start?.message} />
                     <RHFText control={control} name={`semesters.${index}.end`} label="วันสิ้นสุด" type="date" required errorMessage={errors.semesters?.[index]?.end?.message} />
                   </Stack>
@@ -147,11 +188,13 @@ function AcademicPeriodForm({ initial, appendSemester }: { initial?: AcademicYea
           </Card>
         </Stack>
       </Box>
+      </Box>
+      <OrganizationQuickAdd disabled={isSubmitting} />
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
         <Typography variant="body2" color="text.secondary">บันทึกปีการศึกษาและภาคเรียน {fields.length} รายการพร้อมกัน</Typography>
         <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
           <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={isSubmitting} onClick={leave}>ยกเลิก</Button>
-          <Button type="submit" variant="solid" color={ACCENT.green} startIcon={SaveIcon} loading={isSubmitting}>บันทึกทั้งหมด</Button>
+          <Button variant="solid" color={ACCENT.green} startIcon={SaveIcon} loading={isSubmitting} onClick={() => void save()}>บันทึกทั้งหมด</Button>
         </Stack>
       </Stack>
     </Stack>
