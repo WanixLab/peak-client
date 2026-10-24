@@ -408,7 +408,7 @@ Effective permissions รวมจาก membership ที่ active และ g
 - utility routes บางหน้า เช่น profile/support มี allowlist ใน `MenuPermission.tsx`
 - เพิ่ม route ใหม่ต้องตรวจเมนู path, action, icon mapping และ route resolver ให้ตรงกัน
 
-- component ที่ฝังข้อมูลของเมนูอื่น ให้ส่ง path ของเมนูนั้นเอง เช่น `usePagePermission('/academic-data/organization')` ใน `OrganizationQuickAdd` — สิทธิ์ของหน้าที่ฝังอยู่ไม่ได้แปลว่ามีสิทธิ์ของ resource ที่ถูกแก้
+- component ที่ฝังข้อมูลของเมนูอื่น ให้ส่ง path ของเมนูนั้นเอง เช่น `usePagePermission('/form-management/templates')` ในหน้ารายละเอียดฟอร์ม (`form-management/forms/[id]`) — สิทธิ์ของหน้าที่ฝังอยู่ไม่ได้แปลว่ามีสิทธิ์ของ resource ที่ถูกแก้
 - handler ที่ dispatch mutation เช็ก `canManage` ซ้ำอีกชั้น แม้ปุ่มจะถูกซ่อนแล้ว
 
 **Server:** `JwtAuthGuard` ตรวจตัวตนและ session แต่ไม่ได้ตรวจ VIEW/MANAGE ต่อ endpoint การบังคับสิทธิ์ใช้ `MenuPermissionGuard` คู่กับ `@RequireMenuPermission(MENU_PATH.X, MENU_ACTION.MANAGE)` (`src/modules/authentication/auth/guards/menu-permission.guard.ts`) ซึ่งอ่าน effective permission จาก DB ด้วยเงื่อนไขเดียวกับ `/group-permission/me` (membership/กลุ่ม active และสถานะ ACTIVE; กลุ่ม DRAFT ไม่นับ; MANAGE ครอบคลุม VIEW) และตอบ 403 ก่อนเข้า service — ใช้แล้วใน mutation ของ academic-terms, faculties และ departments ส่วน controller ของ user/group ยังไม่ได้ใช้ ดังนั้นการซ่อนปุ่มไม่ใช่หลักฐานว่าป้องกัน API write ได้แล้ว เพิ่มเมนูใหม่ให้ใส่ path ใน `MENU_PATH` (`src/constants/permission.constant.ts`) ให้ตรงกับ `menus.path` และยังต้องตรวจ data scope ของ query เอง ไม่ถือว่าการบันทึก scope ทำให้ทุก query ถูกกรองให้อัตโนมัติ

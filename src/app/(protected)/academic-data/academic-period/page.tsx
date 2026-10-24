@@ -19,7 +19,6 @@ import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { alert } from '@/components/alert/AlertProvider';
 import { usePagePermission } from '@/components/layout/PagePermission';
-import OrganizationOverview from '@/components/academic-data/OrganizationOverview';
 import type { AcademicTermDto } from '@/models';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -32,8 +31,6 @@ import {
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 
-const ORGANIZATION_MENU = '/academic-data/organization';
-
 export default function AcademicTermPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -41,8 +38,6 @@ export default function AcademicTermPage() {
   const status = useAppSelector(selectAcademicTermsStatus);
   const error = useAppSelector(selectAcademicTermError);
   const { canManage } = usePagePermission();
-  // การ์ดคณะ/ภาควิชาเป็นข้อมูลของเมนูโครงสร้างองค์กร — ใช้สิทธิ์ของเมนูนั้น ไม่ใช่ของหน้านี้
-  const organizationAccess = usePagePermission(ORGANIZATION_MENU);
   const loading = status === 'idle' || status === 'loading';
   const loadError = status === 'failed' ? error : null;
   const [yearFilter, setYearFilter] = React.useState('all');
@@ -173,11 +168,6 @@ export default function AcademicTermPage() {
           initialState={{ pagination: { paginationModel: { pageSize: 10, page: 0 } }, sorting: { sortModel: [{ field: 'year', sort: 'desc' }] } }}
           noRowsLabel="ไม่พบปีการศึกษา" />
       </Card>
-      {organizationAccess.canView && (
-        <OrganizationOverview actions={organizationAccess.canManage
-          ? <Button variant="soft" startIcon={AddIcon} onClick={() => router.push(`${ORGANIZATION_MENU}/add`)}>เพิ่มคณะ / ภาควิชา</Button>
-          : undefined} />
-      )}
     </Stack>
   );
 }

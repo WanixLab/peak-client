@@ -1,11 +1,5 @@
 import { apiClient } from './apiClient';
-import type { ApiEnvelope, CourseDto, CourseListQuery, PagedResult } from '@/models';
-
-/**
- * Course service — `/courses` (read-only on the backend).
- *
- * Import as a namespace: `import * as courseService from '…'`.
- */
+import type { ApiEnvelope, PagedResult } from '@/models';
 
 export interface CourseOption {
   id: string;
@@ -23,16 +17,4 @@ export async function listCourses(): Promise<CourseOption[]> {
     courses.push(...response.data.items);
     if (courses.length >= response.data.total_count || response.data.items.length === 0) return courses;
   }
-}
-
-/** GET /courses — paginated; `keyword` searches code and name. */
-export async function list(query: CourseListQuery = {}): Promise<PagedResult<CourseDto>> {
-  const res = await apiClient.get<ApiEnvelope<PagedResult<CourseDto>>>('/courses', { query: { ...query } });
-  return res.data;
-}
-
-/** GET /courses/:id */
-export async function get(id: string): Promise<CourseDto> {
-  const res = await apiClient.get<ApiEnvelope<CourseDto>>(`/courses/${id}`);
-  return res.data;
 }

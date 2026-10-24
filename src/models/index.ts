@@ -12,14 +12,6 @@ export type {
   UpdateAcademicTermInput,
 } from './academicTerm.model';
 export type {
-  AcademicGroupDto,
-  AcademicGroupMemberDto,
-  AcademicGroupMemberListQuery,
-  AcademicGroupMemberUserDto,
-} from './academicGroup.model';
-export type { CourseDto, CourseListQuery } from './course.model';
-export type { StudentDto, StudentListQuery, StudentUserRefDto } from './student.model';
-export type {
   AuthTokens,
   AuthUserDto,
   ChangePasswordInput,
