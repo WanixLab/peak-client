@@ -8,6 +8,7 @@ import {
   IconButton,
   MenuItem,
   Radio,
+  Rating,
   Slider,
   Stack,
   TextField,
@@ -18,6 +19,7 @@ import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import HighlightOffRoundedIcon from '@mui/icons-material/HighlightOffRounded';
+import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import type { EnumOptionsType, WidgetProps } from '@rjsf/utils';
 import { ACCENT } from '@/theme/accents';
 import { RichTextWidget } from './RichTextWidget';
@@ -347,6 +349,161 @@ export function SelectCardWidget(props: WidgetProps) {
   );
 }
 
+/** Red → amber → green across a scale, so the ends of a Likert or emoji row read at a glance. */
+function scaleTone(index: number, count: number): string {
+  const tones = [ACCENT.red, ACCENT.orange, ACCENT.amber, ACCENT.lime, ACCENT.green];
+  if (count <= 1) return tones[2];
+  return tones[Math.round((index / (count - 1)) * (tones.length - 1))];
+}
+
+/** Agree/disagree as one connected bar of segments, labelled underneath. */
+export function LikertWidget(props: WidgetProps) {
+  const choices = enumOptionsOf(props.options);
+  const disabled = props.disabled || props.readonly;
+  return (
+    <Box role="radiogroup" aria-required={props.required}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${Math.max(choices.length, 1)}, minmax(0, 1fr))`,
+          border: '1px solid',
+          borderColor: 'divider',
+          borderRadius: 2,
+          overflow: 'hidden',
+        }}
+      >
+        {choices.map((choice, index) => {
+          const selected = props.value === choice.value;
+          const tone = scaleTone(index, choices.length);
+          return (
+            <ButtonBase
+              key={String(choice.value)}
+              role="radio"
+              aria-checked={selected}
+              aria-label={choice.label}
+              disabled={disabled}
+              onClick={() => props.onChange(choice.value)}
+              sx={{
+                height: 44,
+                borderLeft: index === 0 ? 0 : '1px solid',
+                borderColor: 'divider',
+                bgcolor: selected ? tone : 'background.paper',
+                color: selected ? '#fff' : 'text.secondary',
+                fontWeight: 600,
+                fontVariantNumeric: 'tabular-nums',
+                transition: 'background-color .15s ease',
+                '&:hover': { bgcolor: selected ? tone : alpha(tone, 0.1) },
+                '&.Mui-focusVisible': { boxShadow: `inset 0 0 0 2px ${tone}` },
+                '&.Mui-disabled': { opacity: 1, cursor: 'default' },
+              }}
+            >
+              {index + 1}
+            </ButtonBase>
+          );
+        })}
+      </Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(choices.length, 1)}, minmax(0, 1fr))`, mt: 0.75 }}>
+        {choices.map((choice) => (
+          <Typography
+            key={String(choice.value)}
+            variant="caption"
+            sx={{ px: 0.25, textAlign: 'center', lineHeight: 1.35, overflowWrap: 'anywhere', color: props.value === choice.value ? 'text.primary' : 'text.secondary', fontWeight: props.value === choice.value ? 600 : 400 }}
+          >
+            {choice.label}
+          </Typography>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+const EMOJI_FACES = ['😞', '🙁', '😐', '🙂', '😄'];
+
+/** Satisfaction as a row of faces; the picked face grows and the rest fade. */
+export function EmojiWidget(props: WidgetProps) {
+  const choices = enumOptionsOf(props.options);
+  const disabled = props.disabled || props.readonly;
+  const answered = props.value !== undefined && props.value !== null && props.value !== '';
+  return (
+    <Box role="radiogroup" aria-required={props.required} sx={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(choices.length, 1)}, minmax(0, 1fr))`, gap: 1 }}>
+      {choices.map((choice, index) => {
+        const selected = props.value === choice.value;
+        const tone = scaleTone(index, choices.length);
+        const face = EMOJI_FACES[Math.round((index / Math.max(choices.length - 1, 1)) * (EMOJI_FACES.length - 1))];
+        return (
+          <ButtonBase
+            key={String(choice.value)}
+            role="radio"
+            aria-checked={selected}
+            disabled={disabled}
+            onClick={() => props.onChange(choice.value)}
+            sx={{
+              py: 1.25,
+              px: 0.5,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 0.5,
+              borderRadius: 2,
+              border: '1px solid',
+              borderColor: selected ? tone : 'transparent',
+              bgcolor: selected ? alpha(tone, 0.08) : 'transparent',
+              transition: 'background-color .15s ease, border-color .15s ease',
+              '&:hover': { bgcolor: alpha(tone, 0.06) },
+              '&.Mui-focusVisible': { boxShadow: `0 0 0 3px ${alpha(tone, 0.2)}` },
+              '&.Mui-disabled': { opacity: 1, cursor: 'default' },
+            }}
+          >
+            <Box
+              component="span"
+              aria-hidden
+              sx={{
+                fontSize: { xs: 30, sm: 38 },
+                lineHeight: 1,
+                transform: selected ? 'scale(1.15)' : 'none',
+                filter: answered && !selected ? 'grayscale(0.85)' : 'none',
+                opacity: answered && !selected ? 0.55 : 1,
+                transition: 'transform .15s ease, filter .15s ease, opacity .15s ease',
+              }}
+            >
+              {face}
+            </Box>
+            <Typography variant="caption" sx={{ textAlign: 'center', lineHeight: 1.35, overflowWrap: 'anywhere', color: selected ? 'text.primary' : 'text.secondary', fontWeight: selected ? 600 : 400 }}>
+              {choice.label}
+            </Typography>
+          </ButtonBase>
+        );
+      })}
+    </Box>
+  );
+}
+
+/** A row of stars; with a 0.5 step the left half of a star picks the half value. */
+export function StarRatingWidget(props: WidgetProps) {
+  const maximum = typeof props.schema.maximum === 'number' ? props.schema.maximum : 5;
+  const step = typeof props.options.step === 'number' ? props.options.step : 1;
+  const value = typeof props.value === 'number' ? props.value : null;
+  const disabled = props.disabled || props.readonly;
+  return (
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+      <Rating
+        name={props.id}
+        value={value}
+        max={maximum}
+        precision={step}
+        size="large"
+        readOnly={disabled}
+        onChange={(_, next) => props.onChange(next ?? undefined)}
+        emptyIcon={<StarRoundedIcon fontSize="inherit" sx={{ color: 'action.disabledBackground' }} />}
+        icon={<StarRoundedIcon fontSize="inherit" sx={{ color: ACCENT.amber }} />}
+        sx={{ fontSize: { xs: 36, sm: 42 } }}
+      />
+      <Typography variant="body2" color={value === null ? 'text.disabled' : 'text.primary'} sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+        {value === null ? 'ยังไม่ให้ดาว' : `${value} / ${maximum}`}
+      </Typography>
+    </Stack>
+  );
+}
+
 export const FORM_WIDGETS = {
   RichTextWidget,
   ChoiceCardWidget,
@@ -355,4 +512,7 @@ export const FORM_WIDGETS = {
   RatingScaleWidget,
   ScoreSliderWidget,
   SelectCardWidget,
+  LikertWidget,
+  EmojiWidget,
+  StarRatingWidget,
 };
