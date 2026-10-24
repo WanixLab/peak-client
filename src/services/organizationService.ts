@@ -1,8 +1,18 @@
 import { apiClient } from './apiClient';
-import type { ApiEnvelope, DepartmentDto, FacultyDto, PagedResult } from '@/models';
+import type {
+  ApiEnvelope,
+  CreateDepartmentInput,
+  CreateFacultyInput,
+  DepartmentDto,
+  FacultyDto,
+  FacultyWithDepartmentsDto,
+  PagedResult,
+  UpdateDepartmentInput,
+  UpdateFacultyInput,
+} from '@/models';
 
 /**
- * Organization service — `GET /faculties` and `GET /departments`.
+ * Organization service — `/faculties` and `/departments`.
  *
  * Both endpoints paginate. Pickers want the whole tree at once, so the
  * functions below ask for a single page at the backend's maximum size.
@@ -25,4 +35,56 @@ export async function listDepartments(): Promise<DepartmentDto[]> {
     query: { page: 0, page_size: MAX_PAGE_SIZE },
   });
   return res.data.items;
+}
+
+/** POST /faculties — 409 when the code or name already belongs to an active faculty. */
+export async function createFaculty(input: CreateFacultyInput): Promise<FacultyDto> {
+  const res = await apiClient.post<ApiEnvelope<FacultyDto>>('/faculties', input);
+  return res.data;
+}
+
+/** POST /departments — 409 when the code or name repeats within the same faculty. */
+export async function createDepartment(input: CreateDepartmentInput): Promise<DepartmentDto> {
+  const res = await apiClient.post<ApiEnvelope<DepartmentDto>>('/departments', input);
+  return res.data;
+}
+
+/** GET /faculties/:id */
+export async function getFaculty(id: string): Promise<FacultyDto> {
+  const res = await apiClient.get<ApiEnvelope<FacultyDto>>(`/faculties/${id}`);
+  return res.data;
+}
+
+/** PUT /faculties/:id — fields left out stay as they are. */
+export async function updateFaculty(id: string, input: UpdateFacultyInput): Promise<FacultyDto> {
+  const res = await apiClient.put<ApiEnvelope<FacultyDto>>(`/faculties/${id}`, input);
+  return res.data;
+}
+
+/** DELETE /faculties/:id — soft delete. */
+export async function removeFaculty(id: string): Promise<void> {
+  await apiClient.delete<ApiEnvelope<null>>(`/faculties/${id}`);
+}
+
+/** GET /departments/:id */
+export async function getDepartment(id: string): Promise<DepartmentDto> {
+  const res = await apiClient.get<ApiEnvelope<DepartmentDto>>(`/departments/${id}`);
+  return res.data;
+}
+
+/** PUT /departments/:id — fields left out stay as they are; `faculty_id` moves it. */
+export async function updateDepartment(id: string, input: UpdateDepartmentInput): Promise<DepartmentDto> {
+  const res = await apiClient.put<ApiEnvelope<DepartmentDto>>(`/departments/${id}`, input);
+  return res.data;
+}
+
+/** DELETE /departments/:id — soft delete. */
+export async function removeDepartment(id: string): Promise<void> {
+  await apiClient.delete<ApiEnvelope<null>>(`/departments/${id}`);
+}
+
+/** GET /faculties/with-departments — คณะทั้งหมดพร้อมภาควิชา/สาขาในเส้นเดียว (ไม่แบ่งหน้า) */
+export async function listFacultiesWithDepartments(): Promise<FacultyWithDepartmentsDto[]> {
+  const res = await apiClient.get<ApiEnvelope<FacultyWithDepartmentsDto[]>>('/faculties/with-departments');
+  return res.data;
 }
