@@ -92,6 +92,7 @@ export type {
   RubricMetadataDto,
   SaveRubricCriterionInput,
   SaveRubricInput,
+  SaveCriterionFieldScoringInput,
   SaveRubricLevelInput,
   TemplateLibrarySummaryDto,
 } from './formManagement.model';

@@ -8,7 +8,6 @@ import {
   Card,
   CardActionArea,
   CardContent,
-  Collapse,
   Divider,
   Grid,
   IconButton,
@@ -26,7 +25,6 @@ import AutoFixIcon from "@mui/icons-material/AutoFixHighOutlined";
 import CheckIcon from "@mui/icons-material/CheckCircleRounded";
 import DeleteIcon from "@mui/icons-material/DeleteOutlineRounded";
 import EditIcon from "@mui/icons-material/EditOutlined";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FormulaIcon from "@mui/icons-material/FunctionsOutlined";
 import LinkIcon from "@mui/icons-material/LinkOutlined";
 import LockIcon from "@mui/icons-material/LockClockOutlined";
@@ -47,6 +45,7 @@ import type {
   RubricCriterionDto,
   RubricDto,
   RubricLevelDto,
+  SaveCriterionFieldScoringInput,
   SaveRubricCriterionInput,
   SaveRubricInput,
   SaveRubricLevelInput,
@@ -65,6 +64,7 @@ import {
   generateRubricCriteriaFromFields,
   getRubricMetadata,
   listRubrics,
+  updateCriterionFieldScoring,
   updateRubric,
   updateRubricCriterion,
   updateRubricLevel,
@@ -74,11 +74,13 @@ import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
 import CriterionDialog from "@/components/form-management/rubric/CriterionDialog";
+import FieldScoringDialog from "@/components/form-management/rubric/FieldScoringDialog";
 import LevelDialog from "@/components/form-management/rubric/LevelDialog";
 import RubricDialog from "@/components/form-management/rubric/RubricDialog";
 import {
   DEFAULT_METADATA,
   FORMULA_LABEL,
+  fieldScoreSummary,
   messageOf,
   num,
   rubricWeight,
@@ -109,8 +111,9 @@ export default function RubricConfigPage() {
   const [criterionOpen, setCriterionOpen] = React.useState(false);
   const [editingCriterion, setEditingCriterion] =
     React.useState<RubricCriterionDto | null>(null);
+  const [scoringCriterion, setScoringCriterion] =
+    React.useState<RubricCriterionDto | null>(null);
   const [levelOpen, setLevelOpen] = React.useState(false);
-  const [rubricGuideOpen, setRubricGuideOpen] = React.useState(false);
   const [levelCriterion, setLevelCriterion] =
     React.useState<RubricCriterionDto | null>(null);
   const [editingLevel, setEditingLevel] = React.useState<RubricLevelDto | null>(
@@ -236,10 +239,12 @@ export default function RubricConfigPage() {
             field.form_field_scoring?.max_score == null
               ? null
               : num(field.form_field_scoring.max_score),
-          weight:
-            field.form_field_scoring?.weight == null
-              ? null
-              : num(field.form_field_scoring.weight),
+          canUseDecimal: field.form_field_scoring?.can_use_decimal ?? false,
+          options: field.form_field_options.map((option) => ({
+            id: option.id,
+            label: option.label,
+            score: option.score == null ? null : num(option.score),
+          })),
         })),
       ) ?? [],
     [version],
@@ -248,21 +253,9 @@ export default function RubricConfigPage() {
     () => allFields.filter((field) => field.scored),
     [allFields],
   );
-  const scoredFields = React.useMemo(
-    () => allScoredFields.filter((field) => field.weight != null),
-    [allScoredFields],
-  );
-  const formWeightTotal = scoredFields.reduce(
-    (sum, field) => sum + num(field.weight),
-    0,
-  );
-  const formScoringReady =
-    allScoredFields.length > 0 &&
-    scoredFields.length === allScoredFields.length &&
-    Math.abs(formWeightTotal - 100) < 0.001;
   const availableScoredFields = React.useMemo(
     () =>
-      scoredFields.filter(
+      allScoredFields.filter(
         (field) =>
           !selected?.rubric_criteria.some(
             (criterion) =>
@@ -270,7 +263,7 @@ export default function RubricConfigPage() {
               criterion.id !== editingCriterion?.id,
           ),
       ),
-    [editingCriterion?.id, scoredFields, selected],
+    [allScoredFields, editingCriterion?.id, selected],
   );
   const fieldMap = React.useMemo(
     () => new Map(allFields.map((item) => [item.id, item])),
@@ -310,6 +303,12 @@ export default function RubricConfigPage() {
       else await createRubricCriterion(selected.id, input);
       setCriterionOpen(false);
     }, "บันทึกหัวข้อเกณฑ์แล้ว");
+  const saveFieldScoring = (input: SaveCriterionFieldScoringInput) =>
+    run(async () => {
+      if (!scoringCriterion) return;
+      await updateCriterionFieldScoring(scoringCriterion.id, input);
+      setScoringCriterion(null);
+    }, "บันทึกคะแนนของคำถามแล้ว");
   const saveLevel = (input: SaveRubricLevelInput) =>
     run(async () => {
       if (!levelCriterion) return;
@@ -321,7 +320,7 @@ export default function RubricConfigPage() {
     if (!selected) return;
     const confirmed = await alert.confirm(
       "สร้างหัวข้อจากคำถามให้คะแนนทั้งหมด?",
-      "ระบบจะสร้างเฉพาะคำถามที่ตั้งค่าคะแนนและน้ำหนักไว้ พร้อมล็อก Rubric นี้เป็นโหมดใช้คะแนนจากคำถาม",
+      "ระบบจะสร้างหัวข้อจากทุกข้อที่เปิดให้คะแนน แบ่งน้ำหนักที่เหลือให้เท่ากัน และล็อก Rubric นี้เป็นโหมดใช้คะแนนจากคำถาม หัวข้อเดิมจะคงน้ำหนักไว้",
       { confirmText: "สร้างหัวข้อทั้งหมด", cancelText: "ยกเลิก" },
     );
     if (!confirmed) return;
@@ -541,12 +540,6 @@ export default function RubricConfigPage() {
         {!initialLoading && !forms.length && (
           <Alert severity="info">ยังไม่มีแบบฟอร์มที่คุณสามารถเข้าถึงได้</Alert>
         )}
-        {versionSummary?.published_at && (
-          <Alert severity="warning" icon={<LockIcon />}>
-            เวอร์ชันนี้เผยแพร่แล้ว จึงเปิดดู Rubric ได้อย่างเดียว
-            หากต้องการแก้ไขให้สร้างเวอร์ชันใหม่
-          </Alert>
-        )}
         {form && form.can_manage !== true && (
           <Alert severity="info">
             คุณมีสิทธิ์ดูแบบฟอร์มนี้ แต่ไม่มีสิทธิ์แก้ไข Rubric
@@ -554,96 +547,90 @@ export default function RubricConfigPage() {
         )}
 
         {version && (
-          <Card
-            sx={(theme) => ({
-              ...softCard(theme),
-              overflow: "hidden",
-            })}
-          >
-            <Box sx={{ height: 4, bgcolor: ACCENT.blue }} />
-            <Stack
-              direction="row"
-              spacing={1.5}
-              sx={{
-                alignItems: "center",
-                px: { xs: 2, md: 2.5 },
-                py: 2,
-              }}
-            >
-                <Avatar
-                  sx={{
-                    width: 38,
-                    height: 38,
-                    bgcolor: alpha(ACCENT.blue, 0.11),
-                    color: ACCENT.blue,
-                  }}
-                >
-                  <RuleIcon fontSize="small" />
-                </Avatar>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                  เลือกวิธีให้คะแนน
-                </Typography>
-            </Stack>
-            <Divider />
-            <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
-              <Alert
-                severity={formScoringReady ? "success" : allScoredFields.length ? "warning" : "info"}
-                sx={{ mb: 2 }}
+          <Card variant="outlined" sx={{ borderRadius: 3 }}>
+            <Stack spacing={2.25} sx={{ p: { xs: 2, md: 3 } }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                เลือกวิธีให้คะแนน
+              </Typography>
+              <Box
+                component="ul"
+                aria-label="วิธีให้คะแนน"
+                sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexWrap: "wrap", columnGap: 3, rowGap: 1.25 }}
               >
-                {formScoringReady
-                  ? `Form พร้อมใช้ · ${allScoredFields.length} ข้อ · น้ำหนัก 100%`
-                  : allScoredFields.length
-                    ? `Form พร้อมใช้ ${scoredFields.length}/${allScoredFields.length} ข้อ · น้ำหนัก ${formWeightTotal.toFixed(2)}% — ตั้งน้ำหนักให้ครบใน Form Builder`
-                    : "Form ยังไม่มีคำถามให้คะแนน · ตั้งค่า Scoring ใน Form Builder"}
-              </Alert>
-              <Grid container spacing={1.5}>
                 {[
-                  { title: "ใช้คะแนนจาก Form", description: "ใช้คะแนนและน้ำหนักที่ตั้งไว้ ไม่ต้องสร้าง Rubric", icon: CheckIcon, color: ACCENT.green },
-                  { title: "กำหนดสูตรเอง", description: "ปรับสูตรคำนวณและคะแนนผ่านด้วย Rubric", icon: FormulaIcon, color: ACCENT.cyan },
-                  { title: "ประเมินแบบระดับ", description: "ให้ผู้ประเมินเลือกระดับ เช่น 3 หรือ 5 ระดับ", icon: ScaleIcon, color: ACCENT.violet },
-                ].map(({ title, description, icon: Icon, color }) => (
-                  <Grid key={title} size={{ xs: 12, md: 4 }}>
-                    <Box sx={{ height: "100%", p: 1.75, borderRadius: 2.5, bgcolor: alpha(color, 0.055), border: "1px solid", borderColor: alpha(color, 0.18) }}>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 0.75 }}>
-                        <Icon sx={{ color }} />
-                        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{title}</Typography>
-                      </Stack>
-                      <Typography variant="body2" color="text.secondary">{description}</Typography>
+                  { title: "ใช้คะแนนจากคำตอบ", hint: "ตั้งคะแนนของตัวเลือกและน้ำหนักได้ที่นี่", icon: CheckIcon, color: ACCENT.green },
+                  { title: "กำหนดสูตรเอง", hint: "เขียนสูตรและคะแนนผ่านเอง", icon: FormulaIcon, color: ACCENT.cyan },
+                  { title: "ประเมินแบบระดับ", hint: "ให้ผู้ประเมินเลือก 3 หรือ 5 ระดับ", icon: ScaleIcon, color: ACCENT.violet },
+                ].map(({ title, hint, icon: Icon, color }) => (
+                  <Box
+                    key={title}
+                    component="li"
+                    sx={{ display: "flex", alignItems: "center", gap: 1 }}
+                  >
+                    <Box
+                      sx={{
+                        width: 22,
+                        height: 22,
+                        flexShrink: 0,
+                        display: "grid",
+                        placeItems: "center",
+                        borderRadius: "50%",
+                        color,
+                        bgcolor: alpha(color, 0.12),
+                      }}
+                    >
+                      <Icon sx={{ fontSize: 14 }} />
                     </Box>
-                  </Grid>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      {title}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {hint}
+                    </Typography>
+                  </Box>
                 ))}
-              </Grid>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-expanded={rubricGuideOpen}
-                aria-controls="rubric-guide-details"
-                onClick={() => setRubricGuideOpen((current) => !current)}
-                endIcon={<ExpandMoreIcon sx={{ transform: rubricGuideOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} />}
-                style={{ marginTop: 12 }}
+              </Box>
+
+              <Box
+                sx={{
+                  pl: 1.5,
+                  borderLeft: "2px solid",
+                  borderColor: allScoredFields.length
+                    ? "success.main"
+                    : "text.disabled",
+                }}
               >
-                {rubricGuideOpen ? "ซ่อนรายละเอียด" : "ดูรายละเอียด"}
-              </Button>
-              <Collapse in={rubricGuideOpen} id="rubric-guide-details">
-                <Stack spacing={1} sx={{ pt: 1 }}>
-                  <Typography variant="body2" color="text.secondary">
-                    <strong>กำหนดสูตรเอง:</strong> สร้าง Rubric แล้วเลือก “สร้างจากคำถามทั้งหมด” เพื่อดึงคำถามและน้ำหนักจาก Form
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    <strong>ประเมินแบบระดับ:</strong> สร้างหัวข้อแบบระดับ กำหนดน้ำหนักใน Rubric แล้วใช้แม่แบบ 3 หรือ 5 ระดับ
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    ระบบไม่นำคะแนนจาก Form และ Rubric มาคิดซ้ำกัน
-                  </Typography>
-                  <Alert severity="info" icon={<LockIcon />}>
-                    เมื่อเพิ่มหัวข้อแรกแล้ว Rubric จะล็อกวิธีให้คะแนน หากต้องการเปลี่ยน ต้องลบหัวข้อทั้งหมดก่อน
-                  </Alert>
-                </Stack>
-              </Collapse>
-            </CardContent>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {allScoredFields.length
+                    ? `ฟอร์มนี้เปิดให้คะแนน ${allScoredFields.length} ข้อ`
+                    : "ฟอร์มนี้ยังไม่มีข้อที่เปิดให้คะแนน"}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {allScoredFields.length
+                    ? "คะแนนของตัวเลือก คะแนนเต็ม และน้ำหนัก ตั้งได้ทั้งหมดในหัวข้อด้านล่าง"
+                    : "เปิด “ใช้คำถามนี้คำนวณคะแนน” ใน Form Builder หรือใช้แบบให้ผู้ประเมินเลือกระดับ"}
+                </Typography>
+              </Box>
+
+              <Alert
+                severity="warning"
+                role="note"
+                icon={versionSummary?.published_at ? <LockIcon /> : undefined}
+              >
+                <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                  {versionSummary?.published_at
+                    ? "เวอร์ชันนี้เผยแพร่แล้ว แก้ไขไม่ได้"
+                    : "ก่อนเริ่ม"}
+                </Typography>
+                <Typography variant="body2" component="div" sx={{ lineHeight: 1.7 }}>
+                  {versionSummary?.published_at
+                    ? "ถ้าต้องการแก้ Rubric ให้สร้างเวอร์ชันใหม่"
+                    : "พอเพิ่มหัวข้อแรก ระบบจะล็อกวิธีให้คะแนนไว้ ถ้าจะเปลี่ยนต้องลบหัวข้อออกให้หมดก่อน และคะแนนจากฟอร์มกับ Rubric จะไม่ถูกนับซ้ำกัน"}
+                </Typography>
+              </Alert>
+            </Stack>
           </Card>
         )}
-
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
@@ -676,7 +663,7 @@ export default function RubricConfigPage() {
               value={loading ? <Skeleton width={40} /> : allScoredFields.length}
               icon={LinkIcon}
               color={ACCENT.cyan}
-              caption={`พร้อมใช้ ${scoredFields.length} จาก ${allFields.length} คำถาม`}
+              caption={`จากทั้งหมด ${allFields.length} คำถาม`}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
@@ -1017,8 +1004,7 @@ export default function RubricConfigPage() {
                           spacing={1}
                           sx={{ flexWrap: "wrap" }}
                         >
-                          {selectedMode === "rubric" &&
-                            selected.rubric_criteria.length > 1 && (
+                          {selected.rubric_criteria.length > 1 && (
                               <Button
                                 variant="soft"
                                 color={ACCENT.blue}
@@ -1116,7 +1102,7 @@ export default function RubricConfigPage() {
                                         </Typography>
                                       </Box>
                                       <Chip
-                                        label={`${usesFieldScore ? "น้ำหนักจาก Form" : "น้ำหนัก Rubric"} ${num(criterion.weight).toFixed(2)}%`}
+                                        label={`น้ำหนัก ${num(criterion.weight).toFixed(2)}%`}
                                         color={ACCENT.amber}
                                         variant="soft"
                                       />
@@ -1191,15 +1177,51 @@ export default function RubricConfigPage() {
                                 </Stack>
                                 <Divider sx={{ my: 1.75 }} />
                                 {usesFieldScore ? (
-                                  <Alert
-                                    severity={
-                                      linked?.scored ? "success" : "warning"
-                                    }
-                                  >
-                                    {linked?.scored
-                                      ? `ใช้คะแนนจากคำตอบ “${linked.label}” แล้วถ่วงด้วยน้ำหนักจาก Form ${num(criterion.weight).toFixed(2)}% เพียงครั้งเดียว`
-                                      : "คำถามที่ผูกไว้ไม่มีการตั้งค่าคะแนนและน้ำหนัก กรุณากลับไปแก้ไขใน Form Builder"}
-                                  </Alert>
+                                  linked?.scored ? (
+                                    <Stack
+                                      direction="row"
+                                      sx={{
+                                        alignItems: "center",
+                                        gap: 1,
+                                        p: 1.1,
+                                        borderRadius: 2,
+                                        bgcolor: "action.hover",
+                                      }}
+                                    >
+                                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                                        <Typography
+                                          variant="caption"
+                                          color="text.secondary"
+                                        >
+                                          คะแนนของคำถาม
+                                        </Typography>
+                                        <Typography
+                                          variant="body2"
+                                          sx={{ fontWeight: 500 }}
+                                        >
+                                          {fieldScoreSummary(linked)}
+                                        </Typography>
+                                      </Box>
+                                      {editable && (
+                                        <Button
+                                          variant="ghost"
+                                          color={ACCENT.cyan}
+                                          size="sm"
+                                          startIcon={EditIcon}
+                                          onClick={() =>
+                                            setScoringCriterion(criterion)
+                                          }
+                                        >
+                                          ตั้งคะแนน
+                                        </Button>
+                                      )}
+                                    </Stack>
+                                  ) : (
+                                    <Alert severity="warning">
+                                      คำถามที่ผูกไว้ไม่ได้เปิดให้คะแนนแล้ว
+                                      กรุณาเปิดใน Form Builder หรือลบหัวข้อนี้
+                                    </Alert>
+                                  )
                                 ) : (
                                   <>
                                     <Stack
@@ -1435,7 +1457,6 @@ export default function RubricConfigPage() {
           initial={editingRubric}
           statuses={statuses}
           metadata={metadata}
-          formHasWeights={scoredFields.length > 0}
           saving={saving}
           onClose={() => setRubricOpen(false)}
           onSave={saveRubric}
@@ -1457,6 +1478,15 @@ export default function RubricConfigPage() {
           saving={saving}
           onClose={() => setCriterionOpen(false)}
           onSave={saveCriterion}
+        />
+      )}
+      {scoringCriterion?.field_id && fieldMap.get(scoringCriterion.field_id) && (
+        <FieldScoringDialog
+          open
+          field={fieldMap.get(scoringCriterion.field_id)!}
+          saving={saving}
+          onClose={() => setScoringCriterion(null)}
+          onSave={saveFieldScoring}
         />
       )}
       {levelOpen && (

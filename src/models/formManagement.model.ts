@@ -413,6 +413,14 @@ export interface SaveRubricCriterionInput {
   level_template_code?: 'five_level' | 'three_level';
 }
 
+/** Score settings of the question a `field`-mode criterion is linked to. */
+export interface SaveCriterionFieldScoringInput {
+  min_score?: number | null;
+  max_score?: number | null;
+  can_use_decimal?: boolean;
+  options?: Array<{ id: string; score: number }>;
+}
+
 export interface SaveRubricLevelInput {
   level_no: number;
   score: number;
