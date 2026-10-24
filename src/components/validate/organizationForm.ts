@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import type { DepartmentDto, FacultyDto } from '@/models';
 
-// เทียบแบบไม่สนตัวพิมพ์เล็ก/ใหญ่และช่องว่างหัวท้าย — ตรงกับการเช็กซ้ำฝั่ง backend
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// เทียบแบบตรงตัว (แยกตัวพิมพ์เล็ก/ใหญ่) ตัดช่องว่างหัวท้ายเพราะฟอร์ม trim ก่อนส่ง — ตรงกับการเช็กซ้ำฝั่ง backend
+const same = (a: string, b: string) => a.trim() === b.trim();
 
 // --- คณะ ---------------------------------------------------------------------
 

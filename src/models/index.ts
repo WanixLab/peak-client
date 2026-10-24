@@ -17,7 +17,7 @@ export type {
   AcademicGroupMemberListQuery,
   AcademicGroupMemberUserDto,
 } from './academicGroup.model';
-export type { CourseDto, CourseListQuery, CourseSummaryDto, DepartmentCountDto } from './course.model';
+export type { CourseDto, CourseListQuery } from './course.model';
 export type { StudentDto, StudentListQuery, StudentUserRefDto } from './student.model';
 export type {
   AuthTokens,
@@ -49,12 +49,14 @@ export type {
 export type {
   CreateDepartmentInput,
   CreateFacultyInput,
+  DepartmentCountDto,
   DepartmentDto,
   FacultyDepartmentDto,
   FacultyDto,
   FacultyRefDto,
   FacultyWithDepartments,
   FacultyWithDepartmentsDto,
+  OrganizationSummaryDto,
   UpdateDepartmentInput,
   UpdateFacultyInput,
 } from './organization.model';

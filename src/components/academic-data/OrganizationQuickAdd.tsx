@@ -8,6 +8,7 @@ import SaveIcon from '@mui/icons-material/SaveOutlined';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { alert } from '@/components/alert/AlertProvider';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import type { DepartmentDto, FacultyDto } from '@/models';
@@ -22,13 +23,24 @@ import {
 import { RHFSelect, RHFText } from './formKit';
 import { OrganizationList, useOrganization } from './OrganizationOverview';
 
+const ORGANIZATION_MENU = '/academic-data/organization';
+
 const failure = (reason: unknown) => (typeof reason === 'string' ? reason : 'บันทึกข้อมูลไม่สำเร็จ');
 
 /**
  * เพิ่มคณะ / ภาควิชาจากหน้าปีการศึกษา — แต่ละฟอร์มบันทึกลง DB ทันที
  * (แยกจากปุ่ม "บันทึกทั้งหมด" ของปีการศึกษา) และเช็กซ้ำก่อนส่งทุกครั้ง
+ *
+ * สิทธิ์อิงเมนูโครงสร้างองค์กร ไม่ใช่หน้าปีการศึกษาที่ฝังอยู่: ไม่มี VIEW องค์กร = ไม่แสดงเลย,
+ * มี VIEW อย่างเดียว = เห็นรายการแต่ไม่มีฟอร์มเพิ่ม
  */
 export default function OrganizationQuickAdd({ disabled = false }: { disabled?: boolean }) {
+  const { canView, canManage } = usePagePermission(ORGANIZATION_MENU);
+  // แยก component เพื่อไม่ให้โหลดข้อมูลองค์กรเมื่อไม่มีสิทธิ์ดู
+  return canView ? <OrganizationQuickAddCard disabled={disabled} canManage={canManage} /> : null;
+}
+
+function OrganizationQuickAddCard({ disabled, canManage }: { disabled: boolean; canManage: boolean }) {
   const { items, faculties, departments, status, error, reload } = useOrganization();
 
   return (
@@ -38,17 +50,21 @@ export default function OrganizationQuickAdd({ disabled = false }: { disabled?: 
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>03 · คณะ / ภาควิชา</Typography>
           {status === 'succeeded' && <Chip size="sm" variant="plain" color={ACCENT.violet} label={`${faculties.length} คณะ · ${departments.length} ภาควิชา`} />}
         </Stack>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>เพิ่มคณะและภาควิชาใหม่ บันทึกลงระบบทันทีเมื่อกดบันทึกของแต่ละส่วน</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          {canManage ? 'เพิ่มคณะและภาควิชาใหม่ บันทึกลงระบบทันทีเมื่อกดบันทึกของแต่ละส่วน' : 'คณะและภาควิชาในระบบ (ดูอย่างเดียว)'}
+        </Typography>
       </Box>
       <Divider sx={{ mb: 2.5 }} />
       {status === 'failed' && <Alert severity="error" sx={{ mb: 2 }} action={<Button size="sm" variant="ghost" onClick={reload}>ลองใหม่</Button>}>{error}</Alert>}
       {(status === 'idle' || status === 'loading') && <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={28} /></Box>}
       {status === 'succeeded' && (
         <Stack spacing={3}>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-            <FacultyForm faculties={faculties} disabled={disabled} />
-            <DepartmentForm faculties={faculties} departments={departments} disabled={disabled} />
-          </Stack>
+          {canManage && (
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+              <FacultyForm faculties={faculties} disabled={disabled} />
+              <DepartmentForm faculties={faculties} departments={departments} disabled={disabled} />
+            </Stack>
+          )}
           <Stack spacing={1.5}>
             <Typography variant="subtitle2">คณะและภาควิชาในระบบ</Typography>
             <OrganizationList items={items} />
@@ -61,6 +77,7 @@ export default function OrganizationQuickAdd({ disabled = false }: { disabled?: 
 
 function FacultyForm({ faculties, disabled }: { faculties: FacultyDto[]; disabled: boolean }) {
   const dispatch = useAppDispatch();
+  const { canManage } = usePagePermission(ORGANIZATION_MENU);
   const schema = React.useMemo(() => buildFacultyFormSchema(faculties), [faculties]);
   const { control, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FacultyFormValues>({
     resolver: zodResolver(schema),
@@ -68,6 +85,7 @@ function FacultyForm({ faculties, disabled }: { faculties: FacultyDto[]; disable
     mode: 'onTouched',
   });
   const submit = handleSubmit(async (input) => {
+    if (!canManage) return;
     if (!(await alert.confirm('ยืนยันการเพิ่มคณะ?', `เพิ่มคณะ “${input.name}” (${input.code}) ใช่หรือไม่`, { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' }))) return;
     try {
       await dispatch(createFaculty({ code: input.code, name: input.name })).unwrap();
@@ -101,6 +119,7 @@ function DepartmentForm({ faculties, departments, disabled }: {
   disabled: boolean;
 }) {
   const dispatch = useAppDispatch();
+  const { canManage } = usePagePermission(ORGANIZATION_MENU);
   const schema = React.useMemo(() => buildDepartmentFormSchema(departments), [departments]);
   const { control, handleSubmit, reset, getValues, trigger, formState: { errors, isSubmitting, touchedFields } } = useForm<DepartmentFormValues>({
     resolver: zodResolver(schema),
@@ -108,6 +127,7 @@ function DepartmentForm({ faculties, departments, disabled }: {
     mode: 'onTouched',
   });
   const submit = handleSubmit(async (input) => {
+    if (!canManage) return;
     const faculty = faculties.find((item) => item.id === input.faculty_id);
     if (!(await alert.confirm('ยืนยันการเพิ่มภาควิชา?', `เพิ่มภาควิชา “${input.name}” (${input.code}) ใน${faculty?.name ?? 'คณะที่เลือก'} ใช่หรือไม่`, { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' }))) return;
     try {

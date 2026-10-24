@@ -15,6 +15,7 @@ import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
 import { alert } from '@/components/alert/AlertProvider';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { confirmLeave } from '@/utils/confirmLeave';
@@ -74,6 +75,8 @@ export default function AcademicPeriodEditorPage({ mode, semester = false }: {
 function AcademicPeriodForm({ years, initial, appendSemester }: { years: AcademicTermDto[]; initial?: AcademicTermDto; appendSemester: boolean }) {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  // route add/edit ถูกกันจากส่วนกลางแล้ว — เช็กซ้ำใน handler ก่อนยิง mutation อีกชั้น
+  const { canManage } = usePagePermission();
   const initialYear = initial ? String(initial.year) : undefined;
   const schema = React.useMemo(() => buildAcademicPeriodSchema(years.map((item) => String(item.year)), initialYear), [years, initialYear]);
   const initialSemesters = (initial?.semesters ?? []).map((term) => ({ id: term.id, label: term.name, start: term.start_date, end: term.end_date }));
@@ -102,6 +105,7 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
     if (await alert.confirm('นำภาคเรียนออก?', `นำ “${term.label}” ออกจากปีการศึกษานี้ การเปลี่ยนแปลงจะมีผลเมื่อกดบันทึก`, { confirmText: 'นำออก', cancelText: 'ยกเลิก', danger: true })) remove(index);
   };
   const save = handleSubmit(async (input) => {
+    if (!canManage) return;
     if (!(await alert.confirm('ยืนยันการบันทึก?', `บันทึกปีการศึกษา ${input.year} พร้อมภาคเรียน ${input.semesters.length} รายการใช่หรือไม่`, { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' }))) return;
     const payload = {
       year: Number(input.year),

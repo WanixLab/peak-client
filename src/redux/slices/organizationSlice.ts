@@ -50,19 +50,17 @@ function toFacultyDepartment(department: DepartmentDto): FacultyDepartmentDto {
   return { id, code, name, description, is_active, created_by, created_at, updated_by, updated_at };
 }
 
-/** Remove a department from every faculty; a faculty left empty goes back to null. */
+/** Remove a department from every faculty. */
 function detachDepartment(items: FacultyWithDepartmentsDto[], id: string) {
   for (const faculty of items) {
-    if (!faculty.departments?.some((d) => d.id === id)) continue;
-    const rest = faculty.departments.filter((d) => d.id !== id);
-    faculty.departments = rest.length ? rest : null;
+    faculty.departments = faculty.departments.filter((d) => d.id !== id);
   }
 }
 
 /** Put a department at the top of its faculty (newest first, like the backend). */
 function attachDepartment(items: FacultyWithDepartmentsDto[], department: DepartmentDto) {
   const faculty = items.find((f) => f.id === department.faculty.id);
-  if (faculty) faculty.departments = [toFacultyDepartment(department), ...(faculty.departments ?? [])];
+  if (faculty) faculty.departments = [toFacultyDepartment(department), ...faculty.departments];
 }
 
 // --- Thunks -----------------------------------------------------------------
@@ -181,7 +179,7 @@ const organizationSlice = createSlice({
       // Faculties
       .addCase(createFaculty.fulfilled, (state, action) => {
         state.saving = false;
-        state.items.unshift({ ...action.payload, departments: null });
+        state.items.unshift({ ...action.payload, departments: [] });
       })
       .addCase(updateFaculty.fulfilled, (state, action) => {
         state.saving = false;
@@ -201,8 +199,8 @@ const organizationSlice = createSlice({
         state.saving = false;
         const department = action.payload;
         const faculty = state.items.find((f) => f.id === department.faculty.id);
-        const i = faculty?.departments?.findIndex((d) => d.id === department.id) ?? -1;
-        if (faculty?.departments && i !== -1) {
+        const i = faculty?.departments.findIndex((d) => d.id === department.id) ?? -1;
+        if (faculty && i !== -1) {
           faculty.departments[i] = toFacultyDepartment(department);
         } else {
           // Moved to another faculty.
@@ -250,7 +248,7 @@ export const selectDepartments = createSelector(
   [selectFacultiesWithDepartments],
   (items): DepartmentDto[] =>
     items.flatMap((faculty) =>
-      (faculty.departments ?? []).map((department) => ({
+      faculty.departments.map((department) => ({
         ...department,
         faculty: { id: faculty.id, code: faculty.code, name: faculty.name },
       })),

@@ -24,17 +24,3 @@ export interface CourseDto {
 export interface CourseListQuery extends PaginationQuery {
   department_id?: string;
 }
-
-/** ยอดนับของ 1 ภาควิชา (จาก `GET /courses/summary`) */
-export interface DepartmentCountDto {
-  department_id: string;
-  student_count: number;
-  course_count: number;
-}
-
-/** GET /courses/summary — นับเฉพาะนักศึกษา/รายวิชาที่เชื่อมกับภาควิชาที่ active */
-export interface CourseSummaryDto {
-  total_students: number;
-  total_courses: number;
-  departments: DepartmentCountDto[];
-}

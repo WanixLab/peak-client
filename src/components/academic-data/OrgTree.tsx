@@ -16,7 +16,7 @@ import { ACCENT } from '@/theme/accents';
 import type { OrgUnit } from '@/data/academicData';
 import type { DepartmentCountDto } from '@/models';
 
-/** ยอดนับรายภาควิชา (key = department id) จาก `GET /courses/summary` */
+/** ยอดนับรายภาควิชา (key = department id) จาก `GET /faculties/with-departments/summary` */
 export type DepartmentCounts = Map<string, DepartmentCountDto>;
 
 /** จำนวนนักศึกษาทั้งหมดใต้หน่วยงาน (รวมภาควิชาลูก) */
@@ -29,8 +29,10 @@ interface OrgTreeProps {
   counts: DepartmentCounts;
   expanded: Set<string>;
   onToggle: (id: string) => void;
-  onEdit: (unit: OrgUnit) => void;
-  onDelete: (unit: OrgUnit) => void;
+  /** ไม่ส่ง = ซ่อนปุ่มแก้ไข (ผู้ใช้ไม่มีสิทธิ์ MANAGE) */
+  onEdit?: (unit: OrgUnit) => void;
+  /** ไม่ส่ง = ซ่อนปุ่มลบ (ผู้ใช้ไม่มีสิทธิ์ MANAGE) */
+  onDelete?: (unit: OrgUnit) => void;
 }
 
 function OrgTreeNode({
@@ -107,36 +109,40 @@ function OrgTreeNode({
           color={accent}
           label={`${countStudents(unit, counts)} คน`}
         />
-        <Tooltip title="แก้ไข">
-          <IconButton
-            size="small"
-            onClick={(event) => {
-              event.stopPropagation();
-              onEdit(unit);
-            }}
-            sx={{
-              color: 'text.secondary',
-              '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.08) },
-            }}
-          >
-            <EditIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title="ลบ">
-          <IconButton
-            size="small"
-            onClick={(event) => {
-              event.stopPropagation();
-              onDelete(unit);
-            }}
-            sx={{
-              color: 'text.secondary',
-              '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) },
-            }}
-          >
-            <DeleteIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        {onEdit && (
+          <Tooltip title="แก้ไข">
+            <IconButton
+              size="small"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit(unit);
+              }}
+              sx={{
+                color: 'text.secondary',
+                '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.08) },
+              }}
+            >
+              <EditIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
+        {onDelete && (
+          <Tooltip title="ลบ">
+            <IconButton
+              size="small"
+              onClick={(event) => {
+                event.stopPropagation();
+                onDelete(unit);
+              }}
+              sx={{
+                color: 'text.secondary',
+                '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) },
+              }}
+            >
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
       </Stack>
 
       {hasChildren && (

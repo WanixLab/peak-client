@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Alert, Box, CircularProgress, Stack } from '@mui/material';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createDepartment,
@@ -24,6 +25,8 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
   const { id } = useParams<{ id?: string }>();
   const router = useRouter();
   const dispatch = useAppDispatch();
+  // route add/edit ถูกกันจากส่วนกลางแล้ว — เช็กซ้ำใน handler ก่อนยิง mutation อีกชั้น
+  const { canManage } = usePagePermission();
   const faculties = useAppSelector(selectFaculties);
   const departments = useAppSelector(selectDepartments);
   const status = useAppSelector(selectOrganizationStatus);
@@ -56,6 +59,7 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
       : { code: '', name: '', kind: 'faculty', parentId: '' };
 
   const save = async (input: UnitDraft) => {
+    if (!canManage) return;
     const body = { code: input.code, name: input.name };
     try {
       const payload = { ...body, faculty_id: input.parentId };

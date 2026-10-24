@@ -6,6 +6,7 @@ import type {
   DepartmentDto,
   FacultyDto,
   FacultyWithDepartmentsDto,
+  OrganizationSummaryDto,
   PagedResult,
   UpdateDepartmentInput,
   UpdateFacultyInput,
@@ -86,5 +87,11 @@ export async function removeDepartment(id: string): Promise<void> {
 /** GET /faculties/with-departments — คณะทั้งหมดพร้อมภาควิชา/สาขาในเส้นเดียว (ไม่แบ่งหน้า) */
 export async function listFacultiesWithDepartments(): Promise<FacultyWithDepartmentsDto[]> {
   const res = await apiClient.get<ApiEnvelope<FacultyWithDepartmentsDto[]>>('/faculties/with-departments');
+  return res.data;
+}
+
+/** GET /faculties/with-departments/summary — ยอดรวมนักศึกษา/รายวิชา พร้อมยอดแยกรายภาควิชา */
+export async function summary(): Promise<OrganizationSummaryDto> {
+  const res = await apiClient.get<ApiEnvelope<OrganizationSummaryDto>>('/faculties/with-departments/summary');
   return res.data;
 }

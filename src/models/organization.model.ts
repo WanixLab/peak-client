@@ -89,7 +89,22 @@ export interface FacultyDepartmentDto {
   updated_at: string | null;
 }
 
-/** คณะ 1 รายการพร้อมภาควิชา/สาขา — `departments` เป็น null เมื่อคณะยังไม่มีภาควิชา */
+/** คณะ 1 รายการพร้อมภาควิชา/สาขา — `departments` เป็น array ว่างเมื่อคณะยังไม่มีภาควิชา */
 export interface FacultyWithDepartmentsDto extends FacultyDto {
-  departments: FacultyDepartmentDto[] | null;
+  departments: FacultyDepartmentDto[];
 }
+
+/** ยอดนับของ 1 ภาควิชา (จาก `GET /faculties/with-departments/summary`) */
+export interface DepartmentCountDto {
+  department_id: string;
+  student_count: number;
+  course_count: number;
+}
+
+/** GET /faculties/with-departments/summary — นับเฉพาะนักศึกษา/รายวิชาที่เชื่อมกับภาควิชาที่ active */
+export interface OrganizationSummaryDto {
+  total_students: number;
+  total_courses: number;
+  departments: DepartmentCountDto[];
+}
+

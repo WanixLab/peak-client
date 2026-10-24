@@ -13,11 +13,12 @@ import KpiCard from "@/components/common/KpiCard";
 import Button from "@/components/common/Button";
 import OrgTree from "@/components/academic-data/OrgTree";
 import { alert } from "@/components/alert/AlertProvider";
+import { usePagePermission } from "@/components/layout/PagePermission";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import type { OrgUnit } from "@/data/academicData";
-import type { CourseSummaryDto } from "@/models";
-import * as courseService from "@/services/courseService";
+import type { OrganizationSummaryDto } from "@/models";
+import * as organizationService from "@/services/organizationService";
 import { errorMessage } from "@/utils/errorMessage";
 import { buildOrgTree } from "@/components/academic-data/orgMutations";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
@@ -38,8 +39,9 @@ export default function OrganizationPage() {
   const departments = useAppSelector(selectDepartments);
   const status = useAppSelector(selectOrganizationStatus);
   const error = useAppSelector(selectOrganizationError);
+  const { canManage } = usePagePermission();
   // ยอดนักศึกษา/รายวิชาจริงจาก DB — นับตามภาควิชาที่นักศึกษา/รายวิชาสังกัด
-  const [counts, setCounts] = React.useState<CourseSummaryDto | null>(null);
+  const [counts, setCounts] = React.useState<OrganizationSummaryDto | null>(null);
   const [countsError, setCountsError] = React.useState<string | null>(null);
   React.useEffect(() => {
     void dispatch(fetchFacultiesWithDepartments());
@@ -49,7 +51,7 @@ export default function OrganizationPage() {
   const [countsVersion, setCountsVersion] = React.useState(0);
   React.useEffect(() => {
     let current = true;
-    courseService.summary()
+    organizationService.summary()
       .then((data) => { if (current) { setCounts(data); setCountsError(null); } })
       .catch((error: unknown) => { if (current) setCountsError(errorMessage(error)); });
     return () => { current = false; };
@@ -81,12 +83,12 @@ export default function OrganizationPage() {
       return next;
     });
 
-
-
   const openAdd = () => router.push('/academic-data/organization/add');
   const openEdit = (item: OrgUnit) => router.push(`/academic-data/organization/edit/${encodeURIComponent(item.id)}`);
 
   const requestDelete = async (unit: OrgUnit) => {
+    // ปุ่มถูกซ่อนแล้ว แต่กันไว้อีกชั้นไม่ให้ยิง mutation เมื่อไม่มีสิทธิ์ MANAGE
+    if (!canManage) return;
     // backend ไม่ให้ลบคณะที่ยังมีภาควิชาสังกัดอยู่ — แจ้งก่อนเลยไม่ต้องยิง request
     if (unit.children?.length) {
       await alert.error("ลบไม่ได้", `“${unit.name}” ยังมีภาควิชาสังกัดอยู่ ${unit.children.length} รายการ กรุณาลบหรือย้ายภาควิชาก่อน`);
@@ -116,11 +118,11 @@ export default function OrganizationPage() {
         gradientTo={ACCENT.violet}
         title="โครงสร้างองค์กร"
         description="ข้อมูลจาก faculties และ departments — ภาควิชาต้องสังกัดคณะ และใช้เป็นฐานอ้างอิงของรายวิชาและนักศึกษา"
-        actions={
+        actions={canManage ? (
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd}>
             เพิ่มหน่วยงาน
           </Button>
-        }
+        ) : undefined}
       />
 
       <Grid container spacing={2}>
@@ -174,15 +176,15 @@ export default function OrganizationPage() {
               counts={departmentCounts}
               expanded={expanded}
               onToggle={toggle}
-              onEdit={openEdit}
-              onDelete={requestDelete}
+              onEdit={canManage ? openEdit : undefined}
+              onDelete={canManage ? requestDelete : undefined}
             />
           ) : (
             <Typography
               color="text.secondary"
               sx={{ py: 4, textAlign: "center" }}
             >
-              ยังไม่มีหน่วยงาน — กด “เพิ่มหน่วยงาน” เพื่อเริ่มต้น
+              {canManage ? "ยังไม่มีหน่วยงาน — กด “เพิ่มหน่วยงาน” เพื่อเริ่มต้น" : "ยังไม่มีหน่วยงาน"}
             </Typography>
           )}
         </CardContent>

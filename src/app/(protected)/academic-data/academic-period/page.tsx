@@ -18,6 +18,7 @@ import KpiCard from '@/components/common/KpiCard';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { alert } from '@/components/alert/AlertProvider';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import OrganizationOverview from '@/components/academic-data/OrganizationOverview';
 import type { AcademicTermDto } from '@/models';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -31,12 +32,17 @@ import {
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 
+const ORGANIZATION_MENU = '/academic-data/organization';
+
 export default function AcademicTermPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const years = useAppSelector(selectAcademicTerms);
   const status = useAppSelector(selectAcademicTermsStatus);
   const error = useAppSelector(selectAcademicTermError);
+  const { canManage } = usePagePermission();
+  // การ์ดคณะ/ภาควิชาเป็นข้อมูลของเมนูโครงสร้างองค์กร — ใช้สิทธิ์ของเมนูนั้น ไม่ใช่ของหน้านี้
+  const organizationAccess = usePagePermission(ORGANIZATION_MENU);
   const loading = status === 'idle' || status === 'loading';
   const loadError = status === 'failed' ? error : null;
   const [yearFilter, setYearFilter] = React.useState('all');
@@ -62,6 +68,8 @@ export default function AcademicTermPage() {
   };
   const edit = (id: string) => router.push(`/academic-data/academic-period/edit/${encodeURIComponent(id)}`);
   const deleteYear = async (item: AcademicTermDto) => {
+    // ปุ่มถูกซ่อนแล้ว แต่กันไว้อีกชั้นไม่ให้ยิง mutation เมื่อไม่มีสิทธิ์ MANAGE
+    if (!canManage) return;
     if (!(await alert.confirm('ลบปีการศึกษา?', `ลบปีการศึกษา ${item.year} พร้อมภาคเรียน ${item.semesters.length} รายการใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`, { confirmText: 'ลบ', cancelText: 'ยกเลิก', danger: true }))) return;
     try {
       await dispatch(deleteAcademicTerm(item.id)).unwrap();
@@ -96,6 +104,23 @@ export default function AcademicTermPage() {
       );
     },
   }));
+  const actionColumn: GridColDef<AcademicTermDto> = {
+    field: 'actions', headerName: 'จัดการ', width: 120, align: 'center', headerAlign: 'center', sortable: false, filterable: false, disableColumnMenu: true,
+    renderCell: ({ row }) => <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', justifyContent: 'center', height: '100%', width: '100%' }}>
+      <Tooltip title="แก้ไข">
+        <IconButton size="small" aria-label={`แก้ไขปีการศึกษา ${row.year}`} onClick={() => edit(row.id)}
+          sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.08) } }}>
+          <EditIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      <Tooltip title="ลบ">
+        <IconButton size="small" aria-label={`ลบปีการศึกษา ${row.year}`} onClick={() => void deleteYear(row)}
+          sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha('#ef4444', 0.08) } }}>
+          <DeleteIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+    </Stack>,
+  };
   const columns: GridColDef<AcademicTermDto>[] = [
     {
       field: 'year', headerName: 'ปีการศึกษา', width: 155,
@@ -105,23 +130,7 @@ export default function AcademicTermPage() {
       </Stack>,
     },
     ...semesterColumns,
-    {
-      field: 'actions', headerName: 'จัดการ', width: 120, align: 'center', headerAlign: 'center', sortable: false, filterable: false, disableColumnMenu: true,
-      renderCell: ({ row }) => <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', justifyContent: 'center', height: '100%', width: '100%' }}>
-        <Tooltip title="แก้ไข">
-          <IconButton size="small" aria-label={`แก้ไขปีการศึกษา ${row.year}`} onClick={() => edit(row.id)}
-            sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.08) } }}>
-            <EditIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title="ลบ">
-          <IconButton size="small" aria-label={`ลบปีการศึกษา ${row.year}`} onClick={() => void deleteYear(row)}
-            sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha('#ef4444', 0.08) } }}>
-            <DeleteIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      </Stack>,
-    },
+    ...(canManage ? [actionColumn] : []),
   ];
 
   return (
@@ -132,10 +141,10 @@ export default function AcademicTermPage() {
         gradientTo={ACCENT.violet}
         title="ปีการศึกษา / ภาคเรียน"
         description="จัดการปีการศึกษาและภาคเรียนเป็นชุดเดียว พร้อมกำหนดช่วงเวลาของแต่ละภาคเรียน"
-        actions={<Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+        actions={canManage ? <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={() => router.push('/academic-data/academic-period/add')}>เพิ่มปีการศึกษา / ภาคเรียน</Button>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} disabled={loading || !defaultYear} onClick={() => defaultYear && router.push(`/academic-data/academic-period/add/semester/${encodeURIComponent(defaultYear)}`)}>เพิ่มภาคเรียน{defaultYear ? ` ปี ${defaultYear}` : ''}</Button>
-        </Stack>}
+        </Stack> : undefined}
       />
       {loadError && (
         <Alert severity="error" action={<Button variant="ghost" size="sm" onClick={() => void dispatch(fetchAcademicTerms())}>ลองใหม่</Button>}>
@@ -152,7 +161,7 @@ export default function AcademicTermPage() {
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, alignItems: { lg: 'center' }, justifyContent: 'space-between', gap: 2, mb: 2 }}>
           <Box>
             <Typography variant="subtitle2">รายการปีการศึกษา {rows.length} รายการ</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>กดแก้ไขข้อมูลเพื่อจัดการปีการศึกษาและภาคเรียนทั้งหมด</Typography>
+            {canManage && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>กดแก้ไขข้อมูลเพื่อจัดการปีการศึกษาและภาคเรียนทั้งหมด</Typography>}
           </Box>
           <FilterBar align="right" disableCard search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาปีการศึกษา หรือภาคเรียน…', minWidth: 260 }} filters={[{
             key: 'year', label: 'ปีการศึกษา', value: yearFilter, onChange: setYearFilter, minWidth: 160,
@@ -164,7 +173,11 @@ export default function AcademicTermPage() {
           initialState={{ pagination: { paginationModel: { pageSize: 10, page: 0 } }, sorting: { sortModel: [{ field: 'year', sort: 'desc' }] } }}
           noRowsLabel="ไม่พบปีการศึกษา" />
       </Card>
-      <OrganizationOverview actions={<Button variant="soft" startIcon={AddIcon} onClick={() => router.push('/academic-data/organization/add')}>เพิ่มคณะ / ภาควิชา</Button>} />
+      {organizationAccess.canView && (
+        <OrganizationOverview actions={organizationAccess.canManage
+          ? <Button variant="soft" startIcon={AddIcon} onClick={() => router.push(`${ORGANIZATION_MENU}/add`)}>เพิ่มคณะ / ภาควิชา</Button>
+          : undefined} />
+      )}
     </Stack>
   );
 }

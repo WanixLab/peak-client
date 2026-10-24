@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient';
-import type { ApiEnvelope, CourseDto, CourseListQuery, CourseSummaryDto, PagedResult } from '@/models';
+import type { ApiEnvelope, CourseDto, CourseListQuery, PagedResult } from '@/models';
 
 /**
  * Course service — `/courses` (read-only on the backend).
@@ -34,11 +34,5 @@ export async function list(query: CourseListQuery = {}): Promise<PagedResult<Cou
 /** GET /courses/:id */
 export async function get(id: string): Promise<CourseDto> {
   const res = await apiClient.get<ApiEnvelope<CourseDto>>(`/courses/${id}`);
-  return res.data;
-}
-
-/** GET /courses/summary — ยอดรวมนักศึกษา/รายวิชา พร้อมยอดแยกรายภาควิชา */
-export async function summary(): Promise<CourseSummaryDto> {
-  const res = await apiClient.get<ApiEnvelope<CourseSummaryDto>>('/courses/summary');
   return res.data;
 }

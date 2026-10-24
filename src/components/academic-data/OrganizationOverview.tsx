@@ -13,8 +13,8 @@ import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
-import type { CourseSummaryDto, FacultyWithDepartmentsDto } from '@/models';
-import * as courseService from '@/services/courseService';
+import type { FacultyWithDepartmentsDto, OrganizationSummaryDto } from '@/models';
+import * as organizationService from '@/services/organizationService';
 import { errorMessage } from '@/utils/errorMessage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -57,7 +57,7 @@ interface TreeDepartment {
 
 interface TreeFaculty extends TreeDepartment {
   /** null = คณะนี้ยังไม่มีภาควิชา */
-  departments: TreeDepartment[] | null;
+  departments: TreeDepartment[];
 }
 
 /** ระยะจากขอบบนของแถวถึงกึ่งกลางชิปรหัส — จุดที่เส้นแขนงเชื่อมเข้าแถว */
@@ -77,7 +77,7 @@ function FacultyTree({ faculties }: { faculties: TreeFaculty[] }) {
     <Stack spacing={1.5}>
       {faculties.map((faculty) => {
         const open = !collapsed.has(faculty.id);
-        const departments = faculty.departments ?? [];
+        const departments = faculty.departments;
         const hasChildren = departments.length > 0;
         return (
           <Box key={faculty.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
@@ -138,21 +138,21 @@ export function OrganizationList({ items }: { items: FacultyWithDepartmentsDto[]
 
 /**
  * การ์ดสรุปคณะ / ภาควิชาในระบบ — ใช้ในหน้ารายการปีการศึกษา
- * เรียก 2 เส้น: รายการคณะพร้อมภาควิชา (`GET /faculties/with-departments`) และยอดรวม (`GET /courses/summary`)
+ * เรียก 2 เส้น: รายการคณะพร้อมภาควิชา (`GET /faculties/with-departments`) และยอดรวม (`GET /faculties/with-departments/summary`)
  */
 export default function OrganizationOverview({ actions }: { actions?: React.ReactNode }) {
   const { items, status, error, reload } = useOrganization();
-  const [summary, setSummary] = React.useState<CourseSummaryDto | null>(null);
+  const [summary, setSummary] = React.useState<OrganizationSummaryDto | null>(null);
   const [summaryError, setSummaryError] = React.useState<string | null>(null);
   const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
     let current = true;
-    courseService.summary()
+    organizationService.summary()
       .then((result) => { if (current) { setSummary(result); setSummaryError(null); } })
       .catch((reason: unknown) => { if (current) setSummaryError(errorMessage(reason)); });
     return () => { current = false; };
   }, [attempt]);
-  const departmentCount = items.reduce((total, faculty) => total + (faculty.departments?.length ?? 0), 0);
+  const departmentCount = items.reduce((total, faculty) => total + faculty.departments.length, 0);
 
   return (
     <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
@@ -188,12 +188,12 @@ const countChips = (students: number, courses: number) => <>
 </>;
 
 /** คณะ → ภาควิชา พร้อมยอดนักศึกษา/รายวิชา (ยอดคณะ = ผลรวมของภาควิชาที่สังกัด) — ยอดยังไม่มาก็แสดงแค่โครงสร้าง */
-function OverviewList({ items, summary }: { items: FacultyWithDepartmentsDto[]; summary: CourseSummaryDto | null }) {
+function OverviewList({ items, summary }: { items: FacultyWithDepartmentsDto[]; summary: OrganizationSummaryDto | null }) {
   const tree = React.useMemo(() => {
     if (!summary) return items;
     const counts = new Map(summary.departments.map((row) => [row.department_id, row]));
     return items.map((faculty) => {
-      const departments = (faculty.departments ?? []).map((department) => {
+      const departments = faculty.departments.map((department) => {
         const row = counts.get(department.id);
         return { ...department, students: row?.student_count ?? 0, courses: row?.course_count ?? 0 };
       });
@@ -201,9 +201,7 @@ function OverviewList({ items, summary }: { items: FacultyWithDepartmentsDto[]; 
       return {
         ...faculty,
         detail: countChips(total('students'), total('courses')),
-        departments: departments.length
-          ? departments.map((department) => ({ ...department, detail: countChips(department.students, department.courses) }))
-          : null,
+        departments: departments.map((department) => ({ ...department, detail: countChips(department.students, department.courses) })),
       };
     });
   }, [items, summary]);
