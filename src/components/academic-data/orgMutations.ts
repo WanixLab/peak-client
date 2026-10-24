@@ -1,4 +1,17 @@
 import type { OrgUnit } from '@/data/academicData';
+import type { DepartmentDto, FacultyDto } from '@/models';
+
+/** แปลงรายการคณะ/ภาควิชาจาก API เป็นต้นไม้ (คณะ → ภาควิชา) ให้ OrgTree แสดงผล */
+export function buildOrgTree(faculties: FacultyDto[], departments: DepartmentDto[]): OrgUnit[] {
+  return faculties.map((faculty) => ({
+    id: faculty.id,
+    name: `${faculty.code} · ${faculty.name}`,
+    kind: 'faculty',
+    children: departments
+      .filter((department) => department.faculty.id === faculty.id)
+      .map((department) => ({ id: department.id, name: `${department.code} · ${department.name}`, kind: 'department' })),
+  }));
+}
 
 /** Move an existing department without changing its ID or related data. */
 export function moveDepartment(tree: OrgUnit[], id: string, parentId: string, name: string): OrgUnit[] {

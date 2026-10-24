@@ -17,22 +17,31 @@ import { alert } from '@/components/alert/AlertProvider';
 import { confirmLeave } from '@/utils/confirmLeave';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
-import type { OrgUnit } from '@/data/academicData';
-import { unitFormSchema, type UnitDraft } from '@/components/validate/orgUnitForm';
+import type { DepartmentDto, FacultyDto } from '@/models';
+import { buildUnitFormSchema, type UnitDraft } from '@/components/validate/orgUnitForm';
 import { RHFSelect, RHFText } from './formKit';
 
 export type { UnitDraft };
 
-export default function UnitEditorForm({ mode, initial, faculties, onClose, onSubmit }: {
+export default function UnitEditorForm({ mode, initial, currentId, faculties, departments, onClose, onSubmit }: {
   mode: 'add' | 'edit';
   initial: UnitDraft;
-  faculties: OrgUnit[];
+  /** หน่วยงานที่กำลังแก้ไข — ไม่นับว่าซ้ำกับตัวเอง */
+  currentId?: string;
+  faculties: FacultyDto[];
+  departments: DepartmentDto[];
   onClose: () => void | Promise<void>;
   onSubmit: (draft: UnitDraft) => void | Promise<void>;
 }) {
-  const { control, handleSubmit, setValue, formState: { errors, isDirty, isSubmitting } } = useForm<UnitDraft>({
-    resolver: zodResolver(unitFormSchema), defaultValues: initial, mode: 'onTouched',
+  const schema = React.useMemo(() => buildUnitFormSchema(faculties, departments, currentId), [faculties, departments, currentId]);
+  const { control, handleSubmit, setValue, trigger, formState: { errors, isDirty, isSubmitting, touchedFields } } = useForm<UnitDraft>({
+    resolver: zodResolver(schema), defaultValues: initial, mode: 'onTouched',
   });
+  // เปลี่ยนคณะต้นสังกัด → เช็กซ้ำรหัส/ชื่อที่กรอกไว้กับคณะใหม่
+  const revalidate = () => {
+    const fields = (['code', 'name'] as const).filter((field) => touchedFields[field]);
+    if (fields.length) void trigger(fields);
+  };
   const { kind, parentId } = useWatch({ control });
   const isDepartment = kind === 'department';
   const parent = faculties.find((faculty) => faculty.id === parentId);
@@ -41,7 +50,7 @@ export default function UnitEditorForm({ mode, initial, faculties, onClose, onSu
   const Icon = isDepartment ? AccountTreeIcon : BusinessIcon;
   const leave = async () => { if (!isSubmitting && await confirmLeave(isDirty)) await onClose(); };
   const submit = handleSubmit(async (data) => {
-    if (await alert.confirm('ยืนยันการบันทึก?', `บันทึก “${data.name.trim()}”${isDepartment && parent ? ` ภายใต้${parent.name}` : ''} ใช่หรือไม่`, { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' })) await onSubmit({ ...data, name: data.name.trim() });
+    if (await alert.confirm('ยืนยันการบันทึก?', `บันทึก “${data.name.trim()}”${isDepartment && parent ? ` ภายใต้${parent.name}` : ''} ใช่หรือไม่`, { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' })) await onSubmit({ ...data, code: data.code.trim(), name: data.name.trim() });
   });
 
   return (
@@ -72,15 +81,16 @@ export default function UnitEditorForm({ mode, initial, faculties, onClose, onSu
                         sx={{ m: 0, p: 1.5, border: 1, borderRadius: 2, alignItems: 'flex-start', borderColor: kind === option.value ? option.color : 'divider', bgcolor: kind === option.value ? alpha(option.color, 0.06) : 'transparent', '& .MuiFormControlLabel-label': { flex: 1 }, '&:focus-within': { outline: `2px solid ${option.color}`, outlineOffset: 2 } }}
                         label={<Stack spacing={1} sx={{ py: 0.5 }}><option.icon sx={{ color: option.color, fontSize: 26 }} /><Typography variant="subtitle2">{option.title}</Typography><Typography variant="caption" color="text.secondary">{option.detail}</Typography></Stack>} />)}
                     </RadioGroup>
-                    {faculties.length === 0 && <Alert severity="info" sx={{ mt: 2 }}>เพิ่มคณะก่อน จึงจะเพิ่มภาควิชาหรือสาขาภายใต้คณะได้</Alert>}
+                    {faculties.length === 0 && <Alert severity="warning" sx={{ mt: 2 }}>เพิ่มคณะก่อน จึงจะเพิ่มภาควิชาหรือสาขาภายใต้คณะได้</Alert>}
                   </> : <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Chip icon={Icon} label={label} color={accent} variant="plain" /><Typography variant="body2" color="text.secondary">{isDepartment ? parent?.name ?? 'ไม่พบคณะต้นสังกัด' : 'หน่วยงานระดับบน'}</Typography></Stack>}
                 </Box>
                 <Divider />
                 <Box>
                   <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>02 · ข้อมูลหน่วยงาน</Typography>
                   <Stack spacing={1.5}>
-                    {isDepartment && <RHFSelect control={control} name="parentId" label="คณะต้นสังกัด" required options={faculties.map((faculty) => ({ value: faculty.id, label: faculty.name }))} errorMessage={errors.parentId?.message} helperText="หน่วยงานนี้จะปรากฏภายใต้คณะที่เลือก" />}
-                    <RHFText control={control} name="name" label={isDepartment ? 'ชื่อภาควิชา / สาขา' : 'ชื่อคณะ'} required placeholder={isDepartment ? 'เช่น สาขาวิศวกรรมคอมพิวเตอร์' : 'เช่น คณะวิศวกรรมศาสตร์'} errorMessage={errors.name?.message} helperText="ใช้ชื่อเต็มที่ต้องการแสดงในระบบ" />
+                    {isDepartment && <RHFSelect control={control} name="parentId" label="คณะต้นสังกัด" required options={faculties.map((faculty) => ({ value: faculty.id, label: `${faculty.code} · ${faculty.name}` }))} errorMessage={errors.parentId?.message} helperText="หน่วยงานนี้จะปรากฏภายใต้คณะที่เลือก" onValueChange={revalidate} />}
+                    <RHFText control={control} name="code" label={isDepartment ? 'รหัสภาควิชา / สาขา' : 'รหัสคณะ'} required placeholder={isDepartment ? 'เช่น CPE' : 'เช่น ENG'} errorMessage={errors.code?.message} helperText={isDepartment ? 'ห้ามซ้ำกับภาควิชาอื่นในคณะเดียวกัน' : 'ห้ามซ้ำกับคณะอื่น'} />
+                    <RHFText control={control} name="name" label={isDepartment ? 'ชื่อภาควิชา / สาขา' : 'ชื่อคณะ'} required placeholder={isDepartment ? 'เช่น สาขาวิศวกรรมคอมพิวเตอร์' : 'เช่น คณะวิศวกรรมศาสตร์'} errorMessage={errors.name?.message} helperText={isDepartment ? 'ใช้ชื่อเต็ม ห้ามซ้ำกับภาควิชาอื่นในคณะเดียวกัน' : 'ใช้ชื่อเต็ม ห้ามซ้ำกับคณะอื่น'} />
                   </Stack>
                 </Box>
               </Stack>

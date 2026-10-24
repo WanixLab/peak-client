@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { useAcademicData } from "@/components/academic-data/AcademicDataProvider";
-import { Card, CardContent, Grid, Stack, Typography } from "@mui/material";
+import { Alert, Box, Card, CardContent, CircularProgress, Grid, Stack, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import BusinessIcon from "@mui/icons-material/Business";
 import PeopleIcon from "@mui/icons-material/People";
@@ -16,41 +15,66 @@ import OrgTree from "@/components/academic-data/OrgTree";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
+import type { OrgUnit } from "@/data/academicData";
+import type { CourseSummaryDto } from "@/models";
+import * as courseService from "@/services/courseService";
+import { errorMessage } from "@/utils/errorMessage";
+import { buildOrgTree } from "@/components/academic-data/orgMutations";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
-  STUDENTS,
-  SUBJECTS,
-  flattenOrg,
-  type OrgUnit,
-} from "@/data/academicData";
-
-// --- ยูทิลปรับต้นไม้แบบ immutable (คณะ → สาขา) --------------------------------
-
-/** ลบ node ตาม id (พร้อมลูกทั้งหมด) */
-const removeNode = (tree: OrgUnit[], id: string): OrgUnit[] =>
-  tree
-    .filter((u) => u.id !== id)
-    .map((u) =>
-      u.children ? { ...u, children: removeNode(u.children, id) } : u,
-    );
+  deleteDepartment,
+  deleteFaculty,
+  fetchFacultiesWithDepartments,
+  selectDepartments,
+  selectFaculties,
+  selectOrganizationError,
+  selectOrganizationStatus,
+} from "@/redux/slices/organizationSlice";
 
 export default function OrganizationPage() {
-  const { organization, setOrganization } = useAcademicData();
   const router = useRouter();
+  const dispatch = useAppDispatch();
+  const faculties = useAppSelector(selectFaculties);
+  const departments = useAppSelector(selectDepartments);
+  const status = useAppSelector(selectOrganizationStatus);
+  const error = useAppSelector(selectOrganizationError);
+  // ยอดนักศึกษา/รายวิชาจริงจาก DB — นับตามภาควิชาที่นักศึกษา/รายวิชาสังกัด
+  const [counts, setCounts] = React.useState<CourseSummaryDto | null>(null);
+  const [countsError, setCountsError] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    void dispatch(fetchFacultiesWithDepartments());
+  }, [dispatch]);
+  // หน้านี้เรียก 2 เส้น: รายการคณะพร้อมภาควิชา + summary — summary โหลดตอนเปิดหน้าและหลังลบสำเร็จ
+  // (แก้ไข/ย้ายภาควิชาทำในหน้าอื่น กลับมาหน้านี้ก็โหลดใหม่เอง)
+  const [countsVersion, setCountsVersion] = React.useState(0);
+  React.useEffect(() => {
+    let current = true;
+    courseService.summary()
+      .then((data) => { if (current) { setCounts(data); setCountsError(null); } })
+      .catch((error: unknown) => { if (current) setCountsError(errorMessage(error)); });
+    return () => { current = false; };
+  }, [countsVersion]);
+  const departmentCounts = React.useMemo(
+    () => new Map((counts?.departments ?? []).map((row) => [row.department_id, row])),
+    [counts],
+  );
 
-  const all = React.useMemo(() => flattenOrg(organization), [organization]);
+  const organization = React.useMemo(() => buildOrgTree(faculties, departments), [faculties, departments]);
   const summary = {
-    faculties: all.filter((u) => u.kind === "faculty").length,
-    departments: all.filter((u) => u.kind === "department").length,
-    students: STUDENTS.length,
-    subjects: SUBJECTS.length,
+    faculties: faculties.length,
+    departments: departments.length,
+    students: counts?.total_students,
+    subjects: counts?.total_courses,
   };
 
-  // คณะเปิดไว้เป็นค่าเริ่มต้น ให้เห็นโครงสร้างทั้งหมดตั้งแต่แรก
-  const [expanded, setExpanded] = React.useState<Set<string>>(
-    () => new Set(organization.map((f) => f.id)),
+  // คณะเปิดไว้เป็นค่าเริ่มต้น ให้เห็นโครงสร้างทั้งหมดตั้งแต่แรก (จำเฉพาะคณะที่ผู้ใช้ปิด)
+  const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set());
+  const expanded = React.useMemo(
+    () => new Set(organization.filter((f) => !collapsed.has(f.id)).map((f) => f.id)),
+    [organization, collapsed],
   );
   const toggle = (id: string) =>
-    setExpanded((prev) => {
+    setCollapsed((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -63,16 +87,24 @@ export default function OrganizationPage() {
   const openEdit = (item: OrgUnit) => router.push(`/academic-data/organization/edit/${encodeURIComponent(item.id)}`);
 
   const requestDelete = async (unit: OrgUnit) => {
-    const childNotice = unit.children?.length
-      ? ` พร้อมภาควิชาย่อยอีก ${unit.children.length} รายการ`
-      : "";
+    // backend ไม่ให้ลบคณะที่ยังมีภาควิชาสังกัดอยู่ — แจ้งก่อนเลยไม่ต้องยิง request
+    if (unit.children?.length) {
+      await alert.error("ลบไม่ได้", `“${unit.name}” ยังมีภาควิชาสังกัดอยู่ ${unit.children.length} รายการ กรุณาลบหรือย้ายภาควิชาก่อน`);
+      return;
+    }
     const confirmed = await alert.confirm(
       "ลบหน่วยงาน",
-      `ต้องการลบ “${unit.name}”${childNotice} ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
+      `ต้องการลบ “${unit.name}” ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
       { confirmText: "ลบ", cancelText: "ยกเลิก", danger: true },
     );
     if (!confirmed) return;
-    setOrganization((prev) => removeNode(prev, unit.id));
+    try {
+      await dispatch(unit.kind === "faculty" ? deleteFaculty(unit.id) : deleteDepartment(unit.id)).unwrap();
+    } catch (reason) {
+      await alert.error("ลบไม่สำเร็จ", typeof reason === "string" ? reason : "ลบหน่วยงานไม่สำเร็จ");
+      return;
+    }
+    setCountsVersion((n) => n + 1);
     await alert.success("ลบแล้ว", `ลบ “${unit.name}” เรียบร้อย`);
   };
 
@@ -111,7 +143,8 @@ export default function OrganizationPage() {
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="นักศึกษาทั้งหมด"
-            value={summary.students}
+            value={summary.students ?? "—"}
+            caption={countsError ? `โหลดยอดไม่สำเร็จ: ${countsError}` : undefined}
             icon={PeopleIcon}
             color={ACCENT.green}
           />
@@ -119,7 +152,8 @@ export default function OrganizationPage() {
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             label="วิชาทั้งหมด"
-            value={summary.subjects}
+            value={summary.subjects ?? "—"}
+            caption={countsError ? `โหลดยอดไม่สำเร็จ: ${countsError}` : undefined}
             icon={MenuBookIcon}
             color={ACCENT.amber}
           />
@@ -128,9 +162,16 @@ export default function OrganizationPage() {
 
       <Card sx={softCard}>
         <CardContent>
-          {organization.length > 0 ? (
+          {status === "failed" ? (
+            <Alert severity="error" action={<Button variant="ghost" size="sm" onClick={() => void dispatch(fetchFacultiesWithDepartments())}>ลองใหม่</Button>}>
+              {error}
+            </Alert>
+          ) : status !== "succeeded" ? (
+            <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}><CircularProgress /></Box>
+          ) : organization.length > 0 ? (
             <OrgTree
               units={organization}
+              counts={departmentCounts}
               expanded={expanded}
               onToggle={toggle}
               onEdit={openEdit}
