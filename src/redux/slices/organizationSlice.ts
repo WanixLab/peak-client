@@ -17,7 +17,7 @@ import type {
  * Organization CRUD slice — faculties and their departments.
  *
  * Loads as one tree from `GET /faculties/with-departments`
- * (`fetchFacultiesWithDepartments`). `departments` is null for a faculty
+ * (`fetchFacultiesWithDepartments`). `departments` is [] for a faculty
  * that has none, and writes keep that rule. Flat `selectFaculties` /
  * `selectDepartments` are derived from the tree for forms and validation.
  * The backend refuses to delete a faculty that still has active departments,

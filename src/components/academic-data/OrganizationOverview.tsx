@@ -1,21 +1,14 @@
 "use client";
 
 import * as React from 'react';
-import { Alert, Box, Card, CircularProgress, Collapse, Divider, Grid, IconButton, Stack, Typography } from '@mui/material';
+import { Box, Collapse, IconButton, Stack, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRightRounded';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import AccountTreeIcon from '@mui/icons-material/AccountTreeOutlined';
 import BusinessIcon from '@mui/icons-material/BusinessOutlined';
-import MenuBookIcon from '@mui/icons-material/MenuBookOutlined';
-import PeopleIcon from '@mui/icons-material/PeopleOutlined';
-import KpiCard from '@/components/common/KpiCard';
-import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
-import { softCard } from '@/theme/surfaces';
-import type { FacultyWithDepartmentsDto, OrganizationSummaryDto } from '@/models';
-import * as organizationService from '@/services/organizationService';
-import { errorMessage } from '@/utils/errorMessage';
+import type { FacultyWithDepartmentsDto } from '@/models';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   fetchFacultiesWithDepartments,
@@ -56,7 +49,7 @@ interface TreeDepartment {
 }
 
 interface TreeFaculty extends TreeDepartment {
-  /** null = คณะนี้ยังไม่มีภาควิชา */
+  /** [] = คณะนี้ยังไม่มีภาควิชา */
   departments: TreeDepartment[];
 }
 
@@ -134,76 +127,4 @@ function FacultyTree({ faculties }: { faculties: TreeFaculty[] }) {
 /** รายการคณะพร้อมภาควิชาของแต่ละคณะ (อ่านอย่างเดียว) */
 export function OrganizationList({ items }: { items: FacultyWithDepartmentsDto[] }) {
   return <FacultyTree faculties={items} />;
-}
-
-/**
- * การ์ดสรุปคณะ / ภาควิชาในระบบ — ใช้ในหน้ารายการปีการศึกษา
- * เรียก 2 เส้น: รายการคณะพร้อมภาควิชา (`GET /faculties/with-departments`) และยอดรวม (`GET /faculties/with-departments/summary`)
- */
-export default function OrganizationOverview({ actions }: { actions?: React.ReactNode }) {
-  const { items, status, error, reload } = useOrganization();
-  const [summary, setSummary] = React.useState<OrganizationSummaryDto | null>(null);
-  const [summaryError, setSummaryError] = React.useState<string | null>(null);
-  const [attempt, setAttempt] = React.useState(0);
-  React.useEffect(() => {
-    let current = true;
-    organizationService.summary()
-      .then((result) => { if (current) { setSummary(result); setSummaryError(null); } })
-      .catch((reason: unknown) => { if (current) setSummaryError(errorMessage(reason)); });
-    return () => { current = false; };
-  }, [attempt]);
-  const departmentCount = items.reduce((total, faculty) => total + faculty.departments.length, 0);
-
-  return (
-    <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 2 }}>
-        <Box>
-          <Typography variant="subtitle2">คณะ / ภาควิชาในระบบ</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>เพิ่มคณะหรือภาควิชาได้จากหน้าเพิ่ม / แก้ไขปีการศึกษา หรือหน้าโครงสร้างองค์กร</Typography>
-        </Box>
-        {actions}
-      </Stack>
-      <Divider sx={{ mb: 2 }} />
-      {status === 'failed' && <Alert severity="error" sx={{ mb: 2 }} action={<Button size="sm" variant="ghost" onClick={reload}>ลองใหม่</Button>}>{error}</Alert>}
-      {summaryError && <Alert severity="error" sx={{ mb: 2 }} action={<Button size="sm" variant="ghost" onClick={() => setAttempt((n) => n + 1)}>ลองใหม่</Button>}>โหลดยอดไม่สำเร็จ: {summaryError}</Alert>}
-      {(status === 'idle' || status === 'loading') && <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={28} /></Box>}
-      {status === 'succeeded' && (
-        <Stack spacing={2.5}>
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="คณะ" value={items.length} icon={BusinessIcon} color={ACCENT.violet} /></Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="สาขา" value={departmentCount} icon={AccountTreeIcon} color={ACCENT.blue} /></Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="นักศึกษาทั้งหมด" value={summary?.total_students ?? '—'} icon={PeopleIcon} color={ACCENT.green} /></Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="วิชาทั้งหมด" value={summary?.total_courses ?? '—'} icon={MenuBookIcon} color={ACCENT.amber} /></Grid>
-          </Grid>
-          <OverviewList items={items} summary={summary} />
-        </Stack>
-      )}
-    </Card>
-  );
-}
-
-const countChips = (students: number, courses: number) => <>
-  <Chip size="sm" variant="plain" color={ACCENT.green} icon={PeopleIcon} label={`${students} คน`} />
-  <Chip size="sm" variant="plain" color={ACCENT.amber} icon={MenuBookIcon} label={`${courses} วิชา`} />
-</>;
-
-/** คณะ → ภาควิชา พร้อมยอดนักศึกษา/รายวิชา (ยอดคณะ = ผลรวมของภาควิชาที่สังกัด) — ยอดยังไม่มาก็แสดงแค่โครงสร้าง */
-function OverviewList({ items, summary }: { items: FacultyWithDepartmentsDto[]; summary: OrganizationSummaryDto | null }) {
-  const tree = React.useMemo(() => {
-    if (!summary) return items;
-    const counts = new Map(summary.departments.map((row) => [row.department_id, row]));
-    return items.map((faculty) => {
-      const departments = faculty.departments.map((department) => {
-        const row = counts.get(department.id);
-        return { ...department, students: row?.student_count ?? 0, courses: row?.course_count ?? 0 };
-      });
-      const total = (key: 'students' | 'courses') => departments.reduce((sum, department) => sum + department[key], 0);
-      return {
-        ...faculty,
-        detail: countChips(total('students'), total('courses')),
-        departments: departments.map((department) => ({ ...department, detail: countChips(department.students, department.courses) })),
-      };
-    });
-  }, [items, summary]);
-  return <FacultyTree faculties={tree} />;
 }
