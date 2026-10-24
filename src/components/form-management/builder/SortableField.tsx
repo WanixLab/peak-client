@@ -12,9 +12,8 @@ import AddIcon from "@mui/icons-material/Add";
 import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
-import { Box, Card, Checkbox, Chip, Collapse, Divider, FormControlLabel, IconButton, MenuItem, Paper, Stack, Switch, TextField, Tooltip, Typography } from "@mui/material";
+import { Box, Card, Checkbox, Collapse, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { FIELD_COLORS, FIELD_ICONS, fieldDndId, hasDecimalOptionScore } from "./builderFieldMeta";
 
@@ -73,134 +72,75 @@ export default function SortableField({
   return (
     <Card
       ref={setNodeRef}
+      variant="outlined"
       onClick={onSelect}
       sx={(theme) => ({
         transform: CSS.Transform.toString(transform),
-        transition,
+        transition: `${transition ?? ""}, border-color .15s ease, box-shadow .15s ease`,
         opacity: isDragging ? 0.45 : 1,
-        position: "relative",
-        overflow: "visible",
         borderRadius: 2.5,
-        borderColor: selected
-          ? alpha(theme.palette.primary.main, 0.72)
-          : "divider",
-        boxShadow: selected
-          ? `0 0 0 1px ${alpha(theme.palette.primary.main, 0.22)}, 0 14px 28px -22px ${alpha(theme.palette.primary.main, 0.7)}`
-          : "none",
+        borderColor: selected ? alpha(theme.palette.primary.main, 0.6) : "divider",
+        boxShadow: selected ? `0 0 0 3px ${alpha(theme.palette.primary.main, 0.08)}` : "none",
         bgcolor: "background.paper",
       })}
     >
-      {selected && (
-        <Box
-          sx={{
-            position: "absolute",
-            left: -1,
-            top: 12,
-            bottom: 12,
-            width: 4,
-            borderRadius: "0 8px 8px 0",
-            bgcolor: "primary.main",
-          }}
-        />
-      )}
       <Stack
         direction="row"
-        spacing={1.25}
-        sx={{ alignItems: "center", p: 1.5 }}
+        spacing={1}
+        sx={{ alignItems: "center", pl: 1, pr: 1, pt: 1, pb: 0.5 }}
       >
         <Box
           {...attributes}
           {...listeners}
           onClick={(event) => event.stopPropagation()}
           aria-label="ลากเพื่อเรียงคำถาม"
-          sx={{
-            display: "flex",
-            color: "text.disabled",
-            cursor: "grab",
-            touchAction: "none",
-          }}
+          sx={{ display: "flex", p: 0.5, borderRadius: 1, color: "text.disabled", cursor: "grab", touchAction: "none", "&:hover": { bgcolor: "action.hover" } }}
         >
           <DragIndicatorIcon fontSize="small" />
         </Box>
-        <Box
-          sx={{
-            width: 36,
-            height: 36,
-            flexShrink: 0,
-            display: "grid",
-            placeItems: "center",
-            borderRadius: 1.75,
-            color,
-            bgcolor: alpha(color, 0.1),
-          }}
-        >
-          <Icon sx={{ fontSize: 20 }} />
-        </Box>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>
-            {field.label || "คำถามไม่มีชื่อ"}
-            {field.is_required && (
-              <Box component="span" sx={{ ml: 0.5, color: "error.main" }}>
-                *
-              </Box>
-            )}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {FIELD_TYPE_META[field.field_type].label}
-          </Typography>
-        </Box>
-        {!!field.conditions?.length && <Chip size="small" color="info" variant="outlined" label={`${field.conditions.length} เงื่อนไข`} />}
-        {field.scoring.enabled && (
-          <Chip
-            size="small"
-            icon={<WorkspacePremiumOutlinedIcon />}
-            label={`ให้คะแนน${field.scoring.weight !== undefined ? ` ${field.scoring.weight}%` : ""}`}
-            color="warning"
-            variant="outlined"
-          />
-        )}
-        <Stack direction="row" spacing={0.25}>
-          <Tooltip title="ทำสำเนา">
-            <IconButton
-              size="small"
-              onClick={(event) => {
-                event.stopPropagation();
-                onDuplicate();
-              }}
-            >
-              <ContentCopyOutlinedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="ลบคำถาม">
-            <IconButton
-              color="error"
-              size="small"
-              onClick={(event) => {
-                event.stopPropagation();
-                onDelete();
-              }}
-            >
-              <DeleteOutlineIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <ExpandMoreIcon
-            sx={{
-              ml: 0.25,
-              color: "text.disabled",
-              transform: selected ? "rotate(180deg)" : "none",
-              transition: "transform .2s ease",
-            }}
-          />
+        <Icon sx={{ fontSize: 18, color }} />
+        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+          {FIELD_TYPE_META[field.field_type].label}
+        </Typography>
+        <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 0, alignItems: "center", flexWrap: "wrap", pl: 1 }}>
+          {field.is_required && (
+            <Typography variant="caption" sx={{ color: "error.main" }}>จำเป็น</Typography>
+          )}
+          {field.scoring.enabled && (
+            <Typography variant="caption" sx={{ color: ACCENT.amber, fontWeight: 500 }}>
+              ให้คะแนน{field.scoring.weight !== undefined ? ` ${field.scoring.weight}%` : ""}
+            </Typography>
+          )}
+          {!!field.conditions?.length && (
+            <Typography variant="caption" sx={{ color: "info.main" }}>{field.conditions.length} เงื่อนไข</Typography>
+          )}
         </Stack>
+        <Tooltip title="ทำสำเนา">
+          <IconButton
+            size="small"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDuplicate();
+            }}
+          >
+            <ContentCopyOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="ลบคำถาม">
+          <IconButton
+            size="small"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDelete();
+            }}
+            sx={{ "&:hover": { color: "error.main" } }}
+          >
+            <DeleteOutlineIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
       </Stack>
 
-      <Collapse in={selected} unmountOnExit>
-        <Divider />
-        <Stack
-          spacing={2}
-          sx={{ p: 2 }}
-          onClick={(event) => event.stopPropagation()}
-        >
+      <Stack spacing={2} sx={{ px: 2, pt: 1, pb: 1.5 }}>
           <Box
             sx={{
               display: "grid",
@@ -333,18 +273,13 @@ export default function SortableField({
 
           {(isOptionField(field.field_type) ||
             field.field_type === "number") && (
-            <Paper
-              variant="outlined"
-              sx={(theme) => ({
+            <Box
+              sx={{
                 p: 1.5,
-                borderRadius: 2.5,
-                borderColor: field.scoring.enabled
-                  ? alpha(ACCENT.amber, 0.55)
-                  : theme.palette.divider,
-                bgcolor: field.scoring.enabled
-                  ? alpha(ACCENT.amber, 0.045)
-                  : "transparent",
-              })}
+                borderRadius: 2,
+                bgcolor: field.scoring.enabled ? alpha(ACCENT.amber, 0.06) : "action.hover",
+                transition: "background-color .15s ease",
+              }}
             >
               <Stack spacing={1.5}>
                 <Stack
@@ -352,19 +287,7 @@ export default function SortableField({
                   spacing={1}
                   sx={{ alignItems: "center" }}
                 >
-                  <Box
-                    sx={{
-                      display: "grid",
-                      placeItems: "center",
-                      width: 34,
-                      height: 34,
-                      borderRadius: 1.5,
-                      color: ACCENT.amber,
-                      bgcolor: alpha(ACCENT.amber, 0.12),
-                    }}
-                  >
-                    <WorkspacePremiumOutlinedIcon fontSize="small" />
-                  </Box>
+                  <WorkspacePremiumOutlinedIcon fontSize="small" sx={{ color: field.scoring.enabled ? ACCENT.amber : "text.disabled" }} />
                   <Box sx={{ flex: 1 }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                       ใช้คำถามนี้คำนวณคะแนน
@@ -498,14 +421,14 @@ export default function SortableField({
                   </Stack>
                 </Collapse>
               </Stack>
-            </Paper>
+            </Box>
           )}
 
           <Divider />
           <Stack
-            direction={{ xs: "column", sm: "row" }}
+            direction="row"
             spacing={2}
-            sx={{ justifyContent: "flex-end" }}
+            sx={{ justifyContent: "flex-end", flexWrap: "wrap", mt: "8px !important" }}
           >
             <FormControlLabel
               control={
@@ -526,8 +449,7 @@ export default function SortableField({
               label="จำเป็นต้องตอบ"
             />
           </Stack>
-        </Stack>
-      </Collapse>
+      </Stack>
     </Card>
   );
 }

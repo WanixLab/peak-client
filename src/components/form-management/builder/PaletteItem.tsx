@@ -6,7 +6,6 @@ import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import AddIcon from "@mui/icons-material/Add";
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import { FIELD_COLORS, FIELD_ICONS, paletteDndId } from "./builderFieldMeta";
 
 /** One draggable question type in the builder palette. */
@@ -34,36 +33,20 @@ export default function PaletteItem({
         opacity: isDragging ? 0.35 : 1,
         display: "flex",
         alignItems: "center",
-        gap: 1,
-        p: 1,
+        gap: 1.25,
+        pl: 1.25,
+        pr: 0.5,
+        py: 0.5,
+        minHeight: 40,
         borderRadius: 2,
-        border: "1px solid",
-        borderColor: "divider",
-        bgcolor: "background.paper",
         cursor: "grab",
         touchAction: "none",
-        transition:
-          "border-color .18s ease, box-shadow .18s ease, transform .18s ease",
-        "&:hover": {
-          borderColor: alpha(color, 0.7),
-          boxShadow: `0 6px 18px ${alpha(color, 0.12)}`,
-        },
+        transition: "background-color .15s ease",
+        "&:hover": { bgcolor: "action.hover" },
         "&:active": { cursor: "grabbing" },
       }}
     >
-      <Box
-        sx={{
-          width: 32,
-          height: 32,
-          display: "grid",
-          placeItems: "center",
-          borderRadius: 1.5,
-          color,
-          bgcolor: alpha(color, 0.1),
-        }}
-      >
-        <Icon sx={{ fontSize: 18 }} />
-      </Box>
+      <Icon sx={{ fontSize: 18, color }} />
       <Typography variant="body2" sx={{ fontWeight: 500 }}>
         {FIELD_TYPE_META[type].label}
       </Typography>
@@ -76,7 +59,7 @@ export default function PaletteItem({
             event.stopPropagation();
             onAdd();
           }}
-          sx={{ ml: "auto", color }}
+          sx={{ ml: "auto", color: "text.secondary" }}
         >
           <AddIcon fontSize="small" />
         </IconButton>

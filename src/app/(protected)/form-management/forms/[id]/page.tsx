@@ -1013,14 +1013,12 @@ export default function FormDetailPage() {
             <Skeleton variant="rounded" height={320} />
           </Stack>
         ) : previewDraft ? (
-          <Box sx={{ maxWidth: 920, mx: "auto" }}>
-            <FormRenderer
-              draft={previewDraft}
-              formData={{}}
-              onChange={() => undefined}
-              readOnly
-            />
-          </Box>
+          <FormRenderer
+            draft={previewDraft}
+            formData={{}}
+            onChange={() => undefined}
+            readOnly
+          />
         ) : (
           <Alert severity={versionStatus === "failed" ? "error" : "info"}>
             {versionStatus === "failed"

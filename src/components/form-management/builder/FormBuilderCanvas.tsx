@@ -10,15 +10,11 @@ import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, SCORING_QUESTION_PRESETS, SECT
 import type { ScoringQuestionPresetId, SectionTemplateId } from "@/components/form-management/builder/formBuilder";
 import type { BuilderFieldDraft, BuilderOptionDraft, BuilderSectionDraft, FormDraft, FormFieldType } from "@/models";
 import { ACCENT } from "@/theme/accents";
-import { softCard } from "@/theme/surfaces";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import AddIcon from "@mui/icons-material/Add";
-import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
-import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
-import { Autocomplete, Box, Card, Checkbox, Chip, Divider, FormControlLabel, LinearProgress, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
+import { Autocomplete, Box, ButtonBase, Card, Chip, LinearProgress, MenuItem, Paper, Stack, Switch, TextField, Typography } from "@mui/material";
 import { builderDraftStats } from "./builderDraftStats";
 import type { FormBuilderLookups } from "@/redux/slices/formManagementSlice";
 import type { FieldErrors } from "@/components/form-management/formValidation";
@@ -417,14 +413,26 @@ export default function FormBuilderCanvas({
       onDragEnd={onDragEnd}
       onDragCancel={() => setActiveLabel(null)}
     >
-        <Card sx={(theme) => ({ ...softCard(theme), overflow: "hidden" })}>
-          <Box
-            sx={(theme) => ({
-              height: 7,
-              background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main}, ${ACCENT.cyan})`,
-            })}
-          />
-          <Stack spacing={2} sx={{ p: { xs: 2, md: 3 } }}>
+        <Card variant="outlined" sx={{ borderRadius: 3 }}>
+          <Stack spacing={2.25} sx={{ p: { xs: 2, md: 3 } }}>
+            <Stack direction="row" spacing={2} sx={{ alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", rowGap: 0.5 }}>
+              <Box>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                  ข้อมูลทั่วไป
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  ชื่อและรายละเอียดที่ผู้ใช้งานจะเห็น
+                </Typography>
+              </Box>
+              <Stack direction="row" spacing={2} sx={{ color: "text.secondary" }}>
+                <Typography variant="body2">{draft.is_template ? "แม่แบบ" : "แบบฟอร์ม"}</Typography>
+                <Typography variant="body2">{draft.sections.length} ส่วน</Typography>
+                <Typography variant="body2">{fieldCount} คำถาม</Typography>
+                {scoredFieldCount > 0 && (
+                  <Typography variant="body2" sx={{ color: ACCENT.amber }}>{scoredFieldCount} ให้คะแนน</Typography>
+                )}
+              </Stack>
+            </Stack>
             <TextField
               label="ชื่อแบบฟอร์ม"
               value={draft.name}
@@ -568,123 +576,52 @@ export default function FormBuilderCanvas({
                 ))
               }
             />
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              spacing={2}
-              sx={{
-                alignItems: { sm: "center" },
-                justifyContent: "space-between",
-              }}
-            >
-              <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
-                <Chip
-                  label={
-                    draft.is_template ? "ประเภท: แม่แบบ" : "ประเภท: แบบฟอร์ม"
-                  }
-                  color={draft.is_template ? "secondary" : "primary"}
-                  variant="outlined"
-                />
-                <Chip
-                  label={`${draft.sections.length} ส่วน`}
-                  color="primary"
-                  variant="outlined"
-                />
-                <Chip
-                  label={`${fieldCount} คำถาม`}
-                  color="secondary"
-                  variant="outlined"
-                />
-                <Chip
-                  icon={<WorkspacePremiumOutlinedIcon />}
-                  label={`${scoredFieldCount} คำถามให้คะแนน`}
-                  color="warning"
-                  variant="outlined"
-                />
-              </Stack>
-              <Stack direction="row" spacing={1.5}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={draft.is_private}
-                      onChange={(_, checked) => setForm("is_private", checked)}
-                    />
-                  }
-                  label="เฉพาะผู้เกี่ยวข้อง"
-                />
-              </Stack>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start", pt: 0.5 }}>
+              <Switch
+                checked={draft.is_private}
+                onChange={(_, checked) => setForm("is_private", checked)}
+                slotProps={{ input: { "aria-label": "เฉพาะผู้เกี่ยวข้อง" } }}
+                sx={{ mt: -0.5 }}
+              />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                  เฉพาะผู้เกี่ยวข้อง
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.6 }}>
+                  {draft.is_private
+                    ? "ผู้สร้าง สมาชิกในหน่วยงานเจ้าของ และผู้ดูแลระบบเท่านั้นที่เห็นและแก้ไขรายการนี้"
+                    : "ผู้ใช้ที่เข้าสู่ระบบค้นหาและดูได้ แต่การแก้ไขยังจำกัดเฉพาะผู้สร้าง หน่วยงานเจ้าของ และผู้ดูแลระบบ"}
+                </Typography>
+              </Box>
             </Stack>
-            <Typography variant="caption" color="text.secondary">
-              {draft.is_private
-                ? "ผู้สร้าง สมาชิกในหน่วยงานเจ้าของ และผู้ดูแลระบบเท่านั้นที่เห็นและแก้ไขรายการนี้"
-                : "ไม่ได้เลือกเฉพาะผู้เกี่ยวข้อง: ผู้ใช้ที่เข้าสู่ระบบสามารถค้นหาและดูได้ แต่การแก้ไขยังจำกัดเฉพาะผู้สร้าง หน่วยงานเจ้าของ และผู้ดูแลระบบ"}
-            </Typography>
             {scoredFieldCount > 0 && (
-              <Paper
-                variant="outlined"
-                sx={{
-                  p: 1.5,
-                  borderRadius: 2.5,
-                  borderColor: alpha(scoringWeightAccent, 0.38),
-                  bgcolor: alpha(scoringWeightAccent, 0.045),
-                }}
-              >
-                <Stack spacing={1.25}>
-                  <Stack
-                    direction={{ xs: "column", sm: "row" }}
-                    spacing={1.25}
-                    sx={{ alignItems: { sm: "center" } }}
-                  >
-                    <Box
-                      sx={{
-                        minWidth: 64,
-                        height: 46,
-                        px: 1,
-                        display: "grid",
-                        placeItems: "center",
-                        borderRadius: 2,
-                        color: scoringWeightAccent,
-                        bgcolor: alpha(scoringWeightAccent, 0.12),
-                        fontSize: 15,
-                        fontWeight: 500,
-                      }}
-                    >
-                      {displayedScoringWeight}%
-                    </Box>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                        น้ำหนักคำถามให้คะแนน
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{ color: scoringWeightAccent, fontWeight: 500 }}
-                      >
-                        {scoringWeightStatus}
-                      </Typography>
-                    </Box>
-                    <Button
-                      variant="soft"
-                      color={scoringWeightAccent}
-                      size="sm"
-                      onClick={distributeScoringWeights}
-                    >
-                      เฉลี่ยให้ครบ 100%
-                    </Button>
-                  </Stack>
-                  <LinearProgress
-                    variant="determinate"
-                    value={Math.min(100, Math.max(0, totalScoringWeight))}
-                    sx={{
-                      height: 7,
-                      borderRadius: 99,
-                      bgcolor: alpha(scoringWeightAccent, 0.13),
-                      "& .MuiLinearProgress-bar": {
-                        borderRadius: 99,
-                        bgcolor: scoringWeightAccent,
-                      },
-                    }}
-                  />
+              <Box sx={{ pt: 2, borderTop: "1px solid", borderColor: "divider" }}>
+                <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    น้ำหนักคะแนนรวม
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: scoringWeightAccent, fontVariantNumeric: "tabular-nums" }}>
+                    {displayedScoringWeight}%
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: scoringWeightAccent, flex: 1, minWidth: 160 }}>
+                    {scoringWeightStatus}
+                  </Typography>
+                  <Button variant="ghost" color={scoringWeightAccent} size="sm" onClick={distributeScoringWeights}>
+                    เฉลี่ยให้ครบ 100%
+                  </Button>
                 </Stack>
-              </Paper>
+                <LinearProgress
+                  variant="determinate"
+                  value={Math.min(100, Math.max(0, totalScoringWeight))}
+                  sx={{
+                    mt: 1,
+                    height: 4,
+                    borderRadius: 99,
+                    bgcolor: "action.hover",
+                    "& .MuiLinearProgress-bar": { borderRadius: 99, bgcolor: scoringWeightAccent },
+                  }}
+                />
+              </Box>
             )}
           </Stack>
         </Card>
@@ -692,7 +629,7 @@ export default function FormBuilderCanvas({
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1fr) 288px" },
+            gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1fr) 280px" },
             gap: 2.5,
             alignItems: "start",
           }}
@@ -730,44 +667,41 @@ export default function FormBuilderCanvas({
                 />
               ))}
             </SortableContext>
-            <Button
-              variant="outlined"
-              color={ACCENT.violet}
-              startIcon={AddIcon}
+            <ButtonBase
               onClick={() =>
                 setForm("sections", [
                   ...draft.sections,
                   createSection(draft.sections.length + 1),
                 ])
               }
-              fullWidth
+              sx={{
+                width: "100%",
+                py: 1.5,
+                gap: 0.75,
+                borderRadius: 3,
+                border: "1px dashed",
+                borderColor: "divider",
+                color: "text.secondary",
+                fontSize: 14,
+                fontWeight: 500,
+                transition: "border-color .15s ease, color .15s ease, background-color .15s ease",
+                "&:hover": { borderColor: "primary.main", color: "primary.main", bgcolor: "action.hover" },
+              }}
             >
+              <AddIcon fontSize="small" />
               เพิ่มส่วนใหม่
-            </Button>
+            </ButtonBase>
           </Stack>
 
-          <Paper
-            sx={{
-              position: { lg: "sticky" },
-              top: { lg: 84 },
-              p: 1.5,
-              borderRadius: 3,
-              border: "1px solid",
-              borderColor: "divider",
-              bgcolor: "background.paper",
-              boxShadow: "0 12px 34px -28px rgba(15,23,42,.55)",
-            }}
-          >
-            <Stack spacing={1.5}>
-              <Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  เพิ่มคำถาม
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  เฉพาะรูปแบบคำตอบที่ใช้กับแบบประเมิน
-                </Typography>
-              </Box>
-              <Stack spacing={0.75}>
+          <Stack spacing={2} sx={{ position: { lg: "sticky" }, top: { lg: 84 } }}>
+            <Paper variant="outlined" sx={{ p: 1, borderRadius: 3 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, px: 1.25, pt: 1 }}>
+                เพิ่มคำถาม
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", px: 1.25, pb: 1 }}>
+                กดหรือลากไปวางในส่วนที่ต้องการ
+              </Typography>
+              <Stack spacing={0.25}>
                 {supportedTypes.map((type) => (
                   <PaletteItem
                     key={type}
@@ -776,54 +710,34 @@ export default function FormBuilderCanvas({
                   />
                 ))}
               </Stack>
-              <Divider />
-              <Box>
-                <Stack
-                  direction="row"
-                  spacing={0.75}
-                  sx={{ alignItems: "center" }}
-                >
-                  <AutoAwesomeOutlinedIcon
-                    sx={{ color: ACCENT.violet, fontSize: 20 }}
-                  />
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                    เทมเพลตพร้อมใช้
-                  </Typography>
-                </Stack>
-                <Typography variant="caption" color="text.secondary">
-                  รูปแบบพื้นฐานที่ใช้บ่อย กดเพิ่มแล้วแก้ไขต่อได้ทันที
-                </Typography>
-              </Box>
-              <Stack spacing={0.75}>
-                <Typography variant="overline" color="text.secondary">
-                  คำถามให้คะแนน
-                </Typography>
-                {SCORING_QUESTION_PRESETS.map((preset) => (
-                  <QuickTemplateCard
-                    key={preset.id}
-                    label={preset.label}
-                    description={preset.description}
-                    onAdd={() => addScoringFieldToSection(preset.id)}
-                  />
-                ))}
-                <Typography
-                  variant="overline"
-                  color="text.secondary"
-                  sx={{ pt: 0.5 }}
-                >
-                  ชุดหัวข้อประเมิน
-                </Typography>
-                {SECTION_TEMPLATES.map((template) => (
-                  <QuickTemplateCard
-                    key={template.id}
-                    label={template.label}
-                    description={template.description}
-                    onAdd={() => addSectionTemplate(template.id)}
-                  />
-                ))}
-              </Stack>
-            </Stack>
-          </Paper>
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 1, borderRadius: 3 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, px: 1.25, pt: 1, pb: 0.75 }}>
+                คำถามให้คะแนน
+              </Typography>
+              {SCORING_QUESTION_PRESETS.map((preset) => (
+                <QuickTemplateCard
+                  key={preset.id}
+                  label={preset.label}
+                  description={preset.description}
+                  onAdd={() => addScoringFieldToSection(preset.id)}
+                />
+              ))}
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 1, borderRadius: 3 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, px: 1.25, pt: 1, pb: 0.75 }}>
+                ชุดหัวข้อประเมิน
+              </Typography>
+              {SECTION_TEMPLATES.map((template) => (
+                <QuickTemplateCard
+                  key={template.id}
+                  label={template.label}
+                  description={template.description}
+                  onAdd={() => addSectionTemplate(template.id)}
+                />
+              ))}
+            </Paper>
+          </Stack>
         </Box>
 
       <DragOverlay>

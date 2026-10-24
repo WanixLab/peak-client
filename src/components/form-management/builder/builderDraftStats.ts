@@ -74,22 +74,22 @@ export function builderWorkflowSteps(
 ): Array<{ title: string; description: string; done: boolean }> {
   return [
     {
-      title: 'กรอกข้อมูลทั่วไป',
+      title: 'ข้อมูลทั่วไป',
       description: 'ตั้งชื่อ วัตถุประสงค์ เจ้าของฟอร์ม การมองเห็น และชื่อฉบับ',
       done: stats.generalInfoReady,
     },
     {
-      title: 'สร้าง Section และคำถาม',
+      title: 'เพิ่มคำถาม',
       description: 'ใช้แม่แบบหรือเพิ่มคำถามเอง แล้วลากเพื่อจัดลำดับตามที่ผู้ประเมินจะเห็น',
       done: stats.fieldCount > 0,
     },
     {
-      title: 'ตั้งคะแนนและน้ำหนัก',
+      title: 'ตั้งคะแนน',
       description: 'ทำเฉพาะคำถามที่ใช้คำนวณคะแนน หากเปิดใช้คะแนน น้ำหนักรวมต้องครบ 100%',
       done: stats.scoringSetupReady,
     },
     {
-      title: 'ตรวจตัวอย่างแบบฟอร์ม',
+      title: 'ดูตัวอย่าง',
       description: 'ตรวจข้อความ ตัวเลือก การบังคับกรอก คะแนน และหน้าตาที่ผู้ประเมินจะเห็น',
       done: hasPreviewed,
     },
