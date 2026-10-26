@@ -1,0 +1,80 @@
+"use client";
+
+import * as React from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { Alert, Box, CircularProgress, Stack } from '@mui/material';
+import Button from '@/components/common/Button';
+import { alert } from '@/components/alert/AlertProvider';
+import { usePagePermission } from '@/components/layout/PagePermission';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  createDepartment,
+  createFaculty,
+  fetchFacultiesWithDepartments,
+  selectDepartments,
+  selectFaculties,
+  selectOrganizationError,
+  selectOrganizationStatus,
+  updateDepartment,
+  updateFaculty,
+} from '@/redux/slices/organizationSlice';
+import UnitEditorForm, { type UnitDraft } from './UnitEditorForm';
+
+/** เพิ่ม/แก้ไขคณะหรือภาควิชา — บันทึกลง `/faculties` และ `/departments` */
+export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' }) {
+  const { id } = useParams<{ id?: string }>();
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  // route add/edit ถูกกันจากส่วนกลางแล้ว — เช็กซ้ำใน handler ก่อนยิง mutation อีกชั้น
+  const { canManage } = usePagePermission();
+  const faculties = useAppSelector(selectFaculties);
+  const departments = useAppSelector(selectDepartments);
+  const status = useAppSelector(selectOrganizationStatus);
+  const error = useAppSelector(selectOrganizationError);
+  React.useEffect(() => {
+    void dispatch(fetchFacultiesWithDepartments());
+  }, [dispatch]);
+
+  const back = () => router.push('/academic-data/organization');
+  if (status === 'failed') {
+    return <Stack spacing={2}>
+      <Alert severity="error" action={<Button variant="ghost" size="sm" onClick={() => void dispatch(fetchFacultiesWithDepartments())}>ลองใหม่</Button>}>{error}</Alert>
+      <Button onClick={back}>กลับหน้ารายการ</Button>
+    </Stack>;
+  }
+  if (status !== 'succeeded') return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
+
+  const faculty = faculties.find((item) => item.id === id);
+  const department = departments.find((item) => item.id === id);
+  if (mode === 'edit' && !faculty && !department) {
+    return <Stack spacing={2}>
+      <Alert severity="warning">ไม่พบหน่วยงานที่ต้องการ</Alert>
+      <Button onClick={back}>กลับหน้ารายการ</Button>
+    </Stack>;
+  }
+  const initial: UnitDraft = faculty
+    ? { code: faculty.code, name: faculty.name, kind: 'faculty', parentId: '' }
+    : department
+      ? { code: department.code, name: department.name, kind: 'department', parentId: department.faculty.id }
+      : { code: '', name: '', kind: 'faculty', parentId: '' };
+
+  const save = async (input: UnitDraft) => {
+    if (!canManage) return;
+    const body = { code: input.code, name: input.name };
+    try {
+      const payload = { ...body, faculty_id: input.parentId };
+      if (faculty) await dispatch(updateFaculty({ id: faculty.id, input: body })).unwrap();
+      else if (department) await dispatch(updateDepartment({ id: department.id, input: payload })).unwrap();
+      else if (input.kind === 'faculty') await dispatch(createFaculty(body)).unwrap();
+      else await dispatch(createDepartment(payload)).unwrap();
+    } catch (reason) {
+      await alert.error('บันทึกไม่สำเร็จ', typeof reason === 'string' ? reason : 'บันทึกข้อมูลไม่สำเร็จ');
+      return;
+    }
+    await alert.success('บันทึกสำเร็จ', `บันทึก “${input.name}” เรียบร้อยแล้ว`);
+    back();
+  };
+
+  return <UnitEditorForm key={id ?? 'add'} mode={mode} initial={initial} currentId={faculty?.id ?? department?.id}
+    faculties={faculties} departments={departments} onClose={back} onSubmit={save} />;
+}

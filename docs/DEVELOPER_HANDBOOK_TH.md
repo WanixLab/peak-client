@@ -1,6 +1,6 @@
 # PEAK — คู่มือสำหรับนักพัฒนาที่รับช่วงต่อ
 
-ตรวจสอบจาก source code ของ `peak-client` และ `peak-server` วันที่ 12 ตุลาคม 2026
+ตรวจสอบจาก source code ของ `peak-client` และ `peak-server` วันที่ 12 ตุลาคม 2026 (ปรับส่วน validation/permission วันที่ 24 ตุลาคม 2026)
 
 เอกสารนี้อธิบายโครงสร้าง วิธีพัฒนา รูปแบบ API และมาตรฐาน UI ของ PEAK (Project Evaluation & Assessment Kit) โดยยึด **permission-management ทั้ง frontend/backend เป็นโมดูลอ้างอิง** ตามที่เจ้าของโปรเจกต์กำหนด ไม่ถือว่าโมดูลอื่นที่มีหน้า UI แล้วเชื่อม API ครบทั้งหมด
 
@@ -334,7 +334,8 @@ Error ถูกแปลงโดย `HttpExceptionFilter` เป็น envelope
 - Frontend ช่วยผู้ใช้กรอกให้ถูกต้อง; backend ตรวจซ้ำเสมอ
 - Global `ValidationPipe`: `whitelist: true`, `transform: true`, `forbidNonWhitelisted: true` จึงไม่ควรส่ง field ของ UI ปน payload
 - DTO ใช้ `@IsUUID`, `@IsString`, `@IsNotEmpty`, `@IsOptional`, `@ValidateNested`, `@Type` ตาม shape
-- Array UUID ใช้ validation ของสมาชิก และตรวจ unique เมื่อเป็น set
+- Array UUID ใช้ validation ของสมาชิก และตรวจ unique เมื่อเป็น set — array ของ object ที่มี `id` optional (เช่น semesters) ตรวจ unique เฉพาะรายการที่มี id อย่านับ `undefined` เป็นค่าซ้ำ และตรวจก่อนเริ่มเขียนข้อมูล
+- field ที่ contract เป็น date-only ใช้ `YYYY-MM-DD` เท่านั้น: `Matches` บังคับรูปแบบ + `IsDateString({ strict: true })` ตรวจวันมีอยู่จริง (ดู `IsDateOnly` ใน `semester-input.dto.ts`) ปฏิเสธ timestamp/timezone ด้วย 400 แทนการตัดทิ้ง จากนั้นจึงเทียบช่วงวันที่แบบ string ได้
 - route ID ใช้ `ParseUUIDPipe` ตาม controller ตัวอย่าง
 - DTO ตรวจ shape; service ตรวจ reference ที่มีจริง/active และความสัมพันธ์ เช่น department อยู่ใน faculty ที่ระบุ
 - ใช้ `status_code` ใน input แล้ว `resolveStatusCodes` แปลงเป็น FK ไม่ hardcode UUID ของสถานะ
@@ -407,7 +408,10 @@ Effective permissions รวมจาก membership ที่ active และ g
 - utility routes บางหน้า เช่น profile/support มี allowlist ใน `MenuPermission.tsx`
 - เพิ่ม route ใหม่ต้องตรวจเมนู path, action, icon mapping และ route resolver ให้ตรงกัน
 
-**ขอบเขตที่พบจริง:** controller ของ user/group ใช้ `JwtAuthGuard`; guard นี้ตรวจตัวตนและ session แต่ไม่ได้ตรวจ VIEW/MANAGE ต่อ endpoint ไม่พบ action-permission guard ใน controller สองตัวนี้ ดังนั้นการซ่อนปุ่มไม่ใช่หลักฐานว่าป้องกัน API write ได้แล้ว งานใหม่ที่ต้องบังคับ authorization ต้องตรวจฝั่ง server และ data scope ของ query ด้วย ไม่ถือว่าการบันทึก scope ทำให้ทุก query ถูกกรองให้อัตโนมัติ
+- component ที่ฝังข้อมูลของเมนูอื่น ให้ส่ง path ของเมนูนั้นเอง เช่น `usePagePermission('/form-management/templates')` ในหน้ารายละเอียดฟอร์ม (`form-management/forms/[id]`) — สิทธิ์ของหน้าที่ฝังอยู่ไม่ได้แปลว่ามีสิทธิ์ของ resource ที่ถูกแก้
+- handler ที่ dispatch mutation เช็ก `canManage` ซ้ำอีกชั้น แม้ปุ่มจะถูกซ่อนแล้ว
+
+**Server:** `JwtAuthGuard` ตรวจตัวตนและ session แต่ไม่ได้ตรวจ VIEW/MANAGE ต่อ endpoint การบังคับสิทธิ์ใช้ `MenuPermissionGuard` คู่กับ `@RequireMenuPermission(MENU_PATH.X, MENU_ACTION.MANAGE)` (`src/modules/authentication/auth/guards/menu-permission.guard.ts`) ซึ่งอ่าน effective permission จาก DB ด้วยเงื่อนไขเดียวกับ `/group-permission/me` (membership/กลุ่ม active และสถานะ ACTIVE; กลุ่ม DRAFT ไม่นับ; MANAGE ครอบคลุม VIEW) และตอบ 403 ก่อนเข้า service — ใช้แล้วใน mutation ของ academic-terms, faculties และ departments ส่วน controller ของ user/group ยังไม่ได้ใช้ ดังนั้นการซ่อนปุ่มไม่ใช่หลักฐานว่าป้องกัน API write ได้แล้ว เพิ่มเมนูใหม่ให้ใส่ path ใน `MENU_PATH` (`src/constants/permission.constant.ts`) ให้ตรงกับ `menus.path` และยังต้องตรวจ data scope ของ query เอง ไม่ถือว่าการบันทึก scope ทำให้ทุก query ถูกกรองให้อัตโนมัติ
 
 ### User management
 
@@ -814,7 +818,7 @@ PR ควรบอกปัญหา พฤติกรรมใหม่ API/DB
 | Group list ดึงสูงสุด 200 แถวครั้งเดียว | อย่าคัดลอกไปหน้าที่ต้องค้นทั้งฐานข้อมูลจำนวนมาก |
 | DTO มี sort fields แต่ service sort ตายตัว | ตรวจ implementation จริงก่อนออกแบบ header sort/server query |
 | Comment/DTO บอก system group แก้ไม่ได้ | update ปัจจุบันไม่ได้ตรวจ is_system แบบ remove; UI/comment ไม่ใช่ข้อบังคับ server |
-| Controller มี JwtAuthGuard | ไม่เท่ากับตรวจ VIEW/MANAGE ต่อ operation |
+| Controller มี JwtAuthGuard | ไม่เท่ากับตรวจ VIEW/MANAGE ต่อ operation — ต้องมี `MenuPermissionGuard` + `@RequireMenuPermission` ด้วย |
 | มี scopes ในกลุ่ม | ต้องมี query enforcement ใน resource ปลายทางด้วย |
 | PageHeader ระบุ weight 800 | font loader มีถึง 700; ต้องตัดสินใจให้ตรงก่อนเปลี่ยนมาตรฐาน typography |
 | theme JSON กับ Tailwind CSS อยู่คนละชุด | แก้ branding ต้องตรวจ alert primitives ด้วย |
