@@ -1,44 +1,55 @@
 "use client";
 
-import { ACCENT } from "@/theme/accents";
 import AddIcon from "@mui/icons-material/Add";
-import { Box, Paper, Stack, Typography } from "@mui/material";
+import type { SvgIconComponent } from "@mui/icons-material";
+import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 
 /** A one-click shortcut that drops a ready-made section or question set in. */
 export default function QuickTemplateCard({
   label,
   description,
+  icon: Icon,
+  color,
   onAdd,
 }: {
   label: string;
   description: string;
+  icon: SvgIconComponent;
+  color: string;
   onAdd: () => void;
 }) {
   return (
-    <Paper
-      component="button"
-      type="button"
+    <ButtonBase
       onClick={onAdd}
-      variant="outlined"
-      sx={(theme) => ({
+      sx={{
         width: "100%",
-        p: 1.1,
+        display: "block",
+        px: 1.25,
+        py: 0.9,
         borderRadius: 2,
-        borderColor: theme.palette.divider,
-        bgcolor: "background.paper",
         color: "text.primary",
-        font: "inherit",
         textAlign: "left",
-        cursor: "pointer",
-        transition: "border-color .18s ease, background-color .18s ease",
-        "&:hover": {
-          borderColor: alpha(ACCENT.violet, 0.65),
-          bgcolor: alpha(ACCENT.violet, 0.075),
-        },
-      })}
+        transition: "background-color .15s ease",
+        "&:hover": { bgcolor: "action.hover" },
+        "&:hover .quick-add": { color: "text.primary" },
+      }}
     >
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+      <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
+        <Box
+          sx={{
+            width: 34,
+            height: 34,
+            flexShrink: 0,
+            display: "grid",
+            placeItems: "center",
+            borderRadius: 2,
+            bgcolor: alpha(color, 0.12),
+            color,
+          }}
+        >
+          <Icon sx={{ fontSize: 19 }} />
+        </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontWeight: 500 }}>
             {label}
@@ -52,9 +63,10 @@ export default function QuickTemplateCard({
           </Typography>
         </Box>
         <AddIcon
-          sx={{ flexShrink: 0, fontSize: 19, color: "text.secondary" }}
+          className="quick-add"
+          sx={{ flexShrink: 0, fontSize: 18, color: "text.disabled" }}
         />
       </Stack>
-    </Paper>
+    </ButtonBase>
   );
 }

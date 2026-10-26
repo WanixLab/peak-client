@@ -5,6 +5,7 @@ import type {
   RubricDto,
   RubricLevelDto,
   RubricMetadataDto,
+  SaveCriterionFieldScoringInput,
   SaveRubricCriterionInput,
   SaveRubricInput,
   SaveRubricLevelInput,
@@ -72,6 +73,14 @@ export async function updateRubricCriterion(
     input,
   );
   return response.data;
+}
+
+/** Writes the linked question's score range and option scores. */
+export async function updateCriterionFieldScoring(
+  id: string,
+  input: SaveCriterionFieldScoringInput,
+): Promise<void> {
+  await apiClient.put(`/scoring-rubric/criteria/${id}/field-scoring`, input);
 }
 
 export async function deleteRubricCriterion(id: string): Promise<void> {

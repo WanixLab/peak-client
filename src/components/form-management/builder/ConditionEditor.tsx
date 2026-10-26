@@ -3,6 +3,7 @@
 import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import type { BuilderConditionDraft, BuilderFieldDraft } from '@/models';
 import { CONDITION_ACTIONS, CONDITION_OPERATORS } from '../conditionalLogic';
+import { isNumericField } from './formBuilder';
 
 export default function ConditionEditor({ field, fields, onChange }: {
   field: BuilderFieldDraft; fields: BuilderFieldDraft[];
@@ -19,7 +20,7 @@ export default function ConditionEditor({ field, fields, onChange }: {
       const choices = source?.field_type === 'yes_no'
         ? [{ value: 'true', label: source.options[0]?.label || 'ใช่' }, { value: 'false', label: source.options[1]?.label || 'ไม่ใช่' }]
         : source?.options ?? [];
-      const operators = Object.entries(CONDITION_OPERATORS).filter(([key]) => source?.field_type === 'number' || !['greater_than', 'greater_than_or_equal', 'less_than', 'less_than_or_equal'].includes(key));
+      const operators = Object.entries(CONDITION_OPERATORS).filter(([key]) => (source && isNumericField(source.field_type)) || !['greater_than', 'greater_than_or_equal', 'less_than', 'less_than_or_equal'].includes(key));
       return <Stack key={index} spacing={1} sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 1.5 }}>
         <TextField select label="การทำงาน" value={rule.action} onChange={(event) => update(index, { action: event.target.value as BuilderConditionDraft['action'] })}>
           {Object.entries(CONDITION_ACTIONS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
@@ -31,7 +32,7 @@ export default function ConditionEditor({ field, fields, onChange }: {
         <TextField select label="เงื่อนไข" value={rule.operator} onChange={(event) => update(index, { operator: event.target.value as BuilderConditionDraft['operator'] })}>
           {operators.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
         </TextField>
-        {!['is_empty', 'is_not_empty'].includes(rule.operator) && <TextField label="คำตอบที่ใช้เปรียบเทียบ" select={choices.length > 0} type={source?.field_type === 'number' ? 'number' : 'text'} value={rule.compare_value} onChange={(event) => update(index, { compare_value: event.target.value })}>
+        {!['is_empty', 'is_not_empty'].includes(rule.operator) && <TextField label="คำตอบที่ใช้เปรียบเทียบ" select={choices.length > 0} type={source && isNumericField(source.field_type) ? 'number' : 'text'} value={rule.compare_value} onChange={(event) => update(index, { compare_value: event.target.value })}>
           {choices.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
         </TextField>}
         <Button color="error" onClick={() => onChange(rules.filter((_, i) => i !== index))}>ลบเงื่อนไข {index + 1}</Button>

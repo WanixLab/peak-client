@@ -1,14 +1,12 @@
 "use client";
 
 import type { BuilderFieldDraft, BuilderOptionDraft, BuilderSectionDraft, FormFieldType } from "@/models";
-import { ACCENT } from "@/theme/accents";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import ViewAgendaOutlinedIcon from "@mui/icons-material/ViewAgendaOutlined";
 import { Box, IconButton, Paper, Stack, TextField, Tooltip, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import { fieldDndId, sectionDndId } from "./builderFieldMeta";
 import SortableField from "./SortableField";
 
@@ -51,44 +49,41 @@ export default function SortableSection(props: SortableSectionProps) {
   return (
     <Paper
       ref={setNodeRef}
+      variant="outlined"
       sx={{
         transform: CSS.Transform.toString(transform),
         transition,
         opacity: isDragging ? 0.45 : 1,
-        overflow: "hidden",
         borderRadius: 3,
-        border: "1px solid",
-        borderColor: "divider",
         bgcolor: "background.paper",
-        boxShadow: "0 12px 38px -30px rgba(15,23,42,.5)",
       }}
     >
-      <Box
-        sx={{
-          height: 5,
-          bgcolor: index === 0 ? "primary.main" : alpha(ACCENT.violet, 0.55),
-        }}
-      />
       <Stack
         direction="row"
         spacing={1}
-        sx={{ alignItems: "flex-start", p: 2 }}
+        sx={{ alignItems: "flex-start", px: { xs: 1.5, sm: 2.5 }, pt: 2, pb: 1.5 }}
       >
         <Box
           {...attributes}
           {...listeners}
           aria-label="ลากเพื่อเรียงส่วน"
           sx={{
-            mt: 1.25,
+            mt: 2.5,
             display: "flex",
+            p: 0.5,
+            borderRadius: 1,
             color: "text.disabled",
             cursor: "grab",
             touchAction: "none",
+            "&:hover": { bgcolor: "action.hover" },
           }}
         >
-          <DragIndicatorIcon />
+          <DragIndicatorIcon fontSize="small" />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, letterSpacing: 0.3 }}>
+            ส่วนที่ {index + 1}
+          </Typography>
           <TextField
             variant="standard"
             value={section.label}
@@ -96,7 +91,8 @@ export default function SortableSection(props: SortableSectionProps) {
             placeholder={`ส่วนที่ ${index + 1}`}
             fullWidth
             slotProps={{
-              htmlInput: { style: { fontSize: 20, fontWeight: 600 } },
+              input: { disableUnderline: true },
+              htmlInput: { style: { fontSize: 19, fontWeight: 600 } },
             }}
           />
           <TextField
@@ -107,22 +103,23 @@ export default function SortableSection(props: SortableSectionProps) {
             }
             placeholder="คำอธิบายหรือคำแนะนำของส่วนนี้ (ไม่บังคับ)"
             fullWidth
-            sx={{ mt: 0.5 }}
+            slotProps={{ input: { disableUnderline: true, sx: { fontSize: 14, color: "text.secondary" } } }}
           />
         </Box>
         <Tooltip title="ลบส่วน">
           <span>
             <IconButton
-              color="error"
+              size="small"
               onClick={props.onDelete}
               disabled={!props.canDelete}
+              sx={{ mt: 1.5, "&:hover": { color: "error.main" } }}
             >
-              <DeleteOutlineIcon />
+              <DeleteOutlineIcon fontSize="small" />
             </IconButton>
           </span>
         </Tooltip>
       </Stack>
-      <Stack spacing={1.25} sx={{ px: 2, pb: 2 }}>
+      <Stack spacing={1.25} sx={{ px: { xs: 1.5, sm: 2.5 }, pb: 2.5 }}>
         <SortableContext
           items={section.fields.map((field) => fieldDndId(field.id))}
           strategy={verticalListSortingStrategy}
@@ -150,21 +147,20 @@ export default function SortableSection(props: SortableSectionProps) {
         </SortableContext>
         {!section.fields.length && (
           <Box
-            sx={(theme) => ({
-              minHeight: 108,
+            sx={{
+              minHeight: 96,
               display: "grid",
               placeItems: "center",
-              border: "1.5px dashed",
-              borderColor: alpha(theme.palette.primary.main, 0.32),
+              border: "1px dashed",
+              borderColor: "divider",
               borderRadius: 2.5,
-              bgcolor: alpha(theme.palette.primary.main, 0.025),
               color: "text.secondary",
               textAlign: "center",
               px: 2,
-            })}
+            }}
           >
             <Box>
-              <ViewAgendaOutlinedIcon sx={{ color: "primary.main", mb: 0.5 }} />
+              <ViewAgendaOutlinedIcon sx={{ color: "text.disabled", mb: 0.5 }} />
               <Typography variant="body2" sx={{ fontWeight: 500 }}>
                 ลากชนิดคำถามมาวางในส่วนนี้
               </Typography>

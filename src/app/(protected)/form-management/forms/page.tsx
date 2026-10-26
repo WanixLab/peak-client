@@ -640,18 +640,18 @@ function FormDetailsDialog({
               <Skeleton variant="rounded" height={280} />
             </Stack>
           ) : previewDraft ? (
-            <Box sx={{ maxWidth: 900, mx: "auto" }}>
-              <Alert severity="info" sx={{ mb: 2.5 }}>
-                ตัวอย่างนี้เป็นโหมดอ่านอย่างเดียว
-                แสดงหน้าตาเดียวกับที่ผู้ประเมินจะเห็นและไม่สามารถกรอกคำตอบได้
-              </Alert>
-              <FormRenderer
-                draft={previewDraft}
-                formData={{}}
-                onChange={() => undefined}
-                readOnly
-              />
-            </Box>
+            <FormRenderer
+              draft={previewDraft}
+              formData={{}}
+              onChange={() => undefined}
+              readOnly
+              beforeForm={
+                <Alert severity="info">
+                  ตัวอย่างนี้เป็นโหมดอ่านอย่างเดียว
+                  แสดงหน้าตาเดียวกับที่ผู้ประเมินจะเห็นและไม่สามารถกรอกคำตอบได้
+                </Alert>
+              }
+            />
           ) : (
             <Alert severity={versionStatus === "failed" ? "error" : "info"}>
               {versionStatus === "failed"

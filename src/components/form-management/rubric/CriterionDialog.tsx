@@ -16,7 +16,7 @@ import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import type { RubricCriterionDto, RubricMetadataDto, SaveRubricCriterionInput } from '@/models';
 import { ACCENT } from '@/theme/accents';
-import { SCORING_TYPE_LABEL, num, type FieldChoice } from './rubricConfig';
+import { SCORING_TYPE_LABEL, fieldScoreSummary, num, type FieldChoice } from './rubricConfig';
 import { zodFieldErrors, type FieldErrors } from '../formValidation';
 
 const criterionInputSchema = z.object({
@@ -38,10 +38,12 @@ const criterionInputSchema = z.object({
  * Create/edit one criterion of a rubric.
  *
  * A criterion scores in one of two ways, and a rubric may only mix one:
- *  - `rubric` — the evaluator picks a level (ดีมาก / ดี / พอใช้); the weight is
- *    typed here, and levels are added afterwards or seeded from a template.
- *  - `field`  — the score comes from a scored question of the form, and the
- *    weight is inherited from that question so it is never applied twice.
+ *  - `rubric` — the evaluator picks a level (ดีมาก / ดี / พอใช้); levels are
+ *    added afterwards or seeded from a template.
+ *  - `field`  — the score comes from a scored question of the form; its option
+ *    scores / range are edited from the criterion card afterwards.
+ *
+ * Either way the weight is typed here: the rubric is the only place it lives.
  *
  * `lockedMode` is set once the rubric already has a criterion, pinning every
  * later criterion to the same method.
@@ -65,16 +67,15 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
   );
   const [label, setLabel] = React.useState(initial?.label ?? '');
   const [description, setDescription] = React.useState(initial?.description ?? '');
-  const [weight, setWeight] = React.useState(initial ? String(initial.weight) : '');
+  const [weight, setWeight] = React.useState(
+    initial ? String(initial.weight) : String(Number(Math.max(0, 100 - otherWeight).toFixed(2))),
+  );
   const [levelTemplateCode, setLevelTemplateCode] = React.useState<'' | 'five_level' | 'three_level'>('');
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const changeField = (id: string) => {
     setFieldId(id);
     const field = fields.find((item) => item.id === id);
-    if (field) {
-      if (!label.trim()) setLabel(field.label);
-      setWeight(field.weight == null ? '' : String(field.weight));
-    }
+    if (field && !label.trim()) setLabel(field.label);
   };
   const selectedField = fields.find((item) => item.id === fieldId) ?? null;
   const selectSourceMode = (mode: 'rubric' | 'field') => {
@@ -171,7 +172,6 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
                     <Stack direction="row" sx={{ mt: 0.55, gap: 0.65, alignItems: 'center', flexWrap: 'wrap' }}>
                       <Chip label={SCORING_TYPE_LABEL[field.scoringType ?? ''] ?? 'คำถามให้คะแนน'} size="sm" color={ACCENT.cyan} variant="plain" />
                       {range && <Typography variant="caption" color="text.secondary">{range}</Typography>}
-                      {field.weight != null && <Typography variant="caption" color="text.secondary">น้ำหนักใน Form {field.weight}%</Typography>}
                     </Stack>
                   </Box>
                 </Box>
@@ -179,36 +179,27 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
             }}
             renderInput={(params) => <TextField {...params} required label="ค้นหาและเลือกคำถามให้คะแนน" placeholder="พิมพ์ชื่อ Section หรือคำถาม" error={Boolean(errors.fieldId)} helperText={errors.fieldId} />}
           />
-        ) : <Alert severity="warning">Version นี้ยังไม่มีคำถามที่ตั้งค่าคะแนน กรุณากลับไปตั้งค่าคะแนนใน Form Builder หรือเลือก “เลือกระดับ Rubric”</Alert> : (
+        ) : <Alert severity="warning">Version นี้ยังไม่มีคำถามที่เปิดให้คะแนน กรุณาเปิด “ใช้คำถามนี้คำนวณคะแนน” ใน Form Builder หรือเลือก “เลือกระดับ Rubric”</Alert> : (
           <Alert severity="info">หลังบันทึกหัวข้อ ให้เพิ่มระดับคะแนนอย่างน้อย 1 ระดับ ระบบจะใช้คะแนนจากระดับ Rubric และไม่คำนวณคะแนนคำตอบซ้ำ</Alert>
         )}
         {sourceMode === 'field' && selectedField && (
           <Alert severity="success" icon={<CheckIcon />}>
-            {selectedField.weight == null
-              ? 'คำถามนี้ไม่มีน้ำหนัก กรุณากลับไปกำหนดน้ำหนักใน Form Builder'
-              : `ใช้น้ำหนัก ${selectedField.weight}% จาก Form อัตโนมัติ ไม่ต้องกรอกซ้ำ และจะไม่นำไปคูณสองครั้ง`}
+            คะแนนปัจจุบัน: {fieldScoreSummary(selectedField)} แก้ได้ที่ปุ่ม “ตั้งคะแนน” ในการ์ดหัวข้อหลังบันทึก
           </Alert>
         )}
         <TextField label="ชื่อหัวข้อ" required placeholder="เช่น คุณภาพของผลงาน" value={label} onChange={(e) => setLabel(e.target.value)} error={Boolean(errors.label)} helperText={errors.label} slotProps={{ htmlInput: { maxLength: 500 } }} />
         <TextField label="คำอธิบาย" placeholder="อธิบายสิ่งที่ต้องพิจารณาในหัวข้อนี้" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-        {sourceMode === 'field' ? selectedField && (
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, p: 1.5, borderRadius: 2, bgcolor: alpha(ACCENT.cyan, 0.07), border: '1px solid', borderColor: alpha(ACCENT.cyan, 0.2) }}>
-            <Box><Typography variant="caption" color="text.secondary">น้ำหนักที่ใช้ใน Rubric</Typography><Typography variant="body2" sx={{ fontWeight: 500 }}>อ้างอิงจากน้ำหนักคำถามใน Form และล็อกอัตโนมัติ</Typography></Box>
-            <Chip label={`${selectedField.weight ?? 0}%`} color={ACCENT.cyan} variant="soft" />
-          </Box>
-        ) : (
-          <TextField
-            label="น้ำหนักหัวข้อใน Rubric (%)"
-            required
-            type="number"
-            value={weight}
-            placeholder="เช่น 20"
-            onChange={(e) => setWeight(e.target.value)}
-            slotProps={{ htmlInput: { min: 0, max: 100, step: 0.01 } }}
-            error={Boolean(errors.weight)}
-            helperText={errors.weight}
-          />
-        )}
+        <TextField
+          label="น้ำหนักหัวข้อใน Rubric (%)"
+          required
+          type="number"
+          value={weight}
+          placeholder="เช่น 20"
+          onChange={(e) => setWeight(e.target.value)}
+          slotProps={{ htmlInput: { min: 0, max: 100, step: 0.01 } }}
+          error={Boolean(errors.weight)}
+          helperText={errors.weight ?? `ยังเหลือน้ำหนักให้ใช้ได้อีก ${Number(Math.max(0, 100 - otherWeight).toFixed(2))}%`}
+        />
         {sourceMode === 'rubric' && !initial && (
           <Box>
             <Typography variant="subtitle2" sx={{ mb: 0.5, fontWeight: 600 }}>แม่แบบระดับคะแนน</Typography>
