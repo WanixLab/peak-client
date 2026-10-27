@@ -17,7 +17,7 @@ export interface SemesterDto {
 
 export interface AcademicTermDto {
   id: string;
-  /** ปีการศึกษา (พ.ศ.) */
+  /** ปีการศึกษา (ค.ศ.) */
   year: number;
   /** Active semesters, ordered by `start_date`. */
   semesters: SemesterDto[];

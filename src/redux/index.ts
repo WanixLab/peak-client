@@ -1,6 +1,7 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import academicTermReducer from './slices/academicTermSlice';
 import authReducer from './slices/authSlice';
+import courseReducer from './slices/courseSlice';
 import formManagementReducer from './slices/formManagementSlice';
 import groupPermissionReducer from './slices/groupPermissionSlice';
 import organizationReducer from './slices/organizationSlice';
@@ -18,6 +19,7 @@ import usersReducer from './slices/usersSlice';
 export const rootReducer = combineReducers({
   academicTerm: academicTermReducer,
   auth: authReducer,
+  course: courseReducer,
   formManagement: formManagementReducer,
   groupPermission: groupPermissionReducer,
   organization: organizationReducer,

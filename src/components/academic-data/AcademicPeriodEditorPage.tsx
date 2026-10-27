@@ -82,7 +82,7 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
   // Keep names saved outside the standard labels selectable for their own row.
   const labelOptions = [...TERM_LABELS, ...initialSemesters.map((term) => term.label).filter((label) => !TERM_LABELS.includes(label))];
   const unusedLabel = TERM_LABELS.find((label) => !initialSemesters.some((term) => term.label === label));
-  const { control, handleSubmit, getValues, formState: { errors, isDirty, isSubmitting } } = useForm<AcademicPeriodFormValues>({
+  const { control, handleSubmit, getValues, trigger, formState: { errors, isDirty, isSubmitting } } = useForm<AcademicPeriodFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       year: initialYear ?? '',
@@ -94,6 +94,16 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'semesters' });
   const values = useWatch({ control });
+  // ช่วงวันที่ทับกัน/ปีไม่ตรงปีการศึกษาเป็น error ข้ามช่อง — เมื่อปีการศึกษาหรือวันที่ช่องใดเปลี่ยน ให้ validate ช่องวันที่ที่กรอกแล้วทุกแถวใหม่
+  // เพื่อให้ error ขึ้น/หายทันทีโดยไม่ต้องรอแตะช่องของแถวนั้น
+  const dateKey = `${values.year};${(values.semesters ?? []).map((term) => `${term?.start ?? ''}|${term?.end ?? ''}`).join(',')}`;
+  React.useEffect(() => {
+    const filled = getValues('semesters').flatMap((term, index) => [
+      ...(term.start ? [`semesters.${index}.start` as const] : []),
+      ...(term.end ? [`semesters.${index}.end` as const] : []),
+    ]);
+    if (filled.length) void trigger(filled);
+  }, [dateKey, getValues, trigger]);
   const nextLabel = TERM_LABELS.find((label) => !values.semesters?.some((term) => term.label === label));
   const back = () => router.push('/academic-data/academic-period');
   const leave = async () => {
@@ -138,7 +148,7 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
                 <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>01 · ข้อมูลปีการศึกษา</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>ภาคเรียนด้านล่างทั้งหมดจะอยู่ภายใต้ปีการศึกษานี้</Typography>
               </Box>
-              <RHFText control={control} name="year" label="ปีการศึกษา (พ.ศ.)" required placeholder="เช่น 2569" errorMessage={errors.year?.message} helperText="ระบุปีการศึกษาที่ต้องการจัดการ" sx={{ maxWidth: { md: 320 } }} />
+              <RHFText control={control} name="year" label="ปีการศึกษา (ค.ศ.)" required placeholder="เช่น 2026" errorMessage={errors.year?.message} helperText="ระบุปีการศึกษาที่ต้องการจัดการ" sx={{ maxWidth: { md: 320 } }} />
             </Stack>
           </Card>
           <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>

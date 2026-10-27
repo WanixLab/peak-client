@@ -14,12 +14,11 @@ import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
 import {
-  DEPARTMENTS,
   EVAL_MODE_META,
   type EvaluationMode,
 } from '@/data/academicData';
 import {
-  subjectFormSchema,
+  buildSubjectFormSchema,
   type SubjectFormValues,
   type SubjectInput,
 } from '@/components/validate/subjectForm';
@@ -31,7 +30,7 @@ const emptyValues = (): SubjectFormValues => ({
   code: '',
   name: '',
   description: '',
-  departmentId: DEPARTMENTS[0].id,
+  departmentId: '',
   status: 'published',
   evaluationMode: 'individual',
 });
@@ -40,30 +39,45 @@ const EVAL_MODE_OPTIONS = (Object.keys(EVAL_MODE_META) as EvaluationMode[]).map(
   value: mode,
   label: EVAL_MODE_META[mode].label,
 }));
-const DEPARTMENT_OPTIONS = DEPARTMENTS.map((department) => ({
-  value: department.id,
-  label: department.name,
-}));
 
 /** กล่องเพิ่ม/แก้ไขวิชา — remount ใหม่ทุกครั้งที่เปิด (ผ่าน `key`) เพื่อ seed จาก `initial` */
 export default function SubjectFormDialog({
   open,
   initial,
+  departments,
+  existingCodes,
   onClose,
   onSubmit,
 }: {
   open: boolean;
   initial?: SubjectInput;
+  /** สาขาที่เลือกได้ (จาก GET /departments) */
+  departments: { value: string; label: string }[];
+  /** รหัสวิชาที่มีอยู่แล้วทั้งหมด — ใช้เช็กรหัสซ้ำ */
+  existingCodes?: string[];
   onClose: () => void | Promise<void>;
   onSubmit: (input: SubjectInput) => void | Promise<void>;
 }) {
-  const { control, handleSubmit, formState } = useForm<SubjectFormValues>({
-    resolver: zodResolver(subjectFormSchema),
+  const schema = React.useMemo(
+    () => buildSubjectFormSchema(existingCodes, initial?.code),
+    [existingCodes, initial?.code],
+  );
+  const { control, handleSubmit, trigger, formState } = useForm<SubjectFormValues>({
+    resolver: zodResolver(schema),
     defaultValues: initial ? { ...emptyValues(), ...initial } : emptyValues(),
     mode: 'onTouched',
   });
   const { errors, isDirty, isSubmitting } = formState;
   const evaluationMode = useWatch({ control, name: 'evaluationMode' });
+  // รหัสวิชาห้ามซ้ำกับวิชาที่มีอยู่ (ทั้งเผยแพร่และฉบับร่าง ยกเว้นที่ลบแล้ว) — validate ทันทีระหว่างพิมพ์ ไม่ต้องรอออกจากช่อง
+  const code = useWatch({ control, name: 'code' });
+  const previousCode = React.useRef(code);
+  React.useEffect(() => {
+    // เช็คเฉพาะตอนค่าเปลี่ยน — ตอนเปิดฟอร์มจึงไม่ขึ้น "กรุณากรอกรหัสวิชา" ก่อนผู้ใช้เริ่มพิมพ์
+    if (previousCode.current === code) return;
+    previousCode.current = code;
+    void trigger('code');
+  }, [code, trigger]);
 
   const normalize = (data: SubjectFormValues): SubjectInput => ({
     ...data,
@@ -155,7 +169,9 @@ export default function SubjectFormDialog({
           control={control}
           name="departmentId"
           label="สาขา"
-          options={DEPARTMENT_OPTIONS}
+          required
+          options={departments}
+          errorMessage={errors.departmentId?.message}
           helperText="เลือกสาขาที่รับผิดชอบรายวิชานี้"
         />
       </Stack>
