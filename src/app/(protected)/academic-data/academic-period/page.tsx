@@ -147,10 +147,10 @@ export default function AcademicTermPage() {
         </Alert>
       )}
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ปีการศึกษาทั้งหมด" value={years.length} icon={SchoolIcon} color={ACCENT.violet} caption="จัดการภาคเรียนแยกตามปี" /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ภาคเรียนทั้งหมด" value={summary.semesters} icon={DateRangeIcon} color={ACCENT.green} caption="ครบทุกปีการศึกษา" /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ปีที่ยังไม่มีภาคเรียน" value={summary.emptyYears} icon={EventAvailableIcon} color={ACCENT.amber} caption="เพิ่มภาคเรียนได้ในหน้าแก้ไข" /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ปีการศึกษาล่าสุด" value={latestYear ?? '—'} icon={SchoolIcon} color={ACCENT.blue} caption="ปีล่าสุดในรายการ" /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ปีการศึกษาทั้งหมด" value={years.length} icon={SchoolIcon} color={ACCENT.violet} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ภาคเรียนทั้งหมด" value={summary.semesters} icon={DateRangeIcon} color={ACCENT.green} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ปีที่ยังไม่มีภาคเรียน" value={summary.emptyYears} icon={EventAvailableIcon} color={ACCENT.amber} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ปีการศึกษาล่าสุด" value={latestYear ?? '—'} icon={SchoolIcon} color={ACCENT.blue} /></Grid>
       </Grid>
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, alignItems: { lg: 'center' }, justifyContent: 'space-between', gap: 2, mb: 2 }}>
