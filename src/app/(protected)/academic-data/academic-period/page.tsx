@@ -49,10 +49,10 @@ export default function AcademicTermPage() {
     void dispatch(fetchAcademicTerms());
   }, [dispatch]);
   const rows = React.useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = search.trim();
     return years.filter((item) =>
       (yearFilter === 'all' || String(item.year) === yearFilter) &&
-      (!query || String(item.year).includes(query) || item.semesters.some((term) => term.name.toLowerCase().includes(query))),
+      (!query || String(item.year).includes(query)),
     );
   }, [years, yearFilter, search]);
   const latestYear = years.length ? String(Math.max(...years.map((item) => item.year))) : undefined;
@@ -120,7 +120,7 @@ export default function AcademicTermPage() {
     {
       field: 'year', headerName: 'ปีการศึกษา', width: 155,
       renderCell: ({ row }) => <Stack spacing={1} sx={{ justifyContent: 'center', alignItems: 'flex-start', height: '100%' }}>
-        <Chip size="md" variant="plain" icon={SchoolIcon} color={ACCENT.violet} label={`พ.ศ. ${row.year}`} />
+        <Chip size="md" variant="plain" icon={SchoolIcon} color={ACCENT.violet} label={`ค.ศ. ${row.year}`} />
         <Typography variant="caption" color="text.secondary">{row.semesters.length} ภาคเรียน</Typography>
       </Stack>,
     },
@@ -158,7 +158,7 @@ export default function AcademicTermPage() {
             <Typography variant="subtitle2">รายการปีการศึกษา {rows.length} รายการ</Typography>
             {canManage && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>กดแก้ไขข้อมูลเพื่อจัดการปีการศึกษาและภาคเรียนทั้งหมด</Typography>}
           </Box>
-          <FilterBar align="right" disableCard search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาปีการศึกษา หรือภาคเรียน…', minWidth: 260 }} filters={[{
+          <FilterBar align="right" disableCard search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาปีการศึกษา…', minWidth: 260 }} filters={[{
             key: 'year', label: 'ปีการศึกษา', value: yearFilter, onChange: setYearFilter, minWidth: 160,
             options: [{ value: 'all', label: 'ทุกปีการศึกษา' }, ...years.map((item) => ({ value: String(item.year), label: String(item.year) }))],
           }]} active={search !== '' || yearFilter !== 'all'} onReset={() => { setSearch(''); setYearFilter('all'); }} />
