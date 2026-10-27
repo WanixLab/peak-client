@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { useAcademicData } from "@/components/academic-data/AcademicDataProvider";
 import {
+  Alert,
   Avatar,
   Box,
   Card,
@@ -35,17 +35,37 @@ import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { dataGridSx } from "@/theme/dataGrid";
+import { EVAL_MODE_META, type EvaluationMode } from "@/data/academicData";
+import { DRAFT_STATUS_CODE, toCourseAssessmentType, type CourseDto } from "@/models";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
-  DEPARTMENTS,
-  EVAL_MODE_META,
-  departmentName,
-  type EvaluationMode,
-  type Subject,
-} from "@/data/academicData";
+  deleteCourse,
+  fetchCourses,
+  selectCourseError,
+  selectCourses,
+  selectCoursesStatus,
+} from "@/redux/slices/courseSlice";
+
+type Subject = CourseDto;
+const isDraft = (course: CourseDto) => course.status.code === DRAFT_STATUS_CODE;
 
 export default function CoursesPage() {
-  const { subjects, setSubjects } = useAcademicData();
+  const dispatch = useAppDispatch();
+  const subjects = useAppSelector(selectCourses);
+  const loadStatus = useAppSelector(selectCoursesStatus);
+  const loadError = useAppSelector(selectCourseError);
   const router = useRouter();
+  React.useEffect(() => {
+    void dispatch(fetchCourses());
+  }, [dispatch]);
+  // ตัวเลือกสาขาในตัวกรอง — เอาเฉพาะสาขาที่มีรายวิชาอยู่จริง
+  const departments = React.useMemo(
+    () =>
+      Array.from(
+        new Map(subjects.map((s) => [s.department.id, s.department])).values(),
+      ).sort((a, b) => a.name.localeCompare(b.name, "th")),
+    [subjects],
+  );
   const [search, setSearch] = React.useState("");
   const [dept, setDept] = React.useState("all");
   const [status, setStatus] = React.useState("all");
@@ -57,11 +77,11 @@ export default function CoursesPage() {
     const q = search.trim().toLowerCase();
     return subjects.filter(
       (s) =>
-        (dept === "all" || s.departmentId === dept) &&
-        (status === "all" || s.status === status) &&
-        (mode === "all" || s.evaluationMode === mode) &&
+        (dept === "all" || s.department.id === dept) &&
+        (status === "all" || (status === "draft") === isDraft(s)) &&
+        (mode === "all" || toCourseAssessmentType(s.assessment_type) === mode) &&
         (q === "" ||
-          s.code.toLowerCase().includes(q) ||
+          s.course_code.toLowerCase().includes(q) ||
           s.name.toLowerCase().includes(q) ||
           s.description?.toLowerCase().includes(q)),
     );
@@ -70,10 +90,10 @@ export default function CoursesPage() {
   const summary = React.useMemo(
     () => ({
       total: subjects.length,
-      published: subjects.filter((s) => s.status === "published").length,
-      groupMode: subjects.filter((s) => s.evaluationMode !== "individual")
+      published: subjects.filter((s) => !isDraft(s)).length,
+      groupMode: subjects.filter((s) => toCourseAssessmentType(s.assessment_type) !== "individual")
         .length,
-      drafts: subjects.filter((s) => s.status === "draft").length,
+      drafts: subjects.filter(isDraft).length,
     }),
     [subjects],
   );
@@ -85,15 +105,18 @@ export default function CoursesPage() {
     if (
       !(await alert.confirm(
         "ลบรายวิชา",
-        `ลบ “${subject.code} — ${subject.name}” ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
+        `ลบ “${subject.course_code} — ${subject.name}” ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
         { confirmText: "ลบ", cancelText: "ยกเลิก", danger: true },
       ))
     )
       return;
-    setSubjects((previous) =>
-      previous.filter((item) => item.id !== subject.id),
-    );
-    await alert.success("ลบแล้ว", `ลบรายวิชา “${subject.code}” เรียบร้อย`);
+    try {
+      await dispatch(deleteCourse(subject.id)).unwrap();
+    } catch (message) {
+      await alert.error("ลบไม่สำเร็จ", String(message));
+      return;
+    }
+    await alert.success("ลบแล้ว", `ลบรายวิชา “${subject.course_code}” เรียบร้อย`);
   };
 
   const columns: GridColDef<Subject>[] = [
@@ -109,7 +132,7 @@ export default function CoursesPage() {
           params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
       },
       {
-        field: "code",
+        field: "course_code",
         headerName: "รหัส",
         width: 110,
         renderCell: (params: GridRenderCellParams<Subject>) => (
@@ -122,7 +145,7 @@ export default function CoursesPage() {
           >
             <Chip
               size="sm"
-              label={params.row.code}
+              label={params.row.course_code}
               variant="plain"
               color={ACCENT.blue}
             />
@@ -162,18 +185,22 @@ export default function CoursesPage() {
         ),
       },
       {
-        field: "departmentId",
+        field: "department",
         headerName: "สาขา",
         flex: 1,
         minWidth: 170,
-        valueGetter: (_, row) => departmentName(row.departmentId),
+        valueGetter: (_, row) => row.department.name,
       },
       {
-        field: "evaluationMode",
+        field: "assessment_type",
         headerName: "ประเภทการประเมิน",
         width: 140,
         renderCell: (params: GridRenderCellParams<Subject>) => {
-          const meta = EVAL_MODE_META[params.row.evaluationMode];
+          const type = toCourseAssessmentType(params.row.assessment_type);
+          // ค่าที่ไม่รู้จักให้แสดงตามที่เก็บไว้ แทนที่จะทำให้ทั้งตารางพัง
+          const meta = type
+            ? EVAL_MODE_META[type]
+            : { label: params.row.assessment_type, color: ACCENT.gray };
           return (
             <Stack
               sx={{
@@ -210,9 +237,10 @@ export default function CoursesPage() {
       {
         field: "status",
         headerName: "สถานะ",
+        valueGetter: (_, row) => (isDraft(row) ? "draft" : "published"),
         width: 120,
         renderCell: (params: GridRenderCellParams<Subject>) =>
-          params.row.status === "published" ? (
+          !isDraft(params.row) ? (
             <Chip
               size="sm"
               label="เผยแพร่แล้ว"
@@ -341,7 +369,6 @@ export default function CoursesPage() {
             value={summary.drafts}
             icon={DraftIcon}
             color={ACCENT.amber}
-            caption="รายวิชาที่ยังไม่เผยแพร่"
           />
         </Grid>
       </Grid>
@@ -377,7 +404,7 @@ export default function CoursesPage() {
                 minWidth: 190,
                 options: [
                   { value: "all", label: "ทุกสาขา" },
-                  ...DEPARTMENTS.map((d) => ({ value: d.id, label: d.name })),
+                  ...departments.map((d) => ({ value: d.id, label: d.name })),
                 ],
               },
               {
@@ -410,15 +437,19 @@ export default function CoursesPage() {
             active={filtersActive}
           />
         </Box>
+        {loadStatus === "failed" && (
+          <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
+        )}
         <DataGrid<Subject>
           rows={rows}
+          loading={loadStatus === "loading"}
           columns={columns}
           getRowId={(row) => row.id}
           disableRowSelectionOnClick
           pageSizeOptions={[10, 25, 50]}
           initialState={{
             pagination: { paginationModel: { pageSize: 10, page: 0 } },
-            sorting: { sortModel: [{ field: "code", sort: "asc" }] },
+            sorting: { sortModel: [{ field: "course_code", sort: "asc" }] },
           }}
           columnHeaderHeight={64}
           rowHeight={64}

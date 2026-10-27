@@ -6,7 +6,7 @@ import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { confirmLeave } from '@/utils/confirmLeave';
 import { useAcademicData } from './AcademicDataProvider';
-import SubjectFormDialog from './SubjectFormDialog';
+import CourseEditorPage from './CourseEditorPage';
 import StudentFormDialog from './StudentFormDialog';
 import OrganizationEditorPage from './OrganizationEditorPage';
 import AcademicPeriodEditorPage from './AcademicPeriodEditorPage';
@@ -26,14 +26,7 @@ export default function AcademicEditorPage({ section, mode, semester = false }: 
     back();
   };
   const missing = () => <Stack spacing={2}><Alert severity="warning">ไม่พบข้อมูลที่ต้องการ</Alert><Button onClick={async () => { if (await confirmLeave(false)) back(); }}>กลับหน้ารายการ</Button></Stack>;
-  if (section === 'courses') {
-    const current = data.subjects.find((item) => item.id === id);
-    if (mode === 'edit' && !current) return missing();
-    return <SubjectFormDialog key={id ?? 'add'} open initial={current} onClose={back} onSubmit={async (input) => {
-      data.setSubjects((rows) => current ? rows.map((row) => row.id === current.id ? { ...row, ...input } : row) : [...rows, { ...input, id: `subj-${crypto.randomUUID()}` }]);
-      await done();
-    }} />;
-  }
+  if (section === 'courses') return <CourseEditorPage mode={mode} />;
   if (section === 'students') {
     const current = data.students.find((item) => item.id === id);
     if (mode === 'edit' && !current) return missing();
