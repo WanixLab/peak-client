@@ -128,8 +128,11 @@ export default function CoursesPage() {
         filterable: false,
         align: "center",
         headerAlign: "center",
-        renderCell: (params: GridRenderCellParams<Subject>) =>
-          params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
+        // ลำดับต่อเนื่องข้ามหน้า (หน้า 2 เริ่มที่ 11 เมื่อแสดงหน้าละ 10) — index ของ DataGrid นับใหม่ทุกหน้า
+        renderCell: (params: GridRenderCellParams<Subject>) => {
+          const { page, pageSize } = params.api.state.pagination.paginationModel;
+          return page * pageSize + params.api.getRowIndexRelativeToVisibleRows(params.id) + 1;
+        },
       },
       {
         field: "course_code",
