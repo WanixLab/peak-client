@@ -12,6 +12,14 @@ export type {
   UpdateAcademicTermInput,
 } from './academicTerm.model';
 export type {
+  CourseAssessmentType,
+  CourseDto,
+  CourseRefDto,
+  CreateCourseInput,
+  UpdateCourseInput,
+} from './course.model';
+export { toCourseAssessmentType } from './course.model';
+export type {
   AuthTokens,
   AuthUserDto,
   ChangePasswordInput,

@@ -13,8 +13,8 @@ export const buildYearFormSchema = (existingYears: string[], initial?: string) =
       .trim()
       .min(1, 'กรุณากรอกปีการศึกษา')
       .refine(
-        (value) => /^\d{4}$/.test(value) && Number(value) >= 2400 && Number(value) <= 2800,
-        'กรุณากรอกปี พ.ศ. 4 หลัก (2400–2800)',
+        (value) => /^\d{4}$/.test(value) && Number(value) >= 1900 && Number(value) <= 2300,
+        'กรุณากรอกปี ค.ศ. 4 หลัก (1900–2300)',
       )
       .refine(
         (value) => value === initial || !existingYears.includes(value),
@@ -26,16 +26,16 @@ export type YearFormValues = { year: string };
 
 // --- ภาคเรียน ----------------------------------------------------------------
 
-/** Validation ของฟอร์มภาคเรียน — วันสิ้นสุดต้องไม่ก่อนวันเริ่ม */
+/** Validation ของฟอร์มภาคเรียน — วันสิ้นสุดต้องหลังวันเริ่ม (ห้ามเป็นวันเดียวกัน) */
 export const semesterFormSchema = z
   .object({
     label: z.string().min(1, 'กรุณาเลือกภาคเรียน'),
     start: z.string().min(1, 'เลือกวันเริ่ม'),
     end: z.string().min(1, 'เลือกวันสิ้นสุด'),
   })
-  .refine((data) => !data.start || !data.end || data.end >= data.start, {
+  .refine((data) => !data.start || !data.end || data.end > data.start, {
     path: ['end'],
-    message: 'ต้องไม่ก่อนวันเริ่ม',
+    message: 'วันสิ้นสุดต้องหลังวันเริ่ม',
   });
 
 export type SemesterDraft = z.infer<typeof semesterFormSchema>;
@@ -57,6 +57,40 @@ export const buildAcademicPeriodSchema = (existingYears: string[], initial?: str
           });
         }
         labels.add(semester.label);
+      });
+
+      // ปีของวันเริ่ม/วันสิ้นสุดต้องตรงกับปีการศึกษา (ค.ศ.) — เช็คเมื่อกรอกปีครบ 4 หลักแล้วเท่านั้น
+      if (/^\d{4}$/.test(data.year)) {
+        data.semesters.forEach((semester, index) => {
+          (['start', 'end'] as const).forEach((field) => {
+            const date = semester[field];
+            if (date && date.slice(0, 4) !== data.year) {
+              context.addIssue({
+                code: 'custom',
+                path: ['semesters', index, field],
+                message: `ปีต้องตรงกับปีการศึกษา ${data.year}`,
+              });
+            }
+          });
+        });
+      }
+
+      // ช่วงวันที่ห้ามทับกัน (นับวันเริ่ม/วันสิ้นสุดรวมด้วย) — เทียบแต่ละแถวกับภาคเรียนที่กรอกไว้ก่อนหน้า
+      // แจ้งที่ช่องของแถวหลังเท่านั้น และเช็คได้ทันทีแม้แถวนั้นจะกรอกวันที่ไว้เพียงช่องเดียว
+      const message = 'วันที่ของภาคเรียนห้ามทับกัน';
+      data.semesters.forEach((current, index) => {
+        const previous = data.semesters
+          .slice(0, index)
+          .filter((term) => term.start && term.end && term.end > term.start);
+        const within = (date: string) => !!date && previous.some((term) => date >= term.start && date <= term.end);
+        const encloses = !!current.start && !!current.end
+          && previous.some((term) => current.start < term.start && current.end > term.end);
+        if (within(current.start) || encloses) {
+          context.addIssue({ code: 'custom', path: ['semesters', index, 'start'], message });
+        }
+        if (within(current.end) || encloses) {
+          context.addIssue({ code: 'custom', path: ['semesters', index, 'end'], message });
+        }
       });
     });
 
