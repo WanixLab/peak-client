@@ -7,8 +7,8 @@ import { downloadStudentTemplate } from '@/utils/studentImport';
 import StudentImportDialog from '@/components/academic-data/StudentImportDialog';
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { useAcademicData } from "@/components/academic-data/AcademicDataProvider";
 import {
+  Alert,
   Avatar,
   Box,
   Card,
@@ -40,9 +40,15 @@ import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { dataGridSx } from "@/theme/dataGrid";
+import type { StudentDto } from "@/models";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
-  type Student,
-} from "@/data/academicData";
+  deleteStudent,
+  fetchStudents,
+  selectStudentError,
+  selectStudents,
+  selectStudentsStatus,
+} from "@/redux/slices/studentSlice";
 
 const initials = (name: string) =>
   name
@@ -54,12 +60,26 @@ const initials = (name: string) =>
     .toUpperCase();
 
 export default function StudentsPage() {
-  const { students, setStudents, groups, setGroups, organization } = useAcademicData();
+  const dispatch = useAppDispatch();
+  const students = useAppSelector(selectStudents);
+  const loadStatus = useAppSelector(selectStudentsStatus);
+  const loadError = useAppSelector(selectStudentError);
   const router = useRouter();
-  const DEPARTMENTS = organization.flatMap((faculty) => faculty.children ?? []);
-  const departmentName = (id: string) => DEPARTMENTS.find((item) => item.id === id)?.name ?? '—';
-  const ENROLL_YEARS = Array.from(new Set(students.map((student) => student.enrollYear))).sort().reverse();
-  const groupsOfStudent = (id: string) => groups.filter((group) => group.memberIds.includes(id));
+  React.useEffect(() => {
+    void dispatch(fetchStudents());
+  }, [dispatch]);
+  // ตัวเลือกสาขาในตัวกรอง — เอาเฉพาะสาขาที่มีนักศึกษาอยู่จริง
+  const DEPARTMENTS = React.useMemo(
+    () =>
+      Array.from(
+        new Map(students.map((s) => [s.department.id, s.department])).values(),
+      ).sort((a, b) => a.name.localeCompare(b.name, "th")),
+    [students],
+  );
+  const ENROLL_YEARS = Array.from(new Set(students.map((student) => String(student.admission_year)))).sort().reverse();
+  // กลุ่มมากับนักศึกษาจาก GET /students (แหล่งเดียวกับหน้า กลุ่ม / ทีม) — โหลดใหม่ทุกครั้งที่เปิดหน้านี้
+  const groupsOfStudent = (student: StudentDto) => student.groups;
+  const groupCountOf = (student: StudentDto) => new Set(student.groups.map((group) => group.id)).size;
   const [search, setSearch] = React.useState("");
   const [dept, setDept] = React.useState("all");
   const [year, setYear] = React.useState("all");
@@ -71,32 +91,32 @@ export default function StudentsPage() {
     const q = search.trim().toLowerCase();
     return students.filter(
       (s) =>
-        (dept === "all" || s.departmentId === dept) &&
-        (year === "all" || s.enrollYear === year) &&
+        (dept === "all" || s.department.id === dept) &&
+        (year === "all" || String(s.admission_year) === year) &&
         (q === "" ||
-          s.code.toLowerCase().includes(q) ||
+          s.student_code.toLowerCase().includes(q) ||
           s.name.toLowerCase().includes(q)),
     );
   }, [students, search, dept, year]);
 
   const summary = React.useMemo(() => {
-    const groupedIds = new Set(groups.flatMap((g) => g.memberIds));
+    const grouped = students.filter((s) => s.groups.length > 0).length;
     return {
       total: students.length,
-      departments: new Set(students.map((s) => s.departmentId)).size,
-      grouped: students.filter((s) => groupedIds.has(s.id)).length,
-      ungrouped: students.filter((s) => !groupedIds.has(s.id)).length,
+      departments: new Set(students.map((s) => s.department.id)).size,
+      grouped,
+      ungrouped: students.length - grouped,
     };
-  }, [students, groups]);
+  }, [students]);
 
   const openAdd = () => router.push('/academic-data/students/add');
-  const openEdit = (item: Student) => router.push(`/academic-data/students/edit/${encodeURIComponent(item.id)}`);
+  const openEdit = (item: StudentDto) => router.push(`/academic-data/students/edit/${encodeURIComponent(item.id)}`);
 
-  const handleDelete = async (student: Student) => {
+  const handleDelete = async (student: StudentDto) => {
     if (
       !(await alert.confirm(
         "ลบนักศึกษา?",
-        `ลบ “${student.name}” (${student.code}) ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
+        `ลบ “${student.name}” (${student.student_code}) ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
         {
           confirmText: "ลบ",
           cancelText: "ยกเลิก",
@@ -106,14 +126,16 @@ export default function StudentsPage() {
       ))
     )
       return;
-    setStudents((previous) =>
-      previous.filter((item) => item.id !== student.id),
-    );
-    setGroups((items) => items.map((group) => ({ ...group, memberIds: group.memberIds.filter((id) => id !== student.id), memberDetails: group.memberDetails?.filter((member) => member.studentId !== student.id) })));
+    try {
+      await dispatch(deleteStudent(student.id)).unwrap();
+    } catch (message) {
+      await alert.error("ลบไม่สำเร็จ", String(message));
+      return;
+    }
     await alert.success("ลบแล้ว", `ลบนักศึกษา “${student.name}” เรียบร้อย`);
   };
 
-  const columns: GridColDef<Student>[] = [
+  const columns: GridColDef<StudentDto>[] = [
       {
         field: "sequence",
         headerName: "ลำดับ",
@@ -122,15 +144,18 @@ export default function StudentsPage() {
         filterable: false,
         align: "center",
         headerAlign: "center",
-        renderCell: (params: GridRenderCellParams<Student>) =>
-          params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
+        // ลำดับต่อเนื่องข้ามหน้า (หน้า 2 เริ่มที่ 11 เมื่อแสดงหน้าละ 10) — index ของ DataGrid นับใหม่ทุกหน้า
+        renderCell: (params: GridRenderCellParams<StudentDto>) => {
+          const { page, pageSize } = params.api.state.pagination.paginationModel;
+          return page * pageSize + params.api.getRowIndexRelativeToVisibleRows(params.id) + 1;
+        },
       },
       {
         field: "name",
         headerName: "นักศึกษา",
         flex: 1.5,
         minWidth: 260,
-        renderCell: (params: GridRenderCellParams<Student>) => (
+        renderCell: (params: GridRenderCellParams<StudentDto>) => (
           <Box
             sx={{
               display: "flex",
@@ -177,23 +202,23 @@ export default function StudentsPage() {
                 sx={{ lineHeight: 1.3 }}
                 noWrap
               >
-                {params.row.code}
+                {params.row.student_code}
               </Typography>
             </Box>
           </Box>
         ),
       },
       {
-        field: "departmentId",
+        field: "department",
         headerName: "สาขา",
         flex: 1,
         minWidth: 170,
-        valueGetter: (_, row) => departmentName(row.departmentId),
+        valueGetter: (_, row) => row.department.name,
       },
       {
-        field: "enrollYear",
-        headerName: "ปีที่เข้า",
-        width: 120,
+        field: "admission_year",
+        headerName: "ปีที่เข้า (ค.ศ.)",
+        width: 140,
         align: "center",
         headerAlign: "center",
       },
@@ -202,8 +227,8 @@ export default function StudentsPage() {
         headerName: "สังกัดกลุ่ม",
         width: 150,
         sortable: false,
-        renderCell: (params: GridRenderCellParams<Student>) => {
-          const groups = groupsOfStudent(params.row.id);
+        renderCell: (params: GridRenderCellParams<StudentDto>) => {
+          const groups = groupsOfStudent(params.row);
           return groups.length === 0 ? (
             <Chip
               size="sm"
@@ -212,13 +237,20 @@ export default function StudentsPage() {
               label="ยังไม่มีกลุ่ม"
             />
           ) : (
-            <Chip
-              size="sm"
-              variant="plain"
-              icon={GroupsIcon}
-              color={ACCENT.violet}
-              label={`${groups.length} กลุ่ม`}
-            />
+            <Tooltip
+              title={groups.map((group) => `${group.course.code} · ${group.name} (${group.role.name})`).join('\n')}
+              slotProps={{ tooltip: { sx: { whiteSpace: 'pre-line' } } }}
+            >
+              <span>
+                <Chip
+                  size="sm"
+                  variant="plain"
+                  icon={GroupsIcon}
+                  color={ACCENT.violet}
+                  label={`${groupCountOf(params.row)} กลุ่ม`}
+                />
+              </span>
+            </Tooltip>
           );
         },
       },
@@ -231,7 +263,7 @@ export default function StudentsPage() {
         disableColumnMenu: true,
         align: "center",
         headerAlign: "center",
-        renderCell: (params: GridRenderCellParams<Student>) => (
+        renderCell: (params: GridRenderCellParams<StudentDto>) => (
           <Box
             sx={{
               display: "flex",
@@ -289,18 +321,18 @@ export default function StudentsPage() {
 
   return (
     <>
-    <StudentImportDialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} />
+    <StudentImportDialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} onImported={resetFilters} />
     <Stack spacing={2.5}>
       <PageHeader
         eyebrow="ACADEMIC DATA"
         icon={PeopleIcon}
         gradientTo={ACCENT.violet}
         title="นักศึกษา"
-        description="ข้อมูลจากตาราง students — ผูกบัญชีผู้ใช้ ภาควิชา รหัสนักศึกษา และปีที่เข้าศึกษา"
+        description="ข้อมูลจากตาราง students — ผูกบัญชีผู้ใช้ สาขา รหัสนักศึกษา และปีที่เข้าศึกษา"
         wrapActions
         actions={
           <>
-          <Button variant="soft" color="#ffffff" startIcon={DownloadIcon} onClick={downloadStudentTemplate}>โหลดเทมเพลต</Button>
+          <Button variant="soft" color="#ffffff" startIcon={DownloadIcon} onClick={() => downloadStudentTemplate().catch((cause: unknown) => alert.error('ดาวน์โหลดเทมเพลตไม่สำเร็จ', cause instanceof Error ? cause.message : String(cause)))}>โหลดเทมเพลต</Button>
           <Button variant="soft" color="#ffffff" startIcon={UploadIcon} onClick={() => setImportDialogOpen(true)}>นำเข้านักศึกษา</Button>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd}>
             เพิ่มนักศึกษา
@@ -394,14 +426,21 @@ export default function StudentsPage() {
             active={filtersActive}
           />
         </Box>
-        <DataGrid<Student>
+        {loadStatus === "failed" && (
+          <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
+        )}
+        <DataGrid<StudentDto>
           rows={rows}
+          loading={loadStatus === "loading"}
           columns={columns}
           getRowId={(row) => row.id}
           disableRowSelectionOnClick
           columnHeaderHeight={64}
           rowHeight={64}
           pageSizeOptions={[10, 25, 50]}
+          localeText={{
+            noRowsLabel: filtersActive ? "ไม่พบนักศึกษาที่ตรงกับเงื่อนไขการค้นหา" : "ยังไม่มีข้อมูลนักศึกษา",
+          }}
           initialState={{
             pagination: { paginationModel: { pageSize: 10, page: 0 } },
             sorting: { sortModel: [{ field: "name", sort: "asc" }] },

@@ -196,57 +196,57 @@ export interface Student {
   code: string;
   name: string;
   departmentId: string;
-  /** ปี พ.ศ. ที่เข้าศึกษา — ใช้แค่บอกว่าคะแนนนี้เป็นของรุ่นไหน */
+  /** ปี ค.ศ. ที่เข้าศึกษา — ใช้แค่บอกว่าคะแนนนี้เป็นของรุ่นไหน */
   enrollYear: string;
 }
 
 // นักศึกษาในทีม Oral (T5/T3/T7) — สอดคล้องกับ src/data/teamOralEvaluation.ts เพื่อให้
 // Academic Data เป็น "ต้นทาง" ของกลุ่มที่ใช้ในเคส Oral จริง ๆ
 const T5_STUDENTS: Student[] = [
-  { id: 'st-66160237', code: '66160237', name: 'วนศาสตร์ เนียนทะศาสตร์', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160223', code: '66160223', name: 'จิรัชญา โพธิ์ขาว', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160228', code: '66160228', name: 'ธนากร ประเสริฐดีงาม', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160348', code: '66160348', name: 'โชคชัย สุธรรมวิจิตร', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160093', code: '66160093', name: 'ณภัทร์ บุญชุ่ม', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160383', code: '66160383', name: 'อุดมศักดิ์ กอฟัก', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160367', code: '66160367', name: 'ฟ้าใส จุฬาจารุพันธ์', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160343', code: '66160343', name: 'จิรายุ สุขขี', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160364', code: '66160364', name: 'เปรมสิริกุล เกตุแพร', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160236', code: '66160236', name: 'วงศกร พรหมมา', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160341', code: '66160341', name: 'กฤษกร ส่องแสงจันทร์', departmentId: 'eng-cpe', enrollYear: '2566' },
+  { id: 'st-66160237', code: '66160237', name: 'วนศาสตร์ เนียนทะศาสตร์', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160223', code: '66160223', name: 'จิรัชญา โพธิ์ขาว', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160228', code: '66160228', name: 'ธนากร ประเสริฐดีงาม', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160348', code: '66160348', name: 'โชคชัย สุธรรมวิจิตร', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160093', code: '66160093', name: 'ณภัทร์ บุญชุ่ม', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160383', code: '66160383', name: 'อุดมศักดิ์ กอฟัก', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160367', code: '66160367', name: 'ฟ้าใส จุฬาจารุพันธ์', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160343', code: '66160343', name: 'จิรายุ สุขขี', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160364', code: '66160364', name: 'เปรมสิริกุล เกตุแพร', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160236', code: '66160236', name: 'วงศกร พรหมมา', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160341', code: '66160341', name: 'กฤษกร ส่องแสงจันทร์', departmentId: 'eng-cpe', enrollYear: '2023' },
 ];
 
 const T3_STUDENTS: Student[] = [
-  { id: 'st-66160101', code: '66160101', name: 'ธีรภัทร วงศ์ทอง', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160102', code: '66160102', name: 'ศิริพร ใจงาม', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160103', code: '66160103', name: 'อนุชา แก้วมณี', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160104', code: '66160104', name: 'ปิยะพงษ์ ศรีสุข', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160105', code: '66160105', name: 'กันตพงศ์ บุญมี', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160106', code: '66160106', name: 'วรินทร ทองคำ', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160107', code: '66160107', name: 'ณิชา พรหมชาติ', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160108', code: '66160108', name: 'ภาณุพงศ์ ดวงแก้ว', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160109', code: '66160109', name: 'ชนกันต์ อินทร์จันทร์', departmentId: 'eng-cpe', enrollYear: '2566' },
+  { id: 'st-66160101', code: '66160101', name: 'ธีรภัทร วงศ์ทอง', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160102', code: '66160102', name: 'ศิริพร ใจงาม', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160103', code: '66160103', name: 'อนุชา แก้วมณี', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160104', code: '66160104', name: 'ปิยะพงษ์ ศรีสุข', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160105', code: '66160105', name: 'กันตพงศ์ บุญมี', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160106', code: '66160106', name: 'วรินทร ทองคำ', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160107', code: '66160107', name: 'ณิชา พรหมชาติ', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160108', code: '66160108', name: 'ภาณุพงศ์ ดวงแก้ว', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160109', code: '66160109', name: 'ชนกันต์ อินทร์จันทร์', departmentId: 'eng-cpe', enrollYear: '2023' },
 ];
 
 const T7_STUDENTS: Student[] = [
-  { id: 'st-66160201', code: '66160201', name: 'พงศกร รัตนชัย', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160202', code: '66160202', name: 'อารยา สุขสวัสดิ์', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160203', code: '66160203', name: 'ธนวัฒน์ มั่นคง', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160204', code: '66160204', name: 'กฤติน โพธิ์ทอง', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160205', code: '66160205', name: 'สุทธิดา แสงทอง', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160206', code: '66160206', name: 'นครินทร์ ชูเกียรติ', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160207', code: '66160207', name: 'พิมพ์มาดา วังคำ', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160208', code: '66160208', name: 'รัชชานนท์ เกียรติศักดิ์', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160209', code: '66160209', name: 'อภิสิทธิ์ จันทร์เพ็ญ', departmentId: 'eng-cpe', enrollYear: '2566' },
-  { id: 'st-66160210', code: '66160210', name: 'ธัญชนก บุญรอด', departmentId: 'eng-cpe', enrollYear: '2566' },
+  { id: 'st-66160201', code: '66160201', name: 'พงศกร รัตนชัย', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160202', code: '66160202', name: 'อารยา สุขสวัสดิ์', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160203', code: '66160203', name: 'ธนวัฒน์ มั่นคง', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160204', code: '66160204', name: 'กฤติน โพธิ์ทอง', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160205', code: '66160205', name: 'สุทธิดา แสงทอง', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160206', code: '66160206', name: 'นครินทร์ ชูเกียรติ', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160207', code: '66160207', name: 'พิมพ์มาดา วังคำ', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160208', code: '66160208', name: 'รัชชานนท์ เกียรติศักดิ์', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160209', code: '66160209', name: 'อภิสิทธิ์ จันทร์เพ็ญ', departmentId: 'eng-cpe', enrollYear: '2023' },
+  { id: 'st-66160210', code: '66160210', name: 'ธัญชนก บุญรอด', departmentId: 'eng-cpe', enrollYear: '2023' },
 ];
 
 // นักศึกษาที่ประเมินแบบรายบุคคล (เพื่อนประเมิน CS205/CS310) — สอดคล้องกับ formManagement.ts
 const PEER_STUDENTS: Student[] = [
-  { id: 'st-66160401', code: '66160401', name: 'ณัฐพงษ์ ศรีสาย', departmentId: 'eng-cpe', enrollYear: '2567' },
-  { id: 'st-66160402', code: '66160402', name: 'พลอย ชัยพฤกษ์', departmentId: 'eng-cpe', enrollYear: '2567' },
-  { id: 'st-66160403', code: '66160403', name: 'ธนกร ใจดี', departmentId: 'eng-cpe', enrollYear: '2567' },
-  { id: 'st-66160404', code: '66160404', name: 'สุดา มีสุข', departmentId: 'eng-cpe', enrollYear: '2567' },
+  { id: 'st-66160401', code: '66160401', name: 'ณัฐพงษ์ ศรีสาย', departmentId: 'eng-cpe', enrollYear: '2024' },
+  { id: 'st-66160402', code: '66160402', name: 'พลอย ชัยพฤกษ์', departmentId: 'eng-cpe', enrollYear: '2024' },
+  { id: 'st-66160403', code: '66160403', name: 'ธนกร ใจดี', departmentId: 'eng-cpe', enrollYear: '2024' },
+  { id: 'st-66160404', code: '66160404', name: 'สุดา มีสุข', departmentId: 'eng-cpe', enrollYear: '2024' },
 ];
 
 export const STUDENTS: Student[] = [...T5_STUDENTS, ...T3_STUDENTS, ...T7_STUDENTS, ...PEER_STUDENTS];

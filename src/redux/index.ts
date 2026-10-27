@@ -5,6 +5,7 @@ import courseReducer from './slices/courseSlice';
 import formManagementReducer from './slices/formManagementSlice';
 import groupPermissionReducer from './slices/groupPermissionSlice';
 import organizationReducer from './slices/organizationSlice';
+import studentReducer from './slices/studentSlice';
 import uiReducer from './slices/uiSlice';
 import usersReducer from './slices/usersSlice';
 
@@ -23,6 +24,7 @@ export const rootReducer = combineReducers({
   formManagement: formManagementReducer,
   groupPermission: groupPermissionReducer,
   organization: organizationReducer,
+  student: studentReducer,
   ui: uiReducer,
   users: usersReducer,
 });

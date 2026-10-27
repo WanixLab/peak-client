@@ -61,6 +61,24 @@ export type {
   UpdateFacultyInput,
 } from './organization.model';
 export { groupDepartmentsByFaculty } from './organization.model';
+export type {
+  CreateGroupInput,
+  CourseGroupMemberDto,
+  GroupDto,
+  GroupMemberInput,
+  GroupMemberRoleCode,
+  GroupRefDto,
+  UpdateGroupInput,
+} from './group.model';
+export type {
+  CreateStudentInput,
+  CreateStudentWithAccountInput,
+  StudentDto,
+  StudentGroupDto,
+  StudentRefDto,
+  StudentUserRefDto,
+  UpdateStudentInput,
+} from './student.model';
 export type { StatusDto } from './status.model';
 export {
   ACTIVE_STATUS_CODE,
