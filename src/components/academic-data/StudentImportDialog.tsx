@@ -7,105 +7,152 @@ import Chip from '@/components/common/Chip';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
 import { errorMessage } from '@/utils/errorMessage';
-import { downloadImportResult, type ImportResultRow } from '@/utils/importResult';
-import { applyStudentImport, parseStudentWorkbook, planStudentImport } from '@/utils/studentImport';
-import type { StudentImportPlan } from '@/models/studentImport.model';
-import { useAcademicData } from './AcademicDataProvider';
+import { describeImportTeam, fromParsedImportRow, saveBlob, toStudentImportRequestRow } from '@/utils/studentImport';
+import { ApiError } from '@/services/apiClient';
+import type {
+  StudentImportResultFileRow,
+  StudentImportResultRowDto,
+  StudentImportRow,
+  StudentImportTeamDto,
+} from '@/models/studentImport.model';
+import * as studentService from '@/services/studentService';
+import { useAppDispatch } from '@/redux/hooks';
+import { fetchStudents } from '@/redux/slices/studentSlice';
 
 interface StudentImportDialogProps {
   open: boolean;
   onClose: () => void;
+  /** เรียกหลังนำเข้าเสร็จ (มีแถวที่สร้างสำเร็จ) — ให้หน้ารายการรีเซ็ตตัวกรองเพื่อแสดงนักศึกษาที่เพิ่งเพิ่ม */
+  onImported?: () => void;
 }
 
-function generateTemporaryPassword(): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  const bytes = crypto.getRandomValues(new Uint8Array(10));
-  return `P${Array.from(bytes, (value) => alphabet[value % alphabet.length]).join('')}a1!`;
+/** แถวจากไฟล์ + ผลตรวจจาก POST /students/import/validate */
+interface StudentImportReviewRow extends StudentImportRow {
+  errors: string[];
+  /** ทีมที่จะเข้าร่วม/สร้าง ตามผลตรวจของ server */
+  teams: StudentImportTeamDto[];
 }
 
-export default function StudentImportDialog({ open, onClose }: StudentImportDialogProps) {
-  const data = useAcademicData();
-  const parsedRowsRef = React.useRef<StudentImportPlan[]>([]);
+/** ตรงกับขีดจำกัดของ server (413 เมื่อเกิน) */
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const rowKey = (row: StudentImportRow) => `${row.rowNumber}-${row.code}`;
+const messagesOf = (result?: StudentImportResultRowDto) => result?.errors.map((error) => error.message) ?? [];
+
+export default function StudentImportDialog({ open, onClose, onImported }: StudentImportDialogProps) {
+  const dispatch = useAppDispatch();
+  const parsedRowsRef = React.useRef<StudentImportReviewRow[]>([]);
+
+  // ให้ server อ่านไฟล์ (รองรับไฟล์ที่ผ่าน Google Sheets/Numbers/LibreOffice) แล้วตรวจ (dry run)
+  // — รหัสซ้ำในระบบ/ในไฟล์ รหัสสาขา และทีม ตรวจที่ server ทั้งหมด
   const parseFile = React.useCallback(async (file: File) => {
     if (!file.name.toLowerCase().endsWith('.xlsx')) throw new Error('รองรับไฟล์ .xlsx เท่านั้น');
-    if (file.size > 5 * 1024 * 1024) throw new Error('ขนาดไฟล์ต้องไม่เกิน 5 MB');
-    const { default: readXlsxFile, readSheetNames } = await import('read-excel-file');
-    if (!(await readSheetNames(file)).includes('กรอกข้อมูล')) throw new Error('ไม่พบชีต “กรอกข้อมูล” กรุณาใช้เทมเพลตของระบบ');
-    const rows = parseStudentWorkbook(await readXlsxFile(file, { sheet: 'กรอกข้อมูล' }));
-    const plans = planStudentImport(rows, data);
-    parsedRowsRef.current = plans;
-    return plans;
-  }, [data]);
-
-  const canSelect = React.useCallback((row: StudentImportPlan) => row.errors.length === 0, []);
-  const confirmImport = React.useCallback(async (selectedRows: StudentImportPlan[]) => {
+    if (file.size > MAX_FILE_SIZE) throw new Error('ขนาดไฟล์ต้องไม่เกิน 5 MB');
+    let parsed;
     try {
-      const next = applyStudentImport(selectedRows, data, () => crypto.randomUUID());
-      data.setStudents(next.students);
-      data.setAccounts(next.accounts);
-      data.setGroups(next.groups);
-      const selectedKeys = new Set(selectedRows.map((row) => `${row.rowNumber}-${row.code}`));
-      const temporaryPasswords = new Map(selectedRows.filter((row) => !row.accountId)
-        .map((row) => [`${row.rowNumber}-${row.code}`, generateTemporaryPassword()]));
-      const results: ImportResultRow[] = parsedRowsRef.current.map((row) => {
-        const key = `${row.rowNumber}-${row.code}`;
-        if (row.errors.length) {
-          return { name: `${row.code} · ${row.name}`, email: row.email, username: row.username, groups: row.permissionNames, teams: row.teamNames, password: '', status: 'ไม่สำเร็จ', detail: row.errors.join(' / ') };
-        }
-        if (!selectedKeys.has(key)) {
-          return { name: `${row.code} · ${row.name}`, email: row.email, username: row.username, groups: row.permissionNames, teams: row.teamNames, password: '', status: 'ไม่สำเร็จ', detail: 'ผู้ใช้เลือกไม่เพิ่มรายการนี้' };
-        }
-        const password = temporaryPasswords.get(key) ?? '';
-        return {
-          name: `${row.code} · ${row.name}`,
-          email: row.email,
-          username: row.username,
-          groups: row.permissionNames,
-          teams: row.teamNames,
-          password,
-          status: 'สำเร็จ',
-          detail: row.accountId ? 'เชื่อมบัญชีเดิม ไม่ได้สร้างหรือเปลี่ยนรหัสผ่าน' : 'บัญชีทดลองใหม่ · รหัสผ่านชั่วคราว (จำลอง)',
-        };
-      });
-      let resultDownloaded = true;
-      try {
-        await downloadImportResult(results, 'student-import-result.xlsx');
-      } catch (cause) {
-        resultDownloaded = false;
-        await alert.warning('นำเข้าข้อมูลแล้ว แต่ดาวน์โหลดผลลัพธ์ไม่สำเร็จ', errorMessage(cause));
-      }
-      await alert.success(
-        'นำเข้าในโหมดทดลองสำเร็จ',
-        resultDownloaded
-          ? `เพิ่มหรืออัปเดตข้อมูลนักศึกษา ${next.imported.length} รายการแล้ว ดาวน์โหลดไฟล์ student-import-result.xlsx เพื่อดูผลและรหัสผ่านจำลองของบัญชีใหม่ ข้อมูลจะรีเซ็ตเมื่อรีเฟรช`
-          : `เพิ่มหรืออัปเดตข้อมูลนักศึกษา ${next.imported.length} รายการแล้ว แต่ดาวน์โหลดไฟล์ผลลัพธ์ไม่สำเร็จ ข้อมูลจะรีเซ็ตเมื่อรีเฟรช`,
-      );
-      parsedRowsRef.current = [];
+      parsed = await studentService.parseImportFile(file);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 413) throw new Error('ขนาดไฟล์ต้องไม่เกิน 5 MB');
+      throw new Error(errorMessage(cause));
+    }
+    const rows = parsed.map(fromParsedImportRow);
+    const validation = await studentService.validateImport(rows.map(toStudentImportRequestRow));
+    const resultByRow = new Map(validation.rows.map((result) => [result.row_number, result]));
+    const reviewed = rows.map((row) => {
+      const result = resultByRow.get(row.rowNumber);
+      const errors = messagesOf(result);
+      return {
+        ...row,
+        errors: result && result.status !== 'valid' && !errors.length ? ['ข้อมูลไม่ถูกต้อง'] : errors,
+        teams: result?.teams ?? [],
+      };
+    });
+    parsedRowsRef.current = reviewed;
+    return reviewed;
+  }, []);
+
+  const canSelect = React.useCallback((row: StudentImportReviewRow) => row.errors.length === 0, []);
+
+  const confirmImport = React.useCallback(async (selectedRows: StudentImportReviewRow[]) => {
+    let imported;
+    try {
+      imported = await studentService.importStudents(selectedRows.map(toStudentImportRequestRow));
     } catch (cause) {
       throw new Error(errorMessage(cause));
     }
-  }, [data]);
+    // โหลดรายการนักศึกษาใหม่ให้เสร็จก่อนแจ้งผล — ตารางและตัวเลขสรุปจะมีนักศึกษาที่นำเข้าแล้ว
+    await dispatch(fetchStudents());
+    if (imported.succeeded) onImported?.();
+
+    const resultByRow = new Map(imported.rows.map((result) => [result.row_number, result]));
+    const selectedKeys = new Set(selectedRows.map(rowKey));
+    // ทุกแถวในไฟล์ (รวมแถวที่ตรวจไม่ผ่าน/ไม่ได้เลือก) → ให้ server จัดรูปแบบไฟล์ผลลัพธ์
+    const teamsText = (teams: StudentImportTeamDto[], fallback: string) =>
+      teams.length ? teams.map(describeImportTeam).join('\n') : fallback;
+    const results: StudentImportResultFileRow[] = parsedRowsRef.current.map((row) => {
+      const base = { row_number: row.rowNumber, student_code: row.code, name: row.name, username: row.username, email: row.email, teams: teamsText(row.teams, row.teamName) };
+      if (row.errors.length) return { ...base, status: 'invalid', detail: row.errors.join(' / ') };
+      if (!selectedKeys.has(rowKey(row))) return { ...base, status: 'invalid', detail: 'ผู้ใช้เลือกไม่เพิ่มรายการนี้' };
+      const result = resultByRow.get(row.rowNumber);
+      if (result?.status !== 'created') {
+        return { ...base, status: result?.status === 'invalid' ? 'invalid' : 'failed', detail: messagesOf(result).join(' / ') || 'บันทึกไม่สำเร็จ' };
+      }
+      return {
+        ...base,
+        teams: teamsText(result.teams, base.teams),
+        username: result.username ?? row.username,
+        temporary_password: result.temporary_password,
+        status: 'created',
+        detail: 'สร้างบัญชีนักศึกษาใหม่ · ต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก',
+      };
+    });
+    let resultDownloaded = true;
+    try {
+      saveBlob(await studentService.downloadImportResultFile(results), 'student-import-result.xlsx');
+    } catch (cause) {
+      resultDownloaded = false;
+      await alert.warning('นำเข้าข้อมูลแล้ว แต่ดาวน์โหลดผลลัพธ์ไม่สำเร็จ', errorMessage(cause));
+    }
+    const summary = `เพิ่มนักศึกษาสำเร็จ ${imported.succeeded} รายการ${imported.failed ? ` · ไม่สำเร็จ ${imported.failed} รายการ` : ''}`;
+    const passwordNote = resultDownloaded
+      ? ' ดาวน์โหลดไฟล์ student-import-result.xlsx เพื่อดูผลและรหัสผ่านชั่วคราว (แสดงครั้งเดียว ไม่สามารถดูย้อนหลังได้)'
+      : ' แต่ดาวน์โหลดไฟล์ผลลัพธ์ไม่สำเร็จ — รหัสผ่านชั่วคราวดูย้อนหลังไม่ได้ ให้รีเซ็ตรหัสผ่านจากหน้าจัดการผู้ใช้งาน';
+    if (imported.failed) await alert.warning('นำเข้าข้อมูลเสร็จ (มีบางรายการไม่สำเร็จ)', summary + passwordNote);
+    else await alert.success('นำเข้าข้อมูลสำเร็จ', summary + passwordNote);
+    parsedRowsRef.current = [];
+  }, [dispatch, onImported]);
 
   return (
-    <ImportReviewDialog<StudentImportPlan>
+    <ImportReviewDialog<StudentImportReviewRow>
       open={open}
       title="นำเข้านักศึกษา"
-      description="โหมดทดลอง — เลือกไฟล์ Excel ตรวจสอบข้อมูล แล้วเลือกนักศึกษาที่ต้องการเพิ่มหรืออัปเดต ข้อมูลจำลองจะแสดงในหน้านี้และรีเซ็ตเมื่อรีเฟรช"
+      description="เลือกไฟล์ Excel ระบบจะตรวจข้อมูลกับฐานข้อมูล แล้วเลือกนักศึกษาที่ต้องการเพิ่ม — แต่ละคนจะได้บัญชีผู้ใช้ประเภทนักศึกษาใหม่พร้อมรหัสผ่านชั่วคราว และเข้าทีมตามที่ระบุในไฟล์ (ทีมที่ยังไม่มีจะถูกสร้างใหม่)"
       parseFile={parseFile}
-      getRowKey={(row) => `${row.rowNumber}-${row.code}`}
+      getRowKey={rowKey}
       canSelect={canSelect}
       renderRow={(row) => (
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', py: 0.5 }}>
           <Stack spacing={0.25} sx={{ minWidth: 0 }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.code || 'ไม่มีรหัส'} · {row.name || 'ไม่มีชื่อ'}</Typography>
-            <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} · {row.username || 'ไม่มีชื่อผู้ใช้'} · {row.accountId ? 'เชื่อมบัญชีเดิม' : 'สร้างบัญชีใหม่'} · {row.action === 'update' ? 'อัปเดตข้อมูล' : 'เพิ่มนักศึกษา'}</Typography>
-            <Typography variant="caption" color="text.secondary">กลุ่มสิทธิ์: {row.permissionNames || '—'} · ทีม: {row.teamNames || '—'}</Typography>
+            <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} · {row.username || 'ไม่มีชื่อผู้ใช้'} · สาขา {row.departmentCode || '—'} · ปีที่เข้า {row.enrollYear || '—'}</Typography>
+            {row.teams.length > 0 && (
+              <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap', mt: 0.25 }}>
+                {row.teams.map((team) => (
+                  <Chip
+                    key={`${team.course_code}-${team.name}`}
+                    size="sm"
+                    variant="plain"
+                    color={team.is_new ? ACCENT.amber : ACCENT.violet}
+                    label={describeImportTeam(team)}
+                  />
+                ))}
+              </Stack>
+            )}
             {!!row.errors.length && <Typography variant="caption" color="error.main">{row.errors.join(' / ')}</Typography>}
           </Stack>
           <Chip size="sm" color={row.errors.length ? ACCENT.red : ACCENT.green} variant="plain" label={row.errors.length ? 'ตรวจไม่ผ่าน' : 'พร้อมเพิ่ม'} />
         </Stack>
       )}
-      footer={<Alert severity="info">บัญชีและสิทธิ์ของนักศึกษาใช้แสดงผลใน academic-data เท่านั้น รหัสผ่านในไฟล์ผลลัพธ์เป็นข้อมูลจำลองและใช้เข้าสู่ระบบจริงไม่ได้</Alert>}
+      footer={<Alert severity="info">รหัสผ่านชั่วคราวจะแสดงในไฟล์ผลลัพธ์เพียงครั้งเดียว กรุณาเก็บไฟล์ไว้ให้ดี</Alert>}
       onConfirm={confirmImport}
       onClose={onClose}
     />

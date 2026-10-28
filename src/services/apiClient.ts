@@ -1,4 +1,5 @@
 import { appConfig } from '@/config';
+import { toThaiValidationMessage } from '@/utils/validationMessage';
 
 /**
  * Thin typed wrapper around `fetch`, shared by all services.
@@ -90,6 +91,18 @@ export interface ApiClientOptions {
   credentials?: RequestCredentials;
 }
 
+/**
+ * Error message from a failed response body. ValidationPipe failures come back as
+ * `{ message: 'Validation failed', data: { errors: [...] } }` — those details are turned into Thai.
+ */
+function errorMessageOf(payload: unknown, status: number): string {
+  if (!payload || typeof payload !== 'object' || !('message' in payload)) return `Request failed with status ${status}`;
+  const { message, data } = payload as { message: unknown; data?: unknown };
+  const errors = data && typeof data === 'object' && 'errors' in data ? (data as { errors: unknown }).errors : undefined;
+  if (Array.isArray(errors)) return toThaiValidationMessage(errors);
+  return String(message);
+}
+
 export function createApiClient(baseUrl: string, clientOptions: ApiClientOptions = {}) {
   const { credentials = 'same-origin' } = clientOptions;
 
@@ -99,6 +112,8 @@ export function createApiClient(baseUrl: string, clientOptions: ApiClientOptions
     token: string | null,
   ): Promise<Response> {
     const { body, query, headers, ...rest } = options;
+    // FormData (file upload) goes as-is — the browser sets the multipart Content-Type with its boundary.
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), appConfig.api.timeoutMs);
@@ -109,11 +124,11 @@ export function createApiClient(baseUrl: string, clientOptions: ApiClientOptions
         signal: controller.signal,
         credentials,
         headers: {
-          'Content-Type': 'application/json',
+          ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...headers,
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
       });
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
@@ -125,24 +140,39 @@ export function createApiClient(baseUrl: string, clientOptions: ApiClientOptions
     }
   }
 
-  async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  async function sendAuthorized(path: string, options: RequestOptions): Promise<Response> {
     const { skipAuth, ...init } = options;
-    let response = await send(path, init, skipAuth ? null : authToken);
+    const response = await send(path, init, skipAuth ? null : authToken);
 
     // Access tokens are short-lived; on a 401 try one refresh and replay.
     if (response.status === 401 && !skipAuth && tokenRefresher) {
       const token = await refreshAuthToken();
-      if (token) response = await send(path, init, token);
+      if (token) return send(path, init, token);
     }
+    return response;
+  }
+
+  /** Request a binary file (e.g. an .xlsx) with the same auth/refresh handling; error bodies still surface as ApiError. */
+  async function requestBlob(path: string, options: RequestOptions): Promise<Blob> {
+    const response = await sendAuthorized(path, options);
+    if (!response.ok) {
+      const payload: unknown = response.headers.get('content-type')?.includes('application/json')
+        ? await response.json()
+        : undefined;
+      const message = errorMessageOf(payload, response.status);
+      throw new ApiError(message, response.status, payload);
+    }
+    return response.blob();
+  }
+
+  async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const response = await sendAuthorized(path, options);
 
     const isJson = response.headers.get('content-type')?.includes('application/json');
     const payload = response.status === 204 ? undefined : isJson ? await response.json() : await response.text();
 
     if (!response.ok) {
-      const message =
-        (payload && typeof payload === 'object' && 'message' in payload
-          ? String((payload as { message: unknown }).message)
-          : undefined) ?? `Request failed with status ${response.status}`;
+      const message = errorMessageOf(payload, response.status);
       throw new ApiError(message, response.status, payload);
     }
 
@@ -158,6 +188,9 @@ export function createApiClient(baseUrl: string, clientOptions: ApiClientOptions
     patch: <T>(path: string, body?: unknown, options?: RequestOptions) =>
       request<T>(path, { ...options, method: 'PATCH', body }),
     delete: <T>(path: string, options?: RequestOptions) => request<T>(path, { ...options, method: 'DELETE' }),
+    getBlob: (path: string, options?: RequestOptions) => requestBlob(path, { ...options, method: 'GET' }),
+    postBlob: (path: string, body?: unknown, options?: RequestOptions) =>
+      requestBlob(path, { ...options, method: 'POST', body }),
   };
 }
 

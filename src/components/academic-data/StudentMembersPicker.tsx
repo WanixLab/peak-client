@@ -48,10 +48,16 @@ export default function StudentMembersPicker({
   students,
   memberships,
   onChange,
+  ineligibleIds,
+  emptyText = "ยังไม่มีนักศึกษาให้เลือก",
 }: {
   students: Student[];
   memberships: StudentGroupMembership[];
   onChange: (memberships: StudentGroupMembership[]) => void;
+  /** สมาชิกเดิมที่ไม่อยู่ในสาขาของรายวิชาแล้ว — แสดงไว้ให้นำออก แต่เลือกกลับเข้าไม่ได้ */
+  ineligibleIds?: ReadonlySet<string>;
+  /** ข้อความเมื่อไม่มีนักศึกษาให้เลือกเลย */
+  emptyText?: string;
 }) {
   const [search, setSearch] = React.useState("");
   const selected = new Map(
@@ -130,12 +136,19 @@ export default function StudentMembersPicker({
         />
       </Stack>
       <Stack spacing={1} sx={{ maxHeight: 360, overflowY: "auto", pr: 0.5 }}>
+        {students.length === 0 && (
+          <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
+            {emptyText}
+          </Typography>
+        )}
         {rows.map((student) => {
           const member = selected.get(student.id);
+          const ineligible = ineligibleIds?.has(student.id) ?? false;
+          const selectable = !member && !ineligible;
           return (
             <Box
               key={student.id}
-              onClick={() => !member && toggle(student.id)}
+              onClick={() => selectable && toggle(student.id)}
               sx={{
                 display: "flex",
                 alignItems: { xs: "flex-start", sm: "center" },
@@ -143,14 +156,16 @@ export default function StudentMembersPicker({
                 p: 1.25,
                 borderRadius: 2,
                 border: "1px solid",
-                cursor: member ? "default" : "pointer",
-                borderColor: member ? alpha(ACCENT.violet, 0.45) : "divider",
-                bgcolor: member ? alpha(ACCENT.violet, 0.045) : "transparent",
+                cursor: selectable ? "pointer" : "default",
+                opacity: ineligible && !member ? 0.55 : 1,
+                borderColor: ineligible ? alpha(ACCENT.red, 0.45) : member ? alpha(ACCENT.violet, 0.45) : "divider",
+                bgcolor: ineligible ? alpha(ACCENT.red, 0.04) : member ? alpha(ACCENT.violet, 0.045) : "transparent",
               }}
             >
               <Checkbox
                 size="small"
                 checked={Boolean(member)}
+                disabled={ineligible && !member}
                 onClick={(event) => event.stopPropagation()}
                 onChange={() => toggle(student.id)}
                 sx={{ p: 0.25, mt: { xs: 0.25, sm: 0 } }}
@@ -174,6 +189,11 @@ export default function StudentMembersPicker({
                 <Typography variant="caption" color="text.secondary">
                   {student.code}
                 </Typography>
+                {ineligible && (
+                  <Typography variant="caption" color="error.main" sx={{ display: "block" }}>
+                    ไม่ได้อยู่ในสาขาของรายวิชาแล้ว — กรุณานำออกก่อนบันทึก
+                  </Typography>
+                )}
               </Box>
               {member ? (
                 <Stack
