@@ -11,7 +11,7 @@ import Button from '@/components/common/Button';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
-import { type Subject } from '@/data/academicData';
+import type { Student } from '@/data/academicData';
 import StudentMembersPicker, {
   type StudentGroupMembership,
 } from '@/components/academic-data/StudentMembersPicker';
@@ -21,23 +21,28 @@ import {
 } from '@/components/validate/groupForm';
 import { labelSx, RHFText } from './formKit';
 
-import { useAcademicData } from './AcademicDataProvider';
-
 export type { GroupFormValues };
 
 /** Shared page form for creating and editing a team. */
 export default function GroupForm({
   subject,
+  students,
+  ineligibleIds,
+  emptyStudentsText,
   initial,
   onClose,
   onSubmit,
 }: {
-  subject: Subject | null;
+  subject: { code: string; name: string } | null;
+  /** นักศึกษาที่เลือกเป็นสมาชิกได้ (รวมสมาชิกเดิมที่อยู่ใน ineligibleIds) */
+  students: Student[];
+  /** สมาชิกเดิมที่ไม่อยู่ในสาขาของรายวิชาแล้ว */
+  ineligibleIds?: ReadonlySet<string>;
+  emptyStudentsText?: string;
   initial?: GroupFormValues;
   onClose: () => void;
   onSubmit: (input: GroupFormValues) => void;
 }) {
-  const { students } = useAcademicData();
   const { control, handleSubmit, setValue, formState } = useForm<GroupFormValues>({
     resolver: zodResolver(groupFormSchema),
     defaultValues: initial ?? { name: '', memberships: [] },
@@ -83,7 +88,14 @@ export default function GroupForm({
             students={students}
             memberships={memberships}
             onChange={setMemberships}
+            ineligibleIds={ineligibleIds}
+            emptyText={emptyStudentsText}
           />
+          {errors.memberships?.message && (
+            <Typography variant="caption" color="error" sx={{ display: 'block', mt: 1 }}>
+              {errors.memberships.message}
+            </Typography>
+          )}
         </Box>
       </Stack>
       </CardContent>

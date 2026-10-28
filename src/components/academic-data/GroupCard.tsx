@@ -20,10 +20,8 @@ import PeopleIcon from '@mui/icons-material/People';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import { softCardHover } from '@/theme/surfaces';
-import { type Group } from '@/data/academicData';
+import type { GroupDto } from '@/models';
 import { STUDENT_GROUP_ROLES } from '@/components/academic-data/StudentMembersPicker';
-
-import { useAcademicData } from './AcademicDataProvider';
 
 const initials = (name: string) =>
   name
@@ -45,27 +43,22 @@ const AVATAR_PALETTE = [
 export default function GroupCard({
   group,
   canManage = true,
+  showCourse = false,
   onEdit,
   onDelete,
 }: {
-  group: Group;
+  group: GroupDto;
   canManage?: boolean;
+  /** แสดงรายวิชาใต้ชื่อกลุ่ม — ใช้ตอนหน้ารายการแสดงกลุ่มของทุกรายวิชา */
+  showCourse?: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const { students } = useAcademicData();
-  const members = students.filter((student) => group.memberIds.includes(student.id));
-  const roleCounts = (
-    group.memberDetails ??
-    members.map((member, index) => ({
-      studentId: member.id,
-      roleId: index === 0 ? 'LEADER' : 'MEMBER',
-      position: '',
-    }))
-  ).reduce<Record<string, number>>(
+  const members = group.members;
+  const roleCounts = members.reduce<Record<string, number>>(
     (counts, member) => ({
       ...counts,
-      [member.roleId]: (counts[member.roleId] ?? 0) + 1,
+      [member.role.code]: (counts[member.role.code] ?? 0) + 1,
     }),
     {},
   );
@@ -115,6 +108,11 @@ export default function GroupCard({
             >
               {group.name}
             </Typography>
+            {showCourse && (
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                {group.course.code} — {group.course.name}
+              </Typography>
+            )}
           </Box>
           {canManage && <Stack direction="row" spacing={0.25}>
             <Tooltip title="แก้ไข">
@@ -188,9 +186,9 @@ export default function GroupCard({
             {members.map((member, index) => {
               const color = AVATAR_PALETTE[index % AVATAR_PALETTE.length];
               return (
-                <Tooltip key={member.id} title={`${member.name} (${member.code})`}>
+                <Tooltip key={member.id} title={`${member.student?.name ?? member.user.name} (${member.student?.student_code ?? member.user.username})`}>
                   <Avatar sx={{ bgcolor: color.bg, color: color.color }}>
-                    {initials(member.name)}
+                    {initials(member.student?.name ?? member.user.name)}
                   </Avatar>
                 </Tooltip>
               );
