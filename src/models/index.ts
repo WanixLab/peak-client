@@ -40,6 +40,12 @@ export type {
   SaveMyEvaluationResponseInput,
 } from './myEvaluation.model';
 export type {
+  EvaluationHistoryItemDto,
+  EvaluationHistoryQuery,
+  EvaluationHistoryResult,
+  EvaluationHistorySummary,
+} from './evaluationHistory.model';
+export type {
   AuthTokens,
   AuthUserDto,
   ChangePasswordInput,
