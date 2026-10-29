@@ -9,6 +9,7 @@ import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
 import PageHeader from '@/components/common/PageHeader';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import KpiCard from '@/components/common/KpiCard';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
@@ -19,16 +20,16 @@ import { softCard } from '@/theme/surfaces';
 import AssignmentCard from '@/components/assignment/AssignmentCard';
 import PipelineStrip from '@/components/assignment/PipelineStrip';
 import DetailDialog from '@/components/assignment/DetailDialog';
+import { useAssignments } from '@/components/assignment/useAssignments';
 import {
-  ASSIGNMENTS,
   ASSIGNMENT_STATUS_META,
   EVAL_TYPE_META,
-  deleteAssignment,
-  taskCount,
-  type Assignment,
   type EvalType,
   type AssignmentStatus,
 } from '@/data/formManagement';
+import type { EvaluatorAssignmentDto } from '@/models';
+import { remove as deleteAssignment } from '@/services/evaluatorAssignmentService';
+import { errorMessage } from '@/utils/errorMessage';
 
 // --- หน้าเพจ -----------------------------------------------------------------
 
@@ -44,16 +45,25 @@ const CARDS_PER_PAGE = 6;
 
 export default function AssignmentPage() {
   const router = useRouter();
-  const [assignments, setAssignments] = React.useState<Assignment[]>(() => [...ASSIGNMENTS]);
+  const { assignments, setAssignments, loading, error, retry } = useAssignments();
   const [search, setSearch] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState<'all' | EvalType>('all');
   const [statusFilter, setStatusFilter] = React.useState<'all' | AssignmentStatus>('all');
-  const [detail, setDetail] = React.useState<Assignment | null>(null);
+  const [detail, setDetail] = React.useState<EvaluatorAssignmentDto | null>(null);
   const [page, setPage] = React.useState(1);
+  // การมอบหมายที่กำลังลบอยู่ — ปิดปุ่มของการ์ดนั้นระหว่างรอ
+  const [busyIds, setBusyIds] = React.useState<Set<string>>(() => new Set());
+  const setBusy = (id: string, busy: boolean) =>
+    setBusyIds((current) => {
+      const next = new Set(current);
+      if (busy) next.add(id);
+      else next.delete(id);
+      return next;
+    });
 
   const summary = React.useMemo(() => {
-    const totalTasks = assignments.reduce((s, a) => s + taskCount(a), 0);
-    const submitted = assignments.reduce((s, a) => s + a.submitted, 0);
+    const totalTasks = assignments.reduce((s, a) => s + a.task_count, 0);
+    const submitted = assignments.reduce((s, a) => s + a.submitted_count, 0);
     return {
       total: assignments.length,
       active: assignments.filter((a) => a.status === 'active').length,
@@ -67,12 +77,12 @@ export default function AssignmentPage() {
     const q = search.trim().toLowerCase();
     return assignments.filter(
       (a) =>
-        (typeFilter === 'all' || a.type === typeFilter) &&
+        (typeFilter === 'all' || a.evaluation_type === typeFilter) &&
         (statusFilter === 'all' || a.status === statusFilter) &&
         (q === '' ||
           a.title.toLowerCase().includes(q) ||
-          a.subject.toLowerCase().includes(q) ||
-          a.subjectCode.toLowerCase().includes(q)),
+          a.course.name.toLowerCase().includes(q) ||
+          a.course.course_code.toLowerCase().includes(q)),
     );
   }, [assignments, search, typeFilter, statusFilter]);
 
@@ -91,11 +101,11 @@ export default function AssignmentPage() {
     setPage(1);
   };
 
-  const editAssignment = (assignment: Assignment) => {
+  const editAssignment = (assignment: EvaluatorAssignmentDto) => {
     router.push(`/evaluation/assignment/edit/${encodeURIComponent(assignment.id)}`);
   };
 
-  const removeAssignment = async (assignment: Assignment) => {
+  const removeAssignment = async (assignment: EvaluatorAssignmentDto) => {
     const confirmed = await alert.confirm(
       'ลบการมอบหมาย?',
       `ต้องการลบ “${assignment.title}” ใช่หรือไม่? งานประเมินที่เกี่ยวข้องจะถูกนำออกจากรายการนี้`,
@@ -108,19 +118,31 @@ export default function AssignmentPage() {
     );
     if (!confirmed) return;
 
-    deleteAssignment(assignment.id);
-    setAssignments((current) => current.filter((item) => item.id !== assignment.id));
-    setDetail((current) => current?.id === assignment.id ? null : current);
-    await alert.success('ลบสำเร็จ', `ลบการมอบหมาย “${assignment.title}” เรียบร้อยแล้ว`);
+    setBusy(assignment.id, true);
+    try {
+      await deleteAssignment(assignment.id);
+      setAssignments((current) => current.filter((item) => item.id !== assignment.id));
+      setDetail((current) => current?.id === assignment.id ? null : current);
+      await alert.success('ลบสำเร็จ', `ลบการมอบหมาย “${assignment.title}” เรียบร้อยแล้ว`);
+    } catch (err) {
+      await alert.error('ลบไม่สำเร็จ', errorMessage(err, 'ลบการมอบหมายไม่สำเร็จ'));
+    } finally {
+      setBusy(assignment.id, false);
+    }
   };
 
   return (
     <Stack spacing={3}>
+      <PageLoadingOverlay
+        open={loading}
+        title="กำลังโหลดการมอบหมาย"
+        description="ระบบกำลังดึงรายการการมอบหมายและความคืบหน้าของงานประเมิน"
+      />
       <PageHeader
         title="การมอบหมายงานประเมิน"
         description="มอบหมายแบบฟอร์มและเกณฑ์ให้ผู้ประเมิน สร้างงานประเมินอัตโนมัติ และติดตามความคืบหน้า"
         actions={
-          <Button variant="solid" startIcon={AddIcon} onClick={() => router.push('/evaluation/assignment/add')}>
+          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={() => router.push('/evaluation/assignment/add')}>
             มอบหมายใหม่
           </Button>
         }
@@ -184,15 +206,22 @@ export default function AssignmentPage() {
         active={filtersActive}
       />
 
-      {filtered.length === 0 ? (
+      {loading ? null : error || filtered.length === 0 ? (
         <Card sx={softCard}>
           <CardContent>
             <Stack spacing={1} sx={{ alignItems: 'center', py: 6 }}>
               <AssignmentIndIcon sx={{ fontSize: 48, color: 'text.disabled' }} />
-              <Typography variant="h6">ไม่พบการมอบหมายที่ตรงกับตัวกรอง</Typography>
-              <Typography variant="body2" color="text.secondary">
-                ลองสร้างการมอบหมายใหม่ หรือปรับตัวกรองด้านบน
+              <Typography variant="h6">
+                {error ? 'โหลดการมอบหมายไม่สำเร็จ' : 'ไม่พบการมอบหมายที่ตรงกับตัวกรอง'}
               </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {error ? 'กรุณาลองใหม่อีกครั้ง' : 'ลองสร้างการมอบหมายใหม่ หรือปรับตัวกรองด้านบน'}
+              </Typography>
+              {error && (
+                <Button variant="soft" color={ACCENT.violet} onClick={retry}>
+                  ลองใหม่
+                </Button>
+              )}
             </Stack>
           </CardContent>
         </Card>
@@ -206,6 +235,7 @@ export default function AssignmentPage() {
                   onView={setDetail}
                   onEdit={editAssignment}
                   onDelete={removeAssignment}
+                  busy={busyIds.has(a.id)}
                 />
               </Grid>
             ))}
