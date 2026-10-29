@@ -32,6 +32,14 @@ export type {
   EvaluatorAssignmentDto,
 } from './evaluatorAssignment.model';
 export type {
+  MyEvaluationFormVersionDto,
+  MyEvaluationsDto,
+  MyEvaluationTaskDto,
+  MyEvaluationValueDto,
+  ResponseValueInput,
+  SaveMyEvaluationResponseInput,
+} from './myEvaluation.model';
+export type {
   AuthTokens,
   AuthUserDto,
   ChangePasswordInput,
