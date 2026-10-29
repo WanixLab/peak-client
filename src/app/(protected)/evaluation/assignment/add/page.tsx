@@ -40,37 +40,35 @@ import EventIcon from '@mui/icons-material/Event';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import LinkIcon from '@mui/icons-material/Link';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PageHeader from '@/components/common/PageHeader';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import {
-  FORMS,
   EVAL_TYPE_META,
   type EvalType,
   FORMULA_META,
-  addAssignment,
-  getAssignment,
-  getForm,
-  getRubric,
-  rubricsForForm,
-  updateAssignment,
-  type Assignment,
   type EvaluatorSplit,
+  type Formula,
 } from '@/data/formManagement';
-import { TODAY, fieldHelperSx, fieldLabelSx, initials, uid } from '@/components/assignment/formKit';
+import { fieldHelperSx, fieldLabelSx, initials } from '@/components/assignment/formKit';
 import { AssignmentStepConnector, AssignmentStepIcon, STEP_META } from '@/components/assignment/AssignmentStepper';
 import WizardNotice from '@/components/assignment/WizardNotice';
-import PeopleMultiSelect from '@/components/assignment/PeopleMultiSelect';
+import CandidateMultiSelect from '@/components/assignment/CandidateMultiSelect';
 import { ReviewFlowNode, ReviewStatTile } from '@/components/assignment/ReviewPreview';
 
 import AssignmentSettings, { DEFAULT_ASSIGNMENT_SETTINGS, AssignmentSettingsSummary, validAssignmentSettings, type AssignmentSettingsValue } from '@/components/assignment/AssignmentSettings';
 
 import CoursePicker from '@/components/assignment/CoursePicker';
 import { useAssignmentCourses } from '@/components/assignment/useAssignmentCourses';
+import { useAssignmentForms } from '@/components/assignment/useAssignmentForms';
+import { useAssignmentCandidates } from '@/components/assignment/useAssignmentCandidates';
+import { create as createAssignment } from '@/services/evaluatorAssignmentService';
+import type { AssignmentTargetType, CreateEvaluatorAssignmentInput } from '@/models';
+import { errorMessage } from '@/utils/errorMessage';
 
 interface Draft extends AssignmentSettingsValue {
   description: string;
@@ -79,11 +77,13 @@ interface Draft extends AssignmentSettingsValue {
   title: string;
   formId: string;
   rubricId: string;
+  /** users.id ของผู้ประเมิน */
   evaluators: string[];
+  /** ผู้ถูกประเมินในรูป `student:<id>` หรือ `group:<id>` */
   targets: string[];
   /** เปิดใช้เมื่อผู้ประเมินแบ่งหัวข้อกัน (แต่ละคนดูแลหัวข้อของตัวเอง ไม่ทับกัน) */
   splitByTopic: boolean;
-  /** map จากชื่อหัวข้อ (เกณฑ์) → ชื่อผู้ประเมินที่ดูแลหัวข้อนั้น */
+  /** map จากชื่อหัวข้อ (เกณฑ์) → users.id ของผู้ประเมินที่ดูแลหัวข้อนั้น */
   topicOwner: Record<string, string>;
   assignedDate: Date | null;
   dueDate: Date | null;
@@ -106,10 +106,7 @@ const EMPTY_DRAFT: Draft = {
 };
 
 export default function AddAssignmentPage() {
-  const editingId: string | undefined = undefined;
   const router = useRouter();
-  const editingAssignment = getAssignment(editingId ?? '');
-  const isEditing = Boolean(editingId);
   const back = () => router.push('/evaluation/assignment');
 
   const leave = async () => {
@@ -121,65 +118,40 @@ export default function AddAssignmentPage() {
     if (!stay) back();
   };
 
-  const save = async (assignment: Assignment) => {
+  const save = async (input: CreateEvaluatorAssignmentInput) => {
     const confirmed = await alert.confirm(
-      isEditing ? 'ยืนยันการแก้ไข?' : 'ยืนยันการมอบหมาย?',
-      isEditing
-        ? `บันทึกการเปลี่ยนแปลงของ “${assignment.title}” ใช่หรือไม่`
-        : `สร้างการมอบหมาย “${assignment.title}” จำนวน ${assignment.evaluators.length * assignment.targets.length} งาน ใช่หรือไม่`,
-      { confirmText: isEditing ? 'บันทึก' : 'สร้าง', cancelText: 'ยกเลิก', icon: 'success' },
+      'ยืนยันการมอบหมาย?',
+      `สร้างการมอบหมาย “${input.title}” จำนวน ${input.evaluator_user_ids.length * input.targets.length} งาน ใช่หรือไม่`,
+      { confirmText: 'สร้าง', cancelText: 'ยกเลิก', icon: 'success' },
     );
     if (!confirmed) return;
 
-    if (isEditing) {
-      updateAssignment(assignment);
-      await alert.success('แก้ไขสำเร็จ', `บันทึกการเปลี่ยนแปลง “${assignment.title}” เรียบร้อยแล้ว`);
-    } else {
-      addAssignment(assignment);
-      await alert.success('สร้างการมอบหมายสำเร็จ', `เพิ่ม “${assignment.title}” เรียบร้อยแล้ว`);
+    setSaving(true);
+    try {
+      await createAssignment(input);
+      await alert.success('สร้างการมอบหมายสำเร็จ', `เพิ่ม “${input.title}” เรียบร้อยแล้ว`);
+      back();
+    } catch (error) {
+      await alert.error('สร้างการมอบหมายไม่สำเร็จ', errorMessage(error, 'สร้างการมอบหมายไม่สำเร็จ'));
+    } finally {
+      setSaving(false);
     }
-    back();
   };
 
   const [step, setStep] = React.useState(0);
-  const [draft, setDraft] = React.useState<Draft>(() => {
-    if (!editingAssignment) return EMPTY_DRAFT;
-
-    return {
-      is_anonymous: editingAssignment.is_anonymous ?? false,
-      can_resubmit: editingAssignment.can_resubmit ?? false,
-      max_attempts: editingAssignment.can_resubmit ? (editingAssignment.max_attempts ?? 2) : 1,
-      description: editingAssignment.description ?? '',
-      type: editingAssignment.type,
-      course_id: editingAssignment.course_id ?? null,
-      title: editingAssignment.title,
-      formId: editingAssignment.formId,
-      rubricId: editingAssignment.rubricId,
-      evaluators: [...editingAssignment.evaluators],
-      targets: [...editingAssignment.targets],
-      splitByTopic: Boolean(editingAssignment.topicSplit?.length),
-      topicOwner: Object.fromEntries(
-        (editingAssignment.topicSplit ?? []).flatMap((split) =>
-          split.topics.map((topic) => [topic, split.evaluator]),
-        ),
-      ),
-      assignedDate: new Date(editingAssignment.assignedDate),
-      dueDate: new Date(editingAssignment.dueDate),
-    };
-  });
+  const [saving, setSaving] = React.useState(false);
+  const [draft, setDraft] = React.useState<Draft>(EMPTY_DRAFT);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
   const { courses, loading: coursesLoading, error: coursesError, retry: retryCourses } = useAssignmentCourses();
-  const selectedCourse = courses.find((course) => course.id === draft.course_id) ?? (
-    draft.course_id === null && editingAssignment && !editingAssignment.course_id
-      ? courses.find((course) => course.course_code === editingAssignment.subjectCode)
-      : undefined
-  );
-  const form = getForm(draft.formId);
-  const rubricOptions = draft.formId ? rubricsForForm(draft.formId) : [];
-  const rubric = getRubric(draft.rubricId);
-  const mappedCriteria = rubric ? rubric.criteria.filter((c) => c.fieldId).length : 0;
+  const { forms, loading: formsLoading } = useAssignmentForms();
+  const { candidates, loading: candidatesLoading } = useAssignmentCandidates(draft.course_id);
+  const selectedCourse = courses.find((course) => course.id === draft.course_id);
+  const form = forms.find((f) => f.id === draft.formId);
+  const rubricOptions = form?.rubrics ?? [];
+  const rubric = rubricOptions.find((r) => r.id === draft.rubricId);
+  const mappedCriteria = rubric ? rubric.criteria.filter((c) => c.field_id).length : 0;
   const generated = draft.evaluators.length * draft.targets.length;
   const activeStepMeta = STEP_META[step];
   const ActiveStepIcon = activeStepMeta.icon;
@@ -187,6 +159,11 @@ export default function AddAssignmentPage() {
     draft.assignedDate != null &&
     draft.dueDate != null &&
     draft.dueDate.getTime() > draft.assignedDate.getTime();
+
+  // ตัวเลือกผู้ประเมิน / ผู้ถูกประเมินของรายวิชาที่เลือก
+  const evaluatorOptions = candidates.evaluators.map((user) => ({ key: user.id, name: user.name }));
+  const targetOptions = candidates.targets.map((target) => ({ key: `${target.type}:${target.id}`, name: target.name }));
+  const evaluatorName = (id: string) => evaluatorOptions.find((option) => option.key === id)?.name ?? id;
 
   // หัวข้อให้คะแนน = เกณฑ์ในรูบริกที่เลือก
   const criteria = rubric?.criteria ?? [];
@@ -209,9 +186,13 @@ export default function AddAssignmentPage() {
     scheduleValid && validAssignmentSettings(draft),
   ];
 
+  // เมื่อเปลี่ยนรายวิชา รายชื่อผู้ประเมิน / ผู้ถูกประเมินเปลี่ยนตาม จึงล้างที่เลือกไว้
+  const chooseCourse = (courseId: string) =>
+    setDraft((d) => ({ ...d, course_id: courseId, evaluators: [], targets: [], topicOwner: {} }));
+
   // เมื่อเปลี่ยนแบบฟอร์ม ให้เลือกเกณฑ์แรกของแบบฟอร์มนั้นเป็นค่าเริ่มต้น และล้างการแบ่งหัวข้อเดิม
   const chooseForm = (formId: string) => {
-    const rubrics = rubricsForForm(formId);
+    const rubrics = forms.find((f) => f.id === formId)?.rubrics ?? [];
     setDraft((d) => ({ ...d, formId, rubricId: rubrics[0]?.id ?? '', topicOwner: {} }));
   };
 
@@ -228,63 +209,67 @@ export default function AddAssignmentPage() {
   const setTopicOwner = (label: string, evaluator: string) =>
     setDraft((d) => ({ ...d, topicOwner: { ...d.topicOwner, [label]: evaluator } }));
 
+  // ขั้นแบ่งหัวข้อ: ผู้ประเมินที่ไม่ได้รับหัวข้อจะให้คะแนนได้ทุกหัวข้อ — เตือนก่อน แต่ไปต่อได้
+  const goNext = async () => {
+    if (step === 2 && draft.splitByTopic) {
+      const unassigned = draft.evaluators.filter((ev) => !splitPreview.some((s) => s.evaluator === ev));
+      if (unassigned.length > 0) {
+        const names = unassigned.map(evaluatorName).join(', ');
+        const proceed = await alert.confirm(
+          criteria.length < draft.evaluators.length
+            ? 'หัวข้อการประเมินน้อยกว่าผู้ประเมิน'
+            : 'ยังมีผู้ประเมินที่ไม่ได้รับหัวข้อ',
+          criteria.length < draft.evaluators.length
+            ? `มีหัวข้อการประเมิน ${criteria.length} หัวข้อ แต่มีผู้ประเมิน ${draft.evaluators.length} คน ผู้ประเมินที่ไม่ได้รับหัวข้อ (${names}) จะให้คะแนนได้ทุกหัวข้อ ส่วนผู้ที่ได้รับหัวข้อจะเห็นเฉพาะหัวข้อของตัวเอง ต้องการไปต่อหรือไม่`
+            : `ผู้ประเมินที่ยังไม่ได้รับหัวข้อ (${names}) จะให้คะแนนได้ทุกหัวข้อ ส่วนผู้ที่ได้รับหัวข้อจะเห็นเฉพาะหัวข้อของตัวเอง ต้องการไปต่อหรือไม่`,
+          { confirmText: 'ไปต่อ', cancelText: 'กลับไปแก้ไข', icon: 'warning' },
+        );
+        if (!proceed) return;
+      }
+    }
+    setStep((s) => s + 1);
+  };
+
   const handleSave = async () => {
-    if (!stepValid.every(Boolean) || generated === 0 || !selectedCourse) return;
+    if (!stepValid.every(Boolean) || generated === 0 || !selectedCourse || !form || !rubric) return;
     await save({
-      id: editingAssignment?.id ?? uid('asg-'),
       title: draft.title.trim(),
       description: draft.description.trim(),
       is_anonymous: draft.is_anonymous,
       can_resubmit: draft.can_resubmit,
       max_attempts: draft.can_resubmit ? draft.max_attempts : 1,
-      formId: draft.formId,
-      rubricId: draft.rubricId,
-      type: draft.type,
+      form_version_id: form.form_version_id,
+      rubric_id: rubric.id,
+      evaluation_type: draft.type,
       course_id: selectedCourse.id,
-      subjectCode: selectedCourse.course_code,
-      subject: selectedCourse.name,
-      evaluators: draft.evaluators,
-      targets: draft.targets,
-      assignedDate: draft.assignedDate?.toISOString() ?? '',
-      dueDate: draft.dueDate?.toISOString() ?? '',
-      status: editingAssignment?.status === 'closed'
-        ? 'closed'
-        : draft.assignedDate && draft.assignedDate > TODAY ? 'scheduled' : 'active',
-      submitted: editingAssignment?.submitted ?? 0,
-      topicSplit: draft.splitByTopic && splitPreview.length > 0 ? splitPreview : undefined,
+      evaluator_user_ids: draft.evaluators,
+      targets: draft.targets.map((key) => {
+        const [type, id] = key.split(':');
+        return { type: type as AssignmentTargetType, id };
+      }),
+      start_at: draft.assignedDate?.toISOString() ?? '',
+      due_at: draft.dueDate?.toISOString() ?? '',
+      topic_split: draft.splitByTopic && splitPreview.length > 0
+        ? splitPreview.map((s) => ({
+          evaluator_user_id: s.evaluator,
+          rubric_criteria_ids: criteria.filter((c) => s.topics.includes(c.label)).map((c) => c.id),
+        }))
+        : undefined,
     });
   };
 
-  if (isEditing && !editingAssignment) {
-    return (
-      <Stack spacing={3}>
-        <PageHeader title="แก้ไขการมอบหมายงานประเมิน" />
-        <Card sx={softCard}>
-          <CardContent sx={{ textAlign: 'center', py: 6 }}>
-            <InfoOutlinedIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-            <Typography color="text.secondary" sx={{ mt: 1 }}>
-              ไม่พบการมอบหมายที่ต้องการแก้ไข
-            </Typography>
-            <Box sx={{ mt: 2 }}>
-              <Button variant="soft" color={ACCENT.violet} startIcon={ArrowBackIcon} onClick={back}>
-                กลับไปหน้ารายการ
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
-      </Stack>
-    );
-  }
-
   return (
     <Stack spacing={3}>
+      <PageLoadingOverlay
+        open={coursesLoading || formsLoading}
+        title="กำลังเตรียมแบบฟอร์มการมอบหมาย"
+        description="ระบบกำลังดึงรายวิชา แบบฟอร์ม และเกณฑ์ให้คะแนน"
+      />
       <PageHeader
-        title={isEditing ? 'แก้ไขการมอบหมายงานประเมิน' : 'มอบหมายงานประเมินใหม่'}
-        description={isEditing
-          ? `แก้ไขข้อมูลของ “${editingAssignment?.title}”`
-          : 'จับคู่แบบฟอร์มและเกณฑ์ กำหนดผู้ประเมิน ผู้ถูกประเมิน และระยะเวลาดำเนินการ'}
+        title="มอบหมายงานประเมินใหม่"
+        description="จับคู่แบบฟอร์มและเกณฑ์ กำหนดผู้ประเมิน ผู้ถูกประเมิน และระยะเวลาดำเนินการ"
         actions={
-          <Button variant="ghost" color={ACCENT.violet} startIcon={ArrowBackIcon} onClick={leave}>
+          <Button variant="ghost" color={ACCENT.violet} startIcon={ArrowBackIcon} disabled={saving} onClick={leave}>
             กลับ
           </Button>
         }
@@ -397,7 +382,7 @@ export default function AddAssignmentPage() {
                 value={selectedCourse ?? null}
                 loading={coursesLoading}
                 error={coursesError}
-                onChange={(course) => set('course_id', course?.id ?? '')}
+                onChange={(course) => chooseCourse(course?.id ?? '')}
                 onRetry={retryCourses}
               />
               <Grid container spacing={2}>
@@ -409,14 +394,14 @@ export default function AddAssignmentPage() {
                       onChange={(e) => chooseForm(e.target.value)}
                       displayEmpty
                       renderValue={(value) =>
-                        value ? FORMS.find((item) => item.id === value)?.name : (
+                        value ? forms.find((item) => item.id === value)?.name : (
                           <Typography component="span" color="text.disabled">
                             เลือกแบบฟอร์ม
                           </Typography>
                         )
                       }
                     >
-                      {FORMS.map((f) => (
+                      {forms.map((f) => (
                         <MenuItem key={f.id} value={f.id}>
                           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                             <DynamicFormIcon sx={{ fontSize: 18, color: ACCENT.blue }} />
@@ -470,8 +455,8 @@ export default function AddAssignmentPage() {
                   title="แบบฟอร์มและเกณฑ์เชื่อมโยงกันแล้ว"
                 >
                   <strong>{rubric.name}</strong> ผูก <strong>{mappedCriteria}</strong> จาก{' '}
-                  {form.scorableFields.length} ช่องที่ให้คะแนนได้บน <strong>{form.name}</strong> คำนวณด้วย{' '}
-                  <strong>{FORMULA_META[rubric.formula].label}</strong> ผ่านที่ ≥ {rubric.passThreshold}%
+                  {form.scorable_field_count} ช่องที่ให้คะแนนได้บน <strong>{form.name}</strong> คำนวณด้วย{' '}
+                  <strong>{(FORMULA_META[rubric.formula_type as Formula]?.label ?? rubric.formula_type)}</strong> ผ่านที่ ≥ {rubric.pass_threshold}%
                 </WizardNotice>
               )}
             </Stack>
@@ -482,20 +467,24 @@ export default function AddAssignmentPage() {
             <Stack spacing={2}>
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 6 }}>
-                  <PeopleMultiSelect
+                  <CandidateMultiSelect
                     label="ผู้ประเมิน"
                     helperText="ผู้ที่ทำหน้าที่กรอกแบบฟอร์มและให้คะแนน"
                     placeholder="ค้นหาหรือพิมพ์ชื่อผู้ประเมิน…"
+                    options={evaluatorOptions}
+                    loading={candidatesLoading}
                     value={draft.evaluators}
                     color={ACCENT.violet}
                     onChange={(value) => set('evaluators', value)}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
-                  <PeopleMultiSelect
+                  <CandidateMultiSelect
                     label="ผู้ถูกประเมิน"
                     helperText="บุคคลหรือทีมที่จะได้รับการประเมิน"
                     placeholder="ค้นหาหรือพิมพ์ชื่อผู้ถูกประเมิน…"
+                    options={targetOptions}
+                    loading={candidatesLoading}
                     value={draft.targets}
                     color={ACCENT.cyan}
                     onChange={(value) => set('targets', value)}
@@ -689,9 +678,9 @@ export default function AddAssignmentPage() {
                                         color: ACCENT.violet,
                                       }}
                                     >
-                                      {initials(value)}
+                                      {initials(evaluatorName(value))}
                                     </Avatar>
-                                    <span>{value}</span>
+                                    <span>{evaluatorName(value)}</span>
                                   </Stack>
                                 ) : (
                                   <Typography component="span" color="text.disabled">
@@ -712,9 +701,9 @@ export default function AddAssignmentPage() {
                                         color: ACCENT.violet,
                                       }}
                                     >
-                                      {initials(ev)}
+                                      {initials(evaluatorName(ev))}
                                     </Avatar>
-                                    <span>{ev}</span>
+                                    <span>{evaluatorName(ev)}</span>
                                   </Stack>
                                 </MenuItem>
                               ))}
@@ -753,11 +742,11 @@ export default function AddAssignmentPage() {
                                     color: ACCENT.violet,
                                   }}
                                 >
-                                  {initials(s.evaluator)}
+                                  {initials(evaluatorName(s.evaluator))}
                                 </Avatar>
                                 <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                                   <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
-                                    {s.evaluator}
+                                    {evaluatorName(s.evaluator)}
                                   </Typography>
                                   <Typography variant="caption" color="text.secondary">
                                     รับผิดชอบ {s.topics.length} หัวข้อ
@@ -998,7 +987,7 @@ export default function AddAssignmentPage() {
                         <ReviewFlowNode
                           icon={GradeIcon}
                           label="ผลลัพธ์"
-                          value={rubric ? FORMULA_META[rubric.formula].label : '—'}
+                          value={rubric ? (FORMULA_META[rubric.formula_type as Formula]?.label ?? rubric.formula_type) : '—'}
                           color={ACCENT.green}
                         />
                       </Stack>
@@ -1095,10 +1084,10 @@ export default function AddAssignmentPage() {
                                       color: ACCENT.violet,
                                     }}
                                   >
-                                    {initials(s.evaluator)}
+                                    {initials(evaluatorName(s.evaluator))}
                                   </Avatar>
                                   <Typography variant="body2" sx={{ flexGrow: 1, fontWeight: 600 }} noWrap>
-                                    {s.evaluator}
+                                    {evaluatorName(s.evaluator)}
                                   </Typography>
                                   <Chip
                                     label={`${s.topics.length} หัวข้อ`}
@@ -1126,11 +1115,11 @@ export default function AddAssignmentPage() {
           spacing={1}
           sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1 }}
         >
-          <Button variant="solid" color={ACCENT.red} onClick={leave}>
+          <Button variant="solid" color={ACCENT.red} disabled={saving} onClick={leave}>
             ยกเลิก
           </Button>
           {step > 0 && (
-            <Button variant="solid" color={ACCENT.amber} onClick={() => setStep((s) => s - 1)}>
+            <Button variant="solid" color={ACCENT.amber} disabled={saving} onClick={() => setStep((s) => s - 1)}>
               ย้อนกลับ
             </Button>
           )}
@@ -1139,7 +1128,7 @@ export default function AddAssignmentPage() {
               variant="solid"
               color={ACCENT.green}
               disabled={!stepValid[step]}
-              onClick={() => setStep((s) => s + 1)}
+              onClick={goNext}
             >
               ถัดไป
             </Button>
@@ -1148,9 +1137,10 @@ export default function AddAssignmentPage() {
               variant="solid"
               color={ACCENT.green}
               disabled={!stepValid.every(Boolean) || generated === 0}
+              loading={saving}
               onClick={handleSave}
             >
-              {isEditing ? 'บันทึกการแก้ไข' : 'สร้างการมอบหมาย'}
+              สร้างการมอบหมาย
             </Button>
           )}
         </Stack>

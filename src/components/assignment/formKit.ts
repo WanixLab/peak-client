@@ -13,13 +13,20 @@ export const uid = (p: string) => `${p}${(seq += 1)}`;
 export const initials = (name: string) =>
   name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 
+/**
+ * วันเวลาจาก API — server เก็บเวลาไทยไว้ตรง ๆ แล้วส่งมาเป็น ISO ที่ลงท้าย `Z`
+ * จึงตัด `Z` ออกเพื่ออ่านเป็นเวลาท้องถิ่น (แบบเดียวกับ `formatIsoDateTime`)
+ */
+export const serverDate = (value: string) => new Date(value.replace(/Z$/, ''));
+
 /** จำนวนวันจนถึงกำหนด (ติดลบ = เกินกำหนด) พร้อมป้ายและสีแสดงผล */
 export function dueInfo(dueDate: string) {
-  const days = Math.ceil((new Date(dueDate).getTime() - TODAY.getTime()) / 86_400_000);
+  const due = serverDate(dueDate);
+  const days = Math.ceil((due.getTime() - Date.now()) / 86_400_000);
   if (days < 0) return { label: `เกินกำหนด ${-days} วัน`, color: 'error.main' as const };
   if (days === 0) return { label: 'ครบกำหนดวันนี้', color: 'error.main' as const };
   if (days <= 3) return { label: `อีก ${days} วัน`, color: 'warning.main' as const };
-  return { label: `ครบกำหนด ${dateFmt.format(new Date(dueDate))}`, color: 'text.secondary' as const };
+  return { label: `ครบกำหนด ${dateFmt.format(due)}`, color: 'text.secondary' as const };
 }
 
 // รายชื่อสำหรับ suggestion ในตัวช่วยสร้าง ดึงมาจากข้อมูลที่มีอยู่
