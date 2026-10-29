@@ -22,22 +22,22 @@ import Chip from '@/components/common/Chip';
 import FormRenderer from '@/components/form-management/renderer/FormRenderer';
 import {
   answerProgress, evaluationDate, EVALUATIONS_PATH, hasAnswer, scheduleOf,
-  sectionAnswers, type EvaluationPreviewTask,
+  sectionAnswers, type EvaluationTask,
 } from '@/data/myEvaluations';
 import { validatePreviewAnswers } from './evaluationAnswers';
 import { softCard } from '@/theme/surfaces';
 import { ACCENT } from '@/theme/accents';
 
-type Response = EvaluationPreviewTask['response'];
+type Response = EvaluationTask['response'];
 interface Props {
-  task: EvaluationPreviewTask;
+  task: EvaluationTask;
   now: number;
   canManage: boolean;
-  storageError: string;
-  onSave: (id: string, answers: Record<string, unknown>, submit: boolean) => Response;
+  loadError: string;
+  onSave: (id: string, answers: Record<string, unknown>, submit: boolean) => Promise<Response>;
 }
 
-export default function EvaluationWorkspace({ task, now, canManage, storageError, onSave }: Props) {
+export default function EvaluationWorkspace({ task, now, canManage, loadError, onSave }: Props) {
   const router = useRouter();
   const draft = task.assignment.form_version.draft;
   const [answers, setAnswers] = React.useState(task.response.answers);
@@ -47,11 +47,12 @@ export default function EvaluationWorkspace({ task, now, canManage, storageError
   const [confirmLeave, setConfirmLeave] = React.useState(false);
   const [notice, setNotice] = React.useState('');
   const [saveError, setSaveError] = React.useState('');
+  const [saving, setSaving] = React.useState(false);
   const formRef = React.useRef<HTMLDivElement>(null);
   const errorRef = React.useRef<HTMLDivElement>(null);
   const submitted = Boolean(task.response.submitted_at);
   const schedule = scheduleOf(task, now);
-  const readOnly = !canManage || submitted || schedule !== 'open';
+  const readOnly = !canManage || !task.is_mine || submitted || schedule !== 'open';
   const progress = answerProgress(draft, answers);
   const percent = progress.required ? Math.round(progress.requiredAnswered / progress.required * 100) : 100;
   const fingerprint = (data: Record<string, unknown>) => JSON.stringify(draft.sections.map((part, index) => {
@@ -82,23 +83,26 @@ export default function EvaluationWorkspace({ task, now, canManage, storageError
     }
     setConfirmSubmit(true);
   };
-  const save = (submit: boolean) => {
-    if (readOnly) return;
+  const save = async (submit: boolean) => {
+    if (readOnly || saving) return;
     if (submit && validatePreviewAnswers(draft, answers).length) {
       setConfirmSubmit(false);
       requestSubmit();
       return;
     }
+    setSaving(true);
     try {
-      onSave(task.id, answers, submit);
+      await onSave(task.id, answers, submit);
       setSavedAnswers(answers);
       setSaveError('');
       setConfirmSubmit(false);
-      setNotice(submit ? 'ส่งการประเมินตัวอย่างเรียบร้อยแล้ว' : 'บันทึกร่างไว้ในแท็บนี้แล้ว');
+      setNotice(submit ? 'ส่งการประเมินเรียบร้อยแล้ว' : 'บันทึกร่างเรียบร้อยแล้ว');
       if (submit) window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       setConfirmSubmit(false);
       setSaveError(error instanceof Error ? error.message : 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -112,21 +116,16 @@ export default function EvaluationWorkspace({ task, now, canManage, storageError
         </Stack>
       </Stack>
 
-      <Alert severity="info" sx={{ borderRadius: 2.5 }}>พื้นที่ทดลองแบบประเมิน · บันทึกร่างในแท็บนี้ได้ ข้อมูลไม่ถูกส่งเข้าระบบจริงและจะหายเมื่อปิดแท็บ</Alert>
-      {(storageError || saveError) && <Alert severity="error">{saveError || storageError}</Alert>}
+      {(loadError || saveError) && <Alert severity="error">{saveError || loadError}</Alert>}
+      {!task.is_mine && <Alert severity="info">งานนี้เป็นของผู้ประเมิน {task.evaluator_name} · คุณไม่ได้อยู่ในรายชื่อผู้ประเมิน จึงดูได้อย่างเดียว</Alert>}
       {submitted && <Alert severity="success" icon={<CheckCircleRoundedIcon />} sx={{ borderRadius: 2.5 }}>
-        ส่งการประเมินตัวอย่างแล้วเมื่อ {evaluationDate(task.response.submitted_at!)} ขอบคุณสำหรับความคิดเห็นของคุณ สามารถอ่านคำตอบย้อนหลังได้ด้านล่าง
+        ส่งการประเมินแล้วเมื่อ {evaluationDate(task.response.submitted_at!)} ขอบคุณสำหรับความคิดเห็นของคุณ สามารถอ่านคำตอบย้อนหลังได้ด้านล่าง
       </Alert>}
-      {!submitted && readOnly && <Alert severity="warning">{!canManage ? 'คุณมีสิทธิ์ดูข้อมูลเท่านั้น' : schedule === 'upcoming' ? `เปิดให้ประเมินวันที่ ${evaluationDate(task.assignment.start_at)}` : 'พ้นกำหนดส่งแล้ว แบบประเมินนี้เปิดให้ดูรายละเอียดเท่านั้น'}</Alert>}
+      {!submitted && readOnly && task.is_mine && <Alert severity="warning">{!canManage ? 'คุณมีสิทธิ์ดูข้อมูลเท่านั้น' : schedule === 'upcoming' ? `เปิดให้ประเมินวันที่ ${evaluationDate(task.assignment.start_at)}` : 'พ้นกำหนดส่งแล้ว แบบประเมินนี้เปิดให้ดูรายละเอียดเท่านั้น'}</Alert>}
 
       <Card sx={{ display: { lg: 'none' }, p: 2, borderRadius: 2.5 }}>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="body2" sx={{ mb: 1 }}>ข้อบังคับ {progress.requiredAnswered}/{progress.required} · {percent}%</Typography>
-            <LinearProgress variant="determinate" value={percent} sx={{ borderRadius: 4, height: 6 }} />
-          </Box>
-          {!readOnly && <Button size="sm" variant="outlined" startIcon={SaveOutlinedIcon} onClick={() => save(false)}>บันทึกร่าง</Button>}
-        </Stack>
+        <Typography variant="body2" sx={{ mb: 1 }}>ข้อบังคับ {progress.requiredAnswered}/{progress.required} · {percent}%</Typography>
+        <LinearProgress variant="determinate" value={percent} sx={{ borderRadius: 4, height: 6 }} />
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>กำหนดส่ง {evaluationDate(task.assignment.due_at)} · ประมาณ {task.minutes} นาที</Typography>
       </Card>
 
@@ -139,7 +138,7 @@ export default function EvaluationWorkspace({ task, now, canManage, storageError
                   {task.target.type === 'group' ? <GroupsOutlinedIcon /> : <PersonOutlinedIcon />}
                 </Avatar>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'ผู้รับการประเมิน'} · {task.target.code}</Typography>
+                  <Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'ผู้รับการประเมิน'}{task.target.code ? ` · ${task.target.code}` : ''}</Typography>
                   <Typography variant="h6" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{task.target.name}</Typography>
                   <Typography variant="body2" color="text.secondary">{task.assignment.course}</Typography>
                 </Box>
@@ -158,14 +157,15 @@ export default function EvaluationWorkspace({ task, now, canManage, storageError
             <FormRenderer draft={draft} formData={answers} onChange={setAnswers} readOnly={readOnly} />
           </Box>
 
-          <Card sx={softCard}>
+          {/* จุดบันทึก/ส่งบนจอเล็ก — จอใหญ่ใช้แผงด้านขวาที่ติดตามการเลื่อน จึงมีปุ่มส่งที่เดียวต่อหน้าจอ */}
+          <Card sx={(theme) => ({ ...softCard(theme), display: readOnly ? 'block' : { xs: 'block', lg: 'none' } })}>
             <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
                 <Box>
                   <Typography sx={{ fontWeight: 700 }}>{submitted ? 'การประเมินเสร็จสมบูรณ์' : 'ตรวจสอบก่อนส่ง'}</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>คำถามที่มี * จำเป็นต้องตอบ ส่วนคำถามอื่นสามารถเว้นได้</Typography>
                 </Box>
-                {!readOnly && <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}><Button variant="outlined" startIcon={SaveOutlinedIcon} onClick={() => save(false)}>บันทึกร่าง</Button><Button startIcon={SendRoundedIcon} color={task.color} onClick={requestSubmit}>ตรวจสอบและส่ง</Button></Stack>}
+                {!readOnly && <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}><Button variant="outlined" startIcon={SaveOutlinedIcon} loading={saving} onClick={() => void save(false)}>บันทึกร่าง</Button><Button startIcon={SendRoundedIcon} color={task.color} disabled={saving} onClick={requestSubmit}>ส่งการประเมิน</Button></Stack>}
                 {readOnly && <Button variant="outlined" onClick={goBack}>กลับไปที่รายการ</Button>}
               </Stack>
             </CardContent>
@@ -207,27 +207,27 @@ export default function EvaluationWorkspace({ task, now, canManage, storageError
               <Typography variant="caption" color="text.secondary">กำหนดส่ง</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, mb: 2 }}>{evaluationDate(task.assignment.due_at)}</Typography>
               {!readOnly && <Stack spacing={1}>
-                <Button fullWidth startIcon={SaveOutlinedIcon} variant="outlined" color={task.color} onClick={() => save(false)}>บันทึกร่าง</Button>
-                <Button fullWidth startIcon={SendRoundedIcon} color={task.color} onClick={requestSubmit}>ส่งการประเมิน</Button>
+                <Button fullWidth startIcon={SaveOutlinedIcon} variant="outlined" color={task.color} loading={saving} onClick={() => void save(false)}>บันทึกร่าง</Button>
+                <Button fullWidth startIcon={SendRoundedIcon} color={task.color} disabled={saving} onClick={requestSubmit}>ส่งการประเมิน</Button>
                 <Typography variant="caption" color={dirty ? 'warning.main' : 'text.secondary'} sx={{ textAlign: 'center' }} aria-live="polite">
-                  {dirty ? 'มีคำตอบที่ยังไม่ได้บันทึก' : task.response.saved_at ? 'บันทึกไว้ในแท็บนี้แล้ว' : 'บันทึกร่างเพื่อกลับมาทำต่อ'}
+                  {dirty ? 'มีคำตอบที่ยังไม่ได้บันทึก' : task.response.saved_at ? `บันทึกร่างล่าสุด ${evaluationDate(task.response.saved_at)}` : 'บันทึกร่างเพื่อกลับมาทำต่อ'}
                 </Typography>
               </Stack>}
               {readOnly && <Chip label={submitted ? 'ส่งแล้ว · ดูคำตอบย้อนหลัง' : 'อ่านอย่างเดียว'} color={submitted ? ACCENT.green : ACCENT.slate} icon={LockOutlinedIcon} size="sm" />}
             </CardContent>
           </Card>
-          <Typography variant="caption" color="text.secondary" sx={{ px: 1, display: { xs: 'none', lg: 'block' }, lineHeight: 1.8 }}>ตอบตามผลงานและประสบการณ์จริง คุณสามารถบันทึกร่างระหว่างทำได้ เมื่อส่งแล้วจะไม่สามารถแก้ไขคำตอบในตัวอย่างนี้</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ px: 1, display: { xs: 'none', lg: 'block' }, lineHeight: 1.8 }}>ตอบตามผลงานและประสบการณ์จริง คุณสามารถบันทึกร่างระหว่างทำได้ เมื่อส่งแล้วจะไม่สามารถแก้ไขคำตอบได้</Typography>
         </Stack>
       </Box>
 
       <Dialog open={confirmSubmit} onClose={() => setConfirmSubmit(false)} fullWidth maxWidth="xs" aria-labelledby="submit-evaluation-title">
         <DialogTitle id="submit-evaluation-title">พร้อมส่งการประเมินแล้ว?</DialogTitle>
-        <DialogContent><Stack spacing={2}><Alert severity="success">ตอบข้อบังคับครบ {progress.required} ข้อแล้ว</Alert><Typography variant="body2">{task.target.code} · {task.target.name}</Typography><Typography variant="body2" color="text.secondary">หลังส่งจะดูคำตอบได้อย่างเดียว นี่เป็นการส่งตัวอย่างในแท็บนี้ ยังไม่บันทึกเข้าระบบจริง</Typography></Stack></DialogContent>
-        <DialogActions sx={{ p: 2.5 }}><Button variant="ghost" onClick={() => setConfirmSubmit(false)}>กลับไปตรวจสอบ</Button><Button disabled={readOnly} onClick={() => save(true)} startIcon={SendRoundedIcon}>ยืนยันส่ง</Button></DialogActions>
+        <DialogContent><Stack spacing={2}><Alert severity="success">ตอบข้อบังคับครบ {progress.required} ข้อแล้ว</Alert><Typography variant="body2">{task.target.code ? `${task.target.code} · ` : ''}{task.target.name}</Typography><Typography variant="body2" color="text.secondary">หลังส่งจะดูคำตอบได้อย่างเดียว ไม่สามารถแก้ไขได้อีก</Typography></Stack></DialogContent>
+        <DialogActions sx={{ p: 2.5 }}><Button variant="ghost" disabled={saving} onClick={() => setConfirmSubmit(false)}>กลับไปตรวจสอบ</Button><Button disabled={readOnly} loading={saving} onClick={() => void save(true)} startIcon={SendRoundedIcon}>ยืนยันส่ง</Button></DialogActions>
       </Dialog>
       <Dialog open={confirmLeave} onClose={() => setConfirmLeave(false)} fullWidth maxWidth="xs" aria-labelledby="leave-evaluation-title">
         <DialogTitle id="leave-evaluation-title">มีคำตอบที่ยังไม่ได้บันทึก</DialogTitle>
-        <DialogContent>กลับไปบันทึกร่างก่อนออก เพื่อเก็บคำตอบไว้ทำต่อในแท็บนี้</DialogContent>
+        <DialogContent>กลับไปบันทึกร่างก่อนออก เพื่อเก็บคำตอบไว้ทำต่อ</DialogContent>
         <DialogActions sx={{ p: 2 }}><Button variant="ghost" onClick={() => router.push(EVALUATIONS_PATH)}>ออกโดยไม่บันทึก</Button><Button onClick={() => setConfirmLeave(false)}>กลับไปทำต่อ</Button></DialogActions>
       </Dialog>
       <Snackbar open={Boolean(notice)} autoHideDuration={4000} onClose={() => setNotice('')} message={notice} />

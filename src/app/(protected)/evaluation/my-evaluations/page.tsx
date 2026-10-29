@@ -22,7 +22,7 @@ import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { usePagePermission } from '@/components/layout/PagePermission';
 import { answerProgress, statusOf, scheduleOf, evaluationDate as formatDate, EVALUATIONS_PATH } from '@/data/myEvaluations';
-import { useEvaluationPreview } from '@/components/evaluation/useEvaluationPreview';
+import { useMyEvaluations } from '@/components/evaluation/useMyEvaluations';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 
@@ -35,7 +35,7 @@ const statusMeta = {
 export default function MyEvaluationsPage() {
   const { canManage } = usePagePermission();
   const router = useRouter();
-  const { tasks, ready, now, error } = useEvaluationPreview();
+  const { tasks, ready, now, error } = useMyEvaluations();
   const [category, setCategory] = React.useState('all');
   const [tab, setTab] = React.useState('all');
   const [search, setSearch] = React.useState('');
@@ -51,12 +51,12 @@ export default function MyEvaluationsPage() {
       && (!query || [task.assignment.title, task.assignment.course, task.assignment.form_version.name, task.target.code, task.target.name].join(' ').toLocaleLowerCase().includes(query));
   }).sort((a, b) => sort === 'name' ? a.assignment.title.localeCompare(b.assignment.title, 'th') : Date.parse(a.assignment.due_at) - Date.parse(b.assignment.due_at));
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)));
+  const filtersActive = Boolean(category !== 'all' || search || course !== 'all' || targetType !== 'all' || tab !== 'all' || sort !== 'due');
   const reset = () => { setCategory('all'); setSearch(''); setCourse('all'); setTargetType('all'); setTab('all'); setSort('due'); setPage(1); };
   const changeFilter = (setter: (value: string) => void) => (value: string) => { setter(value); setPage(1); };
   return <Stack spacing={3}>
-    <PageHeader title="งานประเมินของฉัน" eyebrow="MY EVALUATIONS" icon={AssignmentOutlinedIcon} description="ติดตามงานที่ได้รับมอบหมาย ประเมินตามเกณฑ์ และตรวจสอบรายการที่ส่งแล้ว" actions={<Chip label="ตัวอย่างหน้าประเมิน" color={ACCENT.amber} variant="solid" />} />
-    <Alert severity="info">ข้อมูลตัวอย่างสำหรับแสดงรูปแบบการใช้งาน ยังไม่ได้เชื่อมต่อรายการงานประเมินจริง ร่างตัวอย่างเก็บไว้ในแท็บนี้และเปิดทำต่อได้ จนกว่าจะปิดแท็บ</Alert>
-    {error && <Alert severity="warning">{error}</Alert>}
+    <PageHeader title="งานประเมินของฉัน" eyebrow="MY EVALUATIONS" icon={AssignmentOutlinedIcon} description="ติดตามงานที่ได้รับมอบหมาย ประเมินตามเกณฑ์ และตรวจสอบรายการที่ส่งแล้ว" />
+    {error && <Alert severity="error">{error}</Alert>}
     <Grid container spacing={2}>
       {([
         ['all', 'งานทั้งหมด', AssignmentOutlinedIcon, ACCENT.violet, 'รายการที่ได้รับมอบหมาย'],
@@ -65,35 +65,64 @@ export default function MyEvaluationsPage() {
         ['submitted', 'ส่งแล้ว', CheckCircleOutlineIcon, ACCENT.green, 'ตรวจสอบการประเมินย้อนหลัง'],
       ] as const).map(([key, label, icon, color, caption]) => <Grid key={key} size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label={label} value={ready ? counts[key] : '—'} icon={icon} color={color} caption={caption} onClick={() => { setTab(key); setPage(1); }} /></Grid>)}
     </Grid>
+
+    {/* ค้นหา / กรอง — หัวข้อ + แท็บสถานะ + แถวค้นหาและตัวกรองอยู่ในการ์ดเดียว */}
     <Card sx={softCard}>
       <Box sx={{ px: { xs: 2, sm: 3 }, pt: 2.5 }}>
-        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Box><Typography variant="h6" sx={{ fontWeight: 700 }}>รายการประเมิน</Typography><Typography variant="body2" color="text.secondary">งานของคุณแยกตามผู้รับการประเมินและแบบฟอร์มที่มอบหมาย</Typography></Box><Chip label={`${counts.all} งาน`} color={ACCENT.violet} /></Stack>
-        <Tabs value={tab} onChange={(_, value: string) => { setTab(value); setPage(1); }} variant="scrollable" scrollButtons="auto" aria-label="สถานะงานประเมิน" sx={{ mt: 2 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: 1.5 }}>
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>รายการประเมิน</Typography>
+            <Typography variant="body2" color="text.secondary">ค้นหาและกรองงานตามสถานะ รายวิชา และผู้รับการประเมิน</Typography>
+          </Box>
+          <Chip
+            label={filtered.length === counts.all ? `${counts.all} งาน` : `แสดง ${filtered.length} จาก ${counts.all} งาน`}
+            color={ACCENT.violet}
+            variant="soft"
+          />
+        </Stack>
+        <Tabs value={tab} onChange={(_, value: string) => { setTab(value); setPage(1); }} variant="scrollable" scrollButtons="auto" aria-label="สถานะงานประเมิน" sx={{ mt: 1.5 }}>
           {([['all', 'ทั้งหมด'], ['pending', 'ยังไม่เริ่ม'], ['draft', 'กำลังประเมิน'], ['submitted', 'ส่งแล้ว']] as const).map(([key, label]) => <Tab key={key} value={key} label={`${label} (${counts[key]})`} />)}
         </Tabs>
-      </Box><Divider />
-      <Box sx={{ p: { xs: 1.5, sm: 2.5 } }}>
-        <FilterBar disableBorder align="right" leading={<Typography variant="subtitle2">รายการประเมิน {filtered.length} รายการ</Typography>} search={{ value: search, onChange: changeFilter(setSearch), placeholder: 'ค้นหางาน กลุ่ม นักศึกษา หรือแบบฟอร์ม…' }} filters={[
-          { key: 'category', label: 'แบบประเมิน', value: category, onChange: changeFilter(setCategory), options: [{ value: 'all', label: 'ทุกแบบประเมิน' }, ...Array.from(new Set(tasks.map((task) => task.category))).map((value) => ({ value, label: value }))] },
-          { key: 'course', label: 'รายวิชา', value: course, onChange: changeFilter(setCourse), options: [{ value: 'all', label: 'ทุกรายวิชา' }, ...Array.from(new Set(tasks.map((task) => task.assignment.course))).map((value) => ({ value, label: value }))], minWidth: 230 },
-          { key: 'target', label: 'ผู้รับการประเมิน', value: targetType, onChange: changeFilter(setTargetType), options: [{ value: 'all', label: 'ทุกประเภท' }, { value: 'group', label: 'กลุ่ม' }, { value: 'student', label: 'นักศึกษา' }] },
-          { key: 'sort', label: 'เรียงตาม', value: sort, onChange: changeFilter(setSort), options: [{ value: 'due', label: 'กำหนดส่งใกล้ที่สุด' }, { value: 'name', label: 'ชื่องานประเมิน' }] },
-        ]} active={Boolean(category !== 'all' || search || course !== 'all' || targetType !== 'all' || tab !== 'all' || sort !== 'due')} onReset={reset} />
+      </Box>
+      <Divider />
+      <Box
+        sx={{
+          px: { xs: 2, sm: 3 },
+          py: 2,
+          // จอใหญ่: ทุกช่องอยู่บรรทัดเดียวและยืดเต็มความกว้างแถว (ช่องค้นหากว้างสุด) — จอเล็กยังขึ้นบรรทัดใหม่ตามปกติ
+          '& [data-filter-bar]': { flexWrap: { lg: 'nowrap' } },
+          '& [data-filter-bar] .MuiTextField-root': { flex: { lg: '1 1 150px' }, minWidth: { lg: 0 } },
+          '& [data-filter-bar] .MuiTextField-root:first-of-type': { flex: { lg: '2 1 240px' }, width: { lg: 'auto' } },
+        }}
+      >
+        <FilterBar
+          disableCard
+          search={{ value: search, onChange: changeFilter(setSearch), placeholder: 'ค้นหางาน กลุ่ม นักศึกษา หรือแบบฟอร์ม…', minWidth: 340 }}
+          filters={[
+            { key: 'category', label: 'แบบประเมิน', value: category, onChange: changeFilter(setCategory), minWidth: 170, options: [{ value: 'all', label: 'ทุกแบบประเมิน' }, ...Array.from(new Set(tasks.map((task) => task.category))).map((value) => ({ value, label: value }))] },
+            { key: 'course', label: 'รายวิชา', value: course, onChange: changeFilter(setCourse), minWidth: 230, options: [{ value: 'all', label: 'ทุกรายวิชา' }, ...Array.from(new Set(tasks.map((task) => task.assignment.course))).map((value) => ({ value, label: value }))] },
+            { key: 'target', label: 'ผู้รับการประเมิน', value: targetType, onChange: changeFilter(setTargetType), minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, { value: 'group', label: 'กลุ่ม' }, { value: 'student', label: 'นักศึกษา' }] },
+            { key: 'sort', label: 'เรียงตาม', value: sort, onChange: changeFilter(setSort), minWidth: 190, options: [{ value: 'due', label: 'กำหนดส่งใกล้ที่สุด' }, { value: 'name', label: 'ชื่องานประเมิน' }] },
+          ]}
+          active={filtersActive}
+          onReset={reset}
+        />
       </Box>
     </Card>
-    {!ready ? <Grid container spacing={2}>{[0, 1, 2].map((id) => <Grid key={id} size={{ xs: 12, md: 6, xl: 4 }}><Skeleton variant="rounded" height={330} /></Grid>)}</Grid> : filtered.length === 0 ? <Card sx={softCard}><Stack spacing={1.5} sx={{ alignItems: 'center', py: 7, px: 2 }}><SearchOffIcon sx={{ fontSize: 48, color: 'text.disabled' }} /><Typography variant="h6">ไม่พบงานประเมินที่ตรงกับการค้นหา</Typography><Typography color="text.secondary">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</Typography><Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button></Stack></Card> : <Grid container spacing={2.5}>
+
+    {!ready ? <Grid container spacing={2}>{[0, 1, 2].map((id) => <Grid key={id} size={{ xs: 12, md: 6, xl: 4 }}><Skeleton variant="rounded" height={330} /></Grid>)}</Grid> : filtered.length === 0 ? <Card sx={softCard}><Stack spacing={1.5} sx={{ alignItems: 'center', py: 7, px: 2 }}><SearchOffIcon sx={{ fontSize: 48, color: 'text.disabled' }} />{tasks.length === 0 ? <><Typography variant="h6">ยังไม่มีงานประเมินที่ได้รับมอบหมาย</Typography><Typography color="text.secondary">เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่</Typography></> : <><Typography variant="h6">ไม่พบงานประเมินที่ตรงกับการค้นหา</Typography><Typography color="text.secondary">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</Typography><Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button></>}</Stack></Card> : <Grid container spacing={2.5}>
       {filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((task) => {
         const status = statusOf(task); const meta = statusMeta[status]; const schedule = scheduleOf(task, now);
         const { answered: rated, total } = answerProgress(task.assignment.form_version.draft, task.response.answers);
         const progress = total ? Math.round(rated / total * 100) : 0;
-        const editable = canManage && schedule === 'open' && status !== 'submitted';
+        const editable = canManage && task.is_mine && schedule === 'open' && status !== 'submitted';
         const soon = schedule === 'open' && Date.parse(task.assignment.due_at) - now <= 3 * 86400000 && status !== 'submitted';
         return <Grid key={task.id} size={{ xs: 12, md: 6, xl: 4 }}>
           <Card sx={(theme) => ({ ...softCard(theme), height: '100%', borderTop: `3px solid ${task.color}`, transition: 'box-shadow .2s', '&:hover': { boxShadow: `0 16px 36px -24px ${alpha(ACCENT.violet, 0.5)}` } })}>
             <CardContent sx={{ p: 2.5, height: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Avatar variant="rounded" sx={{ bgcolor: alpha(ACCENT.violet, 0.09), color: ACCENT.violet }}>{task.target.type === 'group' ? <GroupsOutlinedIcon /> : <PersonOutlineIcon />}</Avatar><Chip label={meta.label} color={meta.color} size="sm" /></Stack>
               <Chip label={task.category} color={task.color} size="sm" /><Box><Typography variant="caption" color="text.secondary">{task.assignment.course}</Typography><Typography variant="h6" sx={{ fontSize: 17, fontWeight: 700, mt: 0.5, lineHeight: 1.5 }}>{task.assignment.title}</Typography></Box>
-              <Box sx={{ px: 1.5, py: 1.25, borderRadius: 2, bgcolor: 'action.hover' }}><Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'นักศึกษาที่รับการประเมิน'}</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{task.target.code} · {task.target.name}</Typography></Box>
+              <Box sx={{ px: 1.5, py: 1.25, borderRadius: 2, bgcolor: 'action.hover' }}><Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'นักศึกษาที่รับการประเมิน'}</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{task.target.code ? `${task.target.code} · ` : ''}{task.target.name}</Typography>{!task.is_mine && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>ผู้ประเมิน · {task.evaluator_name}</Typography>}</Box>
               <Typography variant="body2" color="text.secondary">{task.assignment.form_version.name} · v{task.assignment.form_version.version_no}</Typography><Typography variant="caption" color="text.secondary">{task.assignment.form_version.draft.sections.length} ส่วน · {total} คำถาม · ประมาณ {task.minutes} นาที</Typography>
               <Box sx={{ mt: 'auto' }}><Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.75 }}><Typography variant="caption" color="text.secondary">ประเมินแล้ว {rated}/{total} ข้อ</Typography><Typography variant="caption" sx={{ fontWeight: 700 }}>{progress}%</Typography></Stack><LinearProgress variant="determinate" value={progress} sx={{ height: 5, borderRadius: 3, bgcolor: alpha(meta.color, 0.1), '& .MuiLinearProgress-bar': { bgcolor: meta.color } }} /></Box>
               <Divider />
