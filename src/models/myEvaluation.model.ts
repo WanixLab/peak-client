@@ -17,6 +17,18 @@ export interface MyEvaluationValueDto {
   option_ids: string[];
 }
 
+/** A member of a group target, as shown to the evaluator. */
+export interface MyEvaluationTargetMemberDto {
+  user_id: string;
+  /** Student code (empty when the member is not a student). */
+  code: string;
+  name: string;
+  /** Role in the group (user_types.code), e.g. LEADER / MEMBER. */
+  role: string;
+  role_name: string;
+  position: string | null;
+}
+
 export interface MyEvaluationTaskDto {
   /** `evaluation_tasks.id` */
   id: string;
@@ -34,8 +46,16 @@ export interface MyEvaluationTaskDto {
     max_attempts: number;
     form_version: { id: string; name: string; version_no: number };
   };
-  target: { type: 'student' | 'group'; code: string; name: string };
+  target: {
+    type: 'student' | 'group';
+    code: string;
+    name: string;
+    /** Group members in the assignment's course (group targets only; leader first). */
+    members?: MyEvaluationTargetMemberDto[];
+  };
   evaluator: { id: string; name: string };
+  /** How many times this task has been submitted (resubmission allowed while < max_attempts). */
+  submitted_count: number;
   /** Whether the signed-in user is this task's evaluator — only then can they answer it. */
   is_mine: boolean;
   /** Fields owned by other evaluators when topics are split — not shown. */

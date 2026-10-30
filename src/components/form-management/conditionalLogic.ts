@@ -1,4 +1,6 @@
 import type { BuilderConditionDraft, FormDraft } from '@/models';
+import { richTextToPlainText } from './renderer/richText';
+import { isNumericField, isOptionField } from './builder/formBuilder';
 
 export const CONDITION_OPERATORS = {
   equals: 'เท่ากับ', not_equals: 'ไม่เท่ากับ', contains: 'มีคำตอบ / ข้อความ',
@@ -16,7 +18,7 @@ export function matchesCondition(rule: BuilderConditionDraft, value: unknown): b
   if (isEmptyAnswer(value)) return false;
   const compare = rule.compare_value;
   const equal = Array.isArray(value) ? value.some((item) => String(item) === compare) : String(value) === compare;
-  const contains = Array.isArray(value) ? equal : String(value).includes(compare);
+  const contains = Array.isArray(value) ? equal : (typeof value === 'string' ? richTextToPlainText(value) : String(value)).includes(compare);
   switch (rule.operator) {
     case 'equals': return equal;
     case 'not_equals': return !equal;
@@ -101,9 +103,9 @@ export function conditionErrors(draft: FormDraft): string[] {
       if (!['is_empty', 'is_not_empty'].includes(rule.operator)) {
         if (!rule.compare_value.trim()) errors.push(`“${field?.label}” กรุณาระบุคำตอบที่ใช้เปรียบเทียบ`);
         if (['greater_than', 'greater_than_or_equal', 'less_than', 'less_than_or_equal'].includes(rule.operator)
-          && (source?.field_type !== 'number' || !Number.isFinite(Number(rule.compare_value)))) errors.push(`“${field?.label}” เงื่อนไขเปรียบเทียบตัวเลขต้องใช้คำถามและค่าที่เป็นตัวเลข`);
+          && (!source || !isNumericField(source.field_type) || !Number.isFinite(Number(rule.compare_value)))) errors.push(`“${field?.label}” เงื่อนไขเปรียบเทียบตัวเลขต้องใช้คำถามและค่าที่เป็นตัวเลข`);
         if (source?.field_type === 'yes_no' && !['true', 'false'].includes(rule.compare_value)) errors.push(`“${field?.label}” กรุณาเลือกใช่หรือไม่ใช่ใหม่`);
-        if (source && ['radio', 'dropdown', 'checkbox'].includes(source.field_type) && !source.options.some((option) => option.value === rule.compare_value)) errors.push(`“${field?.label}” ตัวเลือกต้นทางถูกเปลี่ยนหรือลบ กรุณาเลือกใหม่`);
+        if (source && isOptionField(source.field_type) && source.field_type !== 'yes_no' && !source.options.some((option) => option.value === rule.compare_value)) errors.push(`“${field?.label}” ตัวเลือกต้นทางถูกเปลี่ยนหรือลบ กรุณาเลือกใหม่`);
       }
     }
     visiting.delete(code); visited.add(code);

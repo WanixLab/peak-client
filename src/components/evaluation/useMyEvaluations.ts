@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { listMine, saveResponse } from '@/services/myEvaluationService';
-import { scheduleOf, type EvaluationTask } from '@/data/myEvaluations';
+import { canResubmit, scheduleOf, type EvaluationTask } from '@/data/myEvaluations';
 import type { MyEvaluationFormVersionDto } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
 import { toEvaluationTask, toResponseValues } from './myEvaluationAdapter';
@@ -37,7 +37,9 @@ export function useMyEvaluations() {
   /** บันทึกร่าง (submit=false) หรือส่งการประเมิน — คืนคำตอบล่าสุดจาก server */
   const save = async (id: string, answers: Record<string, unknown>, submit: boolean) => {
     const task = tasks.find((item) => item.id === id);
-    if (!task || !task.is_mine || task.response.submitted_at || scheduleOf(task, Date.now()) !== 'open') {
+    const editable = task && task.is_mine && scheduleOf(task, Date.now()) === 'open'
+      && (!task.response.submitted_at || canResubmit(task, Date.now()));
+    if (!task || !editable) {
       throw new Error('งานนี้ไม่เปิดให้แก้ไขแล้ว กรุณากลับไปตรวจสอบรายการ');
     }
     const saved = await saveResponse(id, { values: toResponseValues(task.assignment.form_version.draft, answers), submit });

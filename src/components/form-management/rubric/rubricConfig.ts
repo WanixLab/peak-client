@@ -19,8 +19,8 @@ export const FORMULA_LABEL: Record<RubricFormulaType, string> = {
 };
 
 export const FORMULA_HELP: Record<RubricFormulaType, string> = {
-  sum: 'นำคะแนนที่ได้จากทุกหัวข้อมาบวกกัน โดยไม่ใช้น้ำหนักจาก Form',
-  average: 'นำคะแนนทุกหัวข้อมารวมแล้วหารด้วยจำนวนหัวข้อ โดยไม่ใช้น้ำหนักจาก Form',
+  sum: 'นำคะแนนที่ได้จากทุกหัวข้อมาบวกกัน โดยไม่ใช้น้ำหนัก',
+  average: 'นำคะแนนทุกหัวข้อมารวมแล้วหารด้วยจำนวนหัวข้อ โดยไม่ใช้น้ำหนัก',
   weighted_sum: 'นำคะแนนแต่ละหัวข้อมาคิดตามน้ำหนักแล้วรวม เหมาะเมื่อน้ำหนักรวมครบ 100%',
   weighted_average: 'นำคะแนนมาคิดตามน้ำหนัก แล้วหารด้วยน้ำหนักรวม ผลลัพธ์ยังอยู่ในช่วงคะแนนเดิม',
 };
@@ -56,7 +56,8 @@ export const rubricWeight = (rubric: RubricDto): number =>
 /**
  * One answerable question of the selected version, flattened out of its
  * section so a criterion can be bound to it. `scored` marks the questions that
- * actually carry a `form_field_scoring` row.
+ * actually carry a `form_field_scoring` row. The score values are stored on the
+ * form but edited from the rubric; weight lives only on the criterion.
  */
 export interface FieldChoice {
   id: string;
@@ -66,5 +67,17 @@ export interface FieldChoice {
   scoringType: string | null;
   minScore: number | null;
   maxScore: number | null;
-  weight: number | null;
+  canUseDecimal: boolean;
+  options: Array<{ id: string; label: string; score: number | null }>;
 }
+
+/** "1–5 คะแนน" for a numeric range, the option scores for a choice question. */
+export const fieldScoreSummary = (field: FieldChoice): string => {
+  if (field.scoringType === 'option' && field.options.length) {
+    return field.options.map((option) => `${option.label} = ${option.score ?? '–'}`).join(' · ');
+  }
+  if (field.minScore != null || field.maxScore != null) {
+    return `${field.minScore ?? '–'}–${field.maxScore ?? '–'} คะแนน`;
+  }
+  return 'ยังไม่ได้ตั้งคะแนน';
+};

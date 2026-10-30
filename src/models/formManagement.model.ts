@@ -9,7 +9,12 @@ export type FormFieldType =
   | 'radio'
   | 'checkbox'
   | 'dropdown'
-  | 'yes_no';
+  | 'yes_no'
+  | 'rating_scale'
+  | 'likert'
+  | 'emoji'
+  | 'star_rating'
+  | 'linear_scale';
 
 export type FormScoringType = 'numeric' | 'option' | 'manual';
 
@@ -272,6 +277,8 @@ export interface BuilderFieldDraft {
   max_length?: number;
   options: BuilderOptionDraft[];
   scoring: BuilderScoringDraft;
+  /** Answer increment of a numeric question — 0.5 lets a star rating take half stars. */
+  step?: number;
 }
 
 export type ConditionOperator = 'equals' | 'not_equals' | 'greater_than' | 'greater_than_or_equal' | 'less_than' | 'less_than_or_equal' | 'contains' | 'not_contains' | 'is_empty' | 'is_not_empty';
@@ -411,6 +418,14 @@ export interface SaveRubricCriterionInput {
   weight: number;
   sort_order?: number;
   level_template_code?: 'five_level' | 'three_level';
+}
+
+/** Score settings of the question a `field`-mode criterion is linked to. */
+export interface SaveCriterionFieldScoringInput {
+  min_score?: number | null;
+  max_score?: number | null;
+  can_use_decimal?: boolean;
+  options?: Array<{ id: string; score: number }>;
 }
 
 export interface SaveRubricLevelInput {

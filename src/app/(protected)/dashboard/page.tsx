@@ -4,6 +4,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
+  Alert,
   Box,
   Card,
   CardContent,
@@ -36,24 +37,24 @@ import {
 } from '@/components/charts/DashboardApexCharts';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import { useScoreReport } from '@/components/score/useScoreReport';
 import {
   ASSIGNMENT_STATUS_META,
   EVALUATION_TYPE_META,
-  REPORT_ASSIGNMENTS,
   REPORT_ASSIGNMENT_STATUSES,
   REPORT_EVALUATION_TYPES,
-  REPORT_FACULTIES,
-  REPORT_NOW,
+  facultiesOf,
   type EvaluationAssignmentReport,
-} from '@/data/scoreReportMock';
+} from '@/data/scoreReport';
 
 const DAY = 86_400_000;
 const percent = (part: number, whole: number) => whole > 0 ? Math.round((part / whole) * 100) : 0;
 const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
 const timeFormat = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit' });
 
-function daysToDue(assignment: EvaluationAssignmentReport): number {
-  return Math.ceil((new Date(assignment.due_at).getTime() - REPORT_NOW.getTime()) / DAY);
+function daysToDue(assignment: EvaluationAssignmentReport, now: number): number {
+  return Math.ceil((new Date(assignment.due_at).getTime() - now) / DAY);
 }
 
 function weekStart(iso: string): number {
@@ -222,23 +223,27 @@ export default function DashboardPage() {
   const [facultyId, setFacultyId] = React.useState('all');
   const [assignmentStatus, setAssignmentStatus] = React.useState('all');
   const [evaluationType, setEvaluationType] = React.useState('all');
-  const [refreshedAt, setRefreshedAt] = React.useState<Date>(REPORT_NOW);
+  const report = useScoreReport('dashboard');
+  // "ตอนนี้" ของรายงาน = เวลาที่ server สร้างข้อมูล (เวลาไทยแบบเดียวกับวันที่ในงาน)
+  const refreshedAt = report.generatedAt;
+  const now = refreshedAt?.getTime() ?? 0;
+  const faculties = React.useMemo(() => facultiesOf(report.assignments), [report.assignments]);
 
   const assignments = React.useMemo(
-    () => REPORT_ASSIGNMENTS.filter((assignment) =>
+    () => report.assignments.filter((assignment) =>
       (facultyId === 'all' || assignment.course.department.faculty_id === facultyId) &&
       (assignmentStatus === 'all' || assignment.status.code === assignmentStatus) &&
       (evaluationType === 'all' || assignment.evaluation_type === evaluationType),
     ),
-    [assignmentStatus, evaluationType, facultyId],
+    [assignmentStatus, evaluationType, facultyId, report.assignments],
   );
 
   const stats = React.useMemo<AssignmentStat[]>(() => assignments.map((assignment) => {
     const completed = assignment.matches.filter((match) => match.task.status.code === 'COMPLETED').length;
     const inProgress = assignment.matches.filter((match) => match.task.status.code === 'IN_PROGRESS').length;
     const waiting = assignment.matches.length - completed - inProgress;
-    return { assignment, total: assignment.matches.length, completed, inProgress, waiting, pending: waiting + inProgress, days: daysToDue(assignment) };
-  }), [assignments]);
+    return { assignment, total: assignment.matches.length, completed, inProgress, waiting, pending: waiting + inProgress, days: daysToDue(assignment, now) };
+  }), [assignments, now]);
 
   const aggregate = React.useMemo(() => {
     const total = stats.reduce((sum, item) => sum + item.total, 0);
@@ -263,7 +268,7 @@ export default function DashboardPage() {
         submitted.set(week, (submitted.get(week) ?? 0) + 1);
       }
     }));
-    const currentWeek = weekStart(REPORT_NOW.toISOString());
+    const currentWeek = weekStart(new Date(now).toISOString());
     return Array.from({ length: 8 }, (_, index) => {
       const week = currentWeek - (7 - index) * 7 * DAY;
       return {
@@ -272,7 +277,7 @@ export default function DashboardPage() {
         submitted: submitted.get(week) ?? 0,
       };
     });
-  }, [assignments]);
+  }, [assignments, now]);
 
   const courseProgress = React.useMemo(() => Array.from(new Set(assignments.map((assignment) => assignment.course_id))).map((courseId) => {
     const courseStats = stats.filter((item) => item.assignment.course_id === courseId);
@@ -333,23 +338,25 @@ export default function DashboardPage() {
           <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
             <Box>
               <Typography variant="caption" sx={{ display: 'block', color: 'inherit', opacity: 0.72 }}>อัปเดตล่าสุด</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 750, color: 'inherit' }}>{timeFormat.format(refreshedAt)}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 750, color: 'inherit' }}>{refreshedAt ? timeFormat.format(refreshedAt) : '—'}</Typography>
             </Box>
-            <Button variant="soft" color="#ffffff" startIcon={RefreshIcon} onClick={() => setRefreshedAt(new Date())}>รีเฟรช</Button>
+            <Button variant="soft" color="#ffffff" startIcon={RefreshIcon} disabled={report.loading} onClick={report.reload}>รีเฟรช</Button>
           </Stack>
         }
       />
+      <PageLoadingOverlay open={report.loading} title="กำลังโหลดแดชบอร์ด" description="ระบบกำลังดึงงานประเมินและสถานะล่าสุด" />
+      {report.error && <Alert severity="error">{report.error}</Alert>}
 
       <FilterBar
         filters={[
-          { key: 'faculty', label: 'คณะ', value: facultyId, onChange: setFacultyId, minWidth: 220, options: [{ value: 'all', label: 'ทุกคณะ' }, ...REPORT_FACULTIES.map((faculty) => ({ value: faculty.id, label: faculty.name }))] },
+          { key: 'faculty', label: 'คณะ', value: facultyId, onChange: setFacultyId, minWidth: 220, options: [{ value: 'all', label: 'ทุกคณะ' }, ...faculties.map((faculty) => ({ value: faculty.id, label: faculty.name }))] },
           { key: 'status', label: 'สถานะงาน', value: assignmentStatus, onChange: setAssignmentStatus, minWidth: 160, options: [{ value: 'all', label: 'ทุกสถานะ' }, ...REPORT_ASSIGNMENT_STATUSES.map((status) => ({ value: status, label: ASSIGNMENT_STATUS_META[status].label }))] },
           { key: 'type', label: 'รูปแบบประเมิน', value: evaluationType, onChange: setEvaluationType, minWidth: 170, options: [{ value: 'all', label: 'ทุกรูปแบบ' }, ...REPORT_EVALUATION_TYPES.map((type) => ({ value: type, label: EVALUATION_TYPE_META[type].label }))] },
         ]}
         active={filtersActive}
         onReset={() => { setFacultyId('all'); setAssignmentStatus('all'); setEvaluationType('all'); }}
-        leading={<Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><Chip size="sm" variant="soft" color={ACCENT.violet} label="MOCK DATA" /><Typography variant="body2" sx={{ fontWeight: 700 }}>{assignments.length} งานมอบหมาย</Typography></Stack>}
-        actions={<Typography variant="caption" color="text.secondary">ข้อมูล ณ {dateFormat.format(REPORT_NOW)}</Typography>}
+        leading={<Typography variant="body2" sx={{ fontWeight: 700 }}>{assignments.length} งานมอบหมาย</Typography>}
+        actions={<Typography variant="caption" color="text.secondary">ข้อมูล ณ {refreshedAt ? dateFormat.format(refreshedAt) : '—'}</Typography>}
       />
 
       <Grid container spacing={2}>
@@ -421,7 +428,7 @@ export default function DashboardPage() {
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <CheckCircleRoundedIcon sx={{ fontSize: 16, color: 'text.disabled' }} />
         <Typography variant="caption" color="text.secondary">
-          กราฟทั้งหมดสร้างด้วย ApexCharts และคำนวณจาก mock relation: assignment_matches → evaluation_tasks → evaluation_responses
+          คำนวณจากงานมอบหมาย → งานประเมินของผู้ประเมิน → คำตอบที่ส่งแล้ว ตามสิทธิ์ที่คุณเห็นได้
         </Typography>
       </Stack>
     </Stack>

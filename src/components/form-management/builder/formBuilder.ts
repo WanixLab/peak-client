@@ -9,12 +9,6 @@ import type {
   FormFieldType,
 } from '@/models';
 
-export type ScoringQuestionPresetId =
-  | 'rating_5'
-  | 'agreement_5'
-  | 'numeric_10'
-  | 'pass_fail';
-
 export type SectionTemplateId =
   | 'team_cycle'
   | 'performance'
@@ -31,13 +25,93 @@ const OPTION_TYPES = new Set<FormFieldType>([
   'checkbox',
   'dropdown',
   'yes_no',
+  'rating_scale',
+  'likert',
+  'emoji',
 ]);
+
+/** Types whose answer is a number — they score with a min/max range. */
+const NUMERIC_TYPES = new Set<FormFieldType>(['number', 'star_rating', 'linear_scale']);
+
+/** Option types with a fixed set of answers: labels can be renamed, not added or removed. */
+const FIXED_OPTION_TYPES = new Set<FormFieldType>(['yes_no', 'emoji']);
+
+/** Types that are scales by nature, so they start with scoring switched on. */
+const SCORED_BY_DEFAULT = new Set<FormFieldType>(['rating_scale', 'likert', 'emoji', 'star_rating', 'linear_scale']);
 
 const randomId = (prefix: string) =>
   `${prefix}-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
 
 export function isOptionField(type: FormFieldType): boolean {
   return OPTION_TYPES.has(type);
+}
+
+export function isNumericField(type: FormFieldType): boolean {
+  return NUMERIC_TYPES.has(type);
+}
+
+export function hasFixedOptions(type: FormFieldType): boolean {
+  return FIXED_OPTION_TYPES.has(type);
+}
+
+/** Questions whose card offers the "ใช้คำถามนี้คำนวณคะแนน" switch. */
+export function isScorableField(type: FormFieldType): boolean {
+  return isOptionField(type) || isNumericField(type);
+}
+
+/** The score range a numeric question answers in — star ratings start at 0. */
+export function numericRange(field: Pick<BuilderFieldDraft, 'field_type' | 'min_value' | 'max_value'>) {
+  return {
+    min: field.field_type === 'star_rating' ? 0 : field.min_value,
+    max: field.max_value,
+  };
+}
+
+/**
+ * The changes that switch scoring on or off for a question. Numeric questions
+ * score inside their answer range; option questions get default option scores
+ * (1, 2, 3 … or ใช่ = 1 / ไม่ใช่ = 0) that the Rubric page can change later.
+ */
+export function withScoring(field: BuilderFieldDraft, enabled: boolean): Partial<BuilderFieldDraft> {
+  if (isNumericField(field.field_type)) {
+    const range = numericRange(field);
+    return {
+      scoring: {
+        ...field.scoring,
+        enabled,
+        scoring_type: 'numeric',
+        min_score: range.min,
+        max_score: range.max,
+        can_use_decimal: field.step !== undefined && field.step < 1,
+      },
+    };
+  }
+  const yesNo = field.field_type === 'yes_no';
+  const options = field.options.map((item, index) => ({
+    ...item,
+    score: item.score ?? (yesNo ? (index === 0 ? 1 : 0) : index + 1),
+  }));
+  const scores = options.map((item) => item.score ?? 0);
+  return {
+    options: enabled ? options : field.options,
+    scoring: {
+      ...field.scoring,
+      enabled,
+      scoring_type: 'option',
+      min_score: scores.length ? Math.min(...scores) : undefined,
+      max_score: scores.length ? Math.max(...scores) : undefined,
+      can_use_decimal: scores.some((score) => !Number.isInteger(score)),
+    },
+  };
+}
+
+/** Apply a change to a numeric question's range and keep its score range in step. */
+export function withNumericSettings(
+  field: BuilderFieldDraft,
+  changes: Pick<Partial<BuilderFieldDraft>, 'min_value' | 'max_value' | 'step'>,
+): Partial<BuilderFieldDraft> {
+  const next = { ...field, ...changes };
+  return field.scoring.enabled ? { ...changes, ...withScoring(next, true) } : changes;
 }
 
 function option(label: string, index: number, score?: number): BuilderOptionDraft {
@@ -68,7 +142,6 @@ export function createField(
     scoring: {
       enabled: false,
       scoring_type: type === 'number' ? 'numeric' : isOptionField(type) ? 'option' : 'manual',
-      weight: 100,
       can_use_decimal: false,
     },
   };
@@ -79,93 +152,26 @@ export function createField(
     field.min_value = 0;
     field.max_value = 100;
   }
-  if (type === 'yes_no') {
-    field.options = [option('ใช่', 0), option('ไม่ใช่', 1)];
+  if (type === 'star_rating') {
+    field.max_value = 5;
+    field.step = 0.5;
+  }
+  if (type === 'linear_scale') {
+    field.min_value = 0;
+    field.max_value = 10;
+  }
+  const labels: Partial<Record<FormFieldType, string[]>> = {
+    yes_no: ['ใช่', 'ไม่ใช่'],
+    rating_scale: ['ควรปรับปรุง', 'พอใช้', 'ดี', 'ดีมาก', 'ยอดเยี่ยม'],
+    likert: ['ไม่เห็นด้วยอย่างยิ่ง', 'ไม่เห็นด้วย', 'เฉยๆ', 'เห็นด้วย', 'เห็นด้วยอย่างยิ่ง'],
+    emoji: ['ไม่พอใจมาก', 'ไม่พอใจ', 'เฉยๆ', 'พอใจ', 'พอใจมาก'],
+  };
+  if (labels[type]) {
+    field.options = labels[type].map((label, index) => option(label, index));
   } else if (isOptionField(type)) {
     field.options = [option('ตัวเลือก 1', 0), option('ตัวเลือก 2', 1)];
   }
-  return field;
-}
-
-export const SCORING_QUESTION_PRESETS: BuilderPresetMeta<ScoringQuestionPresetId>[] = [
-  {
-    id: 'rating_5',
-    label: 'ระดับคะแนน 1–5',
-    description: 'เลือกหนึ่งระดับและผูกคะแนน 1 ถึง 5',
-  },
-  {
-    id: 'agreement_5',
-    label: 'ระดับความเห็น 5 ระดับ',
-    description: 'ไม่เห็นด้วยอย่างยิ่ง ถึง เห็นด้วยอย่างยิ่ง',
-  },
-  {
-    id: 'numeric_10',
-    label: 'คะแนนตัวเลข 0–10',
-    description: 'กรอกคะแนนได้ตั้งแต่ 0 ถึง 10',
-  },
-  {
-    id: 'pass_fail',
-    label: 'ผ่าน / ไม่ผ่าน',
-    description: 'ผ่าน = 1 คะแนน และไม่ผ่าน = 0 คะแนน',
-  },
-];
-
-export function createScoringField(
-  presetId: ScoringQuestionPresetId,
-  sequence: number,
-): BuilderFieldDraft {
-  if (presetId === 'numeric_10') {
-    const field = createField('number', sequence);
-    return {
-      ...field,
-      label: 'กรอกคะแนนประเมิน',
-      min_value: 0,
-      max_value: 10,
-      scoring: {
-        enabled: true,
-        scoring_type: 'numeric',
-        min_score: 0,
-        max_score: 10,
-        weight: 100,
-        can_use_decimal: false,
-      },
-    };
-  }
-
-  if (presetId === 'pass_fail') {
-    const field = createField('yes_no', sequence);
-    return {
-      ...field,
-      label: 'ผลการประเมินผ่านเกณฑ์หรือไม่',
-      options: [option('ผ่าน', 0, 1), option('ไม่ผ่าน', 1, 0)],
-      scoring: {
-        enabled: true,
-        scoring_type: 'option',
-        min_score: 0,
-        max_score: 1,
-        weight: 100,
-        can_use_decimal: false,
-      },
-    };
-  }
-
-  const labels = presetId === 'agreement_5'
-    ? ['ไม่เห็นด้วยอย่างยิ่ง', 'ไม่เห็นด้วย', 'ปานกลาง', 'เห็นด้วย', 'เห็นด้วยอย่างยิ่ง']
-    : ['ควรปรับปรุง', 'พอใช้', 'ดี', 'ดีมาก', 'ยอดเยี่ยม'];
-  const field = createField('radio', sequence);
-  return {
-    ...field,
-    label: presetId === 'agreement_5' ? 'โปรดเลือกระดับความคิดเห็น' : 'โปรดเลือกระดับคะแนน',
-    options: labels.map((label, index) => option(label, index, index + 1)),
-    scoring: {
-      enabled: true,
-      scoring_type: 'option',
-      min_score: 1,
-      max_score: 5,
-      weight: 100,
-      can_use_decimal: false,
-    },
-  };
+  return SCORED_BY_DEFAULT.has(type) ? { ...field, ...withScoring(field, true) } : field;
 }
 
 export const SECTION_TEMPLATES: BuilderPresetMeta<SectionTemplateId>[] = [
@@ -192,9 +198,9 @@ export function createSectionsFromTemplate(
   firstFieldSequence: number,
 ): { sections: BuilderSectionDraft[]; nextFieldSequence: number } {
   let sequence = firstFieldSequence;
-  const scored = (preset: ScoringQuestionPresetId, label: string) => {
+  const scored = (label: string) => {
     sequence += 1;
-    return { ...createScoringField(preset, sequence), label };
+    return { ...createField('rating_scale', sequence), label };
   };
   const textArea = (label: string) => {
     sequence += 1;
@@ -224,7 +230,7 @@ export function createSectionsFromTemplate(
       { score: 5, label: 'เป็นแบบอย่าง' },
     ];
     const sections = topics.map((topic, topicIndex) => {
-      const scoreField = scored('rating_5', 'ระดับผลการประเมิน');
+      const scoreField = scored('ระดับผลการประเมิน');
       const commentField = textArea('ความคิดเห็นและหลักฐานประกอบ');
 
       return {
@@ -241,7 +247,6 @@ export function createSectionsFromTemplate(
               ...scoreField.scoring,
               min_score: 1,
               max_score: 5,
-              weight: 12.5,
               can_use_decimal: true,
             },
           },
@@ -264,9 +269,9 @@ export function createSectionsFromTemplate(
         label: 'การประเมินสมรรถนะ',
         description: 'ประเมินพฤติกรรมและสมรรถนะสำคัญในระดับ 1–5',
         fields: [
-          scored('rating_5', 'การสื่อสารอย่างชัดเจนและเหมาะสม'),
-          scored('rating_5', 'การทำงานร่วมกับผู้อื่น'),
-          scored('rating_5', 'การวิเคราะห์และแก้ไขปัญหา'),
+          scored('การสื่อสารอย่างชัดเจนและเหมาะสม'),
+          scored('การทำงานร่วมกับผู้อื่น'),
+          scored('การวิเคราะห์และแก้ไขปัญหา'),
         ],
       }],
       nextFieldSequence: sequence,
@@ -279,8 +284,8 @@ export function createSectionsFromTemplate(
       label: 'ผลการปฏิบัติงาน',
       description: 'ประเมินคุณภาพและความสำเร็จของงานในรอบการประเมิน',
       fields: [
-        scored('rating_5', 'คุณภาพและความถูกต้องของผลงาน'),
-        scored('rating_5', 'ความรับผิดชอบและการส่งมอบงานตามกำหนด'),
+        scored('คุณภาพและความถูกต้องของผลงาน'),
+        scored('ความรับผิดชอบและการส่งมอบงานตามกำหนด'),
         textArea('จุดเด่นและสิ่งที่ควรพัฒนา'),
       ],
     }],
@@ -322,25 +327,41 @@ export function emptyFormDraft(): FormDraft {
 
 export const FIELD_TYPE_META: Record<
   FormFieldType,
-  { label: string; defaultLabel: string; group: 'basic' | 'choice' }
+  { label: string; defaultLabel: string; hint: string }
 > = {
-  text: { label: 'ความคิดเห็นสั้น', defaultLabel: 'ความคิดเห็นสั้น', group: 'basic' },
-  textarea: { label: 'ความคิดเห็น / ข้อเสนอแนะ', defaultLabel: 'ความคิดเห็นและข้อเสนอแนะ', group: 'basic' },
-  number: { label: 'คะแนน / ตัวเลข', defaultLabel: 'กรอกคะแนนประเมิน', group: 'basic' },
-  date: { label: 'วันที่', defaultLabel: 'เลือกวันที่', group: 'basic' },
-  datetime: { label: 'วันที่และเวลา', defaultLabel: 'เลือกวันที่และเวลา', group: 'basic' },
-  radio: { label: 'เลือกหนึ่งคำตอบ', defaultLabel: 'เลือกผลการประเมินหนึ่งคำตอบ', group: 'choice' },
-  checkbox: { label: 'เลือกหลายคำตอบ', defaultLabel: 'เลือกผลการประเมินได้หลายคำตอบ', group: 'choice' },
-  dropdown: { label: 'รายการตัวเลือก', defaultLabel: 'เลือกจากรายการ', group: 'choice' },
-  yes_no: { label: 'ใช่ / ไม่ใช่', defaultLabel: 'ผลการประเมินใช่หรือไม่', group: 'choice' },
+  text: { label: 'ข้อความ (แบบเดิม)', defaultLabel: 'ความคิดเห็นสั้น', hint: 'ช่องกรอกข้อความบรรทัดเดียว' },
+  textarea: { label: 'ข้อความ / ความคิดเห็น', defaultLabel: 'ความคิดเห็นและข้อเสนอแนะ', hint: 'พิมพ์ข้อความยาว จัดรูปแบบได้' },
+  number: { label: 'คะแนน / ตัวเลข', defaultLabel: 'กรอกคะแนนประเมิน', hint: 'กรอกตัวเลขในช่วงที่กำหนด' },
+  date: { label: 'วันที่', defaultLabel: 'เลือกวันที่', hint: 'เลือกวันที่จากปฏิทิน' },
+  datetime: { label: 'วันที่และเวลา', defaultLabel: 'เลือกวันที่และเวลา', hint: 'เลือกวันที่และเวลา' },
+  radio: { label: 'เลือกหนึ่งคำตอบ', defaultLabel: 'เลือกผลการประเมินหนึ่งคำตอบ', hint: 'การ์ดตัวเลือก เลือกได้ข้อเดียว' },
+  checkbox: { label: 'เลือกหลายคำตอบ', defaultLabel: 'เลือกผลการประเมินได้หลายคำตอบ', hint: 'การ์ดตัวเลือก เลือกได้หลายข้อ' },
+  dropdown: { label: 'รายการตัวเลือก', defaultLabel: 'เลือกจากรายการ', hint: 'เมนูดรอปดาวน์ เหมาะกับตัวเลือกจำนวนมาก' },
+  yes_no: { label: 'ใช่ / ไม่ใช่', defaultLabel: 'ผลการประเมินใช่หรือไม่', hint: 'สองปุ่ม ใช้แทนผ่าน/ไม่ผ่านได้' },
+  rating_scale: { label: 'ระดับคะแนน', defaultLabel: 'โปรดเลือกระดับคะแนน', hint: 'การ์ดเรียงตามระดับ แสดงคะแนนและคำอธิบาย' },
+  likert: { label: 'ระดับความเห็น', defaultLabel: 'โปรดเลือกระดับความคิดเห็น', hint: 'แถบ 5 ช่อง ไม่เห็นด้วย → เห็นด้วย' },
+  emoji: { label: 'ความพึงพอใจ', defaultLabel: 'คุณพึงพอใจเพียงใด', hint: 'อีโมจิ 5 หน้า กดหน้าที่ตรงกับความรู้สึก' },
+  star_rating: { label: 'ให้ดาว', defaultLabel: 'ให้คะแนนเป็นดาว', hint: 'ดาวเรียงกัน กดครึ่งดาวได้' },
+  linear_scale: { label: 'สเกลตัวเลข', defaultLabel: 'ให้คะแนนตามสเกล', hint: 'แถบเลื่อนพร้อมช่องกรอก เช่น 0 ถึง 10' },
 };
 
+/**
+ * The question library and the "ชนิดคำตอบ" menu read this one list, so they
+ * always offer the same types in the same order. 'text' and the date types are
+ * still rendered for older forms but are no longer offered.
+ */
 export const EVALUATION_FIELD_TYPES: FormFieldType[] = [
-  'text',
   'textarea',
   'radio',
   'checkbox',
+  'dropdown',
   'yes_no',
+  'rating_scale',
+  'likert',
+  'emoji',
+  'star_rating',
+  'linear_scale',
+  'number',
 ];
 
 function fieldSchema(field: BuilderFieldDraft): RJSFSchema {
@@ -351,10 +372,12 @@ function fieldSchema(field: BuilderFieldDraft): RJSFSchema {
   };
   switch (field.field_type) {
     case 'number':
+    case 'star_rating':
+    case 'linear_scale':
       return {
         ...common,
         type: 'number',
-        minimum: field.min_value,
+        minimum: numericRange(field).min,
         maximum: field.max_value,
       };
     case 'date':
@@ -385,6 +408,9 @@ function fieldSchema(field: BuilderFieldDraft): RJSFSchema {
       };
     case 'radio':
     case 'dropdown':
+    case 'rating_scale':
+    case 'likert':
+    case 'emoji':
       return {
         ...common,
         type: 'string',
@@ -394,11 +420,8 @@ function fieldSchema(field: BuilderFieldDraft): RJSFSchema {
         })),
       };
     default:
-      return {
-        ...common,
-        type: 'string',
-        maxLength: field.max_length,
-      };
+      // ความยาวของคำตอบ rich text นับจากข้อความล้วน จึงตรวจใน FormRenderer แทน maxLength ของ HTML
+      return { ...common, type: 'string' };
   }
 }
 
@@ -412,22 +435,33 @@ function fieldUiSchema(field: BuilderFieldDraft, questionNumber: number): UiSche
       questionNumber,
       scoreValues: field.options.map((item) => item.score),
       canUseDecimal: field.scoring.can_use_decimal,
+      step: field.step,
     },
   } satisfies UiSchema;
   switch (field.field_type) {
     case 'text':
-      return { ...options, 'ui:widget': 'TextAnswerWidget' };
     case 'textarea':
-      return { ...options, 'ui:widget': 'LongTextWidget', 'ui:options': { ...options['ui:options'], rows: 4 } };
+      return { ...options, 'ui:widget': 'RichTextWidget', 'ui:options': { ...options['ui:options'], maxLength: field.max_length } };
     case 'number':
       return field.scoring.enabled
         ? { ...options, 'ui:widget': 'ScoreSliderWidget' }
         : options;
     case 'radio':
+      // Older forms used a scored radio as their rating scale; keep that look.
       return {
         ...options,
         'ui:widget': field.scoring.enabled ? 'RatingScaleWidget' : 'ChoiceCardWidget',
       };
+    case 'rating_scale':
+      return { ...options, 'ui:widget': 'RatingScaleWidget' };
+    case 'likert':
+      return { ...options, 'ui:widget': 'LikertWidget' };
+    case 'emoji':
+      return { ...options, 'ui:widget': 'EmojiWidget' };
+    case 'star_rating':
+      return { ...options, 'ui:widget': 'StarRatingWidget' };
+    case 'linear_scale':
+      return { ...options, 'ui:widget': 'ScoreSliderWidget' };
     case 'yes_no':
       return { ...options, 'ui:widget': 'YesNoWidget' };
     case 'checkbox':
@@ -508,8 +542,6 @@ export const formDraftSchema = z.custom<FormDraft>(
 
   conditionErrors(draft).forEach((message) => addIssue(message, ['sections']));
   const fieldCodes = new Set<string>();
-  let totalScoringWeight = 0;
-  let scoredFieldCount = 0;
   for (const [sectionIndex, section] of draft.sections.entries()) {
     if (!section.label.trim()) addIssue(`ส่วนที่ ${sectionIndex + 1} ยังไม่มีชื่อ`, ['sections', sectionIndex, 'label']);
     if (!section.fields.length) {
@@ -530,18 +562,25 @@ export const formDraftSchema = z.custom<FormDraft>(
         }
       }
       if (
+        field.field_type !== 'linear_scale' &&
         field.min_value !== undefined &&
         field.max_value !== undefined &&
         field.min_value > field.max_value
       ) {
         addIssue(`“${field.label}” มีค่าต่ำสุดมากกว่าค่าสูงสุด`, [...fieldPath, 'min_value']);
       }
-      if (field.scoring.enabled) {
-        scoredFieldCount += 1;
-        totalScoringWeight += field.scoring.weight ?? 0;
-        if (field.scoring.weight !== undefined && (field.scoring.weight < 0 || field.scoring.weight > 100)) {
-          addIssue(`“${field.label}” ต้องมีน้ำหนักอยู่ระหว่าง 0–100`, [...fieldPath, 'scoring', 'weight']);
+      if (field.field_type === 'linear_scale') {
+        if (field.min_value === undefined || field.max_value === undefined) {
+          addIssue(`“${field.label}” กรุณากำหนดค่าเริ่มต้นและค่าสูงสุดของสเกล`, [...fieldPath, 'min_value']);
+        } else if (!Number.isInteger(field.min_value) || !Number.isInteger(field.max_value)) {
+          addIssue(`“${field.label}” ค่าของสเกลต้องเป็นจำนวนเต็ม`, [...fieldPath, 'min_value']);
+        } else if (field.min_value >= field.max_value) {
+          addIssue(`“${field.label}” ค่าสูงสุดของสเกลต้องมากกว่าค่าเริ่มต้น`, [...fieldPath, 'max_value']);
         }
+      }
+      // Score values and weights are set on the Rubric page; only guard what
+      // the server still needs to accept the schema.
+      if (field.scoring.enabled) {
         if (
           field.scoring.min_score !== undefined &&
           field.scoring.max_score !== undefined &&
@@ -557,9 +596,6 @@ export const formDraftSchema = z.custom<FormDraft>(
         }
       }
     }
-  }
-  if (scoredFieldCount > 0 && Math.abs(totalScoringWeight - 100) > 0.001) {
-    addIssue(`น้ำหนักรวมของคำถามให้คะแนนต้องเท่ากับ 100% (ปัจจุบัน ${Number(totalScoringWeight.toFixed(2))}%)`, ['sections']);
   }
 });
 

@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import AnswerResults from '@/components/score/AnswerResults';
-import { isSubmitted, resultStateFor } from '@/data/scoreReportMock';
-import { Box, ButtonBase, Card, Collapse, Divider, Grid, LinearProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, ButtonBase, Card, Collapse, Divider, Grid, LinearProgress, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
@@ -19,21 +18,25 @@ import PageHeader from '@/components/common/PageHeader';
 import FilterBar from '@/components/common/FilterBar';
 import Chip from '@/components/common/Chip';
 import { PersonalScoreTrendChart } from '@/components/charts/ScoreReportApexCharts';
-import { useAppSelector } from '@/redux/hooks';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import { useScoreReport } from '@/components/score/useScoreReport';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import {
   ASSIGNMENT_STATUS_META,
   EVALUATION_TYPE_META,
-  REPORT_NOW,
   assignmentsForTarget,
+  evaluationTypeMeta,
+  evaluatorName,
+  isSubmitted,
+  resultStateFor,
   targetInAssignment,
   targetsForUser,
   type AssignmentStatusCode,
   type EvaluationAssignmentReport,
   type EvaluationResultReport,
   type AssignmentTargetReport,
-} from '@/data/scoreReportMock';
+} from '@/data/scoreReport';
 
 const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
 const dateTimeFormat = new Intl.DateTimeFormat('th-TH', {
@@ -51,7 +54,7 @@ const mean = (values: number[]) => values.length ? values.reduce((sum, value) =>
 function deadlineText(assignment: EvaluationAssignmentReport) {
   const due = new Date(assignment.due_at);
   if (assignment.status.code === 'CLOSED') return `ปิดเมื่อ ${dateFormat.format(due)}`;
-  const days = Math.ceil((due.getTime() - REPORT_NOW.getTime()) / 86_400_000);
+  const days = Math.ceil((due.getTime() - Date.now()) / 86_400_000);
   if (days < 0) return `เลยกำหนด ${Math.abs(days)} วัน`;
   if (days === 0) return 'ครบกำหนดวันนี้';
   return `ครบกำหนดใน ${days} วัน`;
@@ -69,7 +72,7 @@ function Metric({ label, value, caption, color }: { label: string; value: React.
 
 function ResultCard({ view, expanded, onToggle }: { view: TargetResultView; expanded: boolean; onToggle: () => void }) {
   const { assignment, target, result } = view;
-  const typeMeta = EVALUATION_TYPE_META[assignment.evaluation_type];
+  const typeMeta = evaluationTypeMeta(assignment.evaluation_type);
   const assignmentMeta = ASSIGNMENT_STATUS_META[assignment.status.code as AssignmentStatusCode];
   const matches = assignment.matches.filter((match) => match.assignment_target_id === target.id);
   const submitted = matches.flatMap((match) => {
@@ -157,7 +160,7 @@ function ResultCard({ view, expanded, onToggle }: { view: TargetResultView; expa
                       <Stack key={match.id} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.15, border: '1px solid', borderColor: 'divider', borderRadius: 1.75 }}>
                         <Box sx={{ width: 30, height: 30, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: alpha(submitted ? ACCENT.green : ACCENT.amber, 0.12), color: submitted ? ACCENT.green : ACCENT.amber }}>{submitted ? <CheckCircleOutlineIcon sx={{ fontSize: 18 }} /> : <ScheduleOutlinedIcon sx={{ fontSize: 18 }} />}</Box>
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{assignment.is_anonymous ? `ผู้ประเมินคนที่ ${index + 1}` : match.evaluator.user.name}</Typography>
+                          <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{evaluatorName(assignment, match, index)}</Typography>
                           <Typography variant="caption" color="text.secondary">{response?.submitted_at ? `ส่งเมื่อ ${dateTimeFormat.format(new Date(response.submitted_at))}` : match.task.status.name}</Typography>
                         </Box>
                         <Typography variant="body2" sx={{ fontWeight: 500, color: hasScore ? 'text.primary' : 'text.disabled', fontVariantNumeric: 'tabular-nums' }}>{hasScore ? response.score_percent?.toFixed(1) : submitted ? 'ส่งแล้ว' : '—'}</Typography>
@@ -179,7 +182,7 @@ function ResultCard({ view, expanded, onToggle }: { view: TargetResultView; expa
 }
 
 export default function MyScoresPage() {
-  const user = useAppSelector((state) => state.auth.user);
+  const { assignments, ready, loading, error } = useScoreReport('mine');
   const [selectedTargetId, setSelectedTargetId] = React.useState('');
   const [search, setSearch] = React.useState('');
   const [courseId, setCourseId] = React.useState('all');
@@ -187,11 +190,12 @@ export default function MyScoresPage() {
   const [status, setStatus] = React.useState('all');
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
 
-  const visibleTargets = targetsForUser(user?.id);
+  // API ส่งมาเฉพาะผลของผู้ใช้และกลุ่มที่เป็นสมาชิกอยู่แล้ว
+  const visibleTargets = targetsForUser(assignments);
   const target = visibleTargets.find((item) => item.entityId === selectedTargetId) ?? visibleTargets[0];
   const views: TargetResultView[] = (() => {
     if (!target) return [];
-    return assignmentsForTarget(target.entityId).map((assignment) => {
+    return assignmentsForTarget(assignments, target.entityId).map((assignment) => {
       const assignmentTarget = targetInAssignment(assignment, target.entityId)!;
       return { assignment, target: assignmentTarget, result: assignment.results.find((result) => result.assignment_target_id === assignmentTarget.id) };
     });
@@ -221,7 +225,9 @@ export default function MyScoresPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="MY PERFORMANCE" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} color="#312E81" gradientTo="#7C3AED" actions={<Chip size="sm" variant="soft" color="#FFFFFF" label="MOCK DATA" />} />
+      <PageHeader eyebrow="MY PERFORMANCE" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} color="#312E81" gradientTo="#7C3AED" />
+      <PageLoadingOverlay open={loading} title="กำลังโหลดผลการประเมิน" description="ระบบกำลังดึงผลการประเมินของคุณและกลุ่มที่เป็นสมาชิก" />
+      {error && <Alert severity="error">{error}</Alert>}
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ alignItems: { md: 'center' } }}>
@@ -279,7 +285,7 @@ export default function MyScoresPage() {
 
       <Stack spacing={1.5}>
         {filteredViews.map((view) => <ResultCard key={view.assignment.id} view={view} expanded={expandedId === view.assignment.id} onToggle={() => setExpandedId((current) => current === view.assignment.id ? null : view.assignment.id)} />)}
-        {!filteredViews.length && <Card sx={(theme) => ({ ...softCard(theme), py: 7, textAlign: 'center' })}><AssessmentOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} /><Typography sx={{ mt: 1, fontWeight: 600 }}>ไม่พบผลประเมิน</Typography><Typography variant="body2" color="text.secondary">ลองเปลี่ยนคำค้นหาหรือตัวกรอง</Typography></Card>}
+        {ready && !filteredViews.length && <Card sx={(theme) => ({ ...softCard(theme), py: 7, textAlign: 'center' })}><AssessmentOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} /><Typography sx={{ mt: 1, fontWeight: 600 }}>{views.length ? 'ไม่พบผลประเมิน' : 'ยังไม่มีผลการประเมิน'}</Typography><Typography variant="body2" color="text.secondary">{views.length ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'เมื่อคุณหรือกลุ่มของคุณถูกประเมิน ผลจะแสดงที่นี่'}</Typography></Card>}
       </Stack>
     </Stack>
   );

@@ -1,29 +1,40 @@
 "use client";
 
-import { FIELD_TYPE_META } from "@/components/form-management/builder/formBuilder";
-import type { FormFieldType } from "@/models";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import AddIcon from "@mui/icons-material/Add";
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
-import { FIELD_COLORS, FIELD_ICONS, paletteDndId } from "./builderFieldMeta";
+import type { SvgIconComponent } from "@mui/icons-material";
 
-/** One draggable question type in the builder palette. */
+/**
+ * One draggable entry of the builder's question library — a plain question
+ * type or a ready-scored preset. `data` is what the canvas reads on drop.
+ */
 export default function PaletteItem({
-  type,
+  dndId,
+  data,
+  icon: Icon,
+  color,
+  label,
+  description,
   onAdd,
 }: {
-  type: FormFieldType;
+  dndId: string;
+  data: Record<string, unknown>;
+  icon: SvgIconComponent;
+  color: string;
+  label: string;
+  /** Shown as a tooltip on the label, for presets whose name needs a hint. */
+  description?: string;
   onAdd: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: paletteDndId(type),
-      data: { kind: "palette", fieldType: type },
-    });
-  const Icon = FIELD_ICONS[type];
-  const color = FIELD_COLORS[type];
+    useDraggable({ id: dndId, data: { kind: "palette", ...data } });
+  const text = (
+    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+      {label}
+    </Typography>
+  );
   return (
     <Box
       ref={setNodeRef}
@@ -34,49 +45,37 @@ export default function PaletteItem({
         opacity: isDragging ? 0.35 : 1,
         display: "flex",
         alignItems: "center",
-        gap: 1,
-        p: 1,
+        gap: 1.25,
+        pl: 1.25,
+        pr: 0.5,
+        py: 0.5,
+        minHeight: 40,
         borderRadius: 2,
-        border: "1px solid",
-        borderColor: "divider",
-        bgcolor: "background.paper",
         cursor: "grab",
         touchAction: "none",
-        transition:
-          "border-color .18s ease, box-shadow .18s ease, transform .18s ease",
-        "&:hover": {
-          borderColor: alpha(color, 0.7),
-          boxShadow: `0 6px 18px ${alpha(color, 0.12)}`,
-        },
+        transition: "background-color .15s ease",
+        "&:hover": { bgcolor: "action.hover" },
         "&:active": { cursor: "grabbing" },
       }}
     >
-      <Box
-        sx={{
-          width: 32,
-          height: 32,
-          display: "grid",
-          placeItems: "center",
-          borderRadius: 1.5,
-          color,
-          bgcolor: alpha(color, 0.1),
-        }}
-      >
-        <Icon sx={{ fontSize: 18 }} />
-      </Box>
-      <Typography variant="body2" sx={{ fontWeight: 500 }}>
-        {FIELD_TYPE_META[type].label}
-      </Typography>
+      <Icon sx={{ fontSize: 18, color }} />
+      {description ? (
+        <Tooltip title={description} placement="left">
+          {text}
+        </Tooltip>
+      ) : (
+        text
+      )}
       <Tooltip title="เพิ่มคำถามนี้">
         <IconButton
           size="small"
-          aria-label={`เพิ่มคำถาม ${FIELD_TYPE_META[type].label}`}
+          aria-label={`เพิ่มคำถาม ${label}`}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
             onAdd();
           }}
-          sx={{ ml: "auto", color }}
+          sx={{ ml: "auto", color: "text.secondary" }}
         >
           <AddIcon fontSize="small" />
         </IconButton>
