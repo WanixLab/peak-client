@@ -96,6 +96,7 @@ export function toEvaluationTask(
     minutes: Math.max(1, Math.round(questions / 2)),
     target: dto.target,
     evaluator_name: dto.evaluator.name,
+    submitted_count: dto.submitted_count ?? 0,
     is_mine: dto.is_mine,
     response: {
       attempt_no: dto.response?.attempt_no ?? 1,

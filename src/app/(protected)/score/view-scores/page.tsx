@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import AnswerResults from '@/components/score/AnswerResults';
-import { answerText, isSubmitted, resultStateFor } from '@/data/scoreReportMock';
 import {
+  Alert,
   Box,
   Card,
   Dialog,
@@ -38,18 +38,24 @@ import Chip from '@/components/common/Chip';
 import { CourseAverageChart, ScoreDistributionChart } from '@/components/charts/ScoreReportApexCharts';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import { useScoreReport } from '@/components/score/useScoreReport';
 import {
   EVALUATION_TYPE_META,
-  REPORT_ASSIGNMENTS,
   REPORT_EVALUATION_TYPES,
-  REPORT_FACULTIES,
+  answerText,
+  evaluationTypeMeta,
+  evaluatorName,
+  facultiesOf,
+  isSubmitted,
+  resultStateFor,
   type AssignmentMatchReport,
   type AssignmentTargetReport,
   type EvaluationAssignmentReport,
   type EvaluationResultReport,
   type EvaluationType,
   type TargetType,
-} from '@/data/scoreReportMock';
+} from '@/data/scoreReport';
 
 const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
 const dateTimeFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -66,7 +72,8 @@ interface ScoreResultRow {
   resultState: ReturnType<typeof resultStateFor>;
 }
 
-const ALL_ROWS: ScoreResultRow[] = REPORT_ASSIGNMENTS.flatMap((assignment) => assignment.targets.map((target) => {
+/** หนึ่งแถว = ผลสรุปของเป้าหมายหนึ่งรายในงานประเมินหนึ่งงาน */
+const rowsOf = (assignments: EvaluationAssignmentReport[]): ScoreResultRow[] => assignments.flatMap((assignment) => assignment.targets.map((target) => {
   const matches = assignment.matches.filter((match) => match.assignment_target_id === target.id);
   const result = assignment.results.find((item) => item.assignment_target_id === target.id);
   const submittedCount = matches.filter((match) => isSubmitted(match.task.latest_response)).length;
@@ -100,7 +107,7 @@ function exportCsv(rows: ScoreResultRow[]) {
       row.assignment.course.course_code,
       row.assignment.course.name,
       row.assignment.title,
-      EVALUATION_TYPE_META[row.assignment.evaluation_type].label,
+      evaluationTypeMeta(row.assignment.evaluation_type).label,
       row.score ?? '',
       stateMeta[row.resultState].label,
       row.submittedCount,
@@ -109,7 +116,7 @@ function exportCsv(rows: ScoreResultRow[]) {
       row.matches.flatMap((match, index) => {
         const response = match.task.latest_response;
         if (!isSubmitted(response)) return [];
-        const name = row.assignment.is_anonymous ? `ผู้ประเมินคนที่ ${index + 1}` : match.evaluator.user.name;
+        const name = evaluatorName(row.assignment, match, index);
         return row.assignment.fields.map((field) => `${name} · ${field.label}: ${answerText(field, response.answers.find((answer) => answer.field_id === field.id)?.value ?? null)}`);
       }).join('\n'),
     ]),
@@ -172,7 +179,7 @@ function ResultDetailDialog({ row, onClose }: { row: ScoreResultRow | null; onCl
                   return (
                     <Stack key={match.id} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.15, borderRadius: 1.75, border: '1px solid', borderColor: 'divider' }}>
                       <Box sx={{ width: 32, height: 32, flexShrink: 0, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: alpha(submitted ? ACCENT.green : ACCENT.amber, 0.11), color: submitted ? ACCENT.green : ACCENT.amber }}>{submitted ? <CheckCircleOutlineIcon sx={{ fontSize: 18 }} /> : <HourglassBottomOutlinedIcon sx={{ fontSize: 18 }} />}</Box>
-                      <Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{assignment.is_anonymous ? `ผู้ประเมินคนที่ ${index + 1}` : match.evaluator.user.name}</Typography><Typography variant="caption" color="text.secondary">{response?.submitted_at ? `ส่ง ${dateTimeFormat.format(new Date(response.submitted_at))}` : match.task.status.name}</Typography></Box>
+                      <Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{evaluatorName(assignment, match, index)}</Typography><Typography variant="caption" color="text.secondary">{response?.submitted_at ? `ส่ง ${dateTimeFormat.format(new Date(response.submitted_at))}` : match.task.status.name}</Typography></Box>
                       <Typography variant="body2" sx={{ fontWeight: 500, color: hasScore ? 'text.primary' : 'text.disabled' }}>{hasScore ? response.score_percent?.toFixed(1) : submitted ? 'ส่งแล้ว' : '—'}</Typography>
                     </Stack>
                   );
@@ -184,7 +191,7 @@ function ResultDetailDialog({ row, onClose }: { row: ScoreResultRow | null; onCl
 
         <Card sx={(theme) => ({ ...softCard(theme), p: 2, mt: 2 })}>
           <Grid container spacing={2}>
-            <Grid size={{ xs: 6, md: 3 }}><Typography variant="caption" color="text.secondary">รูปแบบ</Typography><Typography variant="body2" sx={{ mt: 0.35, fontWeight: 500 }}>{EVALUATION_TYPE_META[assignment.evaluation_type].label}</Typography></Grid>
+            <Grid size={{ xs: 6, md: 3 }}><Typography variant="caption" color="text.secondary">รูปแบบ</Typography><Typography variant="body2" sx={{ mt: 0.35, fontWeight: 500 }}>{evaluationTypeMeta(assignment.evaluation_type).label}</Typography></Grid>
             <Grid size={{ xs: 6, md: 3 }}><Typography variant="caption" color="text.secondary">กำหนดส่ง</Typography><Typography variant="body2" sx={{ mt: 0.35, fontWeight: 500 }}>{dateFormat.format(new Date(assignment.due_at))}</Typography></Grid>
             <Grid size={{ xs: 6, md: 3 }}><Typography variant="caption" color="text.secondary">การเปิดเผย</Typography><Typography variant="body2" sx={{ mt: 0.35, fontWeight: 500 }}>{assignment.is_anonymous ? 'ไม่เปิดเผยผู้ประเมิน' : 'แสดงชื่อผู้ประเมิน'}</Typography></Grid>
             <Grid size={{ xs: 6, md: 3 }}><Typography variant="caption" color="text.secondary">คำนวณล่าสุด</Typography><Typography variant="body2" sx={{ mt: 0.35, fontWeight: 500 }}>{result?.calculated_at ? dateTimeFormat.format(new Date(result.calculated_at)) : 'ยังไม่คำนวณ'}</Typography></Grid>
@@ -197,6 +204,9 @@ function ResultDetailDialog({ row, onClose }: { row: ScoreResultRow | null; onCl
 }
 
 export default function ViewScoresPage() {
+  const { assignments, loading, error } = useScoreReport('all');
+  const allRows = React.useMemo(() => rowsOf(assignments), [assignments]);
+  const faculties = React.useMemo(() => facultiesOf(assignments), [assignments]);
   const [search, setSearch] = React.useState('');
   const [facultyId, setFacultyId] = React.useState('all');
   const [courseId, setCourseId] = React.useState('all');
@@ -205,10 +215,10 @@ export default function ViewScoresPage() {
   const [resultState, setResultState] = React.useState('all');
   const [detail, setDetail] = React.useState<ScoreResultRow | null>(null);
 
-  const courses = React.useMemo(() => Array.from(new Map(REPORT_ASSIGNMENTS.map((assignment) => [assignment.course.id, assignment.course])).values()), []);
+  const courses = React.useMemo(() => Array.from(new Map(assignments.map((assignment) => [assignment.course.id, assignment.course])).values()), [assignments]);
   const rows = React.useMemo(() => {
     const query = search.trim().toLocaleLowerCase('th');
-    return ALL_ROWS.filter((row) => {
+    return allRows.filter((row) => {
       const haystack = `${row.target.name} ${row.target.code} ${row.assignment.title} ${row.assignment.course.course_code} ${row.assignment.course.name}`.toLocaleLowerCase('th');
       return (!query || haystack.includes(query))
         && (facultyId === 'all' || row.assignment.course.department.faculty.id === facultyId)
@@ -217,7 +227,7 @@ export default function ViewScoresPage() {
         && (targetType === 'all' || row.target.target_type === targetType)
         && (resultState === 'all' || row.resultState === resultState);
     });
-  }, [courseId, evaluationType, facultyId, resultState, search, targetType]);
+  }, [allRows, courseId, evaluationType, facultyId, resultState, search, targetType]);
 
   const summary = React.useMemo(() => {
     const scored = rows.filter((row) => row.score != null);
@@ -261,7 +271,7 @@ export default function ViewScoresPage() {
     },
     {
       field: 'evaluationType', headerName: 'รูปแบบ', width: 145,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => { const meta = EVALUATION_TYPE_META[row.assignment.evaluation_type]; return <Chip size="sm" variant="soft" color={meta.color} label={meta.label} />; },
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => { const meta = evaluationTypeMeta(row.assignment.evaluation_type); return <Chip size="sm" variant="soft" color={meta.color} label={meta.label} />; },
     },
     {
       field: 'progress', headerName: 'ผู้ประเมิน', width: 125, align: 'center', headerAlign: 'center',
@@ -285,7 +295,9 @@ export default function ViewScoresPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="SCORE ANALYTICS" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} color="#0F172A" gradientTo="#4338CA" actions={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Chip size="sm" variant="soft" color="#FFFFFF" label="MOCK DATA" /><Button variant="soft" color="#FFFFFF" startIcon={FileDownloadOutlinedIcon} onClick={() => exportCsv(rows)}>ส่งออก CSV</Button></Stack>} />
+      <PageHeader eyebrow="SCORE ANALYTICS" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} color="#0F172A" gradientTo="#4338CA" actions={<Button variant="soft" color="#FFFFFF" startIcon={FileDownloadOutlinedIcon} disabled={!rows.length} onClick={() => exportCsv(rows)}>ส่งออก CSV</Button>} />
+      <PageLoadingOverlay open={loading} title="กำลังโหลดผลการประเมิน" description="ระบบกำลังดึงผลสรุปของผู้ถูกประเมินทุกรายการ" />
+      {error && <Alert severity="error">{error}</Alert>}
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ผลลัพธ์ทั้งหมด" value={summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
@@ -313,7 +325,7 @@ export default function ViewScoresPage() {
       <FilterBar
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาผู้ถูกประเมิน วิชา หรืองานประเมิน…' }}
         filters={[
-          { key: 'faculty', label: 'คณะ', value: facultyId, onChange: setFacultyId, minWidth: 175, options: [{ value: 'all', label: 'ทุกคณะ' }, ...REPORT_FACULTIES.map((faculty) => ({ value: faculty.id, label: faculty.name }))] },
+          { key: 'faculty', label: 'คณะ', value: facultyId, onChange: setFacultyId, minWidth: 175, options: [{ value: 'all', label: 'ทุกคณะ' }, ...faculties.map((faculty) => ({ value: faculty.id, label: faculty.name }))] },
           { key: 'course', label: 'วิชา', value: courseId, onChange: setCourseId, minWidth: 180, options: [{ value: 'all', label: 'ทุกวิชา' }, ...courses.map((course) => ({ value: course.id, label: `${course.course_code} — ${course.name}` }))] },
           { key: 'type', label: 'รูปแบบ', value: evaluationType, onChange: setEvaluationType, minWidth: 150, options: [{ value: 'all', label: 'ทุกรูปแบบ' }, ...REPORT_EVALUATION_TYPES.map((type: EvaluationType) => ({ value: type, label: EVALUATION_TYPE_META[type].label }))] },
           { key: 'target', label: 'ผู้ถูกประเมิน', value: targetType, onChange: setTargetType, minWidth: 145, options: [{ value: 'all', label: 'ทุกประเภท' }, { value: 'STUDENT' satisfies TargetType, label: 'รายบุคคล' }, { value: 'GROUP' satisfies TargetType, label: 'กลุ่ม' }] },
