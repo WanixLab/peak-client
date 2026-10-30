@@ -40,8 +40,6 @@ export interface EvaluationTaskBoardProps {
   eyebrow: string;
   description: string;
   icon: SvgIconComponent;
-  /** แสดงเฉพาะงานที่เป้าหมายเป็นกลุ่ม (หน้าประเมินทีม) */
-  groupOnly?: boolean;
   /** route ของหน้าทำแบบประเมิน — การ์ดพาไปที่ `${detailPath}/${task.id}` */
   detailPath: string;
 }
@@ -50,12 +48,11 @@ export interface EvaluationTaskBoardProps {
  * รายการงานประเมินของผู้ใช้ที่ login (ผู้ดูแลระบบเห็นทุกงาน) — ใช้ร่วมกันระหว่าง
  * "งานประเมินของฉัน" และ "การประเมินทีม" ซึ่งเป็นข้อมูลชุดเดียวกันแต่กรองเฉพาะกลุ่ม
  */
-export default function EvaluationTaskBoard({ title, eyebrow, description, icon, groupOnly = false, detailPath }: EvaluationTaskBoardProps) {
+export default function EvaluationTaskBoard({ title, eyebrow, description, icon, detailPath }: EvaluationTaskBoardProps) {
   // บันทึก/ส่งใช้ API ของ "งานประเมินของฉัน" จึงยึดสิทธิ์จัดการของเมนูนั้น
   const { canManage } = usePagePermission(EVALUATIONS_PATH);
   const router = useRouter();
-  const { tasks: allTasks, ready, now, error } = useMyEvaluations();
-  const tasks = React.useMemo(() => groupOnly ? allTasks.filter((task) => task.target.type === 'group') : allTasks, [allTasks, groupOnly]);
+  const { tasks, ready, now, error } = useMyEvaluations();
   const [category, setCategory] = React.useState('all');
   const [tab, setTab] = React.useState('all');
   const [search, setSearch] = React.useState('');
@@ -75,7 +72,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
   const filtersActive = Boolean(category !== 'all' || search || course !== 'all' || targetType !== 'all' || tab !== 'all' || sort !== 'due');
   const reset = () => { setCategory('all'); setSearch(''); setCourse('all'); setTargetType('all'); setTab('all'); setSort('due'); setPage(1); };
   const changeFilter = (setter: (value: string) => void) => (value: string) => { setter(value); setPage(1); };
-  const unit = groupOnly ? 'ทีม' : 'งาน';
+  const unit = 'งาน';
 
   return <Stack spacing={3}>
     <PageHeader title={title} eyebrow={eyebrow} icon={icon} description={description} />
@@ -94,8 +91,8 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
       <Box sx={{ px: { xs: 2, sm: 3 }, pt: 2.5 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: 1.5 }}>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>{groupOnly ? 'ทีมที่ต้องประเมิน' : 'รายการประเมิน'}</Typography>
-            <Typography variant="body2" color="text.secondary">{groupOnly ? 'ค้นหาจากชื่องาน รายวิชา ชื่อทีม หรือชื่อสมาชิก' : 'ค้นหาและกรองงานตามสถานะ รายวิชา และผู้รับการประเมิน'}</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>รายการประเมิน</Typography>
+            <Typography variant="body2" color="text.secondary">ค้นหาและกรองงานตามสถานะ รายวิชา และผู้รับการประเมิน (นักศึกษาหรือทีม)</Typography>
           </Box>
           <Chip
             label={filtered.length === counts.all ? `${counts.all} ${unit}` : `แสดง ${filtered.length} จาก ${counts.all} ${unit}`}
@@ -120,11 +117,11 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
       >
         <FilterBar
           disableCard
-          search={{ value: search, onChange: changeFilter(setSearch), placeholder: groupOnly ? 'ค้นหางาน ทีม หรือสมาชิก…' : 'ค้นหางาน กลุ่ม นักศึกษา หรือแบบฟอร์ม…', minWidth: 340 }}
+          search={{ value: search, onChange: changeFilter(setSearch), placeholder: 'ค้นหางาน กลุ่ม นักศึกษา สมาชิกทีม หรือแบบฟอร์ม…', minWidth: 340 }}
           filters={[
             { key: 'category', label: 'แบบประเมิน', value: category, onChange: changeFilter(setCategory), minWidth: 170, options: [{ value: 'all', label: 'ทุกแบบประเมิน' }, ...Array.from(new Set(tasks.map((task) => task.category))).map((value) => ({ value, label: value }))] },
             { key: 'course', label: 'รายวิชา', value: course, onChange: changeFilter(setCourse), minWidth: 230, options: [{ value: 'all', label: 'ทุกรายวิชา' }, ...Array.from(new Set(tasks.map((task) => task.assignment.course))).map((value) => ({ value, label: value }))] },
-            ...(groupOnly ? [] : [{ key: 'target', label: 'ผู้รับการประเมิน', value: targetType, onChange: changeFilter(setTargetType), minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, { value: 'group', label: 'กลุ่ม' }, { value: 'student', label: 'นักศึกษา' }] }]),
+            { key: 'target', label: 'ผู้รับการประเมิน', value: targetType, onChange: changeFilter(setTargetType), minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, { value: 'group', label: 'กลุ่ม / ทีม' }, { value: 'student', label: 'นักศึกษา' }] },
             { key: 'sort', label: 'เรียงตาม', value: sort, onChange: changeFilter(setSort), minWidth: 190, options: [{ value: 'due', label: 'กำหนดส่งใกล้ที่สุด' }, { value: 'name', label: 'ชื่องานประเมิน' }] },
           ]}
           active={filtersActive}
@@ -133,7 +130,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
       </Box>
     </Card>
 
-    {!ready ? <Grid container spacing={2}>{[0, 1, 2].map((id) => <Grid key={id} size={{ xs: 12, md: 6, xl: 4 }}><Skeleton variant="rounded" height={330} /></Grid>)}</Grid> : filtered.length === 0 ? <Card sx={softCard}><Stack spacing={1.5} sx={{ alignItems: 'center', py: 7, px: 2 }}><SearchOffIcon sx={{ fontSize: 48, color: 'text.disabled' }} />{tasks.length === 0 ? <><Typography variant="h6">{groupOnly ? 'ยังไม่มีทีมที่ต้องประเมิน' : 'ยังไม่มีงานประเมินที่ได้รับมอบหมาย'}</Typography><Typography color="text.secondary">{groupOnly ? 'เมื่อมีการมอบหมายให้คุณประเมินทีม รายการจะแสดงที่นี่' : 'เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่'}</Typography></> : <><Typography variant="h6">ไม่พบงานประเมินที่ตรงกับการค้นหา</Typography><Typography color="text.secondary">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</Typography><Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button></>}</Stack></Card> : <Grid container spacing={2.5}>
+    {!ready ? <Grid container spacing={2}>{[0, 1, 2].map((id) => <Grid key={id} size={{ xs: 12, md: 6, xl: 4 }}><Skeleton variant="rounded" height={330} /></Grid>)}</Grid> : filtered.length === 0 ? <Card sx={softCard}><Stack spacing={1.5} sx={{ alignItems: 'center', py: 7, px: 2 }}><SearchOffIcon sx={{ fontSize: 48, color: 'text.disabled' }} />{tasks.length === 0 ? <><Typography variant="h6">ยังไม่มีงานประเมินที่ได้รับมอบหมาย</Typography><Typography color="text.secondary">เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่</Typography></> : <><Typography variant="h6">ไม่พบงานประเมินที่ตรงกับการค้นหา</Typography><Typography color="text.secondary">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</Typography><Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button></>}</Stack></Card> : <Grid container spacing={2.5}>
       {filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((task) => {
         const status = statusOf(task); const meta = statusMeta[status]; const schedule = scheduleOf(task, now);
         const answers = answerProgress(task.assignment.form_version.draft, task.response.answers);
