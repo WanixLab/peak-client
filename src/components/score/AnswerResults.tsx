@@ -2,12 +2,12 @@
 
 import { Accordion, AccordionDetails, AccordionSummary, Box, Stack, Typography } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { answerText, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport } from '@/data/scoreReportMock';
+import { answerText, evaluatorName, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport } from '@/data/scoreReport';
 
 export default function AnswerResults({ assignment, matches }: { assignment: EvaluationAssignmentReport; matches: AssignmentMatchReport[] }) {
   const responses = matches.flatMap((match, index) => {
     const response = match.task.latest_response;
-    return isSubmitted(response) ? [{ response, name: assignment.is_anonymous ? `ผู้ประเมินคนที่ ${index + 1}` : match.evaluator.user.name }] : [];
+    return isSubmitted(response) ? [{ response, name: evaluatorName(assignment, match, index) }] : [];
   });
   return (
     <Stack spacing={2} sx={{ mt: 2 }}>
@@ -16,7 +16,7 @@ export default function AnswerResults({ assignment, matches }: { assignment: Eva
       {responses.length > 0 && assignment.fields.map((field, index) => {
         const answers = responses.flatMap(({ response, name }) => {
           const answer = response.answers.find((item) => item.field_id === field.id);
-          return answer?.value == null ? [] : [{ id: response.id, name, value: answer.value }];
+          return answer?.value == null || answer.value === '' ? [] : [{ id: response.id, name, value: answer.value }];
         });
         return (
           <Box key={field.id} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
@@ -37,7 +37,7 @@ export default function AnswerResults({ assignment, matches }: { assignment: Eva
       })}
       {responses.length > 0 && <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>รายละเอียดคำตอบที่ส่งล่าสุด</Typography>}
       {responses.map(({ response, name }) => <Accordion key={response.id} disableGutters>
-        <AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography>{name} · ครั้งที่ {response.attempt_no}{response.submitted_at ? ` · ${new Date(response.submitted_at).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })}` : ''}</Typography></AccordionSummary>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography>{name} · ครั้งที่ {response.attempt_no}{response.submitted_at ? ` · ${new Date(response.submitted_at).toLocaleString('th-TH')}` : ''}</Typography></AccordionSummary>
         <AccordionDetails><Stack spacing={1.5}>{assignment.fields.map((field, index) => <Box key={field.id}><Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{index + 1}. {field.label}</Typography><Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{answerText(field, response.answers.find((answer) => answer.field_id === field.id)?.value ?? null)}</Typography></Box>)}</Stack></AccordionDetails>
       </Accordion>)}
     </Stack>

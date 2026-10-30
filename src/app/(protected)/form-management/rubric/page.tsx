@@ -867,8 +867,8 @@ export default function RubricConfigPage() {
                           <Chip
                             label={
                               selected.pass_threshold == null
-                                ? "ไม่กำหนดคะแนนผ่าน"
-                                : `ผ่านที่ ${num(selected.pass_threshold)}`
+                                ? "ไม่กำหนดเกณฑ์ผ่าน"
+                                : `ผ่านที่ ≥ ${num(selected.pass_threshold)}%`
                             }
                             icon={CheckIcon}
                             color={ACCENT.green}

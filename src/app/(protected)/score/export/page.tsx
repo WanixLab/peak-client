@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Card, CardContent, Grid, Stack, Typography } from '@mui/material';
+import { Alert, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
 import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import PrintIcon from '@mui/icons-material/Print';
@@ -27,30 +27,32 @@ import {
   type ScoreEntry,
 } from '@/data/scores';
 
-import { REPORT_ASSIGNMENTS, answerText, isSubmitted } from '@/data/scoreReportMock';
-import { ALL_SEMESTERS, ACTIVE_SEMESTER_ID, yearOfSemester } from '@/data/academicData';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import { useScoreReport } from '@/components/score/useScoreReport';
+import { answerText, evaluatorName, isSubmitted, termLabel, type EvaluationAssignmentReport } from '@/data/scoreReport';
 
 type ReportEntry = Omit<ScoreEntry, 'rubricId' | 'formula' | 'passThreshold'> & { isPassed: boolean | null; answers: string };
-const SCORE_ENTRIES: ReportEntry[] = REPORT_ASSIGNMENTS.flatMap((assignment) => assignment.matches.map((match) => {
+
+/** หนึ่งแถว = ผู้ประเมิน 1 คน x เป้าหมาย 1 ราย (evaluation_tasks) */
+const entriesOf = (assignments: EvaluationAssignmentReport[]): ReportEntry[] => assignments.flatMap((assignment) => assignment.matches.map((match) => {
   const response = match.task.latest_response;
   const submitted = isSubmitted(response);
   const target = assignment.targets.find((item) => item.id === match.assignment_target_id)!;
-  const date = new Date(assignment.start_at).getTime();
-  const semester = ALL_SEMESTERS.find((item) => date >= new Date(item.start).getTime() && date <= new Date(item.end).getTime()) ?? ALL_SEMESTERS.find((item) => item.id === ACTIVE_SEMESTER_ID);
+  const targetMatches = assignment.matches.filter((item) => item.assignment_target_id === target.id);
   return {
     id: match.id, assignmentId: assignment.id, title: assignment.title,
     subjectCode: assignment.course.course_code, subject: assignment.course.name,
     evalType: assignment.evaluation_type.toLowerCase() as EvalType,
-    evaluator: assignment.is_anonymous ? 'ผู้ประเมินคนที่ ' + (assignment.matches.filter((item) => item.assignment_target_id === target.id).findIndex((item) => item.id === match.id) + 1) : match.evaluator.user.name,
+    evaluator: evaluatorName(assignment, match, targetMatches.findIndex((item) => item.id === match.id)),
     target: target.name, targetKind: target.target_type === 'GROUP' ? 'group' : 'student',
     status: submitted ? 'submitted' : 'pending', scorePercent: submitted ? response.score_percent : null,
     submittedAt: submitted ? response.submitted_at : null, isPassed: submitted ? response.is_passed : null,
-    term: semester ? String(yearOfSemester(semester.id) ?? '') + ' / ' + semester.id.split('-')[1] : '—',
+    term: termLabel(assignment),
     answers: submitted ? assignment.fields.map((field) => field.label + ': ' + answerText(field, response.answers.find((answer) => answer.field_id === field.id)?.value ?? null)).join('\n') : '',
   };
 }));
-const SCORE_SUBJECTS = Array.from(new Map(SCORE_ENTRIES.map((entry) => [entry.subjectCode, entry.subject])).entries()).map(([code, name]) => ({ code, name }));
-const SCORE_TERMS = Array.from(new Set(SCORE_ENTRIES.map((entry) => entry.term))).sort().reverse();
+
+const evalTypeLabel = (type: EvalType) => EVAL_TYPE_META[type]?.label ?? type;
 
 const dateFmt = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
 const EVAL_TYPES = Object.keys(EVAL_TYPE_META) as EvalType[];
@@ -193,7 +195,7 @@ function buildReport(type: ReportType, entries: ReportEntry[]): BuiltReport {
     subjectCode: e.subjectCode,
     subject: e.subject,
     evaluator: e.evaluator,
-    evalType: EVAL_TYPE_META[e.evalType].label,
+    evalType: evalTypeLabel(e.evalType),
     term: e.term,
     answers: e.answers,
     scorePercent: e.scorePercent,
@@ -233,6 +235,10 @@ function buildReport(type: ReportType, entries: ReportEntry[]): BuiltReport {
 }
 
 export default function ExportReportPage() {
+  const { assignments, loading, error } = useScoreReport('all');
+  const allEntries = React.useMemo(() => entriesOf(assignments), [assignments]);
+  const subjects = React.useMemo(() => Array.from(new Map(allEntries.map((entry) => [entry.subjectCode, entry.subject])).entries()).map(([code, name]) => ({ code, name })), [allEntries]);
+  const terms = React.useMemo(() => Array.from(new Set(allEntries.map((entry) => entry.term))).sort().reverse(), [allEntries]);
   const [reportType, setReportType] = React.useState<ReportType>('raw');
   const [term, setTerm] = React.useState('all');
   const [subject, setSubject] = React.useState('all');
@@ -241,14 +247,14 @@ export default function ExportReportPage() {
 
   const entries = React.useMemo(
     () =>
-      SCORE_ENTRIES.filter(
+      allEntries.filter(
         (e) =>
           (term === 'all' || e.term === term) &&
           (subject === 'all' || e.subjectCode === subject) &&
           (evalType === 'all' || e.evalType === evalType) &&
           (status === 'all' || e.status === status),
       ),
-    [term, subject, evalType, status],
+    [allEntries, term, subject, evalType, status],
   );
 
   const report = React.useMemo(() => buildReport(reportType, entries), [reportType, entries]);
@@ -288,12 +294,14 @@ export default function ExportReportPage() {
             <Button variant="ghost" color={ACCENT.violet} startIcon={PrintIcon} onClick={() => window.print()}>
               พิมพ์
             </Button>
-            <Button variant="solid" color={ACCENT.blue} startIcon={FileDownloadIcon} onClick={handleExport}>
+            <Button variant="solid" color={ACCENT.blue} startIcon={FileDownloadIcon} disabled={!report.rows.length} onClick={handleExport}>
               ส่งออก CSV
             </Button>
           </Stack>
         }
       />
+      <PageLoadingOverlay open={loading} title="กำลังโหลดข้อมูลรายงาน" description="ระบบกำลังดึงผลการประเมินสำหรับสร้างรายงาน" />
+      {error && <Alert severity="error">{error}</Alert>}
 
       {/* Report type picker */}
       <Card>
@@ -326,7 +334,7 @@ export default function ExportReportPage() {
             value: term,
             onChange: setTerm,
             minWidth: 130,
-            options: [{ value: 'all', label: 'ทุกเทอม' }, ...SCORE_TERMS.map((t) => ({ value: t, label: t }))],
+            options: [{ value: 'all', label: 'ทุกเทอม' }, ...terms.map((t) => ({ value: t, label: t }))],
           },
           {
             key: 'subject',
@@ -336,7 +344,7 @@ export default function ExportReportPage() {
             minWidth: 190,
             options: [
               { value: 'all', label: 'ทุกวิชา' },
-              ...SCORE_SUBJECTS.map((s) => ({ value: s.code, label: `${s.code} — ${s.name}` })),
+              ...subjects.map((s) => ({ value: s.code, label: `${s.code} — ${s.name}` })),
             ],
           },
           {

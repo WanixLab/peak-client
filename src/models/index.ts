@@ -34,6 +34,7 @@ export type {
 export type {
   MyEvaluationFormVersionDto,
   MyEvaluationsDto,
+  MyEvaluationTargetMemberDto,
   MyEvaluationTaskDto,
   MyEvaluationValueDto,
   ResponseValueInput,
@@ -181,3 +182,21 @@ export type {
 } from './auditLog.model';
 
 export type { BuilderConditionDraft, ConditionAction, ConditionOperator } from './formManagement.model';
+export type {
+  ReportAnswerDto,
+  ReportAssignmentDto,
+  ReportAssignmentStatusCode,
+  ReportCourseDto,
+  ReportEvaluationType,
+  ReportFacultyDto,
+  ReportFieldDto,
+  ReportMatchDto,
+  ReportResponseDto,
+  ReportResultDto,
+  ReportStatusDto,
+  ReportTargetDto,
+  ReportTargetType,
+  ReportTaskStatusCode,
+  ReportUserDto,
+  ScoreReportDto,
+} from './scoreReport.model';

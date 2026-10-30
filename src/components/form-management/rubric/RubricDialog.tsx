@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { z } from 'zod';
 import {
-  Alert, Dialog, DialogActions, DialogContent, DialogTitle, Grid, MenuItem, Stack, TextField, Typography,
+  Alert, Dialog, DialogActions, DialogContent, DialogTitle, Grid, InputAdornment, MenuItem, Stack, TextField, Typography,
 } from '@mui/material';
 import Button from '@/components/common/Button';
 import type { RubricDto, RubricFormulaType, RubricMetadataDto, SaveRubricInput, StatusDto } from '@/models';
@@ -15,7 +15,7 @@ import { zodFieldErrors, type FieldErrors } from '../formValidation';
 const rubricInputSchema = z.object({
   name: z.string().trim().min(1, 'กรุณากรอกชื่อ Rubric').max(500, 'ชื่อ Rubric ต้องไม่เกิน 500 ตัวอักษร'),
   statusCode: z.string().min(1, 'กรุณาเลือกสถานะ'),
-  threshold: z.string().refine((value) => value === '' || (Number.isFinite(Number(value)) && Number(value) >= 0), 'คะแนนผ่านต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป'),
+  threshold: z.string().refine((value) => value === '' || (Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100), 'เกณฑ์ผ่านต้องเป็นร้อยละ 0–100'),
 });
 
 /**
@@ -55,7 +55,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
         <TextField label="คำอธิบาย" placeholder="อธิบายวัตถุประสงค์หรือวิธีใช้ Rubric" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, sm: 7 }}><TextField select fullWidth label="สูตรคำนวณ" value={formula} onChange={(e) => setFormula(e.target.value as RubricFormulaType)}>{metadata.formula_types.map((item) => <MenuItem key={item} value={item}>{FORMULA_LABEL[item]}</MenuItem>)}</TextField></Grid>
-          <Grid size={{ xs: 12, sm: 5 }}><TextField fullWidth label="คะแนนผ่าน" placeholder="เช่น 60" type="number" value={threshold} onChange={(e) => setThreshold(e.target.value)} error={Boolean(errors.threshold)} helperText={errors.threshold} slotProps={{ htmlInput: { min: 0, step: 0.01 } }} /></Grid>
+          <Grid size={{ xs: 12, sm: 5 }}><TextField fullWidth label="เกณฑ์ผ่าน (%)" placeholder="เช่น 60" type="number" value={threshold} onChange={(e) => setThreshold(e.target.value)} error={Boolean(errors.threshold)} helperText={errors.threshold ?? 'ผ่านเมื่อได้คะแนนร้อยละตั้งแต่ค่านี้'} slotProps={{ htmlInput: { min: 0, max: 100, step: 0.01 }, input: { endAdornment: <InputAdornment position="end">%</InputAdornment> } }} /></Grid>
         </Grid>
         <Alert severity="info">
           <Typography variant="body2" sx={{ fontWeight: 500 }}>{FORMULA_LABEL[formula]}</Typography>
