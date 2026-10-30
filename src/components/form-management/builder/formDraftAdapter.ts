@@ -7,7 +7,10 @@ function numberOrUndefined(value: string | number | null | undefined): number | 
 }
 
 /** แปลง schema จาก API กลับเป็น draft ชุดเดียวกับที่ builder และ renderer ใช้ */
-export function versionToDraft(form: FormDto, version: FormVersionDetailDto): FormDraft {
+export function versionToDraft(
+  form: Pick<FormDto, 'code' | 'name' | 'description' | 'department_id' | 'form_category_id' | 'tags' | 'is_private' | 'is_template'>,
+  version: FormVersionDetailDto,
+): FormDraft {
   return {
     code: form.code,
     name: form.name,

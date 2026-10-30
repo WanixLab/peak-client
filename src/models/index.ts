@@ -20,6 +20,32 @@ export type {
 } from './course.model';
 export { toCourseAssessmentType } from './course.model';
 export type {
+  AssignmentCandidatesDto,
+  AssignmentCriterionOptionDto,
+  AssignmentEvaluatorCandidateDto,
+  AssignmentFormOptionDto,
+  AssignmentRubricOptionDto,
+  AssignmentTargetCandidateDto,
+  AssignmentTargetType,
+  CreatedEvaluatorAssignmentDto,
+  CreateEvaluatorAssignmentInput,
+  EvaluatorAssignmentDto,
+} from './evaluatorAssignment.model';
+export type {
+  MyEvaluationFormVersionDto,
+  MyEvaluationsDto,
+  MyEvaluationTaskDto,
+  MyEvaluationValueDto,
+  ResponseValueInput,
+  SaveMyEvaluationResponseInput,
+} from './myEvaluation.model';
+export type {
+  EvaluationHistoryItemDto,
+  EvaluationHistoryQuery,
+  EvaluationHistoryResult,
+  EvaluationHistorySummary,
+} from './evaluationHistory.model';
+export type {
   AuthTokens,
   AuthUserDto,
   ChangePasswordInput,

@@ -20,32 +20,29 @@ import DynamicFormIcon from '@mui/icons-material/DynamicForm';
 import RuleIcon from '@mui/icons-material/Rule';
 import GradeIcon from '@mui/icons-material/Grade';
 import FlagIcon from '@mui/icons-material/Flag';
+import GroupsIcon from '@mui/icons-material/Groups';
 import EventIcon from '@mui/icons-material/Event';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
-import {
-  EVAL_TYPE_META,
-  FORMULA_META,
-  getForm,
-  getRubric,
-  taskCount,
-  type Assignment,
-} from '@/data/formManagement';
-import { dateFmt, initials } from './formKit';
+import { EVAL_TYPE_META, FORMULA_META, type Formula } from '@/data/formManagement';
+import type { EvaluatorAssignmentDto } from '@/models';
+import { dateFmt, initials, serverDate } from './formKit';
 import { AssignmentSettingsSummary } from './AssignmentSettings';
 
 // --- กล่องรายละเอียด --------------------------------------------------------
 
-export default function DetailDialog({ a, onClose }: { a: Assignment | null; onClose: () => void }) {
+export default function DetailDialog({ a, onClose }: { a: EvaluatorAssignmentDto | null; onClose: () => void }) {
   if (!a) return null;
-  const form = getForm(a.formId);
-  const rubric = getRubric(a.rubricId);
-  const typeMeta = EVAL_TYPE_META[a.type];
-  const total = taskCount(a);
-  const pct = total === 0 ? 0 : Math.round((a.submitted / total) * 100);
+  const rubric = a.rubric;
+  const typeMeta = EVAL_TYPE_META[a.evaluation_type] ?? { label: a.evaluation_type, color: ACCENT.violet };
+  const total = a.task_count;
+  const pct = total === 0 ? 0 : Math.round((a.submitted_count / total) * 100);
+  const splitIds = new Set(a.topic_split.map((s) => s.evaluator_user_id));
+  const allTopicEvaluators = a.evaluators.filter((e) => !splitIds.has(e.id));
+  const formulaLabel = rubric ? FORMULA_META[rubric.formula_type as Formula]?.label ?? rubric.formula_type : '';
 
   return (
     <Dialog open={Boolean(a)} onClose={onClose} fullWidth maxWidth="sm" scroll="paper">
@@ -57,7 +54,7 @@ export default function DetailDialog({ a, onClose }: { a: Assignment | null; onC
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>{a.title}</Typography>
             <Typography variant="caption" color="text.secondary">
-              {a.subjectCode} · {a.subject} · ประเภท{typeMeta.label}
+              {a.course.course_code} · {a.course.name} · ประเภท{typeMeta.label}
             </Typography>
           </Box>
         </Stack>
@@ -69,17 +66,23 @@ export default function DetailDialog({ a, onClose }: { a: Assignment | null; onC
           <Box>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>ลำดับการให้คะแนน</Typography>
             <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.75, alignItems: 'center' }}>
-              <Chip icon={DynamicFormIcon} label={form?.name ?? '—'} color={ACCENT.blue} variant="outlined" size="sm" />
+              <Chip icon={DynamicFormIcon} label={a.form.name} color={ACCENT.blue} variant="outlined" size="sm" />
               <ArrowForwardIcon sx={{ fontSize: 16, color: 'text.disabled' }} />
               <Chip icon={RuleIcon} label={rubric?.name ?? '—'} color={ACCENT.cyan} variant="outlined" size="sm" />
               <ArrowForwardIcon sx={{ fontSize: 16, color: 'text.disabled' }} />
-              <Chip icon={GradeIcon} label={rubric ? `${FORMULA_META[rubric.formula].label} · ผ่าน ≥ ${rubric.passThreshold}%` : '—'} color={ACCENT.green} variant="soft" size="sm" />
+              <Chip
+                icon={GradeIcon}
+                label={rubric ? `${formulaLabel}${rubric.pass_threshold != null ? ` · ผ่าน ≥ ${rubric.pass_threshold}%` : ''}` : '—'}
+                color={ACCENT.green}
+                variant="soft"
+                size="sm"
+              />
             </Stack>
           </Box>
 
           <Box>
             <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
-              <Typography variant="caption" color="text.secondary">ความคืบหน้า · {a.submitted}/{total} งาน</Typography>
+              <Typography variant="caption" color="text.secondary">ความคืบหน้า · {a.submitted_count}/{total} งาน</Typography>
               <Typography variant="caption" sx={{ fontWeight: 700 }}>{pct}%</Typography>
             </Stack>
             <LinearProgress variant="determinate" value={pct} sx={{ height: 8, borderRadius: 5 }} />
@@ -92,9 +95,9 @@ export default function DetailDialog({ a, onClose }: { a: Assignment | null; onC
               </Typography>
               <Stack spacing={0.5} sx={{ mt: 0.75 }}>
                 {a.evaluators.map((e) => (
-                  <Stack key={e} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <Avatar sx={{ width: 24, height: 24, fontSize: 10, bgcolor: alpha(typeMeta.color, 0.16), color: typeMeta.color }}>{initials(e)}</Avatar>
-                    <Typography variant="body2" noWrap>{e}</Typography>
+                  <Stack key={e.id} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                    <Avatar sx={{ width: 24, height: 24, fontSize: 10, bgcolor: alpha(typeMeta.color, 0.16), color: typeMeta.color }}>{initials(e.name)}</Avatar>
+                    <Typography variant="body2" noWrap>{e.name}</Typography>
                   </Stack>
                 ))}
               </Stack>
@@ -105,16 +108,20 @@ export default function DetailDialog({ a, onClose }: { a: Assignment | null; onC
               </Typography>
               <Stack spacing={0.5} sx={{ mt: 0.75 }}>
                 {a.targets.map((t) => (
-                  <Stack key={t} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <FlagIcon sx={{ fontSize: 16, color: 'text.disabled' }} />
-                    <Typography variant="body2" noWrap>{t}</Typography>
+                  <Stack key={`${t.type}:${t.id}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                    {t.type === 'group'
+                      ? <GroupsIcon sx={{ fontSize: 16, color: 'text.disabled' }} />
+                      : <FlagIcon sx={{ fontSize: 16, color: 'text.disabled' }} />}
+                    <Typography variant="body2" noWrap>
+                      {t.name}{t.code ? ` (${t.code})` : ''}
+                    </Typography>
                   </Stack>
                 ))}
               </Stack>
             </Grid>
           </Grid>
 
-          {a.topicSplit && a.topicSplit.length > 0 && (
+          {a.topic_split.length > 0 && (
             <>
               <Divider />
               <Box>
@@ -125,13 +132,13 @@ export default function DetailDialog({ a, onClose }: { a: Assignment | null; onC
                   </Typography>
                 </Stack>
                 <Stack spacing={1}>
-                  {a.topicSplit.map((s) => (
-                    <Box key={s.evaluator}>
+                  {a.topic_split.map((s) => (
+                    <Box key={s.evaluator_user_id}>
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
                         <Avatar sx={{ width: 22, height: 22, fontSize: 10, bgcolor: alpha(typeMeta.color, 0.16), color: typeMeta.color }}>
-                          {initials(s.evaluator)}
+                          {initials(s.evaluator_name)}
                         </Avatar>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{s.evaluator}</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{s.evaluator_name}</Typography>
                         <Chip label={`${s.topics.length} หัวข้อ`} color={typeMeta.color} variant="soft" size="sm" />
                       </Stack>
                       <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', gap: 0.5, pl: 3.75 }}>
@@ -141,6 +148,11 @@ export default function DetailDialog({ a, onClose }: { a: Assignment | null; onC
                       </Stack>
                     </Box>
                   ))}
+                  {allTopicEvaluators.length > 0 && (
+                    <Typography variant="caption" color="text.secondary">
+                      ให้คะแนนทุกหัวข้อ: {allTopicEvaluators.map((e) => e.name).join(', ')}
+                    </Typography>
+                  )}
                 </Stack>
               </Box>
             </>
@@ -150,11 +162,11 @@ export default function DetailDialog({ a, onClose }: { a: Assignment | null; onC
           <Stack direction="row" spacing={2}>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
               <EventIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
-              <Typography variant="caption" color="text.secondary">มอบหมาย {dateFmt.format(new Date(a.assignedDate))}</Typography>
+              <Typography variant="caption" color="text.secondary">มอบหมาย {dateFmt.format(serverDate(a.start_at))}</Typography>
             </Stack>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
               <PendingActionsIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
-              <Typography variant="caption" color="text.secondary">ครบกำหนด {dateFmt.format(new Date(a.dueDate))}</Typography>
+              <Typography variant="caption" color="text.secondary">ครบกำหนด {dateFmt.format(serverDate(a.due_at))}</Typography>
             </Stack>
           </Stack>
         </Stack>
