@@ -79,7 +79,6 @@ import {
 import * as statusService from "@/services/statusService";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
-import { formatIsoDateTime } from "@/utils/dateTime";
 import CriterionDialog from "./CriterionDialog";
 import FieldScoringDialog from "./FieldScoringDialog";
 import LevelDialog from "./LevelDialog";
@@ -667,162 +666,69 @@ export default function RubricWorkspace({
           </Alert>
         )}
 
-        {version && (
-          <Card variant="outlined" sx={{ borderRadius: 3 }}>
-            <Stack spacing={2.25} sx={{ p: { xs: 2, md: 3 } }}>
-              <Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  วิธีให้คะแนน — แต่ละ Rubric เลือกได้ 1 วิธี
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  เลือกตอนสร้าง Rubric และคะแนนสรุปจะคิดจากวิธีนั้นเท่านั้น
-                  ไม่นับซ้ำกัน
-                </Typography>
-              </Box>
-              <Grid container spacing={1.5}>
-                {(["FIELD", "LEVEL"] as const).map((mode) => {
-                  const meta = SCORING_MODE_META[mode];
-                  const color = mode === "FIELD" ? ACCENT.cyan : ACCENT.violet;
-                  return (
-                    <Grid key={mode} size={{ xs: 12, md: 6 }}>
-                      <Stack
-                        direction="row"
-                        spacing={1.25}
-                        sx={{
-                          p: 1.5,
-                          height: "100%",
-                          borderRadius: 2,
-                          border: "1px solid",
-                          borderColor:
-                            selectedMode === mode ? color : "divider",
-                          bgcolor:
-                            selectedMode === mode
-                              ? alpha(color, 0.06)
-                              : "transparent",
-                        }}
-                      >
-                        <Avatar
-                          sx={{
-                            width: 34,
-                            height: 34,
-                            bgcolor: alpha(color, 0.12),
-                            color,
-                          }}
-                        >
-                          <meta.Icon fontSize="small" />
-                        </Avatar>
-                        <Box>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                            {meta.label}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {meta.description}
-                          </Typography>
-                        </Box>
-                      </Stack>
-                    </Grid>
-                  );
-                })}
-              </Grid>
-
-              <Box
-                sx={{
-                  pl: 1.5,
-                  borderLeft: "2px solid",
-                  borderColor: allScoredFields.length
-                    ? "success.main"
-                    : "text.disabled",
-                }}
-              >
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {allScoredFields.length
-                    ? `ฟอร์มนี้เปิดให้คะแนน ${allScoredFields.length} ข้อ`
-                    : "ฟอร์มนี้ยังไม่มีข้อที่เปิดให้คะแนน"}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {allScoredFields.length
-                    ? "คะแนนของตัวเลือก คะแนนเต็ม และน้ำหนัก ตั้งได้ทั้งหมดในหัวข้อด้านล่าง"
-                    : "ถ้าจะใช้ “คะแนนจากคำตอบในฟอร์ม” ให้เปิด “นำคำตอบข้อนี้ไปคิดคะแนน” ใน Form Builder ก่อน หรือใช้แบบให้ผู้ประเมินเลือกระดับ"}
-                </Typography>
-              </Box>
-
-              <Alert
-                severity="warning"
-                role="note"
-                icon={versionSummary?.published_at ? <LockIcon /> : undefined}
-              >
-                <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                  {versionSummary?.published_at
-                    ? "เวอร์ชันนี้เผยแพร่แล้ว แก้ไขไม่ได้"
-                    : "ก่อนเริ่ม"}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  component="div"
-                  sx={{ lineHeight: 1.7 }}
-                >
-                  {versionSummary?.published_at
-                    ? "ถ้าต้องการแก้ Rubric ให้สร้างเวอร์ชันใหม่"
-                    : "เมื่อ Rubric มีหัวข้อแล้ว วิธีให้คะแนนจะถูกล็อก ถ้าจะเปลี่ยนต้องลบหัวข้อออกให้หมดก่อน"}
-                </Typography>
-              </Alert>
-            </Stack>
-          </Card>
+        {!embedded && versionSummary?.published_at && (
+          <Alert severity="info" icon={<LockIcon />}>
+            เวอร์ชันนี้เผยแพร่แล้ว ดูได้อย่างเดียว
+          </Alert>
         )}
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <KpiCard
-              label="Rubric ในเวอร์ชัน"
-              value={loading ? <Skeleton width={40} /> : rubrics.length}
-              icon={RuleIcon}
-              color={ACCENT.violet}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <KpiCard
-              label="หัวข้อเกณฑ์"
-              value={
-                loading ? (
-                  <Skeleton width={40} />
-                ) : (
-                  rubrics.reduce(
-                    (sum, item) => sum + item.rubric_criteria.length,
-                    0,
+        {!embedded && (
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+              <KpiCard
+                label="Rubric ในเวอร์ชัน"
+                value={loading ? <Skeleton width={40} /> : rubrics.length}
+                icon={RuleIcon}
+                color={ACCENT.violet}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+              <KpiCard
+                label="หัวข้อเกณฑ์"
+                value={
+                  loading ? (
+                    <Skeleton width={40} />
+                  ) : (
+                    rubrics.reduce(
+                      (sum, item) => sum + item.rubric_criteria.length,
+                      0,
+                    )
                   )
-                )
-              }
-              icon={FormulaIcon}
-              color={ACCENT.blue}
-            />
+                }
+                icon={FormulaIcon}
+                color={ACCENT.blue}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+              <KpiCard
+                label="คำถามให้คะแนน"
+                value={
+                  loading ? <Skeleton width={40} /> : allScoredFields.length
+                }
+                icon={LinkIcon}
+                color={ACCENT.cyan}
+                caption={`จากทั้งหมด ${allFields.length} คำถาม`}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+              <KpiCard
+                label="น้ำหนัก Rubric ที่เลือก"
+                value={
+                  loading ? (
+                    <Skeleton width={40} />
+                  ) : (
+                    `${selectedWeight.toFixed(2)}%`
+                  )
+                }
+                icon={ScaleIcon}
+                color={
+                  Math.abs(selectedWeight - 100) < 0.001
+                    ? ACCENT.green
+                    : ACCENT.amber
+                }
+              />
+            </Grid>
           </Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <KpiCard
-              label="คำถามให้คะแนน"
-              value={loading ? <Skeleton width={40} /> : allScoredFields.length}
-              icon={LinkIcon}
-              color={ACCENT.cyan}
-              caption={`จากทั้งหมด ${allFields.length} คำถาม`}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <KpiCard
-              label="น้ำหนัก Rubric ที่เลือก"
-              value={
-                loading ? (
-                  <Skeleton width={40} />
-                ) : (
-                  `${selectedWeight.toFixed(2)}%`
-                )
-              }
-              icon={ScaleIcon}
-              color={
-                Math.abs(selectedWeight - 100) < 0.001
-                  ? ACCENT.green
-                  : ACCENT.amber
-              }
-            />
-          </Grid>
-        </Grid>
+        )}
 
         <Grid container spacing={2.5}>
           <Grid size={{ xs: 12, lg: 4 }}>
@@ -839,9 +745,6 @@ export default function RubricWorkspace({
                   <Box>
                     <Typography variant="h6" sx={{ fontWeight: 600 }}>
                       Rubric ของเวอร์ชัน
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      เลือกเพื่อดูรายละเอียด
                     </Typography>
                   </Box>
                   {editable && (
@@ -990,13 +893,15 @@ export default function RubricWorkspace({
                         <Typography variant="h5" sx={{ fontWeight: 600 }}>
                           {selected.name}
                         </Typography>
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{ mt: 0.5 }}
-                        >
-                          {selected.description || "ยังไม่มีคำอธิบาย"}
-                        </Typography>
+                        {selected.description && (
+                          <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ mt: 0.5 }}
+                          >
+                            {selected.description}
+                          </Typography>
+                        )}
                         <Stack
                           direction="row"
                           sx={{ mt: 1.5, gap: 0.75, flexWrap: "wrap" }}
@@ -1039,16 +944,6 @@ export default function RubricWorkspace({
                             variant="plain"
                           />
                         </Stack>
-                        <Typography
-                          variant="caption"
-                          color="text.disabled"
-                          sx={{ display: "block", mt: 1 }}
-                        >
-                          แก้ไขล่าสุด{" "}
-                          {formatIsoDateTime(
-                            selected.updated_at ?? selected.created_at,
-                          )}
-                        </Typography>
                       </Box>
                       {editable && (
                         <Stack direction="row">
@@ -1250,13 +1145,14 @@ export default function RubricWorkspace({
                                         >
                                           {criterion.label}
                                         </Typography>
-                                        <Typography
-                                          variant="body2"
-                                          color="text.secondary"
-                                        >
-                                          {criterion.description ||
-                                            "ยังไม่มีคำอธิบาย"}
-                                        </Typography>
+                                        {criterion.description && (
+                                          <Typography
+                                            variant="body2"
+                                            color="text.secondary"
+                                          >
+                                            {criterion.description}
+                                          </Typography>
+                                        )}
                                       </Box>
                                       <Chip
                                         label={`น้ำหนัก ${num(criterion.weight).toFixed(2)}%`}
@@ -1604,7 +1500,7 @@ export default function RubricWorkspace({
                       color="text.secondary"
                       sx={{ mb: 2 }}
                     >
-                      Rubric รวมสูตร หัวข้อ น้ำหนัก และระดับคะแนนไว้ด้วยกัน
+                      เลือกวิธีให้คะแนน สูตร และเกณฑ์ผ่านได้ตอนสร้าง
                     </Typography>
                     {editable && (
                       <Button

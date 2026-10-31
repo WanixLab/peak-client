@@ -57,7 +57,7 @@ import PageHeader from "@/components/common/PageHeader";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import { versionToDraft } from "@/components/form-management/builder/formDraftAdapter";
-import FormRenderer from "@/components/form-management/renderer/FormRenderer";
+import FormPreviewDrawer from "@/components/form-management/builder/FormPreviewDrawer";
 import {
   zodFieldErrors,
   type FieldErrors,
@@ -125,8 +125,8 @@ const templateInputSchema = z.object({
     .max(500, "ชื่อแม่แบบต้องไม่เกิน 500 ตัวอักษร"),
 });
 
-type DetailTab = "rubric" | "preview" | "versions";
-const DETAIL_TABS: DetailTab[] = ["rubric", "preview", "versions"];
+type DetailTab = "rubric" | "versions";
+const DETAIL_TABS: DetailTab[] = ["rubric", "versions"];
 
 /** Only same-app paths are followed after publishing (no open redirects). */
 const safeReturnTo = (value: string | null) =>
@@ -185,7 +185,7 @@ export default function FormDetailPage() {
   const [versionErrors, setVersionErrors] = React.useState<FieldErrors>({});
   const [templateErrors, setTemplateErrors] = React.useState<FieldErrors>({});
   const [issuesOpen, setIssuesOpen] = React.useState(false);
-  const [headerMenu, setHeaderMenu] = React.useState<HTMLElement | null>(null);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [versionMenu, setVersionMenu] = React.useState<{
     anchor: HTMLElement;
     id: string;
@@ -384,7 +384,7 @@ export default function FormDetailPage() {
   };
   const openPreview = (versionId: string) => {
     showVersionPreview(versionId);
-    changeTab("preview");
+    setPreviewOpen(true);
   };
 
   const handleDeactivateVersion = async (versionId: string) => {
@@ -674,36 +674,6 @@ export default function FormDetailPage() {
       ),
     },
   ];
-  const menuItems = [
-    ...(canCreateTemplate
-      ? [
-          {
-            label: "สร้างแม่แบบจากฟอร์มนี้",
-            icon: ContentCopyRoundedIcon,
-            onClick: openTemplateDialog,
-          },
-        ]
-      : []),
-    ...(canManageRecord && !archived && !draftVersion
-      ? [
-          {
-            label: "สร้าง Version ใหม่",
-            icon: AddRoundedIcon,
-            onClick: openNewVersionDialog,
-          },
-        ]
-      : []),
-    ...(canManageRecord && !archived
-      ? [
-          {
-            label: "เก็บถาวร",
-            icon: ArchiveOutlinedIcon,
-            onClick: () => void handleArchive(),
-            danger: true,
-          },
-        ]
-      : []),
-  ];
   const menuVersion =
     form.versions.find((item) => item.id === versionMenu?.id) ?? null;
 
@@ -728,96 +698,81 @@ export default function FormDetailPage() {
               <Button
                 variant="soft"
                 color="#ffffff"
-                iconOnly
                 startIcon={ArrowBackRoundedIcon}
-                aria-label="กลับหน้ารายการ"
-              />
-            </Box>
-            {canManageRecord && archived && (
-              <Button
-                variant="solid"
-                color={ACCENT.green}
-                startIcon={RestoreOutlinedIcon}
-                loading={lifecycleAction === "restore"}
-                onClick={() => void handleRestore()}
               >
-                นำกลับมาใช้งาน
+                กลับหน้ารายการ
+              </Button>
+            </Box>
+            {canCreateTemplate && (
+              <Button
+                variant="outlined"
+                color="#ffffff"
+                startIcon={ContentCopyRoundedIcon}
+                onClick={openTemplateDialog}
+              >
+                สร้างแม่แบบจากฟอร์มนี้
               </Button>
             )}
-            {showSetup && draftVersion && (
-              <>
-                <Box
-                  component={Link}
-                  href={editHref(draftVersion.id)}
-                  sx={{ textDecoration: "none" }}
-                >
-                  <Button
-                    variant="solid"
-                    color="#ffffff"
-                    startIcon={EditOutlinedIcon}
-                  >
-                    แก้ไขคำถาม
-                  </Button>
-                </Box>
+            {canManageRecord &&
+              (archived ? (
                 <Button
                   variant="solid"
                   color={ACCENT.green}
-                  startIcon={RocketLaunchOutlinedIcon}
-                  loading={publishingVersionId === draftVersion.id}
-                  onClick={() => void handlePublishVersion(draftVersion.id)}
+                  startIcon={RestoreOutlinedIcon}
+                  loading={lifecycleAction === "restore"}
+                  onClick={() => void handleRestore()}
                 >
-                  เผยแพร่ v{draftVersion.version_no}
+                  นำกลับมาใช้งาน
                 </Button>
-              </>
-            )}
-            {canManageRecord && !archived && !draftVersion && (
+              ) : draftVersion ? (
+                <>
+                  <Box
+                    component={Link}
+                    href={`/form-management/builder/edit/${form.id}?versionId=${draftVersion.id}${returnQuery}`}
+                    sx={{ textDecoration: "none" }}
+                  >
+                    <Button
+                      variant="solid"
+                      color="#ffffff"
+                      startIcon={EditOutlinedIcon}
+                    >
+                      แก้ไขฉบับร่าง v{draftVersion.version_no}
+                    </Button>
+                  </Box>
+                  <Button
+                    variant="solid"
+                    color={ACCENT.green}
+                    startIcon={RocketLaunchOutlinedIcon}
+                    loading={publishingVersionId === draftVersion.id}
+                    onClick={() => void handlePublishVersion(draftVersion.id)}
+                  >
+                    ตรวจสอบและเผยแพร่
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="solid"
+                  color="#ffffff"
+                  startIcon={AddRoundedIcon}
+                  onClick={openNewVersionDialog}
+                >
+                  สร้าง Version ใหม่
+                </Button>
+              ))}
+            {canManageRecord && !archived && (
               <Button
                 variant="solid"
-                color="#ffffff"
-                startIcon={AddRoundedIcon}
-                onClick={openNewVersionDialog}
+                color={ACCENT.red}
+                startIcon={ArchiveOutlinedIcon}
+                loading={lifecycleAction === "archive"}
+                onClick={() => void handleArchive()}
               >
-                สร้าง Version ใหม่
+                เก็บถาวร
               </Button>
-            )}
-            {menuItems.length > 0 && (
-              <Button
-                variant="soft"
-                color="#ffffff"
-                iconOnly
-                startIcon={MoreHorizRoundedIcon}
-                aria-label="คำสั่งเพิ่มเติม"
-                onClick={(event: React.MouseEvent<HTMLElement>) =>
-                  setHeaderMenu(event.currentTarget)
-                }
-              />
             )}
           </>
         }
       />
-      <Menu
-        anchorEl={headerMenu}
-        open={Boolean(headerMenu)}
-        onClose={() => setHeaderMenu(null)}
-      >
-        {menuItems.map((item) => (
-          <MenuItem
-            key={item.label}
-            onClick={() => {
-              setHeaderMenu(null);
-              item.onClick();
-            }}
-            sx={item.danger ? { color: "error.main" } : undefined}
-          >
-            <ListItemIcon
-              sx={item.danger ? { color: "error.main" } : undefined}
-            >
-              <item.icon fontSize="small" />
-            </ListItemIcon>
-            {item.label}
-          </MenuItem>
-        ))}
-      </Menu>
 
       {returnTo && (
         <Alert severity="info">
@@ -1026,28 +981,44 @@ export default function FormDetailPage() {
           allowScrollButtonsMobile
         >
           <Tab value="rubric" label="Rubric และคะแนน" />
-          <Tab value="preview" label="ตัวอย่างแบบฟอร์ม" />
           <Tab
             value="versions"
             label={`ประวัติเวอร์ชัน (${form.versions.length})`}
           />
         </Tabs>
-        {tab !== "versions" && form.versions.length > 0 && (
-          <TextField
-            select
-            size="small"
-            label="Version"
-            value={version?.id ?? ""}
-            onChange={(event) => showVersionPreview(event.target.value)}
-            sx={{ minWidth: 200, mb: { xs: 1, sm: 0 } }}
+        {form.versions.length > 0 && (
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: "center", mb: { xs: 1, sm: 0 } }}
           >
-            {form.versions.map((item) => (
-              <MenuItem key={item.id} value={item.id}>
-                v{item.version_no} ·{" "}
-                {item.published_at ? "เผยแพร่แล้ว" : "ฉบับร่าง"}
-              </MenuItem>
-            ))}
-          </TextField>
+            {tab !== "versions" && (
+              <TextField
+                select
+                size="small"
+                label="Version"
+                value={version?.id ?? ""}
+                onChange={(event) => showVersionPreview(event.target.value)}
+                sx={{ minWidth: 200 }}
+              >
+                {form.versions.map((item) => (
+                  <MenuItem key={item.id} value={item.id}>
+                    v{item.version_no} ·{" "}
+                    {item.published_at ? "เผยแพร่แล้ว" : "ฉบับร่าง"}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+            <Button
+              variant="soft"
+              color={ACCENT.violet}
+              startIcon={VisibilityOutlinedIcon}
+              disabled={!previewDraft}
+              onClick={() => setPreviewOpen(true)}
+            >
+              Preview{version ? ` v${version.version_no}` : ""}
+            </Button>
+          </Stack>
         )}
       </Stack>
 
@@ -1073,27 +1044,6 @@ export default function FormDetailPage() {
           </Stack>
         ) : (
           <Skeleton variant="rounded" height={320} />
-        ))}
-
-      {tab === "preview" &&
-        (versionStatus === "loading" || versionStatus === "idle" ? (
-          <Stack spacing={2}>
-            <Skeleton variant="rounded" height={190} />
-            <Skeleton variant="rounded" height={320} />
-          </Stack>
-        ) : previewDraft ? (
-          <FormRenderer
-            draft={previewDraft}
-            formData={{}}
-            onChange={() => undefined}
-            readOnly
-          />
-        ) : (
-          <Alert severity={versionStatus === "failed" ? "error" : "info"}>
-            {versionStatus === "failed"
-              ? "โหลดตัวอย่างแบบฟอร์มไม่สำเร็จ"
-              : "ยังไม่มีเวอร์ชันสำหรับแสดงตัวอย่าง"}
-          </Alert>
         ))}
 
       {tab === "versions" && (
@@ -1258,6 +1208,15 @@ export default function FormDetailPage() {
             ),
         ]}
       </Menu>
+
+      {previewDraft && (
+        <FormPreviewDrawer
+          key={version?.id}
+          open={previewOpen && versionStatus !== "loading"}
+          draft={previewDraft}
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
 
       <Dialog
         open={createDialogOpen}
