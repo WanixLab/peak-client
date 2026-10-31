@@ -1,16 +1,13 @@
 import { redirect } from 'next/navigation';
 
 /**
- * Landing route for the builder menu.
+ * Old landing route of the builder menu. Forms are now created from the form
+ * list (template or blank), so send bookmarks there.
  *
- * The menu catalog in the database stores this parent path only — the sidebar
- * renders it as a real link — while the builder itself lives in `add/` and
- * `edit/[id]/`. Opening the menu means "create a form", so send it there.
- *
- * Permission still resolves against `/form-management/builder`:
- * `resolvePagePermission` strips the `add` / `edit` segment (`OPERATION_ROUTES`)
- * and matches this same menu entry, requiring MANAGE for both.
+ * `/form-management/builder/add` and `/edit/[id]` resolve permission against
+ * the forms menu: `RENAMED_ROUTE_PREFIXES` maps them to `/form-management/forms/add`
+ * / `edit`, which `OPERATION_ROUTES` treats as MANAGE operations of that menu.
  */
 export default function FormBuilderPage() {
-  redirect('/form-management/builder/add');
+  redirect('/form-management/forms');
 }

@@ -18,6 +18,8 @@ const RENAMED_ROUTE_PREFIXES = new Map([
   ['/activity-logs/notification-settings', '/settings/notification-settings'],
   ['/system/notification-settings', '/settings/notification-settings'],
   ['/system', '/activity-logs'],
+  // The builder has no menu of its own: add / edit are operations of the forms menu.
+  ['/form-management/builder', '/form-management/forms'],
 ]);
 
 export interface PagePermissionAccess {
