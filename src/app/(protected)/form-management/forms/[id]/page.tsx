@@ -703,6 +703,15 @@ export default function FormDetailPage() {
                 กลับหน้ารายการ
               </Button>
             </Box>
+            <Button
+              variant="outlined"
+              color="#ffffff"
+              startIcon={VisibilityOutlinedIcon}
+              disabled={!previewDraft}
+              onClick={() => setPreviewOpen(true)}
+            >
+              ดูตัวอย่าง{version ? ` v${version.version_no}` : ""}
+            </Button>
             {canCreateTemplate && (
               <Button
                 variant="outlined"
@@ -964,13 +973,9 @@ export default function FormDetailPage() {
 
       <Stack
         ref={tabsRef}
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1}
         sx={{
           borderBottom: 1,
           borderColor: "divider",
-          justifyContent: "space-between",
-          alignItems: { sm: "center" },
           scrollMarginTop: 96,
         }}
       >
@@ -986,50 +991,44 @@ export default function FormDetailPage() {
             label={`ประวัติเวอร์ชัน (${form.versions.length})`}
           />
         </Tabs>
-        {form.versions.length > 0 && (
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ alignItems: "center", mb: { xs: 1, sm: 0 } }}
-          >
-            {tab !== "versions" && (
-              <TextField
-                select
-                size="small"
-                label="Version"
-                value={version?.id ?? ""}
-                onChange={(event) => showVersionPreview(event.target.value)}
-                sx={{ minWidth: 200 }}
-              >
-                {form.versions.map((item) => (
-                  <MenuItem key={item.id} value={item.id}>
-                    v{item.version_no} ·{" "}
-                    {item.published_at ? "เผยแพร่แล้ว" : "ฉบับร่าง"}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-            <Button
-              variant="soft"
-              color={ACCENT.violet}
-              startIcon={VisibilityOutlinedIcon}
-              disabled={!previewDraft}
-              onClick={() => setPreviewOpen(true)}
-            >
-              Preview{version ? ` v${version.version_no}` : ""}
-            </Button>
-          </Stack>
-        )}
       </Stack>
 
-      {tab === "rubric" &&
-        (version && versionStatus !== "loading" ? (
-          <Stack spacing={1.5}>
-            {version.published_at && (
-              <Alert severity="info" icon={<LockOutlinedIcon />}>
-                v{version.version_no} เผยแพร่แล้ว ดูได้อย่างเดียว
-              </Alert>
+      {tab === "rubric" && (
+        <Stack spacing={2}>
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={1.5}
+            sx={{ alignItems: { sm: "center" } }}
+          >
+            <TextField
+              select
+              size="small"
+              label="เวอร์ชัน"
+              value={version?.id ?? ""}
+              onChange={(event) => showVersionPreview(event.target.value)}
+              sx={{ minWidth: 220 }}
+            >
+              {form.versions.map((item) => (
+                <MenuItem key={item.id} value={item.id}>
+                  v{item.version_no} ·{" "}
+                  {item.published_at ? "เผยแพร่แล้ว" : "ฉบับร่าง"}
+                </MenuItem>
+              ))}
+            </TextField>
+            {version?.published_at && (
+              <Stack
+                direction="row"
+                spacing={0.75}
+                sx={{ alignItems: "center", color: "text.secondary" }}
+              >
+                <LockOutlinedIcon sx={{ fontSize: 18 }} />
+                <Typography variant="body2">
+                  เผยแพร่แล้ว ดูได้อย่างเดียว
+                </Typography>
+              </Stack>
             )}
+          </Stack>
+          {version && versionStatus !== "loading" ? (
             <RubricWorkspace
               embedded
               initialFormId={form.id}
@@ -1041,10 +1040,11 @@ export default function FormDetailPage() {
                 setReadinessKey((value) => value + 1);
               }}
             />
-          </Stack>
-        ) : (
-          <Skeleton variant="rounded" height={320} />
-        ))}
+          ) : (
+            <Skeleton variant="rounded" height={320} />
+          )}
+        </Stack>
+      )}
 
       {tab === "versions" && (
         <Card sx={softCard}>
