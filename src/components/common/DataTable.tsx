@@ -69,9 +69,10 @@ export default function DataTable<R extends GridValidRowModel>({
 /**
  * The leading "ลำดับ" column every list starts with. It numbers rows as they
  * are *currently shown* (after sorting and filtering), so it is deliberately
- * not sortable and carries no field of its own.
+ * not sortable and carries no field of its own. With server-side pagination
+ * pass `offset` (`page * pageSize`) so numbering continues across pages.
  */
-export function orderColumn<R extends GridValidRowModel>(): GridColDef<R> {
+export function orderColumn<R extends GridValidRowModel>(offset = 0): GridColDef<R> {
   return {
     field: 'order',
     headerName: 'ลำดับ',
@@ -81,6 +82,6 @@ export function orderColumn<R extends GridValidRowModel>(): GridColDef<R> {
     disableColumnMenu: true,
     align: 'center',
     headerAlign: 'center',
-    renderCell: (params) => params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
+    renderCell: (params) => offset + params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
   };
 }
