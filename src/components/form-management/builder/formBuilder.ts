@@ -54,7 +54,7 @@ export function hasFixedOptions(type: FormFieldType): boolean {
   return FIXED_OPTION_TYPES.has(type);
 }
 
-/** Questions whose card offers the "ใช้คำถามนี้คำนวณคะแนน" switch. */
+/** Questions whose card offers the "นำคำตอบข้อนี้ไปคิดคะแนน" switch. */
 export function isScorableField(type: FormFieldType): boolean {
   return isOptionField(type) || isNumericField(type);
 }

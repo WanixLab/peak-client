@@ -129,7 +129,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
             }}
             renderInput={(params) => <TextField {...params} required label="ค้นหาและเลือกคำถามให้คะแนน" placeholder="พิมพ์ชื่อ Section หรือคำถาม" error={Boolean(errors.fieldId)} helperText={errors.fieldId} />}
           />
-        ) : <Alert severity="warning">Version นี้ยังไม่มีคำถามที่เปิดให้คะแนน กรุณาเปิด “ใช้คำถามนี้คำนวณคะแนน” ใน Form Builder แล้วกลับมาเพิ่มหัวข้อ</Alert> : (
+        ) : <Alert severity="warning">Version นี้ยังไม่มีคำถามที่เปิดให้คะแนน กรุณาเปิด “นำคำตอบข้อนี้ไปคิดคะแนน” ใน Form Builder แล้วกลับมาเพิ่มหัวข้อ</Alert> : (
           <Alert severity="info">หลังบันทึกหัวข้อ ให้เพิ่มระดับคะแนนอย่างน้อย 1 ระดับ ระบบจะใช้คะแนนจากระดับ Rubric และไม่คำนวณคะแนนคำตอบซ้ำ</Alert>
         )}
         {sourceMode === 'field' && selectedField && (

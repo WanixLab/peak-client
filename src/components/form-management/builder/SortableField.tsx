@@ -349,10 +349,10 @@ export default function SortableField({
                   <WorkspacePremiumOutlinedIcon fontSize="small" sx={{ color: field.scoring.enabled ? ACCENT.amber : "text.disabled" }} />
                   <Box sx={{ flex: 1 }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                      ใช้คำถามนี้คำนวณคะแนน
+                      นำคำตอบข้อนี้ไปคิดคะแนน
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      เปิดเฉพาะเมื่อ Rubric ใช้วิธี “คะแนนจากคำตอบในฟอร์ม” — คะแนนเต็ม น้ำหนัก และคะแนนของตัวเลือกตั้งที่ขั้น Rubric
+                      เปิดเมื่ออยากให้คำตอบข้อนี้กลายเป็นคะแนน ส่วนว่าแต่ละคำตอบได้กี่คะแนน ไปตั้งต่อที่หน้า Rubric
                     </Typography>
                   </Box>
                   <Switch
