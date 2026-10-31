@@ -3,13 +3,14 @@
 import * as React from 'react';
 import { z } from 'zod';
 import {
-  Alert, Dialog, DialogActions, DialogContent, DialogTitle, Grid, InputAdornment, MenuItem, Stack, TextField, Typography,
+  Alert, Box, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Grid, InputAdornment, MenuItem, Stack, TextField, Typography,
 } from '@mui/material';
+import LockIcon from '@mui/icons-material/LockOutlined';
 import Button from '@/components/common/Button';
-import type { RubricDto, RubricFormulaType, RubricMetadataDto, SaveRubricInput, StatusDto } from '@/models';
+import type { RubricDto, RubricFormulaType, RubricMetadataDto, RubricScoringMode, SaveRubricInput, StatusDto } from '@/models';
 import { ACTIVE_STATUS_CODE, DRAFT_STATUS_CODE } from '@/models';
 import { ACCENT } from '@/theme/accents';
-import { FORMULA_HELP, FORMULA_LABEL, num } from './rubricConfig';
+import { FORMULA_HELP, FORMULA_LABEL, SCORING_MODE_META, num } from './rubricConfig';
 import { zodFieldErrors, type FieldErrors } from '../formValidation';
 
 const rubricInputSchema = z.object({
@@ -34,23 +35,67 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
 }) {
   const [name, setName] = React.useState(initial?.name ?? 'เกณฑ์การประเมิน');
   const [description, setDescription] = React.useState(initial?.description ?? '');
+  const [scoringMode, setScoringMode] = React.useState<RubricScoringMode | null>(initial?.scoring_mode ?? null);
+  // The mode decides what every criterion stores, so it is locked once one exists.
+  const modeLocked = Boolean(initial?.rubric_criteria.length);
   const [formula, setFormula] = React.useState<RubricFormulaType>(initial?.formula_type ?? 'weighted_average');
   const [threshold, setThreshold] = React.useState(initial?.pass_threshold == null ? '' : String(initial.pass_threshold));
   const [statusCode, setStatusCode] = React.useState(initial?.statuses.code ?? statuses.find((item) => item.code === DRAFT_STATUS_CODE)?.code ?? statuses[0]?.code ?? '');
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const submit = () => {
     const result = rubricInputSchema.safeParse({ name, statusCode, threshold });
-    if (!result.success) {
-      setErrors(zodFieldErrors(result.error));
+    if (!result.success || !scoringMode) {
+      setErrors({
+        ...(result.success ? {} : zodFieldErrors(result.error)),
+        ...(scoringMode ? {} : { scoringMode: 'กรุณาเลือกวิธีให้คะแนน' }),
+      });
       return;
     }
     setErrors({});
-    void onSave({ status_code: statusCode, name: name.trim(), description: description.trim() || undefined, formula_type: formula, pass_threshold: threshold === '' ? undefined : num(threshold) });
+    void onSave({ status_code: statusCode, name: name.trim(), description: description.trim() || undefined, formula_type: formula, scoring_mode: scoringMode, pass_threshold: threshold === '' ? undefined : num(threshold) });
   };
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
       <DialogTitle sx={{ fontWeight: 600 }}>{initial ? 'แก้ไข Rubric' : 'สร้าง Rubric ใหม่'}</DialogTitle>
       <DialogContent dividers><Stack spacing={2.25} sx={{ pt: 0.5 }}>
+        <Box>
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+            วิธีให้คะแนน <Box component="span" sx={{ color: 'error.main' }}>*</Box>
+          </Typography>
+          <Grid container spacing={1.5}>
+            {(['FIELD', 'LEVEL'] as const).map((mode) => {
+              const meta = SCORING_MODE_META[mode];
+              const selected = scoringMode === mode;
+              const disabled = modeLocked && !selected;
+              return (
+                <Grid key={mode} size={{ xs: 12, sm: 6 }}>
+                  <ButtonBase
+                    disabled={disabled || modeLocked}
+                    onClick={() => setScoringMode(mode)}
+                    sx={{
+                      width: '100%', height: '100%', textAlign: 'left', alignItems: 'flex-start', justifyContent: 'flex-start',
+                      p: 1.75, borderRadius: 2, border: 2,
+                      borderColor: selected ? 'primary.main' : errors.scoringMode ? 'error.main' : 'divider',
+                      bgcolor: selected ? 'action.selected' : 'transparent',
+                      opacity: disabled ? 0.45 : 1,
+                    }}
+                  >
+                    <Stack spacing={0.5}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                        <meta.Icon fontSize="small" color={selected ? 'primary' : 'action'} />
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{meta.label}</Typography>
+                        {modeLocked && selected && <LockIcon sx={{ fontSize: 14, color: 'text.secondary' }} />}
+                      </Stack>
+                      <Typography variant="caption" color="text.secondary">{meta.description}</Typography>
+                    </Stack>
+                  </ButtonBase>
+                </Grid>
+              );
+            })}
+          </Grid>
+          {errors.scoringMode && <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.75 }}>{errors.scoringMode}</Typography>}
+          {modeLocked && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>ล็อกวิธีให้คะแนนแล้วเพราะมีเกณฑ์อยู่ ลบเกณฑ์ทั้งหมดก่อนหากต้องการเปลี่ยน</Typography>}
+        </Box>
         <TextField label="ชื่อ Rubric" required placeholder="เช่น เกณฑ์ประเมินผลการทำงานกลุ่ม" value={name} onChange={(e) => setName(e.target.value)} error={Boolean(errors.name)} helperText={errors.name} slotProps={{ htmlInput: { maxLength: 500 } }} />
         <TextField label="คำอธิบาย" placeholder="อธิบายวัตถุประสงค์หรือวิธีใช้ Rubric" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
         <Grid container spacing={2}>

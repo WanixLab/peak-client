@@ -352,7 +352,7 @@ export default function SortableField({
                       ใช้คำถามนี้คำนวณคะแนน
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      ตั้งคะแนนเต็ม น้ำหนัก และคะแนนของแต่ละตัวเลือกได้ที่หน้า Rubric
+                      เปิดเฉพาะเมื่อ Rubric ใช้วิธี “คะแนนจากคำตอบในฟอร์ม” — คะแนนเต็ม น้ำหนัก และคะแนนของตัวเลือกตั้งที่ขั้น Rubric
                     </Typography>
                   </Box>
                   <Switch

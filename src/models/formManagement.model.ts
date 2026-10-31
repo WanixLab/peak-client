@@ -187,6 +187,8 @@ export interface FormVersionDetailDto extends FormVersionSummaryDto {
   form_id: string;
   forms: Pick<FormDto, 'id' | 'code' | 'name' | 'is_template' | 'is_private'>;
   form_sections: FormVersionSectionDto[];
+  /** Rubrics of this version with their criteria and levels (oldest first). */
+  rubrics?: Array<Omit<RubricDto, 'form_versions'>>;
 }
 
 export interface CreateFormVersionInput {
@@ -201,6 +203,10 @@ export interface FormVersionReadinessIssueDto {
   code: string;
   path: string;
   message: string;
+  /** `error` blocks publishing; `warning` is shown but does not block. */
+  severity: 'error' | 'warning';
+  /** The page the issue is fixed on. */
+  target: 'builder' | 'rubric';
 }
 
 export interface FormVersionReadinessDto {
@@ -343,8 +349,16 @@ export type RubricFormulaType =
   | 'weighted_sum'
   | 'weighted_average';
 
+/**
+ * Where a rubric's criteria take their score from — fixed per rubric.
+ * `FIELD`: the answer of the linked scored question. `LEVEL`: the evaluator
+ * picks a rubric level.
+ */
+export type RubricScoringMode = 'FIELD' | 'LEVEL';
+
 export interface RubricMetadataDto {
   formula_types: RubricFormulaType[];
+  scoring_modes?: RubricScoringMode[];
   level_templates: Array<{
     code: 'five_level' | 'three_level';
     name: string;
@@ -390,6 +404,7 @@ export interface RubricDto {
   name: string;
   description: string | null;
   formula_type: RubricFormulaType;
+  scoring_mode: RubricScoringMode;
   pass_threshold: string | number | null;
   is_active: boolean;
   created_by: string;
@@ -408,6 +423,7 @@ export interface SaveRubricInput {
   name: string;
   description?: string;
   formula_type: RubricFormulaType;
+  scoring_mode: RubricScoringMode;
   pass_threshold?: number;
 }
 

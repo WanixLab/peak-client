@@ -48,6 +48,7 @@ export type {
   MyEvaluationValueDto,
   ResponseValueInput,
   SaveMyEvaluationResponseInput,
+  LevelScoreDto,
 } from './myEvaluation.model';
 export type {
   EvaluationHistoryItemDto,
@@ -166,6 +167,7 @@ export type {
   RubricCriterionDto,
   RubricDto,
   RubricFormulaType,
+  RubricScoringMode,
   RubricLevelDto,
   RubricMetadataDto,
   SaveRubricCriterionInput,
