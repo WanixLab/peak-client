@@ -32,6 +32,15 @@ export type {
   EvaluatorAssignmentDto,
 } from './evaluatorAssignment.model';
 export type {
+  CreateEvaluationSeriesInput,
+  EvaluationSeriesDetailDto,
+  EvaluationSeriesDto,
+  EvaluationSeriesRoundDto,
+  SeriesRoundScoreDto,
+  SeriesScoreMethod,
+  SeriesTargetScoreDto,
+} from './evaluationSeries.model';
+export type {
   MyEvaluationFormVersionDto,
   MyEvaluationsDto,
   MyEvaluationTargetMemberDto,
