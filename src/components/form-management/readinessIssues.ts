@@ -12,6 +12,7 @@ export const READINESS_ISSUE_LABEL: Record<string, string> = {
   OPTION_SCORE_REQUIRED: 'ตัวเลือกของคำถามที่ให้คะแนนต้องมีคะแนนครบทุกตัว',
   RUBRIC_REQUIRED: 'ยังไม่มี Rubric — เผยแพร่ได้ แต่จะนำไปสร้างงานประเมินและคิดคะแนนไม่ได้',
   SCORED_FIELD_NOT_MAPPED: 'คำถามเปิดให้คะแนนแต่ไม่ได้ผูกกับหัวข้อใน Rubric — คะแนนข้อนี้จะไม่ถูกนับ',
+  RUBRIC_NOT_ACTIVE: 'Rubric ยังเป็นฉบับร่าง — หลังเผยแพร่จะเลือกใช้ในงานประเมินไม่ได้ ให้เปลี่ยนสถานะเป็นเปิดใช้งานก่อน',
   RUBRIC_CRITERIA_REQUIRED: 'Rubric ยังไม่มีหัวข้อเกณฑ์',
   RUBRIC_WEIGHT_NOT_100: 'น้ำหนักรวมของ Rubric แบบถ่วงน้ำหนักต้องเท่ากับ 100%',
   RUBRIC_FIELD_REQUIRED: 'หัวข้อของ Rubric แบบคะแนนจากคำตอบต้องผูกกับคำถามที่มีคะแนน',

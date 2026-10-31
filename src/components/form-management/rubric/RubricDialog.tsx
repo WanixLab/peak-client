@@ -40,7 +40,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
   const modeLocked = Boolean(initial?.rubric_criteria.length);
   const [formula, setFormula] = React.useState<RubricFormulaType>(initial?.formula_type ?? 'weighted_average');
   const [threshold, setThreshold] = React.useState(initial?.pass_threshold == null ? '' : String(initial.pass_threshold));
-  const [statusCode, setStatusCode] = React.useState(initial?.statuses.code ?? statuses.find((item) => item.code === DRAFT_STATUS_CODE)?.code ?? statuses[0]?.code ?? '');
+  const [statusCode, setStatusCode] = React.useState(initial?.statuses.code ?? statuses.find((item) => item.code === ACTIVE_STATUS_CODE)?.code ?? statuses[0]?.code ?? '');
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const submit = () => {
     const result = rubricInputSchema.safeParse({ name, statusCode, threshold });
@@ -71,7 +71,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
                 <Grid key={mode} size={{ xs: 12, sm: 6 }}>
                   <ButtonBase
                     disabled={disabled || modeLocked}
-                    onClick={() => setScoringMode(mode)}
+                    onClick={() => { setScoringMode(mode); setErrors((current) => ({ ...current, scoringMode: '' })); }}
                     sx={{
                       width: '100%', height: '100%', textAlign: 'left', alignItems: 'flex-start', justifyContent: 'flex-start',
                       p: 1.75, borderRadius: 2, border: 2,
@@ -106,7 +106,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
           <Typography variant="body2" sx={{ fontWeight: 500 }}>{FORMULA_LABEL[formula]}</Typography>
           <Typography variant="caption">{FORMULA_HELP[formula]}</Typography>
         </Alert>
-        <TextField select label="สถานะ" required value={statusCode} onChange={(e) => setStatusCode(e.target.value)} error={Boolean(errors.statusCode)} helperText={errors.statusCode}>{statuses.filter((item) => [DRAFT_STATUS_CODE, ACTIVE_STATUS_CODE].includes(item.code)).map((item) => <MenuItem key={item.code} value={item.code}>{item.name}</MenuItem>)}</TextField>
+        <TextField select label="สถานะ" required value={statusCode} onChange={(e) => setStatusCode(e.target.value)} error={Boolean(errors.statusCode)} helperText={errors.statusCode ?? 'งานประเมินเลือกได้เฉพาะ Rubric ที่เปิดใช้งาน และเปลี่ยนสถานะไม่ได้หลังเผยแพร่ Version'}>{statuses.filter((item) => [DRAFT_STATUS_CODE, ACTIVE_STATUS_CODE].includes(item.code)).map((item) => <MenuItem key={item.code} value={item.code}>{item.name}</MenuItem>)}</TextField>
         <Alert severity="info">Rubric นี้จะผูกกับเวอร์ชันที่เลือกอยู่ และแก้ไขไม่ได้หลังเผยแพร่เวอร์ชัน</Alert>
       </Stack></DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>

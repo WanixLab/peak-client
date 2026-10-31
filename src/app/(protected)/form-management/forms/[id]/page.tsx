@@ -177,6 +177,7 @@ export default function FormDetailPage() {
   // Bumped after a rubric save or a failed publish so the setup panel re-checks.
   const [readinessKey, setReadinessKey] = React.useState(0);
   const setupRef = React.useRef<HTMLDivElement>(null);
+  const tabsRef = React.useRef<HTMLDivElement>(null);
   const dispatch = useAppDispatch();
   const form = useAppSelector(selectSelectedForm);
   const version = useAppSelector(selectSelectedFormVersion);
@@ -808,12 +809,19 @@ export default function FormDetailPage() {
               if (version?.id !== draftVersion.id)
                 showVersionPreview(draftVersion.id);
               changeTab("rubric");
+              requestAnimationFrame(() =>
+                tabsRef.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "start",
+                }),
+              );
             }}
           />
         </Box>
       )}
 
       <Tabs
+        ref={tabsRef}
         value={tab}
         onChange={(_, next: DetailTab) => changeTab(next)}
         sx={{ borderBottom: 1, borderColor: "divider" }}
