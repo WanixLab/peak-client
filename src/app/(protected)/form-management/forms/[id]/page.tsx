@@ -24,8 +24,10 @@ import {
   Skeleton,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
+import type { SvgIconComponent } from "@mui/icons-material";
 import { alpha } from "@mui/material/styles";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import ArchiveOutlinedIcon from "@mui/icons-material/ArchiveOutlined";
@@ -126,6 +128,68 @@ const templateInputSchema = z.object({
 /** Only same-app paths are followed after publishing (no open redirects). */
 const safeReturnTo = (value: string | null) =>
   value && value.startsWith("/") && !value.startsWith("//") ? value : null;
+
+/** Icon-only header button with a tooltip; `href` renders it as a link. */
+// PageHeader's wrapActions sets `button { width: auto }`; keep icon buttons square.
+const squareButton = {
+  "&& button": { width: 40, minWidth: 40, px: 0, flexShrink: 0 },
+};
+
+/** Icon-only header button with a tooltip; `href` renders it as a link. */
+function HeaderIconButton({
+  title,
+  icon,
+  href,
+  color = "#ffffff",
+  variant = "soft",
+  disabled,
+  loading,
+  onClick,
+}: {
+  title: string;
+  icon: SvgIconComponent;
+  href?: string;
+  color?: string;
+  variant?: "soft" | "solid";
+  disabled?: boolean;
+  loading?: boolean;
+  onClick?: () => void;
+}) {
+  const button = (
+    <Button
+      variant={variant}
+      color={color}
+      iconOnly
+      aria-label={title}
+      disabled={disabled}
+      loading={loading}
+      onClick={onClick}
+      startIcon={icon}
+    />
+  );
+  return (
+    <Tooltip title={title}>
+      {href ? (
+        <Box
+          component={Link}
+          href={href}
+          sx={{
+            textDecoration: "none",
+            display: "inline-flex",
+            ...squareButton,
+          }}
+        >
+          {button}
+        </Box>
+      ) : (
+        // span keeps the tooltip working while the button is disabled
+        <Box component="span" sx={{ display: "inline-flex", ...squareButton }}>
+          {button}
+        </Box>
+      )}
+    </Tooltip>
+  );
+}
 
 export default function FormDetailPage() {
   const { id: formId } = useParams<{ id: string }>();
@@ -671,37 +735,18 @@ export default function FormDetailPage() {
         }
         actions={
           <>
-            <Box
-              component={Link}
-              href={listHref}
-              sx={{ textDecoration: "none" }}
-            >
-              <Button
-                variant="soft"
-                color="#ffffff"
-                startIcon={ArrowBackRoundedIcon}
-              >
-                กลับหน้ารายการ
-              </Button>
-            </Box>
-            <Button
-              variant="outlined"
-              color="#ffffff"
-              startIcon={VisibilityOutlinedIcon}
+            <HeaderIconButton
+              title={`ดูตัวอย่าง${version ? ` v${version.version_no}` : ""}`}
+              icon={VisibilityOutlinedIcon}
               disabled={!previewDraft}
               onClick={() => setPreviewOpen(true)}
-            >
-              ดูตัวอย่าง{version ? ` v${version.version_no}` : ""}
-            </Button>
+            />
             {canCreateTemplate && (
-              <Button
-                variant="outlined"
-                color="#ffffff"
-                startIcon={ContentCopyRoundedIcon}
+              <HeaderIconButton
+                title="สร้างแม่แบบจากฟอร์มนี้"
+                icon={ContentCopyRoundedIcon}
                 onClick={openTemplateDialog}
-              >
-                สร้างแม่แบบจากฟอร์มนี้
-              </Button>
+              />
             )}
             {canManageRecord &&
               (archived ? (
@@ -718,7 +763,7 @@ export default function FormDetailPage() {
                 <>
                   <Box
                     component={Link}
-                    href={`/form-management/builder/edit/${form.id}?versionId=${draftVersion.id}${returnQuery}`}
+                    href={editHref(draftVersion.id)}
                     sx={{ textDecoration: "none" }}
                   >
                     <Button
@@ -750,16 +795,21 @@ export default function FormDetailPage() {
                 </Button>
               ))}
             {canManageRecord && !archived && (
-              <Button
-                variant="solid"
+              <HeaderIconButton
+                title="เก็บถาวร"
+                icon={ArchiveOutlinedIcon}
                 color={ACCENT.red}
-                startIcon={ArchiveOutlinedIcon}
+                variant="solid"
                 loading={lifecycleAction === "archive"}
                 onClick={() => void handleArchive()}
-              >
-                เก็บถาวร
-              </Button>
+              />
             )}
+            {/* กลับหน้ารายการอยู่ขวาสุดเสมอ */}
+            <HeaderIconButton
+              title="กลับหน้ารายการ"
+              icon={ArrowBackRoundedIcon}
+              href={listHref}
+            />
           </>
         }
       />
@@ -1004,20 +1054,30 @@ export default function FormDetailPage() {
                           showVersionPreview(item.id);
                         }
                       }}
-                      sx={(theme) => ({
+                      sx={{
                         alignItems: "center",
                         py: 1.1,
                         px: 1,
                         borderRadius: 2,
                         cursor: "pointer",
+                        border: "1px solid",
+                        borderColor:
+                          version?.id === item.id
+                            ? alpha(ACCENT.violet, 0.45)
+                            : "transparent",
                         bgcolor:
                           version?.id === item.id
-                            ? alpha(theme.palette.primary.main, 0.08)
+                            ? alpha(ACCENT.violet, 0.1)
                             : "transparent",
+                        transition: "background-color .15s, border-color .15s",
                         "&:hover": {
-                          bgcolor: alpha(theme.palette.primary.main, 0.05),
+                          bgcolor: alpha(ACCENT.violet, 0.06),
                         },
-                      })}
+                        "&:focus-visible": {
+                          outline: `2px solid ${alpha(ACCENT.violet, 0.6)}`,
+                          outlineOffset: 1,
+                        },
+                      }}
                     >
                       <Avatar
                         sx={{
