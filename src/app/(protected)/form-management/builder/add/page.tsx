@@ -112,8 +112,10 @@ export default function AddFormBuilderPage() {
       );
       markSaved();
       allowNavigation();
+      // Next step is the rubric and publishing, which live on the detail page.
+      const returnTo = searchParams.get("returnTo");
       router.push(
-        draft.is_template ? "/form-management/templates" : "/form-management/forms",
+        `/form-management/forms/${result.form.id}${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`,
       );
     } catch (error) {
       await alert.error("สร้างแบบฟอร์มไม่สำเร็จ", String(error));

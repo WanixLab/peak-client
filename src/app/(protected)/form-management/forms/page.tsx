@@ -22,7 +22,6 @@ import {
   Typography,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
@@ -63,6 +62,7 @@ import {
 } from "@/components/form-management/formVersions";
 import FormRenderer from "@/components/form-management/renderer/FormRenderer";
 import TagManagementDialog from "@/components/form-management/TagManagementDialog";
+import CreateFormChooser from "@/components/form-management/CreateFormChooser";
 import type { FormDto, FormListQuery } from "@/models";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
@@ -766,22 +766,13 @@ export default function FormListPage() {
                 sx={{ alignItems: "stretch" }}
               >
                 <TagManagementDialog color="#ffffff" onChanged={refresh} />
-                <Box
-                  component={Link}
-                  href="/form-management/builder/add"
-                  sx={{
-                    textDecoration: "none",
-                    alignSelf: { xs: "stretch", sm: "center" },
-                  }}
-                >
-                  <Button
+                <Box sx={{ alignSelf: { xs: "stretch", sm: "center" } }}>
+                  <CreateFormChooser
+                    label="สร้างแบบฟอร์มใหม่"
                     variant="solid"
                     color="#ffffff"
-                    startIcon={AddRoundedIcon}
                     fullWidth
-                  >
-                    สร้างแบบฟอร์มใหม่
-                  </Button>
+                  />
                 </Box>
               </Stack>
             ) : undefined
@@ -997,19 +988,7 @@ export default function FormListPage() {
                     ล้างตัวกรอง
                   </Button>
                 ) : canManagePage ? (
-                  <Box
-                    component={Link}
-                    href="/form-management/builder/add"
-                    sx={{ textDecoration: "none" }}
-                  >
-                    <Button
-                      variant="solid"
-                      color={ACCENT.violet}
-                      startIcon={AddRoundedIcon}
-                    >
-                      สร้างแบบฟอร์ม
-                    </Button>
-                  </Box>
+                  <CreateFormChooser variant="solid" color={ACCENT.violet} />
                 ) : null}
               </Stack>
             </CardContent>

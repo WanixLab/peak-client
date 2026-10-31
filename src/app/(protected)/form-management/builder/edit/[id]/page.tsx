@@ -53,7 +53,8 @@ import { ACCENT } from "@/theme/accents";
 export default function EditFormBuilderPage() {
   const router = useRouter();
   const { id: formId } = useParams<{ id: string }>();
-  const requestedVersionId = useSearchParams().get("versionId");
+  const searchParams = useSearchParams();
+  const requestedVersionId = searchParams.get("versionId");
   const { canManage, isViewOnly } = usePagePermission();
   const dispatch = useAppDispatch();
   const lookups = useAppSelector(selectFormBuilderLookups);
@@ -75,7 +76,9 @@ export default function EditFormBuilderPage() {
   const fieldSequenceRef = React.useRef(0);
 
   const { navigateAway, markSaved, allowNavigation } = useUnsavedDraftGuard(draft);
-  const backHref = `/form-management/forms/${formId}`;
+  // Keep ?returnTo= (from creating an assignment) so publishing still goes back there.
+  const returnTo = searchParams.get("returnTo");
+  const backHref = `/form-management/forms/${formId}${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`;
 
   React.useEffect(() => {
     if (lookupsStatus === "idle") void dispatch(fetchFormBuilderLookups());
