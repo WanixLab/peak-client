@@ -3,6 +3,7 @@ import type {
   ApiEnvelope,
   AccountLockResult,
   CreateSystemUserInput,
+  PagedResult,
   PaginationQuery,
   RefDto,
   ResetPasswordResult,
@@ -14,12 +15,31 @@ import type {
  * User service — CRUD against the backend `/user` module.
  */
 
-/** GET /user — all users in the system, newest first by default. */
-export async function list(query: PaginationQuery = {}): Promise<SystemUserDto[]> {
-  const res = await apiClient.get<ApiEnvelope<SystemUserDto[]>>('/user', {
+/** Filters accepted by GET /user; `status_code: 'SUSPENDED'` means currently locked. */
+export interface UserListQuery extends PaginationQuery {
+  user_type_id?: string;
+  status_code?: string;
+}
+
+/** Largest `page_size` the backend accepts (see `PaginationQueryDto`). */
+const MAX_PAGE_SIZE = 200;
+
+/** GET /user — one page, newest first; `keyword` matches name/email/username. */
+export async function list(query: UserListQuery = {}): Promise<PagedResult<SystemUserDto>> {
+  const res = await apiClient.get<ApiEnvelope<PagedResult<SystemUserDto>>>('/user', {
     query: { sort_dir: 'desc', ...query },
   });
   return res.data;
+}
+
+/** GET /user — every user across all pages (for pickers that need the full list). */
+export async function listAll(): Promise<SystemUserDto[]> {
+  const users: SystemUserDto[] = [];
+  for (let page = 0; ; page += 1) {
+    const paged = await list({ page, page_size: MAX_PAGE_SIZE });
+    users.push(...paged.items);
+    if (users.length >= paged.total_count || paged.items.length === 0) return users;
+  }
 }
 
 /** GET /user/:id */
