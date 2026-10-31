@@ -95,6 +95,23 @@ import {
   type FieldChoice,
 } from "./rubricConfig";
 
+/** "100%" / "33.33%" — drop trailing zeros so whole numbers read cleanly. */
+const formatPercent = (value: number) => `${Number(value.toFixed(2))}%`;
+
+/** Small neutral square for a criterion / level number. */
+const numberBadgeSx = {
+  width: 28,
+  height: 28,
+  flexShrink: 0,
+  display: "grid",
+  placeItems: "center",
+  borderRadius: 1.5,
+  bgcolor: "action.selected",
+  color: "text.secondary",
+  fontSize: 13,
+  fontWeight: 600,
+} as const;
+
 /** Statuses and rubric metadata rarely change — share one request per page load. */
 let lookupsRequest: Promise<[StatusDto[], RubricMetadataDto]> | null = null;
 const loadLookups = () => {
@@ -388,7 +405,7 @@ export default function RubricWorkspace({
         : await createRubric(versionId, input);
       savedId = result.id;
       setRubricOpen(false);
-    }, "บันทึก Rubric แล้ว");
+    }, "บันทึกชุดเกณฑ์แล้ว");
     if (savedId) setRubricId(savedId);
   };
   const saveCriterion = (input: SaveRubricCriterionInput) =>
@@ -526,7 +543,7 @@ export default function RubricWorkspace({
     <>
       <PageLoadingOverlay
         open={(!embedded && initialLoading) || saving}
-        title={saving ? "กำลังบันทึก Rubric" : "กำลังโหลด Rubric Config"}
+        title={saving ? "กำลังบันทึกชุดเกณฑ์" : "กำลังโหลดชุดเกณฑ์"}
         description="กำลังเชื่อมข้อมูลแบบฟอร์ม เกณฑ์ และระดับคะแนนกับเซิร์ฟเวอร์"
       />
       <Stack spacing={3}>
@@ -570,7 +587,7 @@ export default function RubricWorkspace({
                     startIcon={AddIcon}
                     onClick={() => openRubric(null)}
                   >
-                    สร้าง Rubric
+                    สร้างชุดเกณฑ์
                   </Button>
                 )}
               </>
@@ -662,7 +679,7 @@ export default function RubricWorkspace({
         )}
         {form && form.can_manage !== true && (
           <Alert severity="info">
-            คุณมีสิทธิ์ดูแบบฟอร์มนี้ แต่ไม่มีสิทธิ์แก้ไข Rubric
+            คุณมีสิทธิ์ดูแบบฟอร์มนี้ แต่ไม่มีสิทธิ์แก้ไขชุดเกณฑ์
           </Alert>
         )}
 
@@ -675,7 +692,7 @@ export default function RubricWorkspace({
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
               <KpiCard
-                label="Rubric ในเวอร์ชัน"
+                label="ชุดเกณฑ์ในเวอร์ชัน"
                 value={loading ? <Skeleton width={40} /> : rubrics.length}
                 icon={RuleIcon}
                 color={ACCENT.violet}
@@ -711,7 +728,7 @@ export default function RubricWorkspace({
             </Grid>
             <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
               <KpiCard
-                label="น้ำหนัก Rubric ที่เลือก"
+                label="น้ำหนักชุดเกณฑ์ที่เลือก"
                 value={
                   loading ? (
                     <Skeleton width={40} />
@@ -743,17 +760,22 @@ export default function RubricWorkspace({
                   }}
                 >
                   <Box>
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                      Rubric ของเวอร์ชัน
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                      ชุดเกณฑ์การให้คะแนน
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {rubrics.length} ชุด
                     </Typography>
                   </Box>
                   {editable && (
-                    <IconButton
-                      onClick={() => openRubric(null)}
-                      sx={{ color: ACCENT.violet }}
-                    >
-                      <AddIcon />
-                    </IconButton>
+                    <Tooltip title="สร้างชุดเกณฑ์">
+                      <IconButton
+                        onClick={() => openRubric(null)}
+                        sx={{ color: ACCENT.violet }}
+                      >
+                        <AddIcon />
+                      </IconButton>
+                    </Tooltip>
                   )}
                 </Stack>
                 <Stack spacing={1.25}>
@@ -770,76 +792,62 @@ export default function RubricWorkspace({
                           key={item.id}
                           variant="outlined"
                           sx={{
+                            borderRadius: 2,
                             borderColor: active
                               ? alpha(ACCENT.violet, 0.55)
                               : "divider",
+                            borderLeftWidth: 3,
+                            borderLeftColor: active ? ACCENT.violet : "divider",
                             bgcolor: active
-                              ? alpha(ACCENT.violet, 0.045)
+                              ? alpha(ACCENT.violet, 0.06)
                               : "transparent",
                           }}
                         >
                           <CardActionArea
                             onClick={() => setRubricId(item.id)}
-                            sx={{ p: 1.75 }}
+                            sx={{ px: 1.75, py: 1.5 }}
                           >
-                            <Stack direction="row" spacing={1.25}>
-                              <Avatar
+                            <Typography
+                              variant="body2"
+                              noWrap
+                              sx={{ fontWeight: 600 }}
+                            >
+                              {item.name}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              sx={{ display: "block" }}
+                            >
+                              {SCORING_MODE_META[item.scoring_mode].short} ·{" "}
+                              {FORMULA_LABEL[item.formula_type]}
+                            </Typography>
+                            <Stack
+                              direction="row"
+                              sx={{
+                                mt: 1,
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                              }}
+                            >
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                              >
+                                {item.rubric_criteria.length} หัวข้อ
+                              </Typography>
+                              <Typography
+                                variant="caption"
                                 sx={{
-                                  width: 38,
-                                  height: 38,
-                                  bgcolor: alpha(ACCENT.violet, 0.1),
-                                  color: ACCENT.violet,
+                                  fontWeight: 600,
+                                  color:
+                                    Math.abs(total - 100) < 0.001
+                                      ? "success.main"
+                                      : "warning.main",
                                 }}
                               >
-                                <FormulaIcon fontSize="small" />
-                              </Avatar>
-                              <Box sx={{ minWidth: 0 }}>
-                                <Typography
-                                  variant="body2"
-                                  noWrap
-                                  sx={{ fontWeight: 600 }}
-                                >
-                                  {item.name}
-                                </Typography>
-                                <Typography
-                                  variant="caption"
-                                  color="text.secondary"
-                                >
-                                  {FORMULA_LABEL[item.formula_type]}
-                                </Typography>
-                                <Stack
-                                  direction="row"
-                                  sx={{ mt: 1, gap: 0.6, flexWrap: "wrap" }}
-                                >
-                                  <Chip
-                                    label={
-                                      SCORING_MODE_META[item.scoring_mode].short
-                                    }
-                                    color={
-                                      item.scoring_mode === "FIELD"
-                                        ? ACCENT.cyan
-                                        : ACCENT.violet
-                                    }
-                                    variant="soft"
-                                  />
-                                  <Chip
-                                    label={`${item.rubric_criteria.length} หัวข้อ`}
-                                    size="sm"
-                                    color={ACCENT.blue}
-                                    variant="plain"
-                                  />
-                                  <Chip
-                                    label={`${total.toFixed(2)}%`}
-                                    size="sm"
-                                    color={
-                                      Math.abs(total - 100) < 0.001
-                                        ? ACCENT.green
-                                        : ACCENT.amber
-                                    }
-                                    variant="soft"
-                                  />
-                                </Stack>
-                              </Box>
+                                น้ำหนัก {formatPercent(total)}
+                              </Typography>
                             </Stack>
                           </CardActionArea>
                         </Card>
@@ -852,7 +860,7 @@ export default function RubricWorkspace({
                         variant="subtitle2"
                         sx={{ mt: 1, mb: 2, fontWeight: 600 }}
                       >
-                        ยังไม่มี Rubric
+                        ยังไม่มีชุดเกณฑ์
                       </Typography>
                       {editable && (
                         <Button
@@ -861,7 +869,7 @@ export default function RubricWorkspace({
                           startIcon={AddIcon}
                           onClick={() => openRubric(null)}
                         >
-                          สร้าง Rubric แรก
+                          สร้างชุดเกณฑ์แรก
                         </Button>
                       )}
                     </Box>
@@ -881,16 +889,8 @@ export default function RubricWorkspace({
                       spacing={1.5}
                       sx={{ alignItems: "flex-start" }}
                     >
-                      <Avatar
-                        sx={{
-                          bgcolor: alpha(ACCENT.pink, 0.1),
-                          color: ACCENT.pink,
-                        }}
-                      >
-                        <RuleIcon />
-                      </Avatar>
                       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                        <Typography variant="h5" sx={{ fontWeight: 600 }}>
+                        <Typography variant="h6" sx={{ fontWeight: 700 }}>
                           {selected.name}
                         </Typography>
                         {selected.description && (
@@ -921,7 +921,7 @@ export default function RubricWorkspace({
                           <Chip
                             label={FORMULA_LABEL[selected.formula_type]}
                             icon={FormulaIcon}
-                            color={ACCENT.violet}
+                            color={ACCENT.slate}
                             variant="plain"
                           />
                           <Chip
@@ -937,10 +937,10 @@ export default function RubricWorkspace({
                             label={
                               selected.pass_threshold == null
                                 ? "ไม่กำหนดเกณฑ์ผ่าน"
-                                : `ผ่านที่ ≥ ${num(selected.pass_threshold)}%`
+                                : `ผ่านเมื่อ ≥ ${num(selected.pass_threshold)}%`
                             }
                             icon={CheckIcon}
-                            color={ACCENT.green}
+                            color={ACCENT.slate}
                             variant="plain"
                           />
                         </Stack>
@@ -959,8 +959,8 @@ export default function RubricWorkspace({
                             <IconButton
                               onClick={() =>
                                 void confirmDelete(
-                                  "ลบ Rubric นี้?",
-                                  `Rubric “${selected.name}” และข้อมูลภายในจะถูกนำออก`,
+                                  "ลบชุดเกณฑ์นี้?",
+                                  `ชุดเกณฑ์ “${selected.name}” และข้อมูลภายในจะถูกนำออก`,
                                   () => deleteRubric(selected.id),
                                 )
                               }
@@ -977,8 +977,8 @@ export default function RubricWorkspace({
                       direction="row"
                       sx={{ justifyContent: "space-between", mb: 1 }}
                     >
-                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                        น้ำหนักรวม
+                      <Typography variant="body2" color="text.secondary">
+                        น้ำหนักรวมของหัวข้อ
                       </Typography>
                       <Typography
                         variant="body2"
@@ -990,14 +990,14 @@ export default function RubricWorkspace({
                               : ACCENT.amber,
                         }}
                       >
-                        {selectedWeight.toFixed(2)}%
+                        {formatPercent(selectedWeight)}
                       </Typography>
                     </Stack>
                     <LinearProgress
                       variant="determinate"
                       value={Math.min(selectedWeight, 100)}
                       sx={{
-                        height: 9,
+                        height: 6,
                         borderRadius: 99,
                         "& .MuiLinearProgress-bar": {
                           bgcolor:
@@ -1018,36 +1018,17 @@ export default function RubricWorkspace({
                       sx={{ justifyContent: "space-between", mb: 2 }}
                     >
                       <Box>
-                        <Stack
-                          direction="row"
-                          sx={{
-                            gap: 0.75,
-                            alignItems: "center",
-                            flexWrap: "wrap",
-                          }}
+                        <Typography
+                          variant="subtitle1"
+                          sx={{ fontWeight: 700 }}
                         >
-                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                            หัวข้อเกณฑ์และระดับคะแนน
-                          </Typography>
-                          {selectedMode &&
-                            selected.rubric_criteria.length > 0 && (
-                              <Chip
-                                label={`ล็อก: ${SCORING_MODE_META[selectedMode].short}`}
-                                icon={LockIcon}
-                                color={
-                                  selectedMode === "FIELD"
-                                    ? ACCENT.cyan
-                                    : ACCENT.violet
-                                }
-                                variant="soft"
-                                size="sm"
-                              />
-                            )}
-                        </Stack>
-                        <Typography variant="body2" color="text.secondary">
+                          หัวข้อการให้คะแนน
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {selected.rubric_criteria.length} หัวข้อ ·{" "}
                           {selectedMode === "FIELD"
-                            ? "ทุกหัวข้อผูกกับคำถามที่มีคะแนน"
-                            : "ทุกหัวข้อมีระดับให้ผู้ประเมินเลือก"}
+                            ? "คะแนนจากคำตอบของคำถามที่ผูกไว้"
+                            : "ผู้ประเมินเลือกระดับคะแนน"}
                         </Typography>
                       </Box>
                       {editable && (
@@ -1058,20 +1039,20 @@ export default function RubricWorkspace({
                         >
                           {selected.rubric_criteria.length > 1 && (
                             <Button
-                              variant="soft"
-                              color={ACCENT.blue}
+                              variant="ghost"
+                              color={ACCENT.slate}
                               size="sm"
                               startIcon={AutoFixIcon}
                               onClick={() => void distribute()}
                             >
-                              เฉลี่ยน้ำหนัก
+                              แบ่งน้ำหนักเท่ากัน
                             </Button>
                           )}
                           {selectedMode === "FIELD" &&
                             allScoredFields.length > 0 && (
                               <Button
-                                variant="soft"
-                                color={ACCENT.cyan}
+                                variant="ghost"
+                                color={ACCENT.slate}
                                 size="sm"
                                 startIcon={AutoFixIcon}
                                 onClick={() => void generateCriteria()}
@@ -1102,34 +1083,20 @@ export default function RubricWorkspace({
                             : null;
                           const usesFieldScore = Boolean(criterion.field_id);
                           return (
-                            <Card key={criterion.id} variant="outlined">
-                              <Box
-                                sx={{
-                                  height: 4,
-                                  bgcolor: usesFieldScore
-                                    ? ACCENT.cyan
-                                    : ACCENT.violet,
-                                }}
-                              />
+                            <Card
+                              key={criterion.id}
+                              variant="outlined"
+                              sx={{ borderRadius: 2 }}
+                            >
                               <CardContent
-                                sx={{ p: 2.25, "&:last-child": { pb: 2.25 } }}
+                                sx={{ p: 2, "&:last-child": { pb: 2 } }}
                               >
                                 <Stack
                                   direction="row"
                                   spacing={1.25}
                                   sx={{ alignItems: "flex-start" }}
                                 >
-                                  <Avatar
-                                    sx={{
-                                      width: 36,
-                                      height: 36,
-                                      bgcolor: alpha(ACCENT.violet, 0.1),
-                                      color: ACCENT.violet,
-                                      fontSize: 13,
-                                    }}
-                                  >
-                                    {index + 1}
-                                  </Avatar>
+                                  <Box sx={numberBadgeSx}>{index + 1}</Box>
                                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                                     <Stack
                                       direction="row"
@@ -1140,8 +1107,11 @@ export default function RubricWorkspace({
                                     >
                                       <Box>
                                         <Typography
-                                          variant="subtitle1"
-                                          sx={{ fontWeight: 600 }}
+                                          variant="body1"
+                                          sx={{
+                                            fontWeight: 600,
+                                            lineHeight: 1.5,
+                                          }}
                                         >
                                           {criterion.label}
                                         </Typography>
@@ -1154,81 +1124,74 @@ export default function RubricWorkspace({
                                           </Typography>
                                         )}
                                       </Box>
-                                      <Chip
-                                        label={`น้ำหนัก ${num(criterion.weight).toFixed(2)}%`}
-                                        color={ACCENT.amber}
-                                        variant="soft"
-                                      />
+                                      <Typography
+                                        variant="body2"
+                                        sx={{
+                                          fontWeight: 600,
+                                          whiteSpace: "nowrap",
+                                        }}
+                                      >
+                                        น้ำหนัก{" "}
+                                        {formatPercent(num(criterion.weight))}
+                                      </Typography>
                                     </Stack>
                                     <Stack
                                       direction="row"
+                                      spacing={0.75}
                                       sx={{
-                                        mt: 1,
-                                        gap: 0.75,
-                                        flexWrap: "wrap",
+                                        mt: 0.75,
+                                        alignItems: "center",
+                                        color: "text.secondary",
                                       }}
                                     >
-                                      <Chip
-                                        label={
-                                          linked
-                                            ? `${linked.section} · ${linked.label}`
-                                            : usesFieldScore
-                                              ? "คำถามที่ผูกไว้ไม่พร้อมใช้งาน"
-                                              : "เลือกระดับ Rubric"
-                                        }
-                                        icon={
-                                          usesFieldScore ? LinkIcon : RuleIcon
-                                        }
-                                        color={
-                                          usesFieldScore
-                                            ? ACCENT.cyan
-                                            : ACCENT.violet
-                                        }
-                                        variant="plain"
-                                      />
-                                      <Chip
-                                        label={
-                                          usesFieldScore
-                                            ? "ใช้คะแนนจากคำตอบ"
-                                            : "ผู้ประเมินเลือกระดับ"
-                                        }
-                                        color={
-                                          usesFieldScore
-                                            ? ACCENT.green
-                                            : ACCENT.violet
-                                        }
-                                        variant="plain"
-                                      />
+                                      {usesFieldScore ? (
+                                        <LinkIcon sx={{ fontSize: 16 }} />
+                                      ) : (
+                                        <RuleIcon sx={{ fontSize: 16 }} />
+                                      )}
+                                      <Typography variant="caption" noWrap>
+                                        {linked
+                                          ? `คำถาม: ${linked.section} · ${linked.label}`
+                                          : usesFieldScore
+                                            ? "คำถามที่ผูกไว้ไม่พร้อมใช้งาน"
+                                            : "ผู้ประเมินเลือกระดับคะแนน"}
+                                      </Typography>
                                     </Stack>
                                   </Box>
                                   {editable && (
                                     <Stack direction="row">
-                                      <IconButton
-                                        size="small"
-                                        onClick={() => openCriterion(criterion)}
-                                      >
-                                        <EditIcon fontSize="small" />
-                                      </IconButton>
-                                      <IconButton
-                                        size="small"
-                                        sx={{ color: ACCENT.red }}
-                                        onClick={() =>
-                                          void confirmDelete(
-                                            "ลบหัวข้อเกณฑ์?",
-                                            `หัวข้อ “${criterion.label}” และระดับคะแนนจะถูกนำออก`,
-                                            () =>
-                                              deleteRubricCriterion(
-                                                criterion.id,
-                                              ),
-                                          )
-                                        }
-                                      >
-                                        <DeleteIcon fontSize="small" />
-                                      </IconButton>
+                                      <Tooltip title="แก้ไขหัวข้อ">
+                                        <IconButton
+                                          size="small"
+                                          onClick={() =>
+                                            openCriterion(criterion)
+                                          }
+                                        >
+                                          <EditIcon fontSize="small" />
+                                        </IconButton>
+                                      </Tooltip>
+                                      <Tooltip title="ลบหัวข้อ">
+                                        <IconButton
+                                          size="small"
+                                          sx={{ color: ACCENT.red }}
+                                          onClick={() =>
+                                            void confirmDelete(
+                                              "ลบหัวข้อเกณฑ์?",
+                                              `หัวข้อ “${criterion.label}” และระดับคะแนนจะถูกนำออก`,
+                                              () =>
+                                                deleteRubricCriterion(
+                                                  criterion.id,
+                                                ),
+                                            )
+                                          }
+                                        >
+                                          <DeleteIcon fontSize="small" />
+                                        </IconButton>
+                                      </Tooltip>
                                     </Stack>
                                   )}
                                 </Stack>
-                                <Divider sx={{ my: 1.75 }} />
+                                <Divider sx={{ my: 1.5 }} />
                                 {usesFieldScore ? (
                                   linked?.scored ? (
                                     <Stack
@@ -1289,7 +1252,7 @@ export default function RubricWorkspace({
                                         variant="subtitle2"
                                         sx={{ fontWeight: 600 }}
                                       >
-                                        ระดับคะแนนที่ผู้ประเมินเลือก
+                                        ระดับคะแนน
                                       </Typography>
                                       {editable && (
                                         <Button
@@ -1315,32 +1278,27 @@ export default function RubricWorkspace({
                                                 display: "flex",
                                                 alignItems: "center",
                                                 gap: 1,
-                                                p: 1.1,
-                                                borderRadius: 2,
-                                                bgcolor: "action.hover",
+                                                px: 1.25,
+                                                py: 1,
+                                                borderRadius: 1.5,
+                                                border: "1px solid",
+                                                borderColor: "divider",
                                               }}
                                             >
-                                              <Avatar
+                                              <Box sx={numberBadgeSx}>
+                                                {level.level_no}
+                                              </Box>
+                                              <Box
                                                 sx={{
-                                                  width: 32,
-                                                  height: 32,
-                                                  fontSize: 12,
-                                                  bgcolor: alpha(
-                                                    ACCENT.violet,
-                                                    0.12,
-                                                  ),
-                                                  color: ACCENT.violet,
+                                                  flexGrow: 1,
+                                                  minWidth: 0,
                                                 }}
                                               >
-                                                {level.level_no}
-                                              </Avatar>
-                                              <Box sx={{ flexGrow: 1 }}>
                                                 <Typography
                                                   variant="body2"
                                                   sx={{ fontWeight: 500 }}
                                                 >
-                                                  {level.label} ·{" "}
-                                                  {num(level.score)} คะแนน
+                                                  {level.label}
                                                 </Typography>
                                                 {level.description && (
                                                   <Typography
@@ -1351,6 +1309,15 @@ export default function RubricWorkspace({
                                                   </Typography>
                                                 )}
                                               </Box>
+                                              <Typography
+                                                variant="body2"
+                                                sx={{
+                                                  fontWeight: 600,
+                                                  whiteSpace: "nowrap",
+                                                }}
+                                              >
+                                                {num(level.score)} คะแนน
+                                              </Typography>
                                               {editable && (
                                                 <>
                                                   <IconButton
@@ -1449,7 +1416,7 @@ export default function RubricWorkspace({
                             variant="subtitle2"
                             sx={{ mt: 1, mb: 2, fontWeight: 600 }}
                           >
-                            ยังไม่มีหัวข้อเกณฑ์
+                            ยังไม่มีหัวข้อ
                           </Typography>
                           {selectedMode === "FIELD" &&
                             !allScoredFields.length && (
@@ -1493,7 +1460,7 @@ export default function RubricWorkspace({
                       sx={{ fontSize: 58, color: "text.disabled" }}
                     />
                     <Typography variant="h6" sx={{ mt: 1, fontWeight: 600 }}>
-                      เลือกหรือสร้าง Rubric
+                      เลือกหรือสร้างชุดเกณฑ์
                     </Typography>
                     <Typography
                       variant="body2"
@@ -1509,7 +1476,7 @@ export default function RubricWorkspace({
                         startIcon={AddIcon}
                         onClick={() => openRubric(null)}
                       >
-                        สร้าง Rubric แรก
+                        สร้างชุดเกณฑ์แรก
                       </Button>
                     )}
                   </Box>

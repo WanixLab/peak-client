@@ -130,7 +130,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
             renderInput={(params) => <TextField {...params} required label="ค้นหาและเลือกคำถามให้คะแนน" placeholder="พิมพ์ชื่อ Section หรือคำถาม" error={Boolean(errors.fieldId)} helperText={errors.fieldId} />}
           />
         ) : <Alert severity="warning">Version นี้ยังไม่มีคำถามที่เปิดให้คะแนน กรุณาเปิด “นำคำตอบข้อนี้ไปคิดคะแนน” ใน Form Builder แล้วกลับมาเพิ่มหัวข้อ</Alert> : (
-          <Alert severity="info">หลังบันทึกหัวข้อ ให้เพิ่มระดับคะแนนอย่างน้อย 1 ระดับ ระบบจะใช้คะแนนจากระดับ Rubric และไม่คำนวณคะแนนคำตอบซ้ำ</Alert>
+          <Alert severity="info">หลังบันทึกหัวข้อ ให้เพิ่มระดับคะแนนอย่างน้อย 1 ระดับ ระบบจะใช้คะแนนจากระดับชุดเกณฑ์และไม่คำนวณคะแนนคำตอบซ้ำ</Alert>
         )}
         {sourceMode === 'field' && selectedField && (
           <Alert severity="success" icon={<CheckIcon />}>
@@ -140,7 +140,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
         <TextField label="ชื่อหัวข้อ" required placeholder="เช่น คุณภาพของผลงาน" value={label} onChange={(e) => setLabel(e.target.value)} error={Boolean(errors.label)} helperText={errors.label} slotProps={{ htmlInput: { maxLength: 500 } }} />
         <TextField label="คำอธิบาย" placeholder="อธิบายสิ่งที่ต้องพิจารณาในหัวข้อนี้" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
         <TextField
-          label="น้ำหนักหัวข้อใน Rubric (%)"
+          label="น้ำหนักหัวข้อในชุดเกณฑ์ (%)"
           required
           type="number"
           value={weight}

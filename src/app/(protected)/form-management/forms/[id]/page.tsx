@@ -372,7 +372,7 @@ export default function FormDetailPage() {
       const confirmed = await alert.confirm(
         "เผยแพร่ Version นี้?",
         [
-          "เมื่อเผยแพร่แล้วจะไม่สามารถแก้ไข schema และ Rubric เดิมได้ และการแก้ไขครั้งถัดไปต้องสร้าง Version ใหม่",
+          "เมื่อเผยแพร่แล้วจะไม่สามารถแก้ไข schema และชุดเกณฑ์เดิมได้ และการแก้ไขครั้งถัดไปต้องสร้าง Version ใหม่",
           ...(warnings.length
             ? [
                 "",
@@ -865,7 +865,7 @@ export default function FormDetailPage() {
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <KpiCard
-              label={`Rubric ${versionLabel}`}
+              label={`ชุดเกณฑ์ ${versionLabel}`}
               value={version ? shownRubrics.length : <Skeleton width={40} />}
               icon={RuleOutlinedIcon}
               color={ACCENT.violet}
@@ -878,7 +878,7 @@ export default function FormDetailPage() {
                       ]
                         .filter(Boolean)
                         .join(" · ")
-                    : "ยังไม่มี Rubric"
+                    : "ยังไม่มีชุดเกณฑ์"
                   : undefined
               }
               onClick={scrollToRubric}
@@ -1032,7 +1032,7 @@ export default function FormDetailPage() {
                 เวอร์ชัน
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                กดเพื่อดู Rubric ของเวอร์ชันนั้น
+                กดเพื่อดูชุดเกณฑ์ของเวอร์ชันนั้น
               </Typography>
             </Stack>
             {form.versions.length ? (
@@ -1151,7 +1151,7 @@ export default function FormDetailPage() {
           sx={{ alignItems: "center", flexWrap: "wrap" }}
         >
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Rubric และคะแนน{version ? ` · v${version.version_no}` : ""}
+            เกณฑ์การให้คะแนน{version ? ` · v${version.version_no}` : ""}
           </Typography>
           {version?.published_at && (
             <Stack
@@ -1211,7 +1211,7 @@ export default function FormDetailPage() {
             <ListItemIcon>
               <RuleOutlinedIcon fontSize="small" />
             </ListItemIcon>
-            ดู Rubric
+            ดูชุดเกณฑ์
           </MenuItem>,
           canManageRecord && !menuVersion.published_at && (
             <MenuItem

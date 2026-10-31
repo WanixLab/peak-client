@@ -14,7 +14,7 @@ import { FORMULA_HELP, FORMULA_LABEL, SCORING_MODE_META, num } from './rubricCon
 import { zodFieldErrors, type FieldErrors } from '../formValidation';
 
 const rubricInputSchema = z.object({
-  name: z.string().trim().min(1, 'กรุณากรอกชื่อ Rubric').max(500, 'ชื่อ Rubric ต้องไม่เกิน 500 ตัวอักษร'),
+  name: z.string().trim().min(1, 'กรุณากรอกชื่อชุดเกณฑ์').max(500, 'ชื่อชุดเกณฑ์ต้องไม่เกิน 500 ตัวอักษร'),
   statusCode: z.string().min(1, 'กรุณาเลือกสถานะ'),
   threshold: z.string().refine((value) => value === '' || (Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100), 'เกณฑ์ผ่านต้องเป็นร้อยละ 0–100'),
 });
@@ -56,7 +56,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
   };
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ fontWeight: 600 }}>{initial ? 'แก้ไข Rubric' : 'สร้าง Rubric ใหม่'}</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 600 }}>{initial ? 'แก้ไขชุดเกณฑ์' : 'สร้างชุดเกณฑ์ใหม่'}</DialogTitle>
       <DialogContent dividers><Stack spacing={2.25} sx={{ pt: 0.5 }}>
         <Box>
           <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
@@ -96,8 +96,8 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
           {errors.scoringMode && <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.75 }}>{errors.scoringMode}</Typography>}
           {modeLocked && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>ล็อกวิธีให้คะแนนแล้วเพราะมีเกณฑ์อยู่ ลบเกณฑ์ทั้งหมดก่อนหากต้องการเปลี่ยน</Typography>}
         </Box>
-        <TextField label="ชื่อ Rubric" required placeholder="เช่น เกณฑ์ประเมินผลการทำงานกลุ่ม" value={name} onChange={(e) => setName(e.target.value)} error={Boolean(errors.name)} helperText={errors.name} slotProps={{ htmlInput: { maxLength: 500 } }} />
-        <TextField label="คำอธิบาย" placeholder="อธิบายวัตถุประสงค์หรือวิธีใช้ Rubric" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <TextField label="ชื่อชุดเกณฑ์" required placeholder="เช่น เกณฑ์ประเมินผลการทำงานกลุ่ม" value={name} onChange={(e) => setName(e.target.value)} error={Boolean(errors.name)} helperText={errors.name} slotProps={{ htmlInput: { maxLength: 500 } }} />
+        <TextField label="คำอธิบาย" placeholder="อธิบายวัตถุประสงค์หรือวิธีใช้ชุดเกณฑ์" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, sm: 7 }}><TextField select fullWidth label="สูตรคำนวณ" value={formula} onChange={(e) => setFormula(e.target.value as RubricFormulaType)}>{metadata.formula_types.map((item) => <MenuItem key={item} value={item}>{FORMULA_LABEL[item]}</MenuItem>)}</TextField></Grid>
           <Grid size={{ xs: 12, sm: 5 }}><TextField fullWidth label="เกณฑ์ผ่าน (%)" placeholder="เช่น 60" type="number" value={threshold} onChange={(e) => setThreshold(e.target.value)} error={Boolean(errors.threshold)} helperText={errors.threshold ?? 'ผ่านเมื่อได้คะแนนร้อยละตั้งแต่ค่านี้'} slotProps={{ htmlInput: { min: 0, max: 100, step: 0.01 }, input: { endAdornment: <InputAdornment position="end">%</InputAdornment> } }} /></Grid>
@@ -106,12 +106,12 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
           <Typography variant="body2" sx={{ fontWeight: 500 }}>{FORMULA_LABEL[formula]}</Typography>
           <Typography variant="caption">{FORMULA_HELP[formula]}</Typography>
         </Alert>
-        <TextField select label="สถานะ" required value={statusCode} onChange={(e) => setStatusCode(e.target.value)} error={Boolean(errors.statusCode)} helperText={errors.statusCode ?? 'งานประเมินเลือกได้เฉพาะ Rubric ที่เปิดใช้งาน และเปลี่ยนสถานะไม่ได้หลังเผยแพร่ Version'}>{statuses.filter((item) => [DRAFT_STATUS_CODE, ACTIVE_STATUS_CODE].includes(item.code)).map((item) => <MenuItem key={item.code} value={item.code}>{item.name}</MenuItem>)}</TextField>
-        <Alert severity="info">Rubric นี้จะผูกกับเวอร์ชันที่เลือกอยู่ และแก้ไขไม่ได้หลังเผยแพร่เวอร์ชัน</Alert>
+        <TextField select label="สถานะ" required value={statusCode} onChange={(e) => setStatusCode(e.target.value)} error={Boolean(errors.statusCode)} helperText={errors.statusCode ?? 'งานประเมินเลือกได้เฉพาะชุดเกณฑ์ที่เปิดใช้งาน และเปลี่ยนสถานะไม่ได้หลังเผยแพร่ Version'}>{statuses.filter((item) => [DRAFT_STATUS_CODE, ACTIVE_STATUS_CODE].includes(item.code)).map((item) => <MenuItem key={item.code} value={item.code}>{item.name}</MenuItem>)}</TextField>
+        <Alert severity="info">ชุดเกณฑ์นี้จะผูกกับเวอร์ชันที่เลือกอยู่ และแก้ไขไม่ได้หลังเผยแพร่เวอร์ชัน</Alert>
       </Stack></DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
         <Button variant="solid" color={ACCENT.red} onClick={onClose} disabled={saving}>ยกเลิก</Button>
-        <Button variant="solid" color={ACCENT.green} loading={saving} onClick={submit}>บันทึก Rubric</Button>
+        <Button variant="solid" color={ACCENT.green} loading={saving} onClick={submit}>บันทึกชุดเกณฑ์</Button>
       </DialogActions>
     </Dialog>
   );

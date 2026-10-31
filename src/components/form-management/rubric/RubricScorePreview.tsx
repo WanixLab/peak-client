@@ -57,14 +57,14 @@ export default function RubricScorePreview({ rubric, fieldMap }: {
   return (
     <Card sx={softCard}>
       <CardContent sx={{ p: 3 }}>
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>ตัวอย่างการคิดคะแนนรวม</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {FORMULA_LABEL[rubric.formula_type]} — {FORMULA_HELP[rubric.formula_type]}
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>การคิดคะแนนรวม</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+          {FORMULA_LABEL[rubric.formula_type]} · {FORMULA_HELP[rubric.formula_type]}
         </Typography>
         <TableContainer sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
           <Table size="small">
             <TableHead>
-              <TableRow>
+              <TableRow sx={{ bgcolor: 'action.hover', '& th': { whiteSpace: 'nowrap', color: 'text.secondary' } }}>
                 <TableCell sx={{ fontWeight: 600 }}>หัวข้อ</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>{rubric.scoring_mode === 'FIELD' ? 'คำถาม' : 'ระดับ'}</TableCell>
                 <TableCell align="right" sx={{ fontWeight: 600 }}>คะแนนเต็ม</TableCell>
@@ -81,7 +81,7 @@ export default function RubricScorePreview({ rubric, fieldMap }: {
                     {row.max == null ? 'ยังไม่ได้ตั้ง' : format(row.max)}
                   </TableCell>
                   {weighted && <TableCell align="right">{format(row.weight)}%</TableCell>}
-                  <TableCell align="right">{format(shareOf(row))}%</TableCell>
+                  <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{format(shareOf(row))}%</TableCell>
                 </TableRow>
               ))}
             </TableBody>
