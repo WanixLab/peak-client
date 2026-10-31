@@ -34,7 +34,12 @@ import { AssignmentSettingsSummary } from './AssignmentSettings';
 
 // --- กล่องรายละเอียด --------------------------------------------------------
 
-export default function DetailDialog({ a, onClose }: { a: EvaluatorAssignmentDto | null; onClose: () => void }) {
+export default function DetailDialog({ a, onClose, onViewSeries }: {
+  a: EvaluatorAssignmentDto | null;
+  onClose: () => void;
+  /** เปิดคะแนนรวมทุกวงรอบของชุดการประเมินที่งานนี้สังกัด */
+  onViewSeries?: (seriesId: string) => void;
+}) {
   if (!a) return null;
   const rubric = a.rubric;
   const typeMeta = EVAL_TYPE_META[a.evaluation_type] ?? { label: a.evaluation_type, color: ACCENT.violet };
@@ -63,6 +68,19 @@ export default function DetailDialog({ a, onClose }: { a: EvaluatorAssignmentDto
         <Stack spacing={2.5}>
           {a.description && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{a.description}</Typography>}
           <AssignmentSettingsSummary value={a} />
+          {a.series && (
+            <Box>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>ชุดการประเมิน</Typography>
+              <Stack direction="row" spacing={1} sx={{ mt: 0.75, alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                <Typography variant="body2">
+                  {a.series.name} · วงรอบที่ {a.round_no}{a.weight != null ? ` · น้ำหนัก ${a.weight}` : ''}
+                </Typography>
+                {onViewSeries && (
+                  <Button size="sm" variant="soft" onClick={() => onViewSeries(a.series!.id)}>ดูคะแนนรวมทุกวงรอบ</Button>
+                )}
+              </Stack>
+            </Box>
+          )}
           <Box>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>ลำดับการให้คะแนน</Typography>
             <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.75, alignItems: 'center' }}>
