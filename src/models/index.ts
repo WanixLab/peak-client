@@ -71,6 +71,7 @@ export type {
   GroupMemberDto,
   GroupMenuNodeDto,
   GroupPermissionDto,
+  GroupPermissionListItemDto,
   GroupPermissionMenuItemInput,
   GroupPermissionScopeItemInput,
   GroupPermissionSummaryDto,
