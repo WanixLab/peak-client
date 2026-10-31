@@ -23,8 +23,6 @@ import {
   MenuItem,
   Skeleton,
   Stack,
-  Tab,
-  Tabs,
   TextField,
   Typography,
 } from "@mui/material";
@@ -125,9 +123,6 @@ const templateInputSchema = z.object({
     .max(500, "ชื่อแม่แบบต้องไม่เกิน 500 ตัวอักษร"),
 });
 
-type DetailTab = "rubric" | "versions";
-const DETAIL_TABS: DetailTab[] = ["rubric", "versions"];
-
 /** Only same-app paths are followed after publishing (no open redirects). */
 const safeReturnTo = (value: string | null) =>
   value && value.startsWith("/") && !value.startsWith("//") ? value : null;
@@ -140,14 +135,10 @@ export default function FormDetailPage() {
   const returnQuery = returnTo
     ? `&returnTo=${encodeURIComponent(returnTo)}`
     : "";
-  const [tab, setTab] = React.useState<DetailTab>(
-    () =>
-      DETAIL_TABS.find((item) => item === searchParams.get("tab")) ?? "rubric",
-  );
   // Bumped after a rubric save or a failed publish so readiness is checked again.
   const [readinessKey, setReadinessKey] = React.useState(0);
   const setupRef = React.useRef<HTMLDivElement>(null);
-  const tabsRef = React.useRef<HTMLDivElement>(null);
+  const rubricRef = React.useRef<HTMLDivElement>(null);
   // Rubrics of the draft after an edit in the Rubric tab — keeps the setup
   // panel current without reloading the whole version schema.
   const [editedRubrics, setEditedRubrics] = React.useState<{
@@ -366,17 +357,10 @@ export default function FormDetailPage() {
     }
   };
 
-  const changeTab = (next: DetailTab) => {
-    setTab(next);
-    const params = new URLSearchParams(searchParams.toString());
-    if (next === "rubric") params.delete("tab");
-    else params.set("tab", next);
-    const query = params.toString();
-    router.replace(
-      `/form-management/forms/${formId}${query ? `?${query}` : ""}`,
-      { scroll: false },
+  const scrollToRubric = () =>
+    requestAnimationFrame(() =>
+      rubricRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
     );
-  };
 
   const showVersionPreview = (versionId: string) => {
     if (version?.id === versionId) return;
@@ -624,10 +608,7 @@ export default function FormDetailPage() {
   const openRubricTab = () => {
     if (draftVersion && version?.id !== draftVersion.id)
       showVersionPreview(draftVersion.id);
-    changeTab("rubric");
-    requestAnimationFrame(() =>
-      tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-    );
+    scrollToRubric();
   };
   const meta: Array<{ label: string; value: React.ReactNode }> = [
     { label: "ประเภท", value: form.is_template ? "แม่แบบ" : "แบบฟอร์ม" },
@@ -845,7 +826,7 @@ export default function FormDetailPage() {
                     : "ยังไม่มี Rubric"
                   : undefined
               }
-              onClick={() => changeTab("rubric")}
+              onClick={scrollToRubric}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
@@ -915,147 +896,92 @@ export default function FormDetailPage() {
         )}
       </Box>
 
-      <Card sx={softCard}>
-        <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ justifyContent: "space-between", alignItems: "center" }}
-          >
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              รายละเอียดแบบฟอร์ม
-            </Typography>
-            {showSetup && draftVersion && (
-              <Box
-                component={Link}
-                href={editHref(draftVersion.id)}
-                sx={{ textDecoration: "none" }}
-              >
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  color={ACCENT.violet}
-                  startIcon={EditOutlinedIcon}
-                >
-                  แก้ไขข้อมูล
-                </Button>
-              </Box>
-            )}
-          </Stack>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ mt: 0.75, whiteSpace: "pre-wrap", lineHeight: 1.7 }}
-          >
-            {form.description || "ยังไม่มีคำอธิบายสำหรับแบบฟอร์มนี้"}
-          </Typography>
-          <Divider sx={{ my: 2 }} />
-          <Grid container spacing={2}>
-            {meta.map((item) => (
-              <Grid key={item.label} size={{ xs: 6, md: 3 }}>
-                <Typography variant="caption" color="text.secondary">
-                  {item.label}
-                </Typography>
-                <Box
-                  sx={{
-                    typography: "body2",
-                    fontWeight: 500,
-                    overflowWrap: "anywhere",
-                  }}
-                >
-                  {item.value}
-                </Box>
-              </Grid>
-            ))}
-          </Grid>
-        </CardContent>
-      </Card>
-
-      <Stack
-        ref={tabsRef}
+      <Box
         sx={{
-          borderBottom: 1,
-          borderColor: "divider",
-          scrollMarginTop: 96,
+          display: "grid",
+          gap: 2.5,
+          gridTemplateColumns: {
+            xs: "1fr",
+            lg: "minmax(0, 3fr) minmax(0, 2fr)",
+          },
+          alignItems: "stretch",
         }}
       >
-        <Tabs
-          value={tab}
-          onChange={(_, next: DetailTab) => changeTab(next)}
-          variant="scrollable"
-          allowScrollButtonsMobile
-        >
-          <Tab value="rubric" label="Rubric และคะแนน" />
-          <Tab
-            value="versions"
-            label={`ประวัติเวอร์ชัน (${form.versions.length})`}
-          />
-        </Tabs>
-      </Stack>
-
-      {tab === "rubric" && (
-        <Stack spacing={2}>
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={1.5}
-            sx={{ alignItems: { sm: "center" } }}
-          >
-            <TextField
-              select
-              size="small"
-              label="เวอร์ชัน"
-              value={version?.id ?? ""}
-              onChange={(event) => showVersionPreview(event.target.value)}
-              sx={{ minWidth: 220 }}
+        <Card sx={[softCard, { height: "100%" }]}>
+          <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ justifyContent: "space-between", alignItems: "center" }}
             >
-              {form.versions.map((item) => (
-                <MenuItem key={item.id} value={item.id}>
-                  v{item.version_no} ·{" "}
-                  {item.published_at ? "เผยแพร่แล้ว" : "ฉบับร่าง"}
-                </MenuItem>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                รายละเอียดแบบฟอร์ม
+              </Typography>
+              {showSetup && draftVersion && (
+                <Box
+                  component={Link}
+                  href={editHref(draftVersion.id)}
+                  sx={{ textDecoration: "none" }}
+                >
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    color={ACCENT.violet}
+                    startIcon={EditOutlinedIcon}
+                  >
+                    แก้ไขข้อมูล
+                  </Button>
+                </Box>
+              )}
+            </Stack>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ mt: 0.75, whiteSpace: "pre-wrap", lineHeight: 1.7 }}
+            >
+              {form.description || "ยังไม่มีคำอธิบายสำหรับแบบฟอร์มนี้"}
+            </Typography>
+            <Divider sx={{ my: 2 }} />
+            <Grid container spacing={2}>
+              {meta.map((item) => (
+                <Grid key={item.label} size={{ xs: 6, md: 3 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    {item.label}
+                  </Typography>
+                  <Box
+                    sx={{
+                      typography: "body2",
+                      fontWeight: 500,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {item.value}
+                  </Box>
+                </Grid>
               ))}
-            </TextField>
-            {version?.published_at && (
-              <Stack
-                direction="row"
-                spacing={0.75}
-                sx={{ alignItems: "center", color: "text.secondary" }}
-              >
-                <LockOutlinedIcon sx={{ fontSize: 18 }} />
-                <Typography variant="body2">
-                  เผยแพร่แล้ว ดูได้อย่างเดียว
-                </Typography>
-              </Stack>
-            )}
-          </Stack>
-          {version && versionStatus !== "loading" ? (
-            <RubricWorkspace
-              embedded
-              initialFormId={form.id}
-              initialVersionId={version.id}
-              hostForm={form}
-              hostVersion={version}
-              onChanged={(rubrics) => {
-                setEditedRubrics({ versionId: version.id, rubrics });
-                setReadinessKey((value) => value + 1);
-              }}
-            />
-          ) : (
-            <Skeleton variant="rounded" height={320} />
-          )}
-        </Stack>
-      )}
+            </Grid>
+          </CardContent>
+        </Card>
 
-      {tab === "versions" && (
-        <Card sx={softCard}>
-          <CardContent
-            sx={{
-              p: { xs: 1.5, sm: 2 },
-              "&:last-child": { pb: { xs: 1.5, sm: 2 } },
-            }}
-          >
+        <Card sx={[softCard, { height: "100%" }]}>
+          <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+            <Stack
+              direction="row"
+              sx={{
+                justifyContent: "space-between",
+                alignItems: "center",
+                mb: 1.5,
+              }}
+            >
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                เวอร์ชัน
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                กดเพื่อดู Rubric ของเวอร์ชันนั้น
+              </Typography>
+            </Stack>
             {form.versions.length ? (
-              <Stack divider={<Divider flexItem />}>
+              <Stack spacing={0.5}>
                 {form.versions.map((item) => {
                   const tone =
                     item.statuses?.code === INACTIVE_STATUS_CODE
@@ -1068,7 +994,30 @@ export default function FormDetailPage() {
                       key={item.id}
                       direction="row"
                       spacing={1.5}
-                      sx={{ alignItems: "center", py: 1.25, px: 0.5 }}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={version?.id === item.id}
+                      onClick={() => showVersionPreview(item.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          showVersionPreview(item.id);
+                        }
+                      }}
+                      sx={(theme) => ({
+                        alignItems: "center",
+                        py: 1.1,
+                        px: 1,
+                        borderRadius: 2,
+                        cursor: "pointer",
+                        bgcolor:
+                          version?.id === item.id
+                            ? alpha(theme.palette.primary.main, 0.08)
+                            : "transparent",
+                        "&:hover": {
+                          bgcolor: alpha(theme.palette.primary.main, 0.05),
+                        },
+                      })}
                     >
                       <Avatar
                         sx={{
@@ -1107,12 +1056,13 @@ export default function FormDetailPage() {
                       <IconButton
                         size="small"
                         aria-label={`คำสั่งของ v${item.version_no}`}
-                        onClick={(event) =>
+                        onClick={(event) => {
+                          event.stopPropagation();
                           setVersionMenu({
                             anchor: event.currentTarget,
                             id: item.id,
-                          })
-                        }
+                          });
+                        }}
                       >
                         <MoreHorizRoundedIcon fontSize="small" />
                       </IconButton>
@@ -1127,7 +1077,46 @@ export default function FormDetailPage() {
             )}
           </CardContent>
         </Card>
-      )}
+      </Box>
+
+      <Stack ref={rubricRef} spacing={2} sx={{ scrollMarginTop: 96 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: "center", flexWrap: "wrap" }}
+        >
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+            Rubric และคะแนน{version ? ` · v${version.version_no}` : ""}
+          </Typography>
+          {version?.published_at && (
+            <Stack
+              direction="row"
+              spacing={0.5}
+              sx={{ alignItems: "center", color: "text.secondary" }}
+            >
+              <LockOutlinedIcon sx={{ fontSize: 16 }} />
+              <Typography variant="body2">
+                เผยแพร่แล้ว ดูได้อย่างเดียว
+              </Typography>
+            </Stack>
+          )}
+        </Stack>
+        {version && versionStatus !== "loading" ? (
+          <RubricWorkspace
+            embedded
+            initialFormId={form.id}
+            initialVersionId={version.id}
+            hostForm={form}
+            hostVersion={version}
+            onChanged={(rubrics) => {
+              setEditedRubrics({ versionId: version.id, rubrics });
+              setReadinessKey((value) => value + 1);
+            }}
+          />
+        ) : (
+          <Skeleton variant="rounded" height={320} />
+        )}
+      </Stack>
       <Menu
         anchorEl={versionMenu?.anchor ?? null}
         open={Boolean(versionMenu)}
@@ -1151,7 +1140,7 @@ export default function FormDetailPage() {
             onClick={() => {
               setVersionMenu(null);
               showVersionPreview(menuVersion.id);
-              changeTab("rubric");
+              scrollToRubric();
             }}
           >
             <ListItemIcon>
