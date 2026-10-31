@@ -11,7 +11,7 @@ import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
 import RuleOutlinedIcon from '@mui/icons-material/RuleOutlined';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
-import type { FormVersionReadinessDto, RubricDto } from '@/models';
+import type { FormVersionReadinessDto, FormVersionReadinessIssueDto, RubricDto } from '@/models';
 import { checkFormVersionReadiness } from '@/services/formManagementService';
 import { listRubrics } from '@/services/scoringRubricService';
 import { ACCENT } from '@/theme/accents';
@@ -30,38 +30,54 @@ const STEPS = ['สร้างคำถาม', 'ตั้งค่า Rubric �
  * `refreshKey` — bump it after anything that can change readiness (a rubric
  * save in the Rubric tab) to re-check.
  */
-export default function FormSetupPanel({ formId, versionId, versionNo, returnQuery = '', refreshKey, publishing, onPublish, onOpenRubric }: {
+export default function FormSetupPanel({ formId, versionId, versionNo, returnQuery = '', rubrics: knownRubrics, rubricsPending = false, refreshKey, publishing, onPublish, onOpenRubric }: {
   formId: string;
   versionId: string;
   versionNo: number;
   /** `&returnTo=…` carried into the Builder link. */
   returnQuery?: string;
+  /** The draft's rubrics when the host already has them — skips a request. */
+  rubrics?: Array<Pick<RubricDto, 'id' | 'name' | 'scoring_mode'>>;
+  /** The host is still loading the version that will carry the rubrics — wait instead of fetching. */
+  rubricsPending?: boolean;
   refreshKey: number;
   publishing: boolean;
   onPublish: () => void;
   onOpenRubric: () => void;
 }) {
   const [readiness, setReadiness] = React.useState<FormVersionReadinessDto | null>(null);
-  const [rubrics, setRubrics] = React.useState<RubricDto[]>([]);
+  const [fetchedRubrics, setFetchedRubrics] = React.useState<Array<Pick<RubricDto, 'id' | 'name' | 'scoring_mode'>>>([]);
+  const rubrics = knownRubrics ?? fetchedRubrics;
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState('');
   const [reload, setReload] = React.useState(0);
+  const [showWarnings, setShowWarnings] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
-    void Promise.all([checkFormVersionReadiness(versionId), listRubrics(versionId)])
-      .then(([readinessResult, rubricResult]) => {
+    checkFormVersionReadiness(versionId)
+      .then((result) => {
         if (!active) return;
-        setReadiness(readinessResult);
-        setRubrics(rubricResult);
+        setReadiness(result);
         setError('');
       })
       .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [versionId, refreshKey, reload]);
+
+  // Only when the host cannot supply the rubrics (it shows another version).
+  const fetchRubrics = !knownRubrics && !rubricsPending;
+  React.useEffect(() => {
+    if (!fetchRubrics) return;
+    let active = true;
+    listRubrics(versionId)
+      .then((result) => { if (active) setFetchedRubrics(result); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [versionId, fetchRubrics, refreshKey]);
 
   const issues = readiness?.issues ?? [];
   const builderErrors = issues.filter((issue) => isBlockingIssue(issue) && issueTarget(issue) === 'builder');
@@ -74,6 +90,23 @@ export default function FormSetupPanel({ formId, versionId, versionNo, returnQue
     false,
   ];
   const activeStep = done.findIndex((value) => !value);
+  const blockingIssues = issues.filter(isBlockingIssue);
+  const warningIssues = issues.filter((issue) => !isBlockingIssue(issue));
+  const renderIssue = (issue: FormVersionReadinessIssueDto, index: number) => {
+    const blocking = isBlockingIssue(issue);
+    return (
+      <Stack key={`${issue.code}-${issue.path}-${index}`} direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
+        <Chip size="sm" variant="soft" color={blocking ? ACCENT.red : ACCENT.amber} label={blocking ? 'ต้องแก้' : 'คำเตือน'} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="body2" sx={{ fontWeight: 500 }}>{issueLabel(issue)}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{issue.message}</Typography>
+        </Box>
+        {issueTarget(issue) === 'rubric'
+          ? <Button variant="ghost" size="sm" color={ACCENT.violet} onClick={onOpenRubric}>ไปที่ Rubric</Button>
+          : <Box component={Link} href={builderHref} sx={{ textDecoration: 'none' }}><Button variant="ghost" size="sm" color={ACCENT.blue}>ไปที่ Builder</Button></Box>}
+      </Stack>
+    );
+  };
   const builderHref = `/form-management/builder/edit/${formId}?versionId=${versionId}${returnQuery}`;
 
   return (
@@ -126,24 +159,18 @@ export default function FormSetupPanel({ formId, versionId, versionNo, returnQue
 
           {issues.length > 0 && (
             <Box sx={{ p: 1.75, borderRadius: 2, bgcolor: 'action.hover' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>3. รายการที่ต้องตรวจ</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+                3. รายการที่ต้องตรวจ
+                {blockingIssues.length > 0 && <Box component="span" sx={{ color: 'error.main', ml: 1 }}>ต้องแก้ {blockingIssues.length}</Box>}
+                {warningIssues.length > 0 && <Box component="span" sx={{ color: 'warning.main', ml: 1 }}>คำเตือน {warningIssues.length}</Box>}
+              </Typography>
               <Stack spacing={1}>
-                {issues.map((issue, index) => {
-                  const blocking = isBlockingIssue(issue);
-                  const target = issueTarget(issue);
-                  return (
-                    <Stack key={`${issue.code}-${issue.path}-${index}`} direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
-                      <Chip size="sm" variant="soft" color={blocking ? ACCENT.red : ACCENT.amber} label={blocking ? 'ต้องแก้' : 'คำเตือน'} />
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 500 }}>{issueLabel(issue)}</Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{issue.message}</Typography>
-                      </Box>
-                      {target === 'rubric'
-                        ? <Button variant="ghost" size="sm" color={ACCENT.violet} onClick={onOpenRubric}>ไปที่ Rubric</Button>
-                        : <Box component={Link} href={builderHref} sx={{ textDecoration: 'none' }}><Button variant="ghost" size="sm" color={ACCENT.blue}>ไปที่ Builder</Button></Box>}
-                    </Stack>
-                  );
-                })}
+                {blockingIssues.map((issue, index) => renderIssue(issue, index))}
+                {warningIssues.length > 0 && (
+                  showWarnings || !blockingIssues.length && warningIssues.length <= 2
+                    ? warningIssues.map((issue, index) => renderIssue(issue, index))
+                    : <Box><Button variant="ghost" size="sm" color={ACCENT.amber} onClick={() => setShowWarnings(true)}>ดูคำเตือน {warningIssues.length} ข้อ (เผยแพร่ได้)</Button></Box>
+                )}
               </Stack>
             </Box>
           )}

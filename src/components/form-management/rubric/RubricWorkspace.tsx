@@ -47,6 +47,7 @@ import type {
   RubricCriterionDto,
   RubricDto,
   RubricLevelDto,
+  RubricMetadataDto,
   RubricScoringMode,
   SaveCriterionFieldScoringInput,
   SaveRubricCriterionInput,
@@ -70,7 +71,6 @@ import {
   deleteRubricLevel,
   generateRubricCriteriaFromFields,
   getRubricMetadata,
-  listRubrics,
   updateCriterionFieldScoring,
   updateRubric,
   updateRubricCriterion,
@@ -95,6 +95,32 @@ import {
   rubricWeight,
   type FieldChoice,
 } from "./rubricConfig";
+
+/** Statuses and rubric metadata rarely change — share one request per page load. */
+let lookupsRequest: Promise<[StatusDto[], RubricMetadataDto]> | null = null;
+const loadLookups = () => {
+  lookupsRequest ??= Promise.all([
+    statusService.list(),
+    getRubricMetadata(),
+  ]).catch((reason: unknown) => {
+    lookupsRequest = null;
+    throw reason;
+  });
+  return lookupsRequest;
+};
+
+/** The version schema already carries its rubrics (criteria + levels). */
+const rubricsOf = (version: FormVersionDetailDto): RubricDto[] =>
+  (version.rubrics ?? []).map((rubric) => ({
+    ...rubric,
+    form_versions: {
+      id: version.id,
+      form_id: version.form_id,
+      version_no: version.version_no,
+      name: version.name,
+      published_at: version.published_at,
+    },
+  }));
 
 const firstEditableVersionId = (form: FormDto | undefined) =>
   form?.versions.find((item) => !item.published_at)?.id ??
@@ -122,14 +148,20 @@ export default function RubricWorkspace({
   backHref,
   onSelectionChange,
   onChanged,
+  hostForm,
+  hostVersion,
 }: {
   initialFormId?: string;
   initialVersionId?: string;
   embedded?: boolean;
+  /** Embedded: the form / version the host already loaded — reused instead of fetched again. */
+  hostForm?: FormDto | null;
+  hostVersion?: FormVersionDetailDto | null;
   /** Shows a "back to the form" action in the standalone header. */
   backHref?: string;
   onSelectionChange?: (formId: string, versionId: string) => void;
-  onChanged?: () => void;
+  /** Receives the version's rubrics after every save. */
+  onChanged?: (rubrics: RubricDto[]) => void;
 }) {
   const { canManage, isViewOnly } = usePagePermission(
     "/form-management/rubric",
@@ -149,6 +181,8 @@ export default function RubricWorkspace({
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const sequence = React.useRef(0);
+  // Host data stands in for the first load; refresh() / saves always hit the server.
+  const hostVersionRef = React.useRef(hostVersion ?? null);
   const [rubricOpen, setRubricOpen] = React.useState(false);
   const [editingRubric, setEditingRubric] = React.useState<RubricDto | null>(
     null,
@@ -168,7 +202,9 @@ export default function RubricWorkspace({
   React.useEffect(() => {
     let active = true;
     const formsRequest = embedded
-      ? getForm(initialFormId).then((item) => [item])
+      ? hostForm
+        ? Promise.resolve([hostForm])
+        : getForm(initialFormId).then((item) => [item])
       : listForms({
           page: 0,
           page_size: 100,
@@ -187,8 +223,8 @@ export default function RubricWorkspace({
           }
           return result.items;
         });
-    void Promise.all([formsRequest, statusService.list(), getRubricMetadata()])
-      .then(([formItems, statusResult, metadataResult]) => {
+    void Promise.all([formsRequest, loadLookups()])
+      .then(([formItems, [statusResult, metadataResult]]) => {
         if (!active) return;
         setForms(formItems);
         setStatuses(statusResult);
@@ -220,40 +256,50 @@ export default function RubricWorkspace({
     () => forms.find((item) => item.id === formId) ?? null,
     [formId, forms],
   );
-  const load = React.useCallback(async (id: string) => {
-    await Promise.resolve();
-    if (!id) {
-      setVersion(null);
-      setRubrics([]);
-      setRubricId("");
-      return;
-    }
-    const current = ++sequence.current;
-    setLoading(true);
-    try {
-      const [versionResult, rubricResult] = await Promise.all([
-        getFormVersion(id),
-        listRubrics(id),
-      ]);
-      if (current !== sequence.current) return;
-      setVersion(versionResult);
-      setRubrics(rubricResult);
-      setRubricId((selected) =>
-        rubricResult.some((item) => item.id === selected)
-          ? selected
-          : (rubricResult[0]?.id ?? ""),
-      );
-      setError(null);
-    } catch (reason) {
-      if (current === sequence.current) setError(messageOf(reason));
-    } finally {
-      if (current === sequence.current) setLoading(false);
-    }
-  }, []);
+  const load = React.useCallback(
+    async (id: string, force = false): Promise<RubricDto[]> => {
+      await Promise.resolve();
+      if (!id) {
+        setVersion(null);
+        setRubrics([]);
+        setRubricId("");
+        return [];
+      }
+      const current = ++sequence.current;
+      if (force) hostVersionRef.current = null;
+      const host = hostVersionRef.current;
+      setLoading(!(host?.id === id));
+      try {
+        const versionResult = host?.id === id ? host : await getFormVersion(id);
+        const rubricResult = rubricsOf(versionResult);
+        if (current !== sequence.current) return rubricResult;
+        setVersion(versionResult);
+        setRubrics(rubricResult);
+        setRubricId((selected) =>
+          rubricResult.some((item) => item.id === selected)
+            ? selected
+            : (rubricResult[0]?.id ?? ""),
+        );
+        setError(null);
+        return rubricResult;
+      } catch (reason) {
+        if (current === sequence.current) setError(messageOf(reason));
+        return [];
+      } finally {
+        if (current === sequence.current) setLoading(false);
+      }
+    },
+    [],
+  );
   React.useEffect(() => {
     // The host of an embedded workspace owns the version selection.
+    if (!embedded || !initialVersionId) return;
+    if (hostVersion?.id === initialVersionId)
+      hostVersionRef.current = hostVersion;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (embedded && initialVersionId) setVersionId(initialVersionId);
+    setVersionId(initialVersionId);
+    // hostVersion is read only when the host switches version.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedded, initialVersionId]);
   React.useEffect(() => {
     // This effect synchronizes the selected version with two remote resources.
@@ -321,13 +367,12 @@ export default function RubricWorkspace({
     [allFields],
   );
   const selectedWeight = selected ? rubricWeight(selected) : 0;
-  const refresh = () => load(versionId);
+  const refresh = () => load(versionId, true);
   const run = async (operation: () => Promise<void>, success?: string) => {
     setSaving(true);
     try {
       await operation();
-      await refresh();
-      onChanged?.();
+      onChanged?.(await refresh());
       if (success) await alert.success(success);
     } catch (reason) {
       await alert.error("ทำรายการไม่สำเร็จ", messageOf(reason));

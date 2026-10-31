@@ -97,6 +97,7 @@ import {
   ARCHIVED_STATUS_CODE,
   DRAFT_STATUS_CODE,
   INACTIVE_STATUS_CODE,
+  type RubricDto,
 } from "@/models";
 
 const versionInputSchema = z.object({
@@ -117,7 +118,8 @@ const templateInputSchema = z.object({
     .max(500, "ชื่อแม่แบบต้องไม่เกิน 500 ตัวอักษร"),
 });
 
-type DetailTab = "overview" | "rubric";
+type DetailTab = "overview" | "rubric" | "preview";
+const DETAIL_TABS: DetailTab[] = ["overview", "rubric", "preview"];
 
 /** Only same-app paths are followed after publishing (no open redirects). */
 const safeReturnTo = (value: string | null) =>
@@ -172,12 +174,20 @@ export default function FormDetailPage() {
     ? `&returnTo=${encodeURIComponent(returnTo)}`
     : "";
   const [tab, setTab] = React.useState<DetailTab>(
-    searchParams.get("tab") === "rubric" ? "rubric" : "overview",
+    () =>
+      DETAIL_TABS.find((item) => item === searchParams.get("tab")) ??
+      "overview",
   );
   // Bumped after a rubric save or a failed publish so the setup panel re-checks.
   const [readinessKey, setReadinessKey] = React.useState(0);
   const setupRef = React.useRef<HTMLDivElement>(null);
   const tabsRef = React.useRef<HTMLDivElement>(null);
+  // Rubrics of the draft after an edit in the Rubric tab — keeps the setup
+  // panel current without reloading the whole version schema.
+  const [editedRubrics, setEditedRubrics] = React.useState<{
+    versionId: string;
+    rubrics: Array<Pick<RubricDto, "id" | "name" | "scoring_mode">>;
+  } | null>(null);
   const dispatch = useAppDispatch();
   const form = useAppSelector(selectSelectedForm);
   const version = useAppSelector(selectSelectedFormVersion);
@@ -239,7 +249,8 @@ export default function FormDetailPage() {
     () => (form && version ? versionToDraft(form, version) : null),
     [form, version],
   );
-  const loading = formStatus === "loading" || formStatus === "idle";
+  // Only the first load blocks the page; reloads after an action keep it on screen.
+  const loading = !form && (formStatus === "loading" || formStatus === "idle");
 
   const openNewVersionDialog = () => {
     if (!form) return;
@@ -377,8 +388,8 @@ export default function FormDetailPage() {
   const changeTab = (next: DetailTab) => {
     setTab(next);
     const params = new URLSearchParams(searchParams.toString());
-    if (next === "rubric") params.set("tab", "rubric");
-    else params.delete("tab");
+    if (next === "overview") params.delete("tab");
+    else params.set("tab", next);
     const query = params.toString();
     router.replace(
       `/form-management/forms/${formId}${query ? `?${query}` : ""}`,
@@ -389,6 +400,10 @@ export default function FormDetailPage() {
   const showVersionPreview = (versionId: string) => {
     if (version?.id === versionId) return;
     void dispatch(fetchFormVersionDetails(versionId));
+  };
+  const openPreview = (versionId: string) => {
+    showVersionPreview(versionId);
+    changeTab("preview");
   };
 
   const handleDeactivateVersion = async (versionId: string) => {
@@ -711,6 +726,48 @@ export default function FormDetailPage() {
         }
       />
 
+      {returnTo && (
+        <Alert severity="info">
+          กำลังเตรียมแบบฟอร์มสำหรับงานประเมิน —
+          เผยแพร่เสร็จแล้วระบบจะพากลับไปหน้าสร้างงานประเมินให้
+        </Alert>
+      )}
+
+      {canManageRecord && !archived && draftVersion && (
+        <Box ref={setupRef} sx={{ scrollMarginTop: 96 }}>
+          <FormSetupPanel
+            formId={form.id}
+            versionId={draftVersion.id}
+            versionNo={draftVersion.version_no}
+            returnQuery={returnQuery}
+            rubricsPending={
+              versionStatus === "loading" || versionStatus === "idle"
+            }
+            refreshKey={readinessKey}
+            rubrics={
+              editedRubrics?.versionId === draftVersion.id
+                ? editedRubrics.rubrics
+                : version?.id === draftVersion.id
+                  ? version.rubrics
+                  : undefined
+            }
+            publishing={publishingVersionId === draftVersion.id}
+            onPublish={() => void handlePublishVersion(draftVersion.id)}
+            onOpenRubric={() => {
+              if (version?.id !== draftVersion.id)
+                showVersionPreview(draftVersion.id);
+              changeTab("rubric");
+              requestAnimationFrame(() =>
+                tabsRef.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "start",
+                }),
+              );
+            }}
+          />
+        </Box>
+      )}
+
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
@@ -788,69 +845,73 @@ export default function FormDetailPage() {
         </Grid>
       </Grid>
 
-      {returnTo && (
-        <Alert severity="info">
-          กำลังเตรียมแบบฟอร์มสำหรับงานประเมิน —
-          เผยแพร่เสร็จแล้วระบบจะพากลับไปหน้าสร้างงานประเมินให้
-        </Alert>
-      )}
-
-      {canManageRecord && !archived && draftVersion && (
-        <Box ref={setupRef} sx={{ scrollMarginTop: 96 }}>
-          <FormSetupPanel
-            formId={form.id}
-            versionId={draftVersion.id}
-            versionNo={draftVersion.version_no}
-            returnQuery={returnQuery}
-            refreshKey={readinessKey}
-            publishing={publishingVersionId === draftVersion.id}
-            onPublish={() => void handlePublishVersion(draftVersion.id)}
-            onOpenRubric={() => {
-              if (version?.id !== draftVersion.id)
-                showVersionPreview(draftVersion.id);
-              changeTab("rubric");
-              requestAnimationFrame(() =>
-                tabsRef.current?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "start",
-                }),
-              );
-            }}
-          />
-        </Box>
-      )}
-
-      <Tabs
+      <Stack
         ref={tabsRef}
-        value={tab}
-        onChange={(_, next: DetailTab) => changeTab(next)}
-        sx={{ borderBottom: 1, borderColor: "divider" }}
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1}
+        sx={{
+          borderBottom: 1,
+          borderColor: "divider",
+          justifyContent: "space-between",
+          alignItems: { sm: "center" },
+          scrollMarginTop: 96,
+        }}
       >
-        <Tab value="overview" label="ภาพรวมและตัวอย่าง" />
-        <Tab value="rubric" label="Rubric และคะแนน" />
-      </Tabs>
+        <Tabs
+          value={tab}
+          onChange={(_, next: DetailTab) => changeTab(next)}
+          variant="scrollable"
+          allowScrollButtonsMobile
+        >
+          <Tab value="overview" label="ภาพรวม" />
+          <Tab value="rubric" label="Rubric และคะแนน" />
+          <Tab value="preview" label="ตัวอย่างแบบฟอร์ม" />
+        </Tabs>
+        {tab !== "overview" && form.versions.length > 0 && (
+          <TextField
+            select
+            size="small"
+            label="Version"
+            value={version?.id ?? ""}
+            onChange={(event) => showVersionPreview(event.target.value)}
+            sx={{ minWidth: 220, mb: { xs: 1, sm: 0 } }}
+          >
+            {form.versions.map((item) => (
+              <MenuItem key={item.id} value={item.id}>
+                v{item.version_no} ·{" "}
+                {item.published_at ? "เผยแพร่แล้ว" : "ฉบับร่าง"}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
+      </Stack>
 
-      {tab === "rubric" ? (
-        version ? (
+      {tab === "rubric" &&
+        (version && versionStatus !== "loading" ? (
           <Stack spacing={1.5}>
-            <Typography variant="body2" color="text.secondary">
-              กำลังแสดง Rubric ของ v{version.version_no}
-              {version.published_at
-                ? " (เผยแพร่แล้ว ดูได้อย่างเดียว)"
-                : " (ฉบับร่าง แก้ไขได้)"}{" "}
-              — เปลี่ยน Version ได้จากปุ่ม “ดูตัวอย่าง” ในแท็บภาพรวม
-            </Typography>
+            {version.published_at && (
+              <Alert severity="info" icon={<LockOutlinedIcon />}>
+                v{version.version_no} เผยแพร่แล้ว ดู Rubric ได้อย่างเดียว
+                ถ้าต้องการแก้ให้สร้าง Version ใหม่
+              </Alert>
+            )}
             <RubricWorkspace
               embedded
               initialFormId={form.id}
               initialVersionId={version.id}
-              onChanged={() => setReadinessKey((value) => value + 1)}
+              hostForm={form}
+              hostVersion={version}
+              onChanged={(rubrics) => {
+                setEditedRubrics({ versionId: version.id, rubrics });
+                setReadinessKey((value) => value + 1);
+              }}
             />
           </Stack>
         ) : (
           <Skeleton variant="rounded" height={320} />
-        )
-      ) : (
+        ))}
+
+      {tab === "overview" && (
         <>
           <Grid container spacing={2.5}>
             <Grid size={{ xs: 12, lg: 8 }}>
@@ -1051,7 +1112,7 @@ export default function FormDetailPage() {
                               color={ACCENT.violet}
                               size="sm"
                               startIcon={VisibilityOutlinedIcon}
-                              onClick={() => showVersionPreview(item.id)}
+                              onClick={() => openPreview(item.id)}
                               disabled={
                                 versionStatus === "loading" &&
                                 version?.id !== item.id
@@ -1128,54 +1189,56 @@ export default function FormDetailPage() {
               </Card>
             </Grid>
           </Grid>
-
-          <Box>
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              spacing={1}
-              sx={{
-                mb: 2,
-                justifyContent: "space-between",
-                alignItems: { sm: "flex-end" },
-              }}
-            >
-              <Box>
-                <Typography variant="h5" sx={{ fontWeight: 600 }}>
-                  ตัวอย่างแบบฟอร์ม
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  หน้าตาเดียวกับที่ผู้ประเมินจะเห็น แสดงแบบอ่านอย่างเดียว
-                </Typography>
-              </Box>
-              {selectedVersionSummary && (
-                <Chip
-                  label={`กำลังแสดง v${selectedVersionSummary.version_no}`}
-                  color={ACCENT.violet}
-                  variant="smooth"
-                />
-              )}
-            </Stack>
-            {versionStatus === "loading" || versionStatus === "idle" ? (
-              <Stack spacing={2}>
-                <Skeleton variant="rounded" height={190} />
-                <Skeleton variant="rounded" height={320} />
-              </Stack>
-            ) : previewDraft ? (
-              <FormRenderer
-                draft={previewDraft}
-                formData={{}}
-                onChange={() => undefined}
-                readOnly
-              />
-            ) : (
-              <Alert severity={versionStatus === "failed" ? "error" : "info"}>
-                {versionStatus === "failed"
-                  ? "โหลดตัวอย่างแบบฟอร์มไม่สำเร็จ"
-                  : "ยังไม่มีเวอร์ชันสำหรับแสดงตัวอย่าง"}
-              </Alert>
-            )}
-          </Box>
         </>
+      )}
+
+      {tab === "preview" && (
+        <Box>
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={1}
+            sx={{
+              mb: 2,
+              justifyContent: "space-between",
+              alignItems: { sm: "flex-end" },
+            }}
+          >
+            <Box>
+              <Typography variant="h5" sx={{ fontWeight: 600 }}>
+                ตัวอย่างแบบฟอร์ม
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                หน้าตาเดียวกับที่ผู้ประเมินจะเห็น แสดงแบบอ่านอย่างเดียว
+              </Typography>
+            </Box>
+            {selectedVersionSummary && (
+              <Chip
+                label={`กำลังแสดง v${selectedVersionSummary.version_no}`}
+                color={ACCENT.violet}
+                variant="smooth"
+              />
+            )}
+          </Stack>
+          {versionStatus === "loading" || versionStatus === "idle" ? (
+            <Stack spacing={2}>
+              <Skeleton variant="rounded" height={190} />
+              <Skeleton variant="rounded" height={320} />
+            </Stack>
+          ) : previewDraft ? (
+            <FormRenderer
+              draft={previewDraft}
+              formData={{}}
+              onChange={() => undefined}
+              readOnly
+            />
+          ) : (
+            <Alert severity={versionStatus === "failed" ? "error" : "info"}>
+              {versionStatus === "failed"
+                ? "โหลดตัวอย่างแบบฟอร์มไม่สำเร็จ"
+                : "ยังไม่มีเวอร์ชันสำหรับแสดงตัวอย่าง"}
+            </Alert>
+          )}
+        </Box>
       )}
 
       <Dialog
