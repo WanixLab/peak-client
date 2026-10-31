@@ -4,6 +4,7 @@ import type {
   CreateGroupPermissionInput,
   GroupMenuNodeDto,
   GroupPermissionDto,
+  GroupPermissionListItemDto,
   PagedResult,
   PaginationQuery,
   UpdateGroupPermissionInput,
@@ -21,11 +22,14 @@ import type {
  * Import as a namespace: `import * as groupPermissionService from '…'`.
  */
 
-/** GET /group-permission — paginated; `keyword` matches the group name. */
+/**
+ * GET /group-permission — paginated; `keyword` matches the group name. Rows carry
+ * display fields and counts only — use `get` for members, menus and scopes.
+ */
 export async function list(
   query: PaginationQuery = {},
-): Promise<PagedResult<GroupPermissionDto>> {
-  const res = await apiClient.get<ApiEnvelope<PagedResult<GroupPermissionDto>>>(
+): Promise<PagedResult<GroupPermissionListItemDto>> {
+  const res = await apiClient.get<ApiEnvelope<PagedResult<GroupPermissionListItemDto>>>(
     '/group-permission',
     { query: { sort_dir: 'desc', ...query } },
   );

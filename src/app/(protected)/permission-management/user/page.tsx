@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Avatar, Box, Card, IconButton, Stack, Switch, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
+import { type GridColDef, type GridPaginationModel, type GridRenderCellParams } from '@mui/x-data-grid';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
@@ -31,7 +31,7 @@ import { allowedUserStatuses, allowedUserTypes } from '@/components/user/UserFor
 import * as groupPermissionService from '@/services/groupPermissionService';
 import * as statusService from '@/services/statusService';
 import * as userService from '@/services/userService';
-import type { GroupPermissionDto, RefDto, StatusDto, SystemUserDto } from '@/models';
+import type { GroupPermissionListItemDto, RefDto, StatusDto, SystemUserDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
@@ -111,7 +111,7 @@ function SuspensionUntilPicker({
   );
 }
 
-async function downloadTemplate(groups: GroupPermissionDto[]): Promise<void> {
+async function downloadTemplate(groups: GroupPermissionListItemDto[]): Promise<void> {
   if (!groups.length) throw new Error('ยังโหลดกลุ่มสิทธิ์จากระบบไม่สำเร็จ กรุณาลองใหม่');
   const response = await fetch('/templates/user-import-template.xlsx');
   if (!response.ok) throw new Error('ดาวน์โหลดเทมเพลตไม่สำเร็จ');
@@ -349,7 +349,7 @@ export default function UserPage() {
   const [users, setUsers] = React.useState<SystemUserDto[]>([]);
   const [statuses, setStatuses] = React.useState<StatusDto[]>([]);
   const [userTypes, setUserTypes] = React.useState<RefDto[]>([]);
-  const [groups, setGroups] = React.useState<GroupPermissionDto[]>([]);
+  const [groups, setGroups] = React.useState<GroupPermissionListItemDto[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [importing, setImporting] = React.useState(false);
   const [importDialogOpen, setImportDialogOpen] = React.useState(false);
@@ -360,52 +360,84 @@ export default function UserPage() {
   const [userType, setUserType] = React.useState('all');
   const [status, setStatus] = React.useState('all');
 
-  const loadUsers = React.useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const [userRows, statusRows, typeRows, groupRows] = await Promise.all([
-        userService.list(),
-        statusService.list(),
-        userService.types(),
-        groupPermissionService.list({ page_size: 200 }),
-      ]);
-      setUsers(userRows);
-      setStatuses(allowedUserStatuses(statusRows));
-      setUserTypes(allowedUserTypes(typeRows));
-      setGroups(groupRows.items);
-    } catch (error) {
-      setLoadError(errorMessage(error));
-    } finally {
-      setLoading(false);
-    }
+  const [debouncedSearch, setDebouncedSearch] = React.useState('');
+  const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
+  const [totalCount, setTotalCount] = React.useState(0);
+  const [reloadKey, setReloadKey] = React.useState(0);
+  // The full-page overlay covers the first load only; later pages use the grid's own spinner.
+  const [loadedOnce, setLoadedOnce] = React.useState(false);
+
+  const resetPage = React.useCallback(() => {
+    setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
   }, []);
 
+  /** Re-fetch the current page (after an import, a delete, or a retry). */
+  const loadUsers = React.useCallback(() => setReloadKey((key) => key + 1), []);
+
+  React.useEffect(() => {
+    // A new search starts again from the first page.
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
+
+  // Lookups for the filters and the import template — loaded once.
   React.useEffect(() => {
     let current = true;
     void Promise.all([
-      userService.list(),
       statusService.list(),
       userService.types(),
       groupPermissionService.list({ page_size: 200 }),
     ])
-      .then(([userRows, statusRows, typeRows, groupRows]) => {
+      .then(([statusRows, typeRows, groupRows]) => {
         if (!current) return;
-        setUsers(userRows);
         setStatuses(allowedUserStatuses(statusRows));
         setUserTypes(allowedUserTypes(typeRows));
         setGroups(groupRows.items);
       })
       .catch((error: unknown) => {
         if (current) setLoadError(errorMessage(error));
-      })
-      .finally(() => {
-        if (current) setLoading(false);
       });
     return () => {
       current = false;
     };
   }, []);
+
+  // The current page of users, filtered on the server.
+  React.useEffect(() => {
+    let current = true;
+    void Promise.resolve()
+      .then(() => {
+        if (!current) return null;
+        setLoading(true);
+        setLoadError(null);
+        return userService.list({
+          page: pagination.page,
+          page_size: pagination.pageSize,
+          keyword: debouncedSearch || undefined,
+          user_type_id: userType === 'all' ? undefined : userType,
+          status_code: status === 'all' ? undefined : status,
+        });
+      })
+      .then((result) => {
+        if (!current || !result) return;
+        setUsers(result.items);
+        setTotalCount(result.total_count);
+      })
+      .catch((error: unknown) => {
+        if (current) setLoadError(errorMessage(error));
+      })
+      .finally(() => {
+        if (!current) return;
+        setLoading(false);
+        setLoadedOnce(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [debouncedSearch, pagination, reloadKey, status, userType]);
 
   const setBusy = React.useCallback((id: string, busy: boolean) => {
     setBusyIds((current) => {
@@ -441,14 +473,14 @@ export default function UserPage() {
     setBusy(user.id, true);
     try {
       await userService.remove(user.id);
-      setUsers((current) => current.filter((item) => item.id !== user.id));
+      loadUsers();
       await alert.success('ลบแล้ว', `ลบผู้ใช้งาน “${user.name}” เรียบร้อย`);
     } catch (error) {
       await alert.error('ลบไม่สำเร็จ', errorMessage(error));
     } finally {
       setBusy(user.id, false);
     }
-  }, [setBusy]);
+  }, [loadUsers, setBusy]);
 
   const toggleStatus = React.useCallback(async (user: SystemUserDto, active: boolean) => {
     const code = active ? 'ACTIVE' : 'INACTIVE';
@@ -616,7 +648,7 @@ export default function UserPage() {
           results.push({ ...candidate, password: '', status: 'ไม่สำเร็จ', detail });
         }
       }
-      await loadUsers();
+      loadUsers();
       const importedCount = results.filter((row) => row.status === 'สำเร็จ').length;
       try {
         await downloadImportResult(results);
@@ -637,23 +669,10 @@ export default function UserPage() {
 
   const typeOptions = React.useMemo(() => [...userTypes].sort((left, right) => left.name.localeCompare(right.name, 'th')), [userTypes]);
   const statusOptions = React.useMemo(() => [...statuses].sort((left, right) => left.name.localeCompare(right.name, 'th')), [statuses]);
-  const rows = React.useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('th');
-    return users.filter((user) => {
-      const matchesStatus = status === 'all'
-        || (status === 'SUSPENDED' ? isLocked(user) : !isLocked(user) && user.status.code === status);
-      return (userType === 'all' || user.user_type.id === userType)
-        && matchesStatus
-        && (!query
-          || user.name.toLocaleLowerCase('th').includes(query)
-          || user.email.toLocaleLowerCase('th').includes(query)
-          || user.username.toLocaleLowerCase('th').includes(query));
-    });
-  }, [search, status, userType, users]);
 
   const columns = React.useMemo<GridColDef<SystemUserDto>[]>(() => {
     const base: GridColDef<SystemUserDto>[] = [
-      orderColumn<SystemUserDto>(),
+      orderColumn<SystemUserDto>(pagination.page * pagination.pageSize),
       {
         field: 'name', headerName: 'ผู้ใช้งาน', flex: 1.5, minWidth: 250,
         renderCell: (params: GridRenderCellParams<SystemUserDto>) => {
@@ -802,7 +821,7 @@ export default function UserPage() {
       });
     }
     return base;
-  }, [busyIds, canManage, removeUser, resetPassword, router, toggleLock, toggleStatus]);
+  }, [busyIds, canManage, pagination.page, pagination.pageSize, removeUser, resetPassword, router, toggleLock, toggleStatus]);
 
   return (
     <>
@@ -827,7 +846,7 @@ export default function UserPage() {
         onClose={() => { setImportDialogOpen(false); importReviewRowsRef.current = []; }}
       />
       <PageLoadingOverlay
-        open={loading}
+        open={loading && !loadedOnce}
         title="กำลังโหลดรายชื่อผู้ใช้งาน"
         description="ระบบกำลังดึงข้อมูลบัญชี ประเภท และสถานะผู้ใช้งาน"
       />
@@ -854,24 +873,28 @@ export default function UserPage() {
 
       <Card sx={(theme) => ({ ...softCard(theme), minWidth: 0, overflow: 'hidden', p: { xs: 2, sm: 3 } })}>
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, alignItems: { xs: 'stretch', lg: 'center' }, justifyContent: 'space-between', gap: 1.5, mb: 2 }}>
-          <Typography variant="subtitle2">รายการผู้ใช้งาน {rows.length} รายการ</Typography>
+          <Typography variant="subtitle2">รายการผู้ใช้งาน {totalCount} รายการ</Typography>
           <FilterBar
             disableCard
             filters={[
-              { key: 'userType', label: 'ประเภทผู้ใช้งาน', value: userType, onChange: setUserType, minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, ...typeOptions.map((type) => ({ value: type.id, label: type.name }))] },
-              { key: 'status', label: 'สถานะ', value: status, onChange: setStatus, minWidth: 140, options: [{ value: 'all', label: 'ทุกสถานะ' }, ...statusOptions.map((item) => ({ value: item.code, label: item.name })), { value: 'SUSPENDED', label: 'ถูกระงับ' }] },
+              { key: 'userType', label: 'ประเภทผู้ใช้งาน', value: userType, onChange: (value) => { setUserType(value); resetPage(); }, minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, ...typeOptions.map((type) => ({ value: type.id, label: type.name }))] },
+              { key: 'status', label: 'สถานะ', value: status, onChange: (value) => { setStatus(value); resetPage(); }, minWidth: 140, options: [{ value: 'all', label: 'ทุกสถานะ' }, ...statusOptions.map((item) => ({ value: item.code, label: item.name })), { value: 'SUSPENDED', label: 'ถูกระงับ' }] },
             ]}
             search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อ อีเมล หรือชื่อผู้ใช้…', minWidth: 280 }}
             active={search !== '' || userType !== 'all' || status !== 'all'}
-            onReset={() => { setSearch(''); setUserType('all'); setStatus('all'); }}
+            onReset={() => { setSearch(''); setUserType('all'); setStatus('all'); resetPage(); }}
           />
         </Box>
 
         <Box sx={{ width: '100%', minWidth: 0 }}>
           <DataTable<SystemUserDto>
-            rows={rows}
+            rows={users}
             columns={columns}
             loading={loading}
+            rowCount={totalCount}
+            paginationMode="server"
+            paginationModel={pagination}
+            onPaginationModelChange={setPagination}
             getRowId={(row) => row.id}
             rowHeight={76}
             noRowsLabel="ไม่พบผู้ใช้งาน"

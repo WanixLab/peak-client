@@ -84,6 +84,16 @@ export interface GroupPermissionDto {
   updated_at: string | null;
 }
 
+/** One row of GET /group-permission — display fields plus server-counted totals only. */
+export type GroupPermissionListItemDto = Omit<GroupPermissionDto, 'users' | 'menus' | 'scopes'>;
+
+/** Narrow a full group (e.g. a create/update response) to its list-row shape. */
+export function toGroupPermissionListItem(group: GroupPermissionDto): GroupPermissionListItemDto {
+  const { id, name, description, is_system, is_active, status, summary } = group;
+  const { created_by, created_at, updated_by, updated_at } = group;
+  return { id, name, description, is_system, is_active, status, summary, created_by, created_at, updated_by, updated_at };
+}
+
 /** A group contributing to the current user's effective menu permission. */
 export interface UserPermissionGroupDto {
   id: string;

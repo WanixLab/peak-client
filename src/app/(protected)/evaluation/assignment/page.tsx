@@ -20,6 +20,7 @@ import { softCard } from '@/theme/surfaces';
 import AssignmentCard from '@/components/assignment/AssignmentCard';
 import PipelineStrip from '@/components/assignment/PipelineStrip';
 import DetailDialog from '@/components/assignment/DetailDialog';
+import SeriesScoresDialog from '@/components/assignment/SeriesScoresDialog';
 import { useAssignments } from '@/components/assignment/useAssignments';
 import {
   ASSIGNMENT_STATUS_META,
@@ -50,6 +51,7 @@ export default function AssignmentPage() {
   const [typeFilter, setTypeFilter] = React.useState<'all' | EvalType>('all');
   const [statusFilter, setStatusFilter] = React.useState<'all' | AssignmentStatus>('all');
   const [detail, setDetail] = React.useState<EvaluatorAssignmentDto | null>(null);
+  const [seriesId, setSeriesId] = React.useState<string | null>(null);
   const [page, setPage] = React.useState(1);
   // การมอบหมายที่กำลังลบอยู่ — ปิดปุ่มของการ์ดนั้นระหว่างรอ
   const [busyIds, setBusyIds] = React.useState<Set<string>>(() => new Set());
@@ -250,7 +252,8 @@ export default function AssignmentPage() {
         </Stack>
       )}
 
-      <DetailDialog a={detail} onClose={() => setDetail(null)} />
+      <DetailDialog a={detail} onClose={() => setDetail(null)} onViewSeries={setSeriesId} />
+      <SeriesScoresDialog seriesId={seriesId} onClose={() => setSeriesId(null)} />
     </Stack>
   );
 }

@@ -63,6 +63,7 @@ import { ReviewFlowNode, ReviewStatTile } from '@/components/assignment/ReviewPr
 import AssignmentSettings, { DEFAULT_ASSIGNMENT_SETTINGS, AssignmentSettingsSummary, validAssignmentSettings, type AssignmentSettingsValue } from '@/components/assignment/AssignmentSettings';
 
 import CoursePicker from '@/components/assignment/CoursePicker';
+import SeriesPicker, { EMPTY_SERIES_LINK, SeriesLinkSummary, seriesLinkPayload, useCourseSeries, validSeriesLink, type SeriesLinkValue } from '@/components/assignment/SeriesPicker';
 import { useAssignmentCourses } from '@/components/assignment/useAssignmentCourses';
 import { useAssignmentForms } from '@/components/assignment/useAssignmentForms';
 import { useAssignmentCandidates } from '@/components/assignment/useAssignmentCandidates';
@@ -87,6 +88,8 @@ interface Draft extends AssignmentSettingsValue {
   topicOwner: Record<string, string>;
   assignedDate: Date | null;
   dueDate: Date | null;
+  /** ชุดการประเมินหลายวงรอบที่งานนี้สังกัด */
+  series: SeriesLinkValue;
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -103,6 +106,7 @@ const EMPTY_DRAFT: Draft = {
   topicOwner: {},
   assignedDate: new Date(2026, 6, 18, 9, 0),
   dueDate: new Date(2026, 6, 25, 17, 0),
+  series: EMPTY_SERIES_LINK,
 };
 
 export default function AddAssignmentPage() {
@@ -148,6 +152,8 @@ export default function AddAssignmentPage() {
   const { forms, loading: formsLoading } = useAssignmentForms();
   const { candidates, loading: candidatesLoading } = useAssignmentCandidates(draft.course_id);
   const selectedCourse = courses.find((course) => course.id === draft.course_id);
+  const { series: courseSeries, loading: seriesLoading, reload: reloadSeries } = useCourseSeries(draft.course_id || null);
+  const selectedSeries = courseSeries.find((item) => item.id === draft.series.seriesId);
   const form = forms.find((f) => f.id === draft.formId);
   const rubricOptions = form?.rubrics ?? [];
   const rubric = rubricOptions.find((r) => r.id === draft.rubricId);
@@ -180,7 +186,7 @@ export default function AddAssignmentPage() {
     .filter((s) => s.topics.length > 0);
 
   const stepValid = [
-    Boolean(draft.formId && draft.rubricId && draft.title.trim() && selectedCourse && !coursesLoading && !coursesError),
+    Boolean(draft.formId && draft.rubricId && draft.title.trim() && selectedCourse && !coursesLoading && !coursesError) && validSeriesLink(draft.series, selectedSeries),
     draft.evaluators.length > 0 && draft.targets.length > 0,
     !draft.splitByTopic || allTopicsOwned,
     scheduleValid && validAssignmentSettings(draft),
@@ -188,7 +194,7 @@ export default function AddAssignmentPage() {
 
   // เมื่อเปลี่ยนรายวิชา รายชื่อผู้ประเมิน / ผู้ถูกประเมินเปลี่ยนตาม จึงล้างที่เลือกไว้
   const chooseCourse = (courseId: string) =>
-    setDraft((d) => ({ ...d, course_id: courseId, evaluators: [], targets: [], topicOwner: {} }));
+    setDraft((d) => ({ ...d, course_id: courseId, evaluators: [], targets: [], topicOwner: {}, series: EMPTY_SERIES_LINK }));
 
   // เมื่อเปลี่ยนแบบฟอร์ม ให้เลือกเกณฑ์แรกของแบบฟอร์มนั้นเป็นค่าเริ่มต้น และล้างการแบ่งหัวข้อเดิม
   const chooseForm = (formId: string) => {
@@ -242,6 +248,7 @@ export default function AddAssignmentPage() {
       rubric_id: rubric.id,
       evaluation_type: draft.type,
       course_id: selectedCourse.id,
+      ...seriesLinkPayload(draft.series),
       evaluator_user_ids: draft.evaluators,
       targets: draft.targets.map((key) => {
         const [type, id] = key.split(':');
@@ -384,6 +391,14 @@ export default function AddAssignmentPage() {
                 error={coursesError}
                 onChange={(course) => chooseCourse(course?.id ?? '')}
                 onRetry={retryCourses}
+              />
+              <SeriesPicker
+                courseId={draft.course_id || null}
+                value={draft.series}
+                onChange={(series) => set('series', series)}
+                series={courseSeries}
+                loading={seriesLoading}
+                onCreated={reloadSeries}
               />
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 6 }}>
@@ -945,6 +960,7 @@ export default function AddAssignmentPage() {
                     <Typography variant="body2" sx={{ mb: 1 }}>ประเภท: {EVAL_TYPE_META[draft.type].label} · รายวิชา: {selectedCourse ? selectedCourse.course_code + ' — ' + selectedCourse.name : 'ยังไม่ได้เลือกรายวิชา'}</Typography>
                     {draft.description && <Typography variant="body2" sx={{ mb: 1, whiteSpace: 'pre-wrap' }}>{draft.description}</Typography>}
                     <AssignmentSettingsSummary value={draft} />
+                    <SeriesLinkSummary value={draft.series} series={selectedSeries} />
                   </Box>
                   <Stack spacing={2.25}>
                     <Box>
