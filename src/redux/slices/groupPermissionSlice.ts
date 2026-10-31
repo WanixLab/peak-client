@@ -10,9 +10,11 @@ import type {
   FacultyDto,
   GroupMenuNodeDto,
   GroupPermissionDto,
+  GroupPermissionListItemDto,
   SystemUserDto,
   UpdateGroupPermissionInput,
 } from '@/models';
+import { toGroupPermissionListItem } from '@/models/groupPermission.model';
 
 /**
  * Group-permission CRUD slice.
@@ -36,7 +38,7 @@ export interface GroupPermissionLookups {
 }
 
 export interface GroupPermissionState {
-  items: GroupPermissionDto[];
+  items: GroupPermissionListItemDto[];
   totalCount: number;
   status: 'idle' | 'loading' | 'succeeded' | 'failed';
   /** The group being edited (`fetchGroupPermission`). */
@@ -76,16 +78,15 @@ function messageOf(err: unknown): string {
 // --- Thunks -----------------------------------------------------------------
 
 export const fetchGroupPermissions = createAsyncThunk<
-  { items: GroupPermissionDto[]; totalCount: number },
-  { keyword?: string } | void,
+  { items: GroupPermissionListItemDto[]; totalCount: number },
+  { page: number; pageSize: number; keyword?: string },
   { rejectValue: string }
 >('groupPermission/fetch', async (arg, { rejectWithValue }) => {
   try {
-    // page_size covers the whole list: the grid paginates client-side.
     const paged = await groupPermissionService.list({
-      page: 0,
-      page_size: 200,
-      keyword: arg?.keyword,
+      page: arg.page,
+      page_size: arg.pageSize,
+      keyword: arg.keyword || undefined,
     });
     return { items: paged.items, totalCount: paged.total_count };
   } catch (err) {
@@ -114,7 +115,7 @@ export const fetchGroupPermissionLookups = createAsyncThunk<
   try {
     const [menuCatalog, users, faculties, departments] = await Promise.all([
       groupPermissionService.availableMenus(),
-      userService.list(),
+      userService.listAll(),
       organizationService.listFaculties(),
       organizationService.listDepartments(),
     ]);
@@ -220,14 +221,14 @@ const groupPermissionSlice = createSlice({
       // Create
       .addCase(createGroupPermission.fulfilled, (state, action) => {
         state.saving = false;
-        state.items.unshift(action.payload);
+        state.items.unshift(toGroupPermissionListItem(action.payload));
         state.totalCount += 1;
       })
       // Update
       .addCase(updateGroupPermission.fulfilled, (state, action) => {
         state.saving = false;
         const i = state.items.findIndex((g) => g.id === action.payload.id);
-        if (i !== -1) state.items[i] = action.payload;
+        if (i !== -1) state.items[i] = toGroupPermissionListItem(action.payload);
         if (state.current?.id === action.payload.id) state.current = action.payload;
       })
       // Delete
@@ -262,6 +263,7 @@ export const { clearGroupPermissionError, clearCurrentGroupPermission } =
 
 export const selectGroupPermissions = (state: RootState) => state.groupPermission.items;
 export const selectGroupPermissionsStatus = (state: RootState) => state.groupPermission.status;
+export const selectGroupPermissionsTotal = (state: RootState) => state.groupPermission.totalCount;
 export const selectGroupPermissionError = (state: RootState) => state.groupPermission.error;
 export const selectGroupPermissionSaving = (state: RootState) => state.groupPermission.saving;
 export const selectCurrentGroupPermission = (state: RootState) => state.groupPermission.current;

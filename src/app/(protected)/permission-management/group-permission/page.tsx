@@ -16,7 +16,7 @@ import {
   Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
+import { type GridColDef, type GridPaginationModel, type GridRenderCellParams } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import EditIcon from '@mui/icons-material/EditOutlined';
@@ -41,9 +41,11 @@ import {
   selectGroupPermissions,
   selectGroupPermissionSaving,
   selectGroupPermissionsStatus,
+  selectGroupPermissionsTotal,
   updateGroupPermission,
 } from '@/redux/slices/groupPermissionSlice';
-import type { GroupPermissionDto } from '@/models';
+import type { GroupPermissionListItemDto } from '@/models';
+import * as groupPermissionService from '@/services/groupPermissionService';
 
 /** Status chip colour by `statuses.code`; anything unknown reads as neutral. */
 const STATUS_COLORS: Record<string, string> = {
@@ -64,24 +66,56 @@ export default function GroupPermissionPage() {
   const dispatch = useAppDispatch();
   const groups = useAppSelector(selectGroupPermissions);
   const status = useAppSelector(selectGroupPermissionsStatus);
+  const totalCount = useAppSelector(selectGroupPermissionsTotal);
   const saving = useAppSelector(selectGroupPermissionSaving);
   // The member dialog edits users inline, so it needs the user list too.
   const lookups = useGroupPermissionLookups();
   const [search, setSearch] = React.useState('');
+  const [debouncedSearch, setDebouncedSearch] = React.useState('');
+  const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
 
   React.useEffect(() => {
-    void dispatch(fetchGroupPermissions());
-  }, [dispatch]);
+    // A new search starts again from the first page.
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
+
+  /** Fetch the current page; `keyword` is matched against the group name on the server. */
+  const reload = React.useCallback(() => {
+    void dispatch(fetchGroupPermissions({
+      page: pagination.page,
+      pageSize: pagination.pageSize,
+      keyword: debouncedSearch,
+    }));
+  }, [debouncedSearch, dispatch, pagination]);
+
+  React.useEffect(() => {
+    reload();
+  }, [reload]);
 
   // "เพิ่มคน" dialog — edits a group's members without leaving the list.
-  const [memberTarget, setMemberTarget] = React.useState<GroupPermissionDto | null>(null);
+  const [memberTarget, setMemberTarget] = React.useState<GroupPermissionListItemDto | null>(null);
+  // Members aren't in the list rows — fetched when the dialog opens (null = loading).
+  const [memberIds, setMemberIds] = React.useState<string[] | null>(null);
   const [draftUserIds, setDraftUserIds] = React.useState<string[]>([]);
   const [draftTypes, setDraftTypes] = React.useState<string[]>([]);
 
-  const openMembers = (g: GroupPermissionDto) => {
+  const openMembers = async (g: GroupPermissionListItemDto) => {
     setMemberTarget(g);
-    setDraftUserIds(g.users.map((u) => u.id));
+    setMemberIds(null);
+    setDraftUserIds([]);
     setDraftTypes([]);
+    try {
+      const ids = (await groupPermissionService.get(g.id)).users.map((u) => u.id);
+      setMemberIds(ids);
+      setDraftUserIds(ids);
+    } catch (err) {
+      setMemberTarget(null);
+      await alert.error('โหลดสมาชิกไม่สำเร็จ', String(err));
+    }
   };
 
   const toggleDraftUser = (id: string) =>
@@ -91,7 +125,7 @@ export default function GroupPermissionPage() {
 
   /** Same members as when the dialog opened? Used to warn before discarding. */
   const membersDirty =
-    memberTarget != null && !sameSet(draftUserIds, memberTarget.users.map((u) => u.id));
+    memberTarget != null && memberIds != null && !sameSet(draftUserIds, memberIds);
 
   /** Close the member dialog — always confirm; stronger warning when edited. */
   const closeMembers = async () => {
@@ -127,15 +161,6 @@ export default function GroupPermissionPage() {
     }
   };
 
-  const rows = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (q === '') return groups;
-    return groups.filter(
-      (g) =>
-        g.name.toLowerCase().includes(q) || (g.description ?? '').toLowerCase().includes(q),
-    );
-  }, [groups, search]);
-
   const goAdd = () => router.push('/permission-management/group-permission/add');
   const goEdit = React.useCallback(
     (id: string) => router.push(`/permission-management/group-permission/edit/${id}`),
@@ -143,7 +168,7 @@ export default function GroupPermissionPage() {
   );
 
   /** Confirm, then delete a group and report the result. */
-  const requestDelete = React.useCallback(async (g: GroupPermissionDto) => {
+  const requestDelete = React.useCallback(async (g: GroupPermissionListItemDto) => {
     const ok = await alert.confirm(
       'ลบกลุ่มสิทธิ์',
       `ลบกลุ่ม “${g.name}”? สมาชิกจะไม่ได้รับสิทธิ์จากกลุ่มนี้อีก การกระทำนี้ย้อนกลับไม่ได้`,
@@ -152,15 +177,16 @@ export default function GroupPermissionPage() {
     if (!ok) return;
     try {
       await dispatch(deleteGroupPermission(g.id)).unwrap();
+      reload();
       await alert.success('ลบแล้ว', `ลบกลุ่ม “${g.name}” เรียบร้อย`);
     } catch (err) {
       await alert.error('ลบไม่สำเร็จ', String(err));
     }
-  }, [dispatch]);
+  }, [dispatch, reload]);
 
-  const columns = React.useMemo<GridColDef<GroupPermissionDto>[]>(() => {
-    const base: GridColDef<GroupPermissionDto>[] = [
-      orderColumn<GroupPermissionDto>(),
+  const columns = React.useMemo<GridColDef<GroupPermissionListItemDto>[]>(() => {
+    const base: GridColDef<GroupPermissionListItemDto>[] = [
+      orderColumn<GroupPermissionListItemDto>(pagination.page * pagination.pageSize),
       {
         field: 'name',
         headerName: 'ชื่อกลุ่มสิทธิ์',
@@ -173,7 +199,7 @@ export default function GroupPermissionPage() {
         flex: 1.8,
         minWidth: 220,
         sortable: false,
-        renderCell: (params: GridRenderCellParams<GroupPermissionDto>) => (
+        renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center' }}>
             <Typography variant="body2" color="text.secondary" noWrap>
               {params.row.description || '—'}
@@ -188,7 +214,7 @@ export default function GroupPermissionPage() {
         align: 'center',
         headerAlign: 'center',
         valueGetter: (_value, row) => row.summary.total_users,
-        renderCell: (params: GridRenderCellParams<GroupPermissionDto>) => (
+        renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
             <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
               {params.row.summary.total_users}
@@ -203,7 +229,7 @@ export default function GroupPermissionPage() {
         align: 'center',
         headerAlign: 'center',
         valueGetter: (_value, row) => row.summary.total_menus,
-        renderCell: (params: GridRenderCellParams<GroupPermissionDto>) => (
+        renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
             <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
               {params.row.summary.total_menus}
@@ -219,7 +245,7 @@ export default function GroupPermissionPage() {
         headerAlign: 'center',
         sortable: false,
         valueGetter: (_value, row) => row.status.name,
-        renderCell: (params: GridRenderCellParams<GroupPermissionDto>) => (
+        renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
             <Chip
               size="sm"
@@ -241,12 +267,12 @@ export default function GroupPermissionPage() {
         disableColumnMenu: true,
         align: 'center',
         headerAlign: 'center',
-        renderCell: (params: GridRenderCellParams<GroupPermissionDto>) => (
+        renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack direction="row" spacing={0.25} sx={{ height: '100%', alignItems: 'center', justifyContent: 'center' }}>
             <Tooltip title="เพิ่มคน">
               <IconButton
                 size="small"
-                onClick={() => openMembers(params.row)}
+                onClick={() => void openMembers(params.row)}
                 sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}
               >
                 <PersonAddIcon fontSize="small" />
@@ -275,12 +301,12 @@ export default function GroupPermissionPage() {
       });
     }
     return base;
-  }, [canManage, goEdit, requestDelete]);
+  }, [canManage, goEdit, pagination.page, pagination.pageSize, requestDelete]);
 
   return (
     <>
       <PageLoadingOverlay
-        open={status === 'idle' || status === 'loading'}
+        open={status === 'idle' || (status === 'loading' && groups.length === 0)}
         title="กำลังโหลดกลุ่มสิทธิ์"
         description="ระบบกำลังดึงข้อมูลกลุ่ม สมาชิก และสิทธิ์การเข้าถึง"
       />
@@ -311,7 +337,7 @@ export default function GroupPermissionPage() {
           }}
         >
           <Typography variant="subtitle2">
-            รายการกลุ่มสิทธิ์ {rows.length} รายการ
+            รายการกลุ่มสิทธิ์ {totalCount} รายการ
           </Typography>
           <FilterBar
             disableCard
@@ -321,11 +347,15 @@ export default function GroupPermissionPage() {
           />
         </Box>
 
-        <DataTable<GroupPermissionDto>
-          rows={rows}
+        <DataTable<GroupPermissionListItemDto>
+          rows={groups}
           columns={columns}
           getRowId={(row) => row.id}
           loading={status === 'loading'}
+          rowCount={totalCount}
+          paginationMode="server"
+          paginationModel={pagination}
+          onPaginationModelChange={setPagination}
           columnHeaderHeight={64}
           noRowsLabel="ไม่พบกลุ่มสิทธิ์"
         />
@@ -341,7 +371,7 @@ export default function GroupPermissionPage() {
           )}
         </DialogTitle>
         <DialogContent dividers>
-          {!lookups.ready ? (
+          {!lookups.ready || memberIds == null ? (
             <Stack sx={{ alignItems: 'center', py: 6 }}>
               <CircularProgress size={28} />
             </Stack>
@@ -359,7 +389,7 @@ export default function GroupPermissionPage() {
           <Button variant="solid" color={ACCENT.red} onClick={closeMembers} disabled={saving}>
             ยกเลิก
           </Button>
-          <Button variant="solid" color={ACCENT.green} onClick={saveMembers} disabled={saving}>
+          <Button variant="solid" color={ACCENT.green} onClick={saveMembers} disabled={saving || memberIds == null}>
             บันทึก
           </Button>
         </DialogActions>
