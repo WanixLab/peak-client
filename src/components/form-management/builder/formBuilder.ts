@@ -447,11 +447,9 @@ function fieldUiSchema(field: BuilderFieldDraft, questionNumber: number): UiSche
         ? { ...options, 'ui:widget': 'ScoreSliderWidget' }
         : options;
     case 'radio':
-      // Older forms used a scored radio as their rating scale; keep that look.
-      return {
-        ...options,
-        'ui:widget': field.scoring.enabled ? 'RatingScaleWidget' : 'ChoiceCardWidget',
-      };
+      // Same rating-scale look whether or not the question is scored, so
+      // turning scoring on or off never changes what the evaluator sees.
+      return { ...options, 'ui:widget': 'RatingScaleWidget' };
     case 'rating_scale':
       return { ...options, 'ui:widget': 'RatingScaleWidget' };
     case 'likert':

@@ -130,10 +130,6 @@ const safeReturnTo = (value: string | null) =>
   value && value.startsWith("/") && !value.startsWith("//") ? value : null;
 
 /** Icon-only header button with a tooltip; `href` renders it as a link. */
-// PageHeader's wrapActions sets `button { width: auto }`; keep icon buttons square.
-const squareButton = {
-  "&& button": { width: 40, minWidth: 40, px: 0, flexShrink: 0 },
-};
 
 /** Icon-only header button with a tooltip; `href` renders it as a link. */
 function HeaderIconButton({
@@ -176,14 +172,13 @@ function HeaderIconButton({
           sx={{
             textDecoration: "none",
             display: "inline-flex",
-            ...squareButton,
           }}
         >
           {button}
         </Box>
       ) : (
         // span keeps the tooltip working while the button is disabled
-        <Box component="span" sx={{ display: "inline-flex", ...squareButton }}>
+        <Box component="span" sx={{ display: "inline-flex" }}>
           {button}
         </Box>
       )}
@@ -727,14 +722,24 @@ export default function FormDetailPage() {
       <PageHeader
         eyebrow="FORM DETAILS"
         compact
-        wrapActions
         title={form.name}
         description={form.code}
         icon={
           form.is_template ? ViewQuiltOutlinedIcon : DescriptionOutlinedIcon
         }
         actions={
-          <>
+          // One row that wraps on narrow screens (PageHeader's wrapActions grid
+          // would put each icon button in its own cell).
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 1,
+              justifyContent: "flex-end",
+              // Wrap to a second row on mid widths instead of squeezing the title.
+              maxWidth: { sm: 360, lg: 560, xl: "none" },
+            }}
+          >
             <HeaderIconButton
               title={`ดูตัวอย่าง${version ? ` v${version.version_no}` : ""}`}
               icon={VisibilityOutlinedIcon}
@@ -810,7 +815,7 @@ export default function FormDetailPage() {
               icon={ArrowBackRoundedIcon}
               href={listHref}
             />
-          </>
+          </Box>
         }
       />
 
