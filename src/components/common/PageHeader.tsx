@@ -5,6 +5,9 @@ import type { SvgIconComponent } from '@mui/icons-material';
 import { Box, Card, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { ACCENT } from '@/theme/accents';
+import { componentsConfig } from '@/config';
+
+const HEADER = componentsConfig.pageHeader;
 
 export interface PageHeaderProps {
   title: string;
@@ -40,7 +43,7 @@ export default function PageHeader({
   eyebrow,
   icon: Icon,
   color,
-  gradientTo = ACCENT.violet,
+  gradientTo = HEADER.gradientTo,
   variant = 'card',
   compact = false,
   actionsSurface = 'glass',
@@ -93,7 +96,7 @@ export default function PageHeader({
           <Typography
             variant={compact ? 'h5' : 'h4'}
             sx={{
-              fontWeight: 800,
+              fontWeight: HEADER.titleWeight,
               letterSpacing: '-0.02em',
               lineHeight: 1.25,
               ...(wrapActions && {
@@ -181,7 +184,7 @@ export default function PageHeader({
         overflow: 'hidden',
         p: compact ? { xs: 2.25, sm: 2.75 } : { xs: 2.5, sm: 3.5 },
         border: 'none',
-        borderRadius: 3,
+        borderRadius: HEADER.radius,
         color: '#fff',
         background: `linear-gradient(125deg, ${color ?? theme.palette.primary.dark} 0%, ${gradientTo} 100%)`,
         boxShadow: `0 22px 55px -30px ${alpha(gradientTo, 0.9)}`,

@@ -2,7 +2,7 @@
   "name": "PEAK – Project Evaluation & Assessment Kit",
   "shortName": "PEAK",
   "description": "PEAK – Project Evaluation & Assessment Kit",
-  "defaultLocale": "en",
+  "defaultLocale": "th",
   "version": "0.1.0",
   "api": {
     "baseUrl": "http://localhost:5000/api",

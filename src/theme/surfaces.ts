@@ -1,16 +1,12 @@
 import type { Theme } from '@mui/material/styles';
 import type { SystemStyleObject } from '@mui/system';
+import { componentsConfig } from '@/config';
 
 /**
  * Soft, layered card shadow shared across the app so raised surfaces read the
  * same in light and dark mode. Mirrors the treatment used on the home page.
  */
-export const SHADOW = {
-  base: '0 1px 3px rgba(15,23,42,0.06), 0 8px 24px -6px rgba(15,23,42,0.12)',
-  baseDark: '0 1px 3px rgba(0,0,0,0.5), 0 10px 26px -6px rgba(0,0,0,0.65)',
-  hover: '0 14px 32px -8px rgba(15,23,42,0.20)',
-  hoverDark: '0 16px 36px -8px rgba(0,0,0,0.8)',
-} as const;
+export const SHADOW = componentsConfig.shadow;
 
 /**
  * Borderless card with the shared soft shadow — the standard "home style"
@@ -19,7 +15,7 @@ export const SHADOW = {
  */
 export const softCard = (theme: Theme): SystemStyleObject<Theme> => ({
   border: 'none',
-  borderRadius: 1,
+  borderRadius: componentsConfig.card.softRadius,
   boxShadow: SHADOW.base,
   ...theme.applyStyles('dark', { boxShadow: SHADOW.baseDark }),
 });
@@ -30,10 +26,38 @@ export const softCard = (theme: Theme): SystemStyleObject<Theme> => ({
  */
 export const softCardHover = (theme: Theme): SystemStyleObject<Theme> => ({
   ...softCard(theme),
-  transition: 'box-shadow .2s ease, transform .2s ease',
+  transition: `box-shadow ${componentsConfig.transition}, transform ${componentsConfig.transition}`,
   '&:hover': {
-    transform: 'translateY(-2px)',
+    transform: `translateY(-${SHADOW.hoverLift}px)`,
     boxShadow: SHADOW.hover,
     ...theme.applyStyles('dark', { boxShadow: SHADOW.hoverDark }),
   },
 });
+
+/**
+ * List item drawn as its own card: hairline border on white, a soft shadow on
+ * hover, and a brand-coloured border when `active`. `sx={selectableCard(active)}`.
+ */
+export const selectableCard =
+  (active: boolean) =>
+  (theme: Theme): SystemStyleObject<Theme> => {
+    const brand = (opacity: number) =>
+      `rgba(${theme.vars?.palette.primary.mainChannel ?? '109 40 217'} / ${opacity})`;
+    const t = componentsConfig.transition;
+    return {
+      border: '1px solid',
+      borderColor: active ? brand(1) : 'divider',
+      borderRadius: componentsConfig.card.radius,
+      bgcolor: 'background.paper',
+      // A 1px ring on top of the border reads as 2px when selected, without shifting content.
+      boxShadow: active ? `0 0 0 1px ${brand(1)}, 0 4px 14px -6px ${brand(0.35)}` : 'none',
+      transition: `border-color ${t}, box-shadow ${t}`,
+      ...(!active && {
+        '&:hover': {
+          borderColor: brand(0.35),
+          boxShadow: SHADOW.base,
+          ...theme.applyStyles('dark', { boxShadow: SHADOW.baseDark }),
+        },
+      }),
+    };
+  };

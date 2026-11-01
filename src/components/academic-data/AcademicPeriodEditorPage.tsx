@@ -31,6 +31,7 @@ import {
 } from '@/redux/slices/academicTermSlice';
 import { buildAcademicPeriodSchema, type AcademicPeriodFormValues } from '@/components/validate/academicTermForm';
 import { RHFSelect, RHFText } from './formKit';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 const TERM_LABELS = ['ภาคเรียนที่ 1', 'ภาคเรียนที่ 2', 'ภาคฤดูร้อน'];
 const emptySemester = (label = TERM_LABELS[0]) => ({ id: '', label, start: '', end: '' });
@@ -45,6 +46,9 @@ export default function AcademicPeriodEditorPage({ mode, semester = false }: {
   const years = useAppSelector(selectAcademicTerms);
   const status = useAppSelector(selectAcademicTermsStatus);
   const error = useAppSelector(selectAcademicTermError);
+  const yearOfId = years.find((item) => item.id === id || item.semesters.some((term) => term.id === id));
+  useBreadcrumbLabel(id, yearOfId ? `ปีการศึกษา ${yearOfId.year}` : undefined);
+  useBreadcrumbLabel(year, year ? `ปีการศึกษา ${year}` : undefined);
   // Refetch on open so the duplicate-year check sees the latest list; wait for
   // this fetch rather than rendering the form from a list loaded earlier.
   const [fetched, setFetched] = React.useState(false);
