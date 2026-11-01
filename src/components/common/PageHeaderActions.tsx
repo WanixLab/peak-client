@@ -19,10 +19,9 @@ import { ACCENT } from '@/theme/accents';
  * 3. ปุ่มข้อความ — `HeaderAction` ไม่เกิน 2 ปุ่ม คำสั่งหลักอยู่ขวาสุด
  * 4. ย้อนกลับ    — `HeaderBackAction` ขวาสุดเสมอ คั่นด้วยเส้นแบ่ง
  *
- * ปุ่มข้อความเป็นสีเต็ม (solid) ตาม `intent` ส่วนปุ่มไอคอนเป็นสีขาวทึบ:
- * เผยแพร่/นำกลับมาใช้/สร้างใหม่ = เขียว, แก้ไข = เหลืองอำพัน, อื่นๆ = ม่วงเข้ม
- *
- * ห้ามใส่ปุ่มสีแดงทึบบนหัวหน้า — คำสั่งอันตรายต้องอยู่ในเมนูเพิ่มเติม
+ * ปุ่มข้อความเป็นสีขาวโปร่งใส (glass) และเป็นสีเต็มตาม `intent` เมื่อ hover (ย้อนกลับเป็นสีขาวทึบ) ส่วนปุ่มไอคอนเป็นสีขาวทึบ:
+ * เผยแพร่/นำกลับมาใช้/สร้างใหม่ = เขียว, แก้ไข = เหลืองอำพัน, ดูตัวอย่าง = ฟ้า,
+ * คัดลอก/สร้างแม่แบบ = คราม, เก็บถาวร = แดง, ย้อนกลับ = ขาว, อื่นๆ = ม่วงเข้ม
  */
 
 /** Wraps header actions in one right-aligned row that wraps on narrow screens. */
@@ -32,10 +31,14 @@ export function HeaderActionGroup({ children }: { children: ReactNode }) {
       sx={{
         display: 'flex',
         flexWrap: 'wrap',
-        alignItems: 'center',
         gap: 1,
         justifyContent: 'flex-end',
-        maxWidth: { sm: 380, lg: 620, xl: 'none' },
+        // Phones: one full-width button per row.
+        flexDirection: { xs: 'column', sm: 'row' },
+        alignItems: { xs: 'stretch', sm: 'center' },
+        width: { xs: '100%', sm: 'auto' },
+        '& > *, & > * > *, & button': { width: { xs: '100%', sm: 'auto' } },
+        maxWidth: { sm: 440, lg: 760, xl: 'none' },
       }}
     >
       {children}
@@ -89,26 +92,43 @@ export function HeaderIconAction({ title, ...props }: ActionBase & { title: stri
  * `publish` / `restore` / `create` green (go live or add), `edit` amber
  * (change a draft), `neutral` deep violet. All are solid fills.
  */
-export type HeaderActionIntent = 'publish' | 'restore' | 'create' | 'edit' | 'neutral';
+export type HeaderActionIntent =
+  | 'publish'
+  | 'restore'
+  | 'create'
+  | 'edit'
+  | 'preview'
+  | 'copy'
+  | 'archive'
+  | 'back'
+  | 'neutral';
 
 const INTENT_COLOR: Record<HeaderActionIntent, string> = {
   publish: ACCENT.green,
   restore: ACCENT.green,
   create: ACCENT.green,
   edit: ACCENT.amber,
+  preview: ACCENT.cyan,
+  copy: ACCENT.indigo,
+  archive: ACCENT.red,
+  back: '#ffffff',
   neutral: '#4C1D95',
 };
+
+/** Back stands out as opaque white; the rest are translucent. */
+const SOLID_WHITE_INTENTS = new Set<HeaderActionIntent>(['back']);
 
 /** Labelled action: `primary` is the page's one main call to action. */
 export function HeaderAction({
   children,
   intent = 'neutral',
+  title,
   ...props
-}: ActionBase & { children: ReactNode; intent?: HeaderActionIntent }) {
-  return (
+}: ActionBase & { children: ReactNode; intent?: HeaderActionIntent; title?: string }) {
+  const action = (
     <LinkOrSpan href={props.href}>
       <Button
-        variant="solid"
+        variant={SOLID_WHITE_INTENTS.has(intent) ? 'white' : 'glass'}
         color={INTENT_COLOR[intent]}
         disabled={props.disabled}
         loading={props.loading}
@@ -119,6 +139,7 @@ export function HeaderAction({
       </Button>
     </LinkOrSpan>
   );
+  return title ? <Tooltip title={title}><span>{action}</span></Tooltip> : action;
 }
 
 export interface HeaderMenuItem {
@@ -188,11 +209,31 @@ export function HeaderMoreMenu({
 }
 
 /** Back to the list — always the last action, after a thin separator. */
-export function HeaderBackAction({ href, title = 'กลับหน้ารายการ' }: { href: string; title?: string }) {
+export function HeaderBackAction({
+  href,
+  title = 'กลับหน้ารายการ',
+  label,
+  onClick,
+  disabled,
+}: {
+  href?: string;
+  title?: string;
+  /** Use instead of `href` when leaving needs a guard (e.g. unsaved changes). */
+  onClick?: () => void;
+  disabled?: boolean;
+  /** Show as a labelled white button instead of an icon. */
+  label?: string;
+}) {
   return (
     <>
-      <Box sx={{ width: '1px', height: 24, mx: 0.25, bgcolor: alpha('#fff', 0.25) }} />
-      <HeaderIconAction title={title} icon={ArrowBackRoundedIcon} href={href} />
+      <Box sx={{ display: { xs: 'none', sm: 'block' }, width: '1px', height: 24, mx: 0.25, bgcolor: alpha('#fff', 0.25) }} />
+      {label ? (
+        <HeaderAction intent="back" icon={ArrowBackRoundedIcon} href={href} onClick={onClick} disabled={disabled} title={title}>
+          {label}
+        </HeaderAction>
+      ) : (
+        <HeaderIconAction title={title} icon={ArrowBackRoundedIcon} href={href} onClick={onClick} disabled={disabled} />
+      )}
     </>
   );
 }

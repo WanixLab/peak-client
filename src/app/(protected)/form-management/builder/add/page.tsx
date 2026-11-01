@@ -3,13 +3,17 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Alert, Stack } from "@mui/material";
-import ArrowBackIcon from "@mui/icons-material/ArrowBackRounded";
 import DynamicFormOutlinedIcon from "@mui/icons-material/DynamicFormOutlined";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { alert } from "@/components/alert/AlertProvider";
 import Button from "@/components/common/Button";
 import PageHeader from "@/components/common/PageHeader";
+import {
+  HeaderAction,
+  HeaderActionGroup,
+  HeaderBackAction,
+} from "@/components/common/PageHeaderActions";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import BuilderWorkflowGuide from "@/components/form-management/builder/BuilderWorkflowGuide";
@@ -206,11 +210,25 @@ export default function AddFormBuilderPage() {
           }
           icon={DynamicFormOutlinedIcon}
           actions={
-            <>
-              <Button
-                variant="soft"
-                color="#ffffff"
-                startIcon={ArrowBackIcon}
+            <HeaderActionGroup>
+              <HeaderAction
+                intent="preview"
+                icon={VisibilityOutlinedIcon}
+                onClick={openPreview}
+                disabled={!stats.fieldCount}
+              >
+                ตัวอย่างแบบฟอร์ม
+              </HeaderAction>
+              <HeaderAction
+                intent="create"
+                icon={SaveOutlinedIcon}
+                onClick={save}
+                loading={saving}
+              >
+                {draft.is_template ? "บันทึกแม่แบบฉบับร่าง" : "บันทึกฉบับร่าง"}
+              </HeaderAction>
+              <HeaderBackAction
+                label="กลับหน้ารายการ"
                 onClick={() =>
                   void navigateAway(
                     draft.is_template
@@ -219,28 +237,8 @@ export default function AddFormBuilderPage() {
                   )
                 }
                 disabled={saving}
-              >
-                กลับหน้ารายการ
-              </Button>
-              <Button
-                variant="outlined"
-                color="#ffffff"
-                startIcon={VisibilityOutlinedIcon}
-                onClick={openPreview}
-                disabled={!stats.fieldCount}
-              >
-                ตัวอย่างแบบฟอร์ม
-              </Button>
-              <Button
-                variant="solid"
-                color={ACCENT.green}
-                startIcon={SaveOutlinedIcon}
-                onClick={save}
-                loading={saving}
-              >
-                {draft.is_template ? "บันทึกแม่แบบฉบับร่าง" : "บันทึกฉบับร่าง"}
-              </Button>
-            </>
+              />
+            </HeaderActionGroup>
           }
         />
 

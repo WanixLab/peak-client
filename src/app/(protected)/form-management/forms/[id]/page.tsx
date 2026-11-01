@@ -10,7 +10,6 @@ import {
   Box,
   Card,
   CardContent,
-  Collapse,
   ListItemIcon,
   Menu,
   Dialog,
@@ -54,10 +53,8 @@ import PageHeader from "@/components/common/PageHeader";
 import SectionHeader from "@/components/common/SectionHeader";
 import {
   HeaderAction,
-  HeaderActionGroup,
   HeaderBackAction,
-  HeaderIconAction,
-  HeaderMoreMenu,
+  HeaderActionGroup,
 } from "@/components/common/PageHeaderActions";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
 import { usePagePermission } from "@/components/layout/PagePermission";
@@ -109,6 +106,7 @@ import {
   INACTIVE_STATUS_CODE,
   type RubricDto,
 } from "@/models";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumbLabels";
 
 const versionInputSchema = z.object({
   sourceVersionId: z.string().min(1, "กรุณาเลือก Version ต้นฉบับ"),
@@ -152,6 +150,7 @@ export default function FormDetailPage() {
   } | null>(null);
   const dispatch = useAppDispatch();
   const form = useAppSelector(selectSelectedForm);
+  useBreadcrumbLabel(formId, form?.name);
   const version = useAppSelector(selectSelectedFormVersion);
   const formStatus = useAppSelector(selectFormDetailStatus);
   const versionStatus = useAppSelector(selectFormVersionDetailStatus);
@@ -180,7 +179,6 @@ export default function FormDetailPage() {
   const [cloningTemplate, setCloningTemplate] = React.useState(false);
   const [versionErrors, setVersionErrors] = React.useState<FieldErrors>({});
   const [templateErrors, setTemplateErrors] = React.useState<FieldErrors>({});
-  const [issuesOpen, setIssuesOpen] = React.useState(false);
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [versionMenu, setVersionMenu] = React.useState<{
     anchor: HTMLElement;
@@ -297,8 +295,7 @@ export default function FormDetailPage() {
     try {
       const readiness = await checkFormVersionReadiness(versionId);
       if (!readiness.is_ready) {
-        // The readiness card opens the list of issues with links to fix them.
-        setIssuesOpen(true);
+        // The issue list below the KPI cards shows what to fix.
         setReadinessKey((value) => value + 1);
         requestAnimationFrame(() =>
           setupRef.current?.scrollIntoView({
@@ -680,29 +677,24 @@ export default function FormDetailPage() {
         }
         actions={
           <HeaderActionGroup>
-            <HeaderIconAction
-              title={`ดูตัวอย่าง${version ? ` v${version.version_no}` : ""}`}
+            <HeaderAction
+              intent="preview"
               icon={VisibilityOutlinedIcon}
               disabled={!previewDraft}
               onClick={() => setPreviewOpen(true)}
-            />
-            <HeaderMoreMenu
-              items={[
-                canCreateTemplate && {
-                  label: "สร้างแม่แบบจากฟอร์มนี้",
-                  icon: ContentCopyRoundedIcon,
-                  onClick: openTemplateDialog,
-                },
-                canManageRecord &&
-                  !archived && {
-                    label: "เก็บถาวร",
-                    icon: ArchiveOutlinedIcon,
-                    danger: true,
-                    disabled: lifecycleAction === "archive",
-                    onClick: () => void handleArchive(),
-                  },
-              ]}
-            />
+            >
+              ดูตัวอย่าง
+            </HeaderAction>
+            {canManageRecord && !archived && (
+              <HeaderAction
+                intent="archive"
+                icon={ArchiveOutlinedIcon}
+                loading={lifecycleAction === "archive"}
+                onClick={() => void handleArchive()}
+              >
+                เก็บถาวร
+              </HeaderAction>
+            )}
             {canManageRecord &&
               (archived ? (
                 <HeaderAction
@@ -711,7 +703,7 @@ export default function FormDetailPage() {
                   loading={lifecycleAction === "restore"}
                   onClick={() => void handleRestore()}
                 >
-                  นำกลับมาใช้งาน
+                  นำกลับมาใช้
                 </HeaderAction>
               ) : draftVersion ? (
                 <>
@@ -719,16 +711,18 @@ export default function FormDetailPage() {
                     intent="edit"
                     icon={EditOutlinedIcon}
                     href={editHref(draftVersion.id)}
+                    title={`แก้ไขฉบับร่าง v${draftVersion.version_no}`}
                   >
-                    แก้ไขฉบับร่าง v{draftVersion.version_no}
+                    แก้ไข v{draftVersion.version_no}
                   </HeaderAction>
                   <HeaderAction
                     intent="publish"
                     icon={RocketLaunchOutlinedIcon}
                     loading={publishingVersionId === draftVersion.id}
                     onClick={() => void handlePublishVersion(draftVersion.id)}
+                    title="ตรวจสอบความครบถ้วนแล้วเผยแพร่ฉบับร่าง"
                   >
-                    ตรวจสอบและเผยแพร่
+                    เผยแพร่
                   </HeaderAction>
                 </>
               ) : (
@@ -737,10 +731,10 @@ export default function FormDetailPage() {
                   icon={AddRoundedIcon}
                   onClick={openNewVersionDialog}
                 >
-                  สร้าง Version ใหม่
+                  เวอร์ชันใหม่
                 </HeaderAction>
               ))}
-            <HeaderBackAction href={listHref} />
+            <HeaderBackAction href={listHref} label="กลับหน้ารายการ" />
           </HeaderActionGroup>
         }
       />
@@ -770,7 +764,7 @@ export default function FormDetailPage() {
                 !version
                   ? ACCENT.slate
                   : !version.published_at
-                    ? ACCENT.amber
+                    ? ACCENT.slate
                     : isLiveVersion(version)
                       ? ACCENT.green
                       : ACCENT.slate
@@ -794,7 +788,7 @@ export default function FormDetailPage() {
               color={ACCENT.blue}
               caption={
                 version
-                  ? `${version.form_sections.length} ส่วน · ให้คะแนน ${scoredCount} ข้อ`
+                  ? `${version.form_sections.length} ส่วน, ให้คะแนน ${scoredCount} ข้อ`
                   : undefined
               }
             />
@@ -813,11 +807,10 @@ export default function FormDetailPage() {
                         levelModeCount && `${levelModeCount} เลือกระดับ`,
                       ]
                         .filter(Boolean)
-                        .join(" · ")
+                        .join(", ")
                     : "ยังไม่มีชุดเกณฑ์"
                   : undefined
               }
-              onClick={scrollToRubric}
             />
           </Grid>
           <Grid size={kpiSize}>
@@ -847,19 +840,13 @@ export default function FormDetailPage() {
                 }
                 caption={
                   readiness.error
-                    ? "ตรวจไม่สำเร็จ กดเพื่อลองใหม่"
+                    ? "ตรวจไม่สำเร็จ"
                     : readiness.warnings.length
-                      ? `คำเตือน ${readiness.warnings.length} ข้อ · ${issuesOpen ? "ซ่อน" : "ดู"}`
+                      ? `คำเตือน ${readiness.warnings.length} ข้อ`
                       : readiness.blocking.length
-                        ? issuesOpen
-                          ? "ซ่อนรายการ"
-                          : "ดูรายการ"
+                        ? "ดูรายการด้านล่าง"
                         : "ไม่พบปัญหา"
                 }
-                onClick={() => {
-                  if (readiness.error) setReadinessKey((value) => value + 1);
-                  else setIssuesOpen((value) => !value);
-                }}
               />
             ) : (
               <KpiCard
@@ -892,19 +879,40 @@ export default function FormDetailPage() {
             )}
           </Grid>
         </Grid>
-        {showReadiness && draftVersion && (
-          <Collapse in={issuesOpen && !readiness.loading}>
-            <Card sx={[softCard, { mt: 2 }]}>
+        {showReadiness &&
+          draftVersion &&
+          !readiness.loading &&
+          (readiness.error || readiness.blocking.length > 0) && (
+            <Card sx={[softCard, { mt: 2.5 }]}>
               <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+                <SectionHeader
+                  title={`สิ่งที่ต้องตรวจก่อนเผยแพร่ v${draftVersion.version_no}`}
+                  meta={
+                    readiness.error
+                      ? "ตรวจความพร้อมไม่สำเร็จ"
+                      : `ต้องแก้ ${readiness.blocking.length} ข้อก่อนเผยแพร่`
+                  }
+                  action={
+                    readiness.error ? (
+                      <Button
+                        variant="soft"
+                        size="sm"
+                        onClick={() => setReadinessKey((value) => value + 1)}
+                      >
+                        ลองอีกครั้ง
+                      </Button>
+                    ) : undefined
+                  }
+                />
+                <Box sx={{ mt: 1.5 }} />
                 <ReadinessIssueList
-                  issues={[...readiness.blocking, ...readiness.warnings]}
+                  issues={readiness.blocking}
                   builderHref={editHref(draftVersion.id)}
                   onOpenRubric={openRubricTab}
                 />
               </CardContent>
             </Card>
-          </Collapse>
-        )}
+          )}
       </Box>
 
       <Box
@@ -955,7 +963,7 @@ export default function FormDetailPage() {
             <Box sx={{ mb: 1.5 }}>
               <SectionHeader
                 title="เวอร์ชัน"
-                meta={`${form.versions.length} เวอร์ชัน · กดเพื่อดูชุดเกณฑ์ของเวอร์ชันนั้น`}
+                meta={`${form.versions.length} เวอร์ชัน กดเพื่อดูชุดเกณฑ์ของเวอร์ชันนั้น`}
               />
             </Box>
             {form.versions.length ? (
@@ -977,7 +985,7 @@ export default function FormDetailPage() {
                       ? ACCENT.red
                       : item.published_at
                         ? ACCENT.green
-                        : ACCENT.amber;
+                        : ACCENT.slate;
                   return (
                     <Stack
                       key={item.id}
@@ -1037,7 +1045,7 @@ export default function FormDetailPage() {
                           {formatIsoDateTime(
                             item.published_at ?? item.created_at,
                           )}
-                          {item.description ? ` · ${item.description}` : ""}
+                          {item.description ? ` - ${item.description}` : ""}
                         </Typography>
                       </Box>
                       <VersionStatusChip version={item} variant="plain" />
@@ -1209,8 +1217,8 @@ export default function FormDetailPage() {
             >
               {publishedVersions.map((item) => (
                 <MenuItem key={item.id} value={item.id}>
-                  v{item.version_no} · {item.name}
-                  {item.id === latestPublishedVersion?.id ? " · ล่าสุด" : ""}
+                  v{item.version_no} {item.name}
+                  {item.id === latestPublishedVersion?.id ? " (ล่าสุด)" : ""}
                 </MenuItem>
               ))}
             </TextField>
@@ -1286,8 +1294,8 @@ export default function FormDetailPage() {
             >
               {form.versions.map((item) => (
                 <MenuItem key={item.id} value={item.id}>
-                  v{item.version_no} · {item.name}
-                  {item.published_at ? " · เผยแพร่แล้ว" : " · ฉบับร่าง"}
+                  v{item.version_no} {item.name}
+                  {item.published_at ? " (เผยแพร่แล้ว)" : " (ฉบับร่าง)"}
                 </MenuItem>
               ))}
             </TextField>

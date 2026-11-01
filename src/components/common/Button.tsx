@@ -4,7 +4,7 @@ import * as React from 'react';
 import type { ReactNode } from 'react';
 import type { SvgIconComponent } from '@mui/icons-material';
 import { Box, CircularProgress } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { alpha, getLuminance, useTheme } from '@mui/material/styles';
 import { componentsConfig } from '@/config';
 
 /**
@@ -19,8 +19,9 @@ import { componentsConfig } from '@/config';
  * - `link`     — text-only with an underline on hover.
  * - `quiet`    — neutral (secondary text colour) at rest; the accent (icon + fill) only appears on hover.
  * - `glass`    — translucent white for dark/gradient surfaces; fills with the accent on hover.
+ * - `white`    — opaque white with accent text; fills with the accent on hover.
  */
-export type ButtonVariant = 'solid' | 'soft' | 'outlined' | 'smooth' | 'ghost' | 'link' | 'quiet' | 'glass';
+export type ButtonVariant = 'solid' | 'soft' | 'outlined' | 'smooth' | 'ghost' | 'link' | 'quiet' | 'glass' | 'white';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface AppButtonProps
@@ -87,7 +88,8 @@ export default function Button({
   const s = SIZES[size];
   const isDisabled = disabled || loading;
 
-  const contrast = theme.palette.getContrastText(accent);
+  // White text on every coloured fill; dark text only on near-white fills.
+  const contrast = getLuminance(accent) > 0.75 ? theme.palette.text.primary : '#ffffff';
 
   let bg: string;
   let border: string;
@@ -144,13 +146,22 @@ export default function Button({
       hoverBg = alpha(accent, 0.14);
       hoverBorder = 'transparent';
       break;
+    case 'white':
+      bg = '#ffffff';
+      border = '#ffffff';
+      fg = getLuminance(accent) > 0.75 ? theme.palette.text.primary : accent;
+      hoverBg = accent;
+      hoverBorder = accent;
+      hoverFg = contrast;
+      hoverShadow = `0 6px 16px -6px ${alpha(accent, 0.6)}`;
+      break;
     case 'glass':
       bg = 'rgba(255,255,255,0.12)';
       border = 'rgba(255,255,255,0.22)';
       fg = '#ffffff';
       hoverBg = accent;
       hoverBorder = accent;
-      hoverFg = '#ffffff';
+      hoverFg = contrast;
       hoverShadow = `0 6px 16px -6px ${alpha(accent, 0.6)}`;
       break;
     case 'link':
