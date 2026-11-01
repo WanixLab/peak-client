@@ -18,6 +18,10 @@ import {
 import { alpha } from '@mui/material/styles';
 import { type GridColDef, type GridPaginationModel, type GridRenderCellParams } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import DraftsOutlinedIcon from '@mui/icons-material/DraftsOutlined';
+import PauseCircleOutlineRoundedIcon from '@mui/icons-material/PauseCircleOutlineRounded';
+import type { SvgIconComponent } from '@mui/icons-material';
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
@@ -50,11 +54,19 @@ import * as groupPermissionService from '@/services/groupPermissionService';
 /** Status chip colour by `statuses.code`; anything unknown reads as neutral. */
 const STATUS_COLORS: Record<string, string> = {
   ACTIVE: ACCENT.green,
-  DRAFT: ACCENT.amber,
+  DRAFT: ACCENT.slate,
   INACTIVE: ACCENT.gray,
 };
 
 const statusColor = (code: string | null) => STATUS_COLORS[code ?? ''] ?? ACCENT.gray;
+
+const STATUS_ICONS: Record<string, SvgIconComponent> = {
+  ACTIVE: CheckCircleRoundedIcon,
+  DRAFT: DraftsOutlinedIcon,
+  INACTIVE: PauseCircleOutlineRoundedIcon,
+};
+
+const statusIcon = (code: string | null) => STATUS_ICONS[code ?? ''] ?? PauseCircleOutlineRoundedIcon;
 
 /** Order-insensitive equality for two id lists. */
 const sameSet = (a: string[], b: string[]) =>
@@ -251,6 +263,7 @@ export default function GroupPermissionPage() {
               size="sm"
               variant="plain"
               color={statusColor(params.row.status.code)}
+              icon={statusIcon(params.row.status.code)}
               label={params.row.status.name}
             />
           </Stack>

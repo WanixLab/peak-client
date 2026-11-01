@@ -19,6 +19,8 @@ export interface AssignmentRubricOptionDto {
   name: string;
   /** Usually `weighted` | `average` | `sum`. */
   formula_type: string;
+  /** `FIELD` = scored from the answers, `LEVEL` = the evaluator picks a level. */
+  scoring_mode: 'FIELD' | 'LEVEL';
   pass_threshold: number | null;
   criteria: AssignmentCriterionOptionDto[];
 }

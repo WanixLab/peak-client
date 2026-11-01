@@ -17,6 +17,12 @@ export interface MyEvaluationValueDto {
   option_ids: string[];
 }
 
+/** The level an evaluator picked for one `LEVEL` rubric criterion. */
+export interface LevelScoreDto {
+  rubric_criteria_id: string;
+  rubric_level_id: string;
+}
+
 /** A member of a group target, as shown to the evaluator. */
 export interface MyEvaluationTargetMemberDto {
   user_id: string;
@@ -60,12 +66,15 @@ export interface MyEvaluationTaskDto {
   is_mine: boolean;
   /** Fields owned by other evaluators when topics are split — not shown. */
   hidden_field_ids: string[];
+  /** `LEVEL` criteria the evaluator rates by picking a level; empty = scored from the answers. */
+  level_criteria_ids: string[];
   /** Latest answers; `null` when the task has not been started. */
   response: {
     attempt_no: number;
     submitted_at: string | null;
     saved_at: string | null;
     values: MyEvaluationValueDto[];
+    level_scores: LevelScoreDto[];
   } | null;
 }
 
@@ -89,6 +98,8 @@ export interface ResponseValueInput {
 
 export interface SaveMyEvaluationResponseInput {
   values: ResponseValueInput[];
+  /** Picked levels of the `LEVEL` criteria; submitting requires one per criterion. */
+  level_scores?: LevelScoreDto[];
   /** `true` submits; `false` saves a draft. */
   submit: boolean;
 }

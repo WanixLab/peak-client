@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Avatar,
   Box,
@@ -58,7 +59,8 @@ import { fieldHelperSx, fieldLabelSx, initials } from '@/components/assignment/f
 import { AssignmentStepConnector, AssignmentStepIcon, STEP_META } from '@/components/assignment/AssignmentStepper';
 import WizardNotice from '@/components/assignment/WizardNotice';
 import CandidateMultiSelect from '@/components/assignment/CandidateMultiSelect';
-import { ReviewFlowNode, ReviewStatTile } from '@/components/assignment/ReviewPreview';
+import { ReviewFlowNode } from '@/components/assignment/ReviewPreview';
+import KpiCard from '@/components/common/KpiCard';
 
 import AssignmentSettings, { DEFAULT_ASSIGNMENT_SETTINGS, AssignmentSettingsSummary, validAssignmentSettings, type AssignmentSettingsValue } from '@/components/assignment/AssignmentSettings';
 
@@ -70,6 +72,7 @@ import { useAssignmentCandidates } from '@/components/assignment/useAssignmentCa
 import { create as createAssignment } from '@/services/evaluatorAssignmentService';
 import type { AssignmentTargetType, CreateEvaluatorAssignmentInput } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
+import { SCORING_MODE_META } from '@/components/form-management/rubric/rubricConfig';
 
 interface Draft extends AssignmentSettingsValue {
   description: string;
@@ -111,6 +114,8 @@ const EMPTY_DRAFT: Draft = {
 
 export default function AddAssignmentPage() {
   const router = useRouter();
+  // กลับมาจากการสร้างแบบฟอร์มใหม่ (?formId=) — เลือกแบบฟอร์มนั้นไว้ให้
+  const returnedFormId = useSearchParams().get('formId');
   const back = () => router.push('/evaluation/assignment');
 
   const leave = async () => {
@@ -201,6 +206,14 @@ export default function AddAssignmentPage() {
     const rubrics = forms.find((f) => f.id === formId)?.rubrics ?? [];
     setDraft((d) => ({ ...d, formId, rubricId: rubrics[0]?.id ?? '', topicOwner: {} }));
   };
+
+  const pickedReturnedForm = React.useRef(false);
+  React.useEffect(() => {
+    if (pickedReturnedForm.current || !returnedFormId || !forms.some((f) => f.id === returnedFormId)) return;
+    pickedReturnedForm.current = true;
+    const rubrics = forms.find((f) => f.id === returnedFormId)?.rubrics ?? [];
+    setDraft((d) => ({ ...d, formId: returnedFormId, rubricId: rubrics[0]?.id ?? '', topicOwner: {} }));
+  }, [forms, returnedFormId]);
 
   // มอบหัวข้อให้ผู้ประเมินแบบวนรอบให้เท่า ๆ กัน
   const autoDistribute = () => {
@@ -426,7 +439,11 @@ export default function AddAssignmentPage() {
                       ))}
                     </Select>
                     <FormHelperText sx={fieldHelperSx}>
-                      เลือกแบบฟอร์มที่ผู้ประเมินจะใช้กรอกคะแนน
+                      เลือกแบบฟอร์มที่ผู้ประเมินจะใช้กรอกคะแนน · ยังไม่มีแบบฟอร์มที่พร้อม?{' '}
+                      <Link href={`/form-management/builder/add?returnTo=${encodeURIComponent('/evaluation/assignment/add')}`}>
+                        สร้างแบบฟอร์มใหม่
+                      </Link>{' '}
+                      (เผยแพร่แล้วจะกลับมาหน้านี้ ข้อมูลที่กรอกไว้จะไม่ถูกเก็บ)
                     </FormHelperText>
                   </FormControl>
                 </Grid>
@@ -450,6 +467,14 @@ export default function AddAssignmentPage() {
                           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                             <RuleIcon sx={{ fontSize: 18, color: ACCENT.cyan }} />
                             <span>{r.name}</span>
+                            {r.scoring_mode && (
+                              <Chip
+                                size="sm"
+                                variant="soft"
+                                color={r.scoring_mode === 'FIELD' ? ACCENT.cyan : ACCENT.violet}
+                                label={SCORING_MODE_META[r.scoring_mode].short}
+                              />
+                            )}
                           </Stack>
                         </MenuItem>
                       ))}
@@ -1017,7 +1042,8 @@ export default function AddAssignmentPage() {
                       </Typography>
                       <Grid container spacing={1.25}>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={GroupsIcon}
                             label="ผู้ประเมิน"
                             value={draft.evaluators.length}
@@ -1025,7 +1051,8 @@ export default function AddAssignmentPage() {
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={FlagIcon}
                             label="ผู้ถูกประเมิน"
                             value={draft.targets.length}
@@ -1033,7 +1060,8 @@ export default function AddAssignmentPage() {
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={PlaylistAddCheckIcon}
                             label="งานที่จะสร้าง"
                             value={generated}
@@ -1041,7 +1069,8 @@ export default function AddAssignmentPage() {
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={RuleIcon}
                             label="เกณฑ์ให้คะแนน"
                             value={mappedCriteria}

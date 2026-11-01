@@ -16,6 +16,7 @@ import GroupForm, { type GroupFormValues } from './GroupForm';
 import { ALL_COURSES, useGroups } from './GroupsProvider';
 import { alert } from '@/components/alert/AlertProvider';
 import { confirmLeave } from '@/utils/confirmLeave';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 const ROLE_CODES: GroupMemberRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
 const toRoleCode = (code: string): GroupMemberRoleCode =>
@@ -50,6 +51,8 @@ export default function GroupEditorPage() {
   const subject = courses.find((item) => item.id === courseId);
   const [students, setStudents] = React.useState<StudentDto[]>([]);
   const [group, setGroup] = React.useState<GroupDto>();
+  useBreadcrumbLabel(params.groupId, group?.name);
+  useBreadcrumbLabel(params.subjectId, subject ? `${subject.course_code} ${subject.name}` : undefined);
   const [loadError, setLoadError] = React.useState<string>();
   const [loaded, setLoaded] = React.useState(false);
 

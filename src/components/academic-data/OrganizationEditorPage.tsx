@@ -19,6 +19,7 @@ import {
   updateFaculty,
 } from '@/redux/slices/organizationSlice';
 import UnitEditorForm, { type UnitDraft } from './UnitEditorForm';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 /** เพิ่ม/แก้ไขคณะหรือภาควิชา — บันทึกลง `/faculties` และ `/departments` */
 export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' }) {
@@ -31,6 +32,10 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
   const departments = useAppSelector(selectDepartments);
   const status = useAppSelector(selectOrganizationStatus);
   const error = useAppSelector(selectOrganizationError);
+  useBreadcrumbLabel(
+    id,
+    faculties.find((item) => item.id === id)?.name ?? departments.find((item) => item.id === id)?.name,
+  );
   React.useEffect(() => {
     void dispatch(fetchFacultiesWithDepartments());
   }, [dispatch]);
