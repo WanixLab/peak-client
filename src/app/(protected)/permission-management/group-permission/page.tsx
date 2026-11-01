@@ -27,7 +27,7 @@ import EditIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import PersonAddIcon from '@mui/icons-material/PersonAddAltOutlined';
 import PageHeader from '@/components/common/PageHeader';
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
@@ -316,16 +316,13 @@ export default function GroupPermissionPage() {
     return base;
   }, [canManage, goEdit, pagination.page, pagination.pageSize, requestDelete]);
 
+  if (status === 'idle' || (status === 'loading' && groups.length === 0)) return <PageSkeleton variant="list" />;
+
   return (
     <>
-      <PageLoadingOverlay
-        open={status === 'idle' || (status === 'loading' && groups.length === 0)}
-        title="กำลังโหลดกลุ่มสิทธิ์"
-        description="ระบบกำลังดึงข้อมูลกลุ่ม สมาชิก และสิทธิ์การเข้าถึง"
-      />
       <Stack spacing={3}>
         <PageHeader
-          eyebrow="GROUP PERMISSIONS"
+          eyebrow="สิทธิ์กลุ่มผู้ใช้"
           title="สิทธิ์กลุ่มผู้ใช้"
           icon={AdminPanelSettingsOutlinedIcon}
           description={isViewOnly

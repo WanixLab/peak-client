@@ -48,7 +48,7 @@ import FormListTable, {
   LIST_PAGE_SIZE,
 } from "@/components/form-management/FormListTable";
 import KpiCard from "@/components/common/KpiCard";
-import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
+import PageSkeleton from "@/components/common/PageSkeleton";
 import PageHeader from "@/components/common/PageHeader";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import { versionToDraft } from "@/components/form-management/builder/formDraftAdapter";
@@ -175,7 +175,7 @@ function FormCard({ form }: { form: FormDto }) {
                 placeItems: "center",
                 width: 40,
                 height: 40,
-                borderRadius: 2,
+                borderRadius: 1.25,
                 bgcolor: alpha(accent, 0.1),
                 color: accent,
                 flexShrink: 0,
@@ -426,14 +426,14 @@ function FormDetailsDialog({
       fullWidth
       maxWidth="lg"
       scroll="paper"
-      slotProps={{ paper: { sx: { borderRadius: 3, overflow: "hidden" } } }}
+      slotProps={{ paper: { sx: { borderRadius: 1.5, overflow: "hidden" } } }}
     >
       <Box
         sx={(theme) => ({
           position: "relative",
           px: { xs: 2.5, sm: 3.5 },
           py: 3,
-          background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.14)}, ${alpha(ACCENT.indigo, 0.06)})`,
+          background: alpha(theme.palette.primary.main, 0.1),
           borderBottom: "1px solid",
           borderColor: "divider",
         })}
@@ -455,7 +455,7 @@ function FormDetailsDialog({
             sx={{
               bgcolor: alpha(ACCENT.violet, 0.12),
               color: ACCENT.violet,
-              borderRadius: 2.25,
+              borderRadius: 1.5,
             }}
           >
             {form?.is_template ? (
@@ -607,7 +607,7 @@ function FormDetailsDialog({
                 sx={{
                   border: "1px solid",
                   borderColor: "divider",
-                  borderRadius: 2,
+                  borderRadius: 1.25,
                   px: 2,
                 }}
               >
@@ -769,17 +769,14 @@ export default function FormListPage() {
     categoryId !== "all" ||
     sort !== "updated_desc";
 
+  if (firstLoad) return <PageSkeleton variant="list" />;
+
   return (
     <>
-      <PageLoadingOverlay
-        open={firstLoad}
-        title="กำลังโหลดรายการแบบฟอร์ม"
-        description="ระบบกำลังดึงข้อมูลแบบฟอร์มล่าสุดจากเซิร์ฟเวอร์"
-      />
 
       <Stack spacing={3}>
         <PageHeader
-          eyebrow="FORM MANAGEMENT"
+          eyebrow="จัดการแบบฟอร์ม"
           title="รายการแบบฟอร์ม"
           description="ค้นหาแบบฟอร์ม ดูสถานะเวอร์ชัน และเตรียมแบบฟอร์มให้พร้อมสำหรับนำไปมอบหมายในขั้นตอนถัดไป"
           icon={DescriptionOutlinedIcon}
@@ -1009,7 +1006,7 @@ export default function FormListPage() {
                     placeItems: "center",
                     width: 64,
                     height: 64,
-                    borderRadius: 3,
+                    borderRadius: 1.5,
                     color: ACCENT.violet,
                     bgcolor: alpha(ACCENT.violet, 0.1),
                   }}

@@ -1,10 +1,5 @@
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 
 export default function Loading() {
-  return (
-    <PageLoadingOverlay
-      title="กำลังเปิดหน้าแก้ไขกลุ่มสิทธิ์"
-      description="กรุณารอสักครู่ ระบบกำลังเตรียมรายละเอียดสมาชิก เมนู และขอบเขตข้อมูล"
-    />
-  );
+  return <PageSkeleton variant="form" />;
 }
