@@ -86,12 +86,54 @@ export const theme = createTheme({
     MuiCard: {
       defaultProps: { variant: 'outlined' },
       styleOverrides: {
-        root: { backgroundImage: 'none' },
+        root: ({ theme }) => ({
+          backgroundImage: 'none',
+          borderRadius: shape.borderRadius * 1.4,
+          borderColor: theme.vars.palette.divider,
+        }),
       },
     },
     MuiPaper: {
       styleOverrides: {
         root: { backgroundImage: 'none' },
+        outlined: ({ theme }) => ({ borderColor: theme.vars.palette.divider }),
+      },
+    },
+    // Flat tables: tinted header, no heavy rules, soft hover row.
+    MuiTableCell: {
+      styleOverrides: {
+        root: ({ theme }) => ({ borderColor: theme.vars.palette.divider }),
+        head: ({ theme }) => ({
+          backgroundColor: theme.vars.palette.action.hover,
+          color: theme.vars.palette.text.secondary,
+          fontSize: '0.8125rem',
+          fontWeight: 500,
+        }),
+      },
+    },
+    MuiTableRow: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          transition: 'background-color 150ms ease',
+          '&.MuiTableRow-hover:hover': { backgroundColor: theme.vars.palette.action.hover },
+        }),
+      },
+    },
+    // Inputs: quiet border at rest, soft brand ring on focus.
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          transition: 'box-shadow 150ms ease',
+          '& .MuiOutlinedInput-notchedOutline': { borderColor: theme.vars.palette.divider },
+          '&.Mui-focused': {
+            boxShadow: `0 0 0 3px rgba(${theme.vars.palette.primary.mainChannel} / 0.12)`,
+          },
+        }),
+      },
+    },
+    MuiTooltip: {
+      styleOverrides: {
+        tooltip: { fontSize: '0.75rem', borderRadius: 6 },
       },
     },
   },
