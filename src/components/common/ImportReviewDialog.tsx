@@ -165,7 +165,7 @@ export default function ImportReviewDialog<T>({
                 textAlign: "center",
                 border: "1px dashed",
                 borderColor: "divider",
-                borderRadius: 2,
+                borderRadius: 1.25,
                 bgcolor: "action.hover",
               }}
             >

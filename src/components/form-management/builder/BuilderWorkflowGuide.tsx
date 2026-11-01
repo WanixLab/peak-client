@@ -32,7 +32,7 @@ export default function BuilderWorkflowGuide({
   const currentStep = steps[activeStep];
 
   return (
-    <Card variant="outlined" sx={{ borderRadius: 3 }}>
+    <Card variant="outlined" sx={{ borderRadius: 1.5 }}>
       <Stack spacing={2.5} sx={{ p: { xs: 2, md: 3 } }}>
         <Box
           component="ol"
@@ -106,7 +106,7 @@ export default function BuilderWorkflowGuide({
 
         <Box
           sx={(theme) => ({
-            borderRadius: 2.5,
+            borderRadius: 1.5,
             bgcolor: alpha(theme.palette.primary.main, 0.06),
             px: 2,
             py: 1.5,
@@ -130,7 +130,7 @@ export default function BuilderWorkflowGuide({
             <ButtonBase
               onClick={() => setShowTips((open) => !open)}
               aria-expanded={showTips}
-              sx={{ gap: 0.5, px: 1, py: 0.5, borderRadius: 2, color: "text.secondary", typography: "body2" }}
+              sx={{ gap: 0.5, px: 1, py: 0.5, borderRadius: 1.25, color: "text.secondary", typography: "body2" }}
             >
               <LightbulbOutlinedIcon sx={{ fontSize: 18, color: "warning.main" }} />
               ข้อควรรู้

@@ -256,7 +256,7 @@ export default function ProfilePage() {
                         boxShadow: (theme) => `0 0 0 1px ${alpha(theme.palette.divider, 0.8)}`,
                       } : {
                         color,
-                        background: `linear-gradient(145deg, ${alpha(color, 0.2)}, ${alpha(color, 0.08)})`,
+                        background: alpha(color, 0.12),
                         border: `1px solid ${alpha(color, 0.24)}`,
                         boxShadow: `0 8px 24px ${alpha(color, 0.16)}`,
                       }),

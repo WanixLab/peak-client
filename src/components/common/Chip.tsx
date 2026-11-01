@@ -92,11 +92,10 @@ export default function Chip({
       hoverBg = alpha(accent, 0.08);
       break;
     case 'smooth':
-      // Soft vertical colour fade — the signature "smooth" look.
-      bg = `linear-gradient(180deg, ${alpha(accent, selected ? 0.2 : 0.08)}, ${alpha(accent, selected ? 0.32 : 0.16)})`;
+      bg = alpha(accent, selected ? 0.26 : 0.12);
       border = alpha(accent, 0.4);
       fg = accent;
-      hoverBg = `linear-gradient(180deg, ${alpha(accent, 0.16)}, ${alpha(accent, 0.26)})`;
+      hoverBg = alpha(accent, 0.2);
       break;
     case 'plain':
       // Same tint fill as `soft`, but borderless.

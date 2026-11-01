@@ -107,7 +107,7 @@ export default function StudentMembersPicker({
             sx={{
               width: 32,
               height: 32,
-              borderRadius: 1.5,
+              borderRadius: 2.25,
               bgcolor: alpha(ACCENT.violet, 0.12),
               color: ACCENT.violet,
             }}
@@ -154,7 +154,7 @@ export default function StudentMembersPicker({
                 alignItems: { xs: "flex-start", sm: "center" },
                 gap: 1.25,
                 p: 1.25,
-                borderRadius: 2,
+                borderRadius: 1.25,
                 border: "1px solid",
                 cursor: selectable ? "pointer" : "default",
                 opacity: ineligible && !member ? 0.55 : 1,

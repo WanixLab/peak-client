@@ -306,7 +306,7 @@ function BlockStyleMenu() {
         onClose={() => setAnchor(null)}
         disableRestoreFocus
         slotProps={{
-          paper: { sx: { mt: 0.5, minWidth: 220, maxHeight: 440, borderRadius: 2.5, boxShadow: '0 12px 32px -8px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.06)' } },
+          paper: { sx: { mt: 0.5, minWidth: 220, maxHeight: 440, borderRadius: 1.5, boxShadow: '0 12px 32px -8px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.06)' } },
           list: { dense: true, sx: { py: 0.5 } },
         }}
       >
@@ -391,7 +391,7 @@ function FontSizeControl() {
         open={Boolean(anchor)}
         onClose={() => setAnchor(null)}
         disableRestoreFocus
-        slotProps={{ paper: { sx: { mt: 0.5, minWidth: 96, maxHeight: 320, borderRadius: 2 } } }}
+        slotProps={{ paper: { sx: { mt: 0.5, minWidth: 96, maxHeight: 320, borderRadius: 1.25 } } }}
       >
         {FONT_SIZES.map((size) => (
           <MenuItem key={size} selected={size === current} onClick={() => apply(size)} sx={{ fontVariantNumeric: 'tabular-nums', justifyContent: 'space-between' }}>
@@ -431,7 +431,7 @@ function AlignMenu() {
         open={Boolean(anchor)}
         onClose={() => setAnchor(null)}
         disableRestoreFocus
-        slotProps={{ paper: { sx: { mt: 0.5, borderRadius: 2 } } }}
+        slotProps={{ paper: { sx: { mt: 0.5, borderRadius: 1.25 } } }}
       >
         {ALIGNMENTS.map(({ value, label, Icon }) => (
           <MenuItem key={value} selected={value === current.value} onClick={() => choose(value)}>
@@ -477,7 +477,7 @@ function ColorButton({ kind }: { kind: 'color' | 'backgroundColor' }) {
         onClose={() => setAnchor(null)}
         disableRestoreFocus
         anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        slotProps={{ paper: { sx: { mt: 0.5, p: 1.25, borderRadius: 2 } } }}
+        slotProps={{ paper: { sx: { mt: 0.5, p: 1.25, borderRadius: 1.25 } } }}
       >
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>{title}</Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 28px)', gap: 0.75 }}>
@@ -575,7 +575,7 @@ function LinkButton() {
         onClose={close}
         disableRestoreFocus
         anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        slotProps={{ paper: { sx: { mt: 0.5, p: 2, width: 320, maxWidth: 'calc(100vw - 32px)', borderRadius: 2 } } }}
+        slotProps={{ paper: { sx: { mt: 0.5, p: 2, width: 320, maxWidth: 'calc(100vw - 32px)', borderRadius: 1.25 } } }}
       >
         <Stack component="form" spacing={1.5} onSubmit={submit}>
           <TextField
@@ -676,7 +676,7 @@ function TableButton() {
           onClose={() => setAnchor(null)}
           disableRestoreFocus
           slotProps={{
-            paper: { sx: { mt: 0.5, minWidth: 220, borderRadius: 2.5, boxShadow: '0 12px 32px -8px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.06)' } },
+            paper: { sx: { mt: 0.5, minWidth: 220, borderRadius: 1.5, boxShadow: '0 12px 32px -8px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.06)' } },
             list: { dense: true, sx: { py: 0.5 } },
           }}
         >
@@ -713,7 +713,7 @@ function TableButton() {
           onClose={() => setAnchor(null)}
           disableRestoreFocus
           anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-          slotProps={{ paper: { sx: { mt: 0.5, p: 1.5, borderRadius: 2.5 } } }}
+          slotProps={{ paper: { sx: { mt: 0.5, p: 1.5, borderRadius: 1.5 } } }}
         >
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
             {hover.rows ? `${hover.cols} × ${hover.rows}` : 'แทรกตาราง'}

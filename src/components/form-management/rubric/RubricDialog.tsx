@@ -77,7 +77,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
                     onClick={() => { setScoringMode(mode); setErrors((current) => ({ ...current, scoringMode: '' })); }}
                     sx={{
                       width: '100%', height: '100%', textAlign: 'left', alignItems: 'flex-start', justifyContent: 'flex-start',
-                      p: 1.75, borderRadius: 2, border: 2,
+                      p: 1.75, borderRadius: 1.25, border: 2,
                       borderColor: selected ? 'primary.main' : errors.scoringMode ? 'error.main' : 'divider',
                       bgcolor: selected ? 'action.selected' : 'transparent',
                       opacity: disabled ? 0.45 : 1,

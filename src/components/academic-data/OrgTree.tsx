@@ -60,7 +60,7 @@ function OrgTreeNode({
           py: 1,
           pr: 1,
           pl: 1 + depth * 3,
-          borderRadius: 2,
+          borderRadius: 1.25,
           cursor: hasChildren ? 'pointer' : 'default',
           '&:hover': { bgcolor: 'action.hover' },
         }}
@@ -81,7 +81,7 @@ function OrgTreeNode({
           sx={{
             width: 36,
             height: 36,
-            borderRadius: 2,
+            borderRadius: 2.25,
             bgcolor: alpha(accent, 0.12),
             color: accent,
           }}

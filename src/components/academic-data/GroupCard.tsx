@@ -81,10 +81,7 @@ export default function GroupCard({
           <Avatar
             variant="rounded"
             sx={{
-              background: `linear-gradient(135deg, ${alpha(ACCENT.violet, 0.18)}, ${alpha(
-                ACCENT.violet,
-                0.08,
-              )})`,
+              background: alpha(ACCENT.violet, 0.12),
               color: ACCENT.violet,
               width: 48,
               height: 48,
@@ -147,7 +144,7 @@ export default function GroupCard({
         <Box
           sx={{
             p: 2, flexGrow: 1,
-            borderRadius: 2.5,
+            borderRadius: 1.5,
             bgcolor: 'action.hover',
           }}
         >

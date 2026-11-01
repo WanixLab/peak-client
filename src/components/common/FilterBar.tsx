@@ -206,7 +206,7 @@ export interface FilterBarProps {
  */
 const fieldSx: SxProps<Theme> = {
   '& .MuiOutlinedInput-root': {
-    borderRadius: 2,
+    borderRadius: 1.25,
     backgroundColor: 'var(--mui-palette-action-hover)',
     transition: 'background-color .15s ease, box-shadow .15s ease',
     '& fieldset': { borderColor: 'transparent' },
@@ -221,7 +221,7 @@ const fieldSx: SxProps<Theme> = {
 /** A `Button` styled to sit in the strip exactly like the filled fields above. */
 const fieldButtonSx: SxProps<Theme> = {
   height: 40,
-  borderRadius: 2,
+  borderRadius: 1.25,
   px: 1.5,
   justifyContent: 'flex-start',
   textTransform: 'none',
@@ -235,7 +235,7 @@ const fieldButtonSx: SxProps<Theme> = {
 /** The elevated, rounded menu shell shared by every dropdown. */
 const menuPaperBase = {
   mt: 1,
-  borderRadius: 2,
+  borderRadius: 1.25,
   minWidth: 200,
   border: '1px solid',
   borderColor: 'divider',
@@ -349,7 +349,7 @@ function MultiSelectFilterField({ f }: { f: MultiSelectFilter }) {
 /** Rounded, themed shell shared by both date popovers. */
 const datePopoverPaperSx: SxProps<Theme> = {
   mt: 1,
-  borderRadius: 2,
+  borderRadius: 1.25,
   border: '1px solid',
   borderColor: 'divider',
   boxShadow: '0 12px 32px -8px rgba(15, 23, 42, 0.24)',
@@ -569,7 +569,7 @@ export default function FilterBar({
             sx={{
               alignSelf: { xs: 'flex-start', md: 'center' },
               flexShrink: 0,
-              borderRadius: 2,
+              borderRadius: 1.25,
               px: 1.5,
               color: 'text.secondary',
               '&:hover': { backgroundColor: 'var(--mui-palette-action-hover)' },

@@ -139,7 +139,7 @@ function ResultCard({ view, expanded, onToggle }: { view: TargetResultView; expa
             <Divider sx={{ my: 2 }} />
             <Grid container spacing={2}>
               {assignment.has_scoring && <Grid size={{ xs: 12, md: 4 }}>
-                <Box sx={(theme) => ({ p: 1.75, borderRadius: 2, bgcolor: alpha(theme.palette.text.primary, 0.035), height: '100%' })}>
+                <Box sx={(theme) => ({ p: 1.75, borderRadius: 1.25, bgcolor: alpha(theme.palette.text.primary, 0.035), height: '100%' })}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>ภาพรวมคะแนน</Typography>
                   <Stack spacing={1.25} sx={{ mt: 1.25 }}>
                     <Stack direction="row" sx={{ justifyContent: 'space-between' }}><Typography variant="body2" color="text.secondary">คะแนนต่ำสุด</Typography><Typography variant="body2" sx={{ fontWeight: 500 }}>{values.length ? Math.min(...values).toFixed(1) : '—'}</Typography></Stack>
@@ -225,7 +225,7 @@ export default function MyScoresPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="MY PERFORMANCE" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} color="#312E81" gradientTo="#7C3AED" />
+      <PageHeader eyebrow="ผลการประเมิน" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} gradientTo="#8B5CF6" />
       <PageLoadingOverlay open={loading} title="กำลังโหลดผลการประเมิน" description="ระบบกำลังดึงผลการประเมินของคุณและกลุ่มที่เป็นสมาชิก" />
       {error && <Alert severity="error">{error}</Alert>}
 
@@ -238,7 +238,7 @@ export default function MyScoresPage() {
               const Icon = item.type === 'GROUP' ? GroupsOutlinedIcon : PersonOutlineIcon;
               const color = item.type === 'GROUP' ? ACCENT.violet : ACCENT.blue;
               return (
-                <ButtonBase key={item.entityId} onClick={() => setSelectedTargetId(item.entityId)} sx={{ flexShrink: 0, gap: 1, px: 1.5, py: 1.1, borderRadius: 2, border: '1px solid', borderColor: selected ? color : 'divider', bgcolor: selected ? alpha(color, 0.09) : 'transparent', color: selected ? color : 'text.primary', textAlign: 'left' }}>
+                <ButtonBase key={item.entityId} onClick={() => setSelectedTargetId(item.entityId)} sx={{ flexShrink: 0, gap: 1, px: 1.5, py: 1.1, borderRadius: 1.25, border: '1px solid', borderColor: selected ? color : 'divider', bgcolor: selected ? alpha(color, 0.09) : 'transparent', color: selected ? color : 'text.primary', textAlign: 'left' }}>
                   <Icon sx={{ fontSize: 21 }} />
                   <Box><Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.2 }}>{item.type === 'STUDENT' ? 'ผลของฉัน' : item.name}</Typography><Typography variant="caption" sx={{ color: selected ? 'inherit' : 'text.secondary' }}>{item.type === 'STUDENT' ? item.code : `กลุ่ม ${item.code}`}</Typography></Box>
                 </ButtonBase>

@@ -218,7 +218,7 @@ export function RichTextWidget(props: WidgetProps) {
         sx={(theme) => ({
           border: '1px solid',
           borderColor: overLimit ? 'error.main' : 'divider',
-          borderRadius: 2,
+          borderRadius: 1.25,
           bgcolor: readOnly ? 'action.hover' : 'background.paper',
           transition: 'border-color .18s ease, box-shadow .18s ease',
           '&:hover': readOnly ? undefined : { borderColor: overLimit ? 'error.main' : 'text.disabled' },
