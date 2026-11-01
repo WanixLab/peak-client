@@ -57,10 +57,9 @@ import {
   type SortValue,
   type Visibility,
 } from "@/components/form-management/formListQuery";
-import {
-  latestVersion,
-} from "@/components/form-management/formVersions";
+import { latestVersion } from "@/components/form-management/formVersions";
 import FormRenderer from "@/components/form-management/renderer/FormRenderer";
+import TagLabel from "@/components/form-management/TagLabel";
 import TagManagementDialog from "@/components/form-management/TagManagementDialog";
 import CreateFormChooser from "@/components/form-management/CreateFormChooser";
 import type { FormDto, FormListQuery } from "@/models";
@@ -81,14 +80,45 @@ import {
   selectSelectedForm,
   selectSelectedFormVersion,
 } from "@/redux/slices/formManagementSlice";
-import FormPublicationStatus, { VersionStatusChip } from "@/components/form-management/FormPublicationStatus";
+import FormPublicationStatus, {
+  VersionStatusChip,
+} from "@/components/form-management/FormPublicationStatus";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
 
-const PAGE_SIZE = 8;
+// Three cards per row on wide screens, so a page fills two rows.
+const PAGE_SIZE = 6;
 
 const SORT_OPTIONS = sortOptions();
+
+/** Label/value pair in the card's details grid. */
+function CardField({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ display: "block" }}
+      >
+        {label}
+      </Typography>
+      <Typography
+        variant="body2"
+        noWrap
+        sx={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
+      >
+        {children}
+      </Typography>
+    </Box>
+  );
+}
 
 function FormCard({ form }: { form: FormDto }) {
   const version = latestVersion(form);
@@ -96,15 +126,20 @@ function FormCard({ form }: { form: FormDto }) {
 
   return (
     <Card
+      variant="outlined"
       sx={(theme) => ({
-        ...softCard(theme),
+        // Drawn like a sheet of paper: small corners and a coloured header strip.
         height: "100%",
-        overflow: "hidden",
-        transition: "transform .2s ease, box-shadow .2s ease",
+        borderRadius: 1,
+        borderColor: "divider",
+        borderTop: `4px solid ${accent}`,
+        transition: "border-color .15s ease, box-shadow .15s ease",
         "&:hover": {
-          transform: "translateY(-3px)",
-          boxShadow: `0 20px 46px -24px ${alpha(accent, 0.58)}`,
+          borderColor: alpha(accent, 0.4),
+          boxShadow: `0 14px 32px -18px ${alpha(accent, 0.45)}`,
+          "& .form-card-arrow": { opacity: 1, transform: "translateX(0)" },
         },
+        ...theme.applyStyles("dark", { bgcolor: "background.paper" }),
       })}
     >
       <CardActionArea
@@ -114,195 +149,181 @@ function FormCard({ form }: { form: FormDto }) {
       >
         <CardContent
           sx={{
-            p: { xs: 2.25, sm: 2.5 },
+            p: 2.25,
             height: "100%",
             display: "flex",
             flexDirection: "column",
-            "&:last-child": { pb: { xs: 2.25, sm: 2.5 } },
+            "&:last-child": { pb: 2.25 },
           }}
         >
+          {/* Icon and live/draft status. */}
           <Stack
             direction="row"
-            spacing={1.5}
-            sx={{ alignItems: "flex-start" }}
+            sx={{
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 1,
+            }}
           >
-            <Avatar
-              variant="rounded"
+            <Box
               sx={{
-                width: 48,
-                height: 48,
-                borderRadius: 2.25,
-                bgcolor: alpha(accent, 0.11),
+                display: "grid",
+                placeItems: "center",
+                width: 40,
+                height: 40,
+                borderRadius: 2,
+                bgcolor: alpha(accent, 0.1),
                 color: accent,
+                flexShrink: 0,
               }}
             >
               {form.is_template ? (
-                <ViewQuiltOutlinedIcon />
+                <ViewQuiltOutlinedIcon sx={{ fontSize: 21 }} />
               ) : (
-                <DescriptionOutlinedIcon />
+                <DescriptionOutlinedIcon sx={{ fontSize: 21 }} />
               )}
-            </Avatar>
-            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-              <Typography
-                variant="subtitle1"
-                sx={{
-                  fontWeight: 600,
-                  lineHeight: 1.35,
-                  display: "-webkit-box",
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: "vertical",
-                  overflow: "hidden",
-                }}
-              >
-                {form.name}
-              </Typography>
-              <Typography
-                variant="caption"
-                color="text.disabled"
-                sx={{ fontFamily: "monospace" }}
-              >
-                {form.code}
-              </Typography>
             </Box>
-            <ArrowForwardRoundedIcon
-              sx={{ mt: 0.5, fontSize: 21, color: accent }}
-            />
+            <FormPublicationStatus form={form} />
           </Stack>
 
+          {/* Name, code, description. */}
           <Typography
-            variant="body2"
-            color="text.secondary"
+            variant="subtitle1"
             sx={{
               mt: 1.75,
-              lineHeight: 1.55,
+              fontWeight: 600,
+              lineHeight: 1.4,
               display: "-webkit-box",
-              WebkitLineClamp: 3,
+              WebkitLineClamp: 2,
               WebkitBoxOrient: "vertical",
               overflow: "hidden",
             }}
           >
-            {form.description || "ยังไม่มีคำอธิบายสำหรับแบบฟอร์มนี้"}
+            {form.name}
+          </Typography>
+          <Typography
+            variant="caption"
+            color="text.disabled"
+            sx={{ fontFamily: "monospace" }}
+          >
+            {form.code}
+          </Typography>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{
+              mt: 1,
+              lineHeight: 1.55,
+              minHeight: "3.1em",
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+            }}
+          >
+            {form.description || "ยังไม่มีคำอธิบาย"}
           </Typography>
 
-          <Stack direction="row" sx={{ mt: 1.75, flexWrap: "wrap", gap: 0.75 }}>
-            {form.is_template && (
-              <Chip
-                label="แม่แบบ"
-                icon={AutoAwesomeRoundedIcon}
-                color={ACCENT.indigo}
-                variant="smooth"
-                size="sm"
-              />
-            )}
-            <Chip
-              label={form.is_private ? "เฉพาะผู้เกี่ยวข้อง" : "ใช้ร่วมกัน"}
-              icon={form.is_private ? LockOutlinedIcon : PublicOutlinedIcon}
-              color={form.is_private ? ACCENT.slate : ACCENT.teal}
-              variant="plain"
-              size="sm"
-            />
-            {form.form_categories && (
-              <Chip
-                label={form.form_categories.name}
-                color={ACCENT.blue}
-                variant="plain"
-                size="sm"
-              />
-            )}
-            {form.tags.slice(0, 2).map((tag) => (
-              <Chip
-                key={tag.id}
-                label={tag.name}
-                color={ACCENT.cyan}
-                variant="outlined"
-                size="sm"
-              />
-            ))}
-            {form.tags.length > 2 && (
-              <Chip
-                label={`+${form.tags.length - 2}`}
-                color={ACCENT.slate}
-                variant="plain"
-                size="sm"
-              />
-            )}
-          </Stack>
-
-          <Grid container spacing={1.5} sx={{ mt: 2 }}>
-            <Grid size={{ xs: 6 }}>
-              <Typography variant="caption" color="text.secondary">
-                หน่วยงาน
-              </Typography>
-              <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
-                {form.departments?.name ?? "ทุกหน่วยงาน"}
-              </Typography>
-            </Grid>
-            <Grid size={{ xs: 6 }}>
-              <Typography variant="caption" color="text.secondary">
-                เวอร์ชันล่าสุด
-              </Typography>
-              <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
-                v{version?.version_no ?? 0} ·{" "}
-                {version?.name ?? "ยังไม่มีเวอร์ชัน"}
-              </Typography>
-            </Grid>
-            <Grid size={{ xs: 6 }}>
-              <Typography variant="caption" color="text.secondary">
-                สร้างเมื่อ
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
-              >
-                {formatIsoDateTime(form.created_at)}
-              </Typography>
-            </Grid>
-            <Grid size={{ xs: 6 }}>
-              <Typography variant="caption" color="text.secondary">
-                แก้ไขล่าสุด
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
-              >
-                {formatIsoDateTime(form.updated_at ?? form.created_at)}
-              </Typography>
-            </Grid>
-          </Grid>
-
-          <Box sx={{ flexGrow: 1, minHeight: 10 }} />
-
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={1.5}
+          {/* Details as label/value pairs, two per row. */}
+          <Box
             sx={{
-              mt: 2,
-              pt: 1.75,
+              mt: 1.75,
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              columnGap: 2,
+              rowGap: 1.25,
+            }}
+          >
+            <CardField label="หน่วยงาน">
+              {form.departments?.name ?? "ทุกหน่วยงาน"}
+            </CardField>
+            <CardField label="หมวด">
+              {form.form_categories?.name ?? "ไม่ระบุ"}
+            </CardField>
+            <CardField label="การมองเห็น">
+              <Box
+                component="span"
+                sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
+              >
+                {form.is_private ? (
+                  <LockOutlinedIcon sx={{ fontSize: 15 }} />
+                ) : (
+                  <PublicOutlinedIcon sx={{ fontSize: 15 }} />
+                )}
+                {form.is_private ? "เฉพาะผู้เกี่ยวข้อง" : "ใช้ร่วมกัน"}
+              </Box>
+            </CardField>
+            <CardField label="เวอร์ชันล่าสุด">
+              {version
+                ? `v${version.version_no} · ${version.name}`
+                : "ยังไม่มีเวอร์ชัน"}
+            </CardField>
+            <CardField label="สร้างเมื่อ">
+              {formatIsoDateTime(form.created_at)}
+            </CardField>
+            <CardField label="แก้ไขล่าสุด">
+              {formatIsoDateTime(form.updated_at ?? form.created_at)}
+            </CardField>
+          </Box>
+
+          <Box sx={{ flexGrow: 1, minHeight: 12 }} />
+
+          {/* Tags (always shown), with a hover arrow. */}
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{
+              mt: 1.75,
+              pt: 1.5,
               alignItems: "center",
-              justifyContent: "space-between",
               borderTop: "1px solid",
               borderColor: "divider",
             }}
           >
-            <FormPublicationStatus form={form} explain />
+            <SellOutlinedIcon
+              sx={{ fontSize: 16, color: "text.secondary", flexShrink: 0 }}
+            />
             <Stack
               direction="row"
-              spacing={1.25}
-              sx={{ alignItems: "center", color: "text.secondary" }}
+              sx={{ flex: 1, minWidth: 0, flexWrap: "wrap", gap: 0.5 }}
             >
-              <Typography variant="caption" sx={{ whiteSpace: "nowrap" }}>
-                v{version?.version_no ?? 0}
-              </Typography>
-              <Typography
-                variant="caption"
-                sx={{
-                  whiteSpace: "nowrap",
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                {formatIsoDateTime(form.updated_at ?? form.created_at)}
-              </Typography>
+              {form.is_template && (
+                <Chip
+                  label="แม่แบบ"
+                  icon={AutoAwesomeRoundedIcon}
+                  color={ACCENT.indigo}
+                  variant="plain"
+                  size="sm"
+                />
+              )}
+              {form.tags.slice(0, 3).map((tag) => (
+                <TagLabel key={tag.id} name={tag.name} />
+              ))}
+              {form.tags.length > 3 && (
+                <Chip
+                  label={`+${form.tags.length - 3}`}
+                  color={ACCENT.slate}
+                  variant="plain"
+                  size="sm"
+                />
+              )}
+              {!form.tags.length && !form.is_template && (
+                <Typography variant="caption" color="text.disabled">
+                  ไม่มีแท็ก
+                </Typography>
+              )}
             </Stack>
+            <ArrowForwardRoundedIcon
+              className="form-card-arrow"
+              sx={{
+                fontSize: 18,
+                color: accent,
+                flexShrink: 0,
+                opacity: 0,
+                transform: "translateX(-4px)",
+                transition: "opacity .15s ease, transform .15s ease",
+              }}
+            />
           </Stack>
         </CardContent>
       </CardActionArea>
@@ -312,22 +333,22 @@ function FormCard({ form }: { form: FormDto }) {
 
 function CardSkeleton() {
   return (
-    <Card sx={[softCard, { height: 270 }]}>
-      <CardContent sx={{ p: 2.5 }}>
-        <Stack direction="row" spacing={1.5}>
-          <Skeleton variant="rounded" width={48} height={48} />
-          <Box sx={{ flexGrow: 1 }}>
-            <Skeleton width="72%" />
-            <Skeleton width="35%" />
-          </Box>
+    <Card
+      variant="outlined"
+      sx={{ height: 300, borderRadius: 1, borderTopWidth: 4 }}
+    >
+      <CardContent sx={{ p: 2.25 }}>
+        <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+          <Skeleton variant="rounded" width={40} height={40} />
+          <Skeleton variant="rounded" width={84} height={24} />
         </Stack>
-        <Skeleton sx={{ mt: 2 }} />
-        <Skeleton width="82%" />
-        <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
-          <Skeleton variant="rounded" width={88} height={24} />
-          <Skeleton variant="rounded" width={106} height={24} />
-        </Stack>
-        <Skeleton sx={{ mt: 4 }} />
+        <Skeleton sx={{ mt: 2 }} width="80%" />
+        <Skeleton width="40%" />
+        <Skeleton sx={{ mt: 1 }} />
+        <Skeleton width="70%" />
+        <Skeleton sx={{ mt: 2 }} width="55%" />
+        <Skeleton width="45%" />
+        <Skeleton sx={{ mt: 3 }} />
       </CardContent>
     </Card>
   );
@@ -845,7 +866,11 @@ export default function FormListPage() {
         <Box>
           <FilterBar
             align="right"
-            leading={<Typography variant="subtitle2">รายการแบบฟอร์ม {total.toLocaleString("th-TH")} รายการ</Typography>}
+            leading={
+              <Typography variant="subtitle2">
+                รายการแบบฟอร์ม {total.toLocaleString("th-TH")} รายการ
+              </Typography>
+            }
             search={{
               value: search,
               onChange: setSearch,
@@ -931,8 +956,8 @@ export default function FormListPage() {
 
         {loading && forms.length === 0 ? (
           <Grid container spacing={2}>
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Grid key={index} size={{ xs: 12, md: 6 }}>
+            {Array.from({ length: 6 }).map((_, index) => (
+              <Grid key={index} size={{ xs: 12, sm: 6, lg: 4 }}>
                 <CardSkeleton />
               </Grid>
             ))}
@@ -996,7 +1021,7 @@ export default function FormListPage() {
         ) : (
           <Grid container spacing={2}>
             {forms.map((form) => (
-              <Grid key={form.id} size={{ xs: 12, md: 6 }}>
+              <Grid key={form.id} size={{ xs: 12, sm: 6, lg: 4 }}>
                 <FormCard form={form} />
               </Grid>
             ))}
@@ -1007,10 +1032,8 @@ export default function FormListPage() {
           page={page}
           pageSize={PAGE_SIZE}
           total={total}
-          onPageChange={(nextPage) => {
-            setPage(nextPage);
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
+          // Stay where the reader is; the cards just swap in place.
+          onPageChange={setPage}
         />
       </Stack>
     </>
