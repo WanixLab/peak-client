@@ -16,12 +16,11 @@ import { ACCENT } from '@/theme/accents';
  *
  * 1. เครื่องมือ   — `HeaderIconAction` ไอคอนอย่างเดียว + tooltip (ดูตัวอย่าง, ดาวน์โหลด)
  * 2. เมนูเพิ่มเติม — `HeaderMoreMenu` ใส่คำสั่งที่ใช้ไม่บ่อยและคำสั่งอันตราย (เก็บถาวร, ลบ)
- * 3. ปุ่มรอง      — `HeaderAction tone="secondary"` มีข้อความ ไม่เกิน 1 ปุ่ม
- * 4. ปุ่มหลัก     — `HeaderAction` (tone="primary") มีข้อความ หน้าละ 1 ปุ่มเท่านั้น
+ * 3. ปุ่มข้อความ — `HeaderAction` ไม่เกิน 2 ปุ่ม คำสั่งหลักอยู่ขวาสุด
+ * 4. ย้อนกลับ    — `HeaderBackAction` ขวาสุดเสมอ คั่นด้วยเส้นแบ่ง
  *
- * ปุ่มที่มีข้อความเป็นสีเต็ม (solid) ตาม `intent` ส่วนปุ่มไอคอนเป็นสีขาวทึบ:
- * เผยแพร่/นำกลับมาใช้ = เขียว, สร้างใหม่ = น้ำเงิน, แก้ไข = เหลืองอำพัน, อื่นๆ = ม่วงเข้ม
- * 5. ย้อนกลับ    — `HeaderBackAction` ขวาสุดเสมอ คั่นด้วยเส้นแบ่ง
+ * ปุ่มข้อความเป็นสีเต็ม (solid) ตาม `intent` ส่วนปุ่มไอคอนเป็นสีขาวทึบ:
+ * เผยแพร่/นำกลับมาใช้/สร้างใหม่ = เขียว, แก้ไข = เหลืองอำพัน, อื่นๆ = ม่วงเข้ม
  *
  * ห้ามใส่ปุ่มสีแดงทึบบนหัวหน้า — คำสั่งอันตรายต้องอยู่ในเมนูเพิ่มเติม
  */
@@ -87,7 +86,7 @@ export function HeaderIconAction({ title, ...props }: ActionBase & { title: stri
 
 /**
  * What an action does, which sets its colour so it reads at a glance:
- * `publish` / `restore` green (go live), `create` blue (new thing), `edit` amber
+ * `publish` / `restore` / `create` green (go live or add), `edit` amber
  * (change a draft), `neutral` deep violet. All are solid fills.
  */
 export type HeaderActionIntent = 'publish' | 'restore' | 'create' | 'edit' | 'neutral';
@@ -95,7 +94,7 @@ export type HeaderActionIntent = 'publish' | 'restore' | 'create' | 'edit' | 'ne
 const INTENT_COLOR: Record<HeaderActionIntent, string> = {
   publish: ACCENT.green,
   restore: ACCENT.green,
-  create: ACCENT.blue,
+  create: ACCENT.green,
   edit: ACCENT.amber,
   neutral: '#4C1D95',
 };
@@ -103,10 +102,9 @@ const INTENT_COLOR: Record<HeaderActionIntent, string> = {
 /** Labelled action: `primary` is the page's one main call to action. */
 export function HeaderAction({
   children,
-  tone = 'primary',
   intent = 'neutral',
   ...props
-}: ActionBase & { children: ReactNode; tone?: 'primary' | 'secondary'; intent?: HeaderActionIntent }) {
+}: ActionBase & { children: ReactNode; intent?: HeaderActionIntent }) {
   return (
     <LinkOrSpan href={props.href}>
       <Button

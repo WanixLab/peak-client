@@ -181,7 +181,8 @@ export default function Button({
         width: fullWidth ? '100%' : iconOnly ? s.height : 'auto',
         px: iconOnly || isLink ? 0 : s.px,
         maxWidth: '100%',
-        borderRadius: isLink ? 0.5 : s.radius,
+        // Quiet and ghost icon buttons are round, like row actions in lists.
+        borderRadius: isLink ? 0.5 : iconOnly && (variant === 'quiet' || variant === 'ghost') ? '50%' : s.radius,
         background: bg,
         border: '1px solid',
         borderColor: border,
