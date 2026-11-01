@@ -38,7 +38,7 @@ export function PersonalScoreTrendChart({ data, height = 240 }: { data: ScoreTre
   const palette = useChartPalette();
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { ...baseChart(theme.typography.fontFamily), type: 'area' },
-    colors: ['#7C3AED'],
+    colors: ['#6D28D9'],
     stroke: { curve: 'smooth', width: 3 },
     fill: {
       type: 'gradient',
@@ -97,7 +97,7 @@ export function ScoreDistributionChart({ data, height = 270 }: { data: ScoreDist
   const palette = useChartPalette();
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { ...baseChart(theme.typography.fontFamily), type: 'bar' },
-    colors: ['#EF4444', '#F59E0B', '#38BDF8', '#7C3AED', '#10B981'],
+    colors: ['#EF4444', '#F59E0B', '#38BDF8', '#6D28D9', '#10B981'],
     plotOptions: {
       bar: { borderRadius: 7, distributed: true, columnWidth: '58%', dataLabels: { position: 'top' } },
     },
@@ -142,7 +142,7 @@ export function CourseAverageChart({ data, height = 270 }: { data: CourseAverage
   const palette = useChartPalette();
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { ...baseChart(theme.typography.fontFamily), type: 'bar' },
-    colors: ['#7C3AED'],
+    colors: ['#6D28D9'],
     plotOptions: { bar: { horizontal: true, borderRadius: 7, barHeight: '48%' } },
     dataLabels: {
       enabled: true,
