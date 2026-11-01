@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
+import { componentsConfig } from '@/config';
 
 export interface SectionHeaderProps {
   title: ReactNode;
@@ -20,7 +21,7 @@ export default function SectionHeader({ title, meta, action }: SectionHeaderProp
       sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 0.5 }}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0, flexWrap: 'wrap' }}>
-        <Typography variant="h6" sx={{ fontWeight: 600, lineHeight: 1.4 }}>
+        <Typography variant="h6" sx={{ fontWeight: componentsConfig.sectionHeader.titleWeight, lineHeight: 1.4 }}>
           {title}
         </Typography>
         {meta && (

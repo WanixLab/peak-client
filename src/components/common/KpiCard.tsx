@@ -7,6 +7,10 @@ import { Box, Card, Stack, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
+import { componentsConfig } from '@/config';
+import { SHADOW } from '@/theme/surfaces';
+
+const KPI = componentsConfig.kpiCard;
 
 export type KpiVariant = 'large' | 'compact';
 export type KpiIconStyle = 'soft' | 'solid';
@@ -66,12 +70,6 @@ function DeltaLine({ delta, size = 'md' }: { delta: KpiDelta; size?: 'sm' | 'md'
   );
 }
 
-const SHADOW = {
-  base: '0 1px 3px rgba(15,23,42,0.06), 0 8px 24px -6px rgba(15,23,42,0.12)',
-  hover: '0 14px 32px -8px rgba(15,23,42,0.20)',
-  baseDark: '0 1px 3px rgba(0,0,0,0.5), 0 10px 26px -6px rgba(0,0,0,0.65)',
-  hoverDark: '0 16px 36px -8px rgba(0,0,0,0.8)',
-};
 
 /**
  * The shared KPI card for the whole app, in two layouts:
@@ -109,15 +107,15 @@ export default function KpiCard({
   const cardSx = {
     height: '100%',
     position: 'relative' as const,
-    borderRadius: 2,
+    borderRadius: KPI.radius,
     border: 'none',
-    transition: 'box-shadow .2s ease, transform .2s ease',
+    transition: `box-shadow ${componentsConfig.transition}, transform ${componentsConfig.transition}`,
     boxShadow: SHADOW.base,
     ...theme.applyStyles('dark', { boxShadow: SHADOW.baseDark }),
     ...(interactive && {
       cursor: 'pointer',
       '&:hover': {
-        transform: 'translateY(-2px)',
+        transform: `translateY(-${SHADOW.hoverLift}px)`,
         boxShadow: SHADOW.hover,
         ...theme.applyStyles('dark', { boxShadow: SHADOW.hoverDark }),
       },
@@ -148,8 +146,8 @@ export default function KpiCard({
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <Box
             sx={{
-              width: 44,
-              height: 44,
+              width: KPI.iconBadge.compact,
+              height: KPI.iconBadge.compact,
               borderRadius: 1.75,
               flexShrink: 0,
               display: 'grid',
@@ -164,7 +162,7 @@ export default function KpiCard({
               {label}
             </Typography>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-              <Typography sx={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums' }}>
+              <Typography sx={{ fontSize: KPI.valueFontSize.compact, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums' }}>
                 {value}
               </Typography>
               {delta && <DeltaLine delta={delta} size="sm" />}
@@ -189,8 +187,8 @@ export default function KpiCard({
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', pr: action ? 4 : 0 }}>
         <Box
           sx={{
-            width: 40,
-            height: 40,
+            width: KPI.iconBadge.large,
+            height: KPI.iconBadge.large,
             borderRadius: 1.5,
             flexShrink: 0,
             display: 'grid',
@@ -206,7 +204,7 @@ export default function KpiCard({
       </Stack>
 
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'baseline', flexWrap: 'wrap', mt: 1.5 }}>
-        <Typography sx={{ fontSize: 30, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
+        <Typography sx={{ fontSize: KPI.valueFontSize.large, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
           {value}
         </Typography>
         {delta && <DeltaLine delta={delta} />}

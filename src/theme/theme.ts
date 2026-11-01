@@ -1,5 +1,5 @@
 import { createTheme } from '@mui/material/styles';
-import { themeConfig } from '@/config';
+import { componentsConfig, themeConfig } from '@/config';
 
 /**
  * System theme configuration.
@@ -15,6 +15,7 @@ import { themeConfig } from '@/config';
  * this module just maps it onto MUI's theme shape.
  */
 const { colors, shape, typography } = themeConfig;
+const { card, input, table, tooltip, transition } = componentsConfig;
 const { variants } = typography;
 
 export const theme = createTheme({
@@ -88,7 +89,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: ({ theme }) => ({
           backgroundImage: 'none',
-          borderRadius: shape.borderRadius * 1.4,
+          borderRadius: shape.borderRadius * card.radius,
           borderColor: theme.vars.palette.divider,
         }),
       },
@@ -106,15 +107,15 @@ export const theme = createTheme({
         head: ({ theme }) => ({
           backgroundColor: theme.vars.palette.action.hover,
           color: theme.vars.palette.text.secondary,
-          fontSize: '0.8125rem',
-          fontWeight: 500,
+          fontSize: table.headFontSize,
+          fontWeight: table.headFontWeight,
         }),
       },
     },
     MuiTableRow: {
       styleOverrides: {
         root: ({ theme }) => ({
-          transition: 'background-color 150ms ease',
+          transition: `background-color ${transition}`,
           '&.MuiTableRow-hover:hover': { backgroundColor: theme.vars.palette.action.hover },
         }),
       },
@@ -123,17 +124,17 @@ export const theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: ({ theme }) => ({
-          transition: 'box-shadow 150ms ease',
+          transition: `box-shadow ${transition}`,
           '& .MuiOutlinedInput-notchedOutline': { borderColor: theme.vars.palette.divider },
           '&.Mui-focused': {
-            boxShadow: `0 0 0 3px rgba(${theme.vars.palette.primary.mainChannel} / 0.12)`,
+            boxShadow: `0 0 0 ${input.focusRingWidth}px rgba(${theme.vars.palette.primary.mainChannel} / ${input.focusRingOpacity})`,
           },
         }),
       },
     },
     MuiTooltip: {
       styleOverrides: {
-        tooltip: { fontSize: '0.75rem', borderRadius: 6 },
+        tooltip: { fontSize: tooltip.fontSize, borderRadius: tooltip.radius },
       },
     },
   },

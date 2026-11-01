@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { SvgIconComponent } from '@mui/icons-material';
 import { Box, CircularProgress } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
+import { componentsConfig } from '@/config';
 
 /**
  * Visual treatment of the button. All are driven by a single `color`, mirroring
@@ -43,14 +44,7 @@ export interface AppButtonProps
   iconOnly?: boolean;
 }
 
-const SIZES: Record<
-  ButtonSize,
-  { height: number; px: number; gap: number; font: number; icon: number; radius: number }
-> = {
-  sm: { height: 32, px: 1.5, gap: 0.625, font: 13, icon: 16, radius: 1.25 },
-  md: { height: 40, px: 2, gap: 0.75, font: 14, icon: 18, radius: 1.5 },
-  lg: { height: 48, px: 2.75, gap: 0.875, font: 15, icon: 20, radius: 1.75 },
-};
+const SIZES = componentsConfig.button.sizes;
 
 function isIconComponent(icon: AppButtonProps['startIcon']): icon is SvgIconComponent {
   return typeof icon === 'function' || (typeof icon === 'object' && icon !== null && !React.isValidElement(icon));
@@ -183,7 +177,7 @@ export default function Button({
         borderColor: border,
         color: fg,
         fontSize: s.font,
-        fontWeight: 600,
+        fontWeight: componentsConfig.button.fontWeight,
         fontFamily: 'inherit',
         lineHeight: 1,
         letterSpacing: '0.01em',
