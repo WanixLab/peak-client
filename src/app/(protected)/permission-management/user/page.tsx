@@ -11,6 +11,10 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { thTH } from '@mui/x-date-pickers/locales';
 import { th } from 'date-fns/locale';
 import AddIcon from '@mui/icons-material/Add';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import PauseCircleOutlineRoundedIcon from '@mui/icons-material/PauseCircleOutlineRounded';
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import EditIcon from '@mui/icons-material/EditOutlined';
@@ -726,7 +730,7 @@ export default function UserPage() {
         valueGetter: (_value, row) => isLocked(row) ? 'ถูกระงับ' : row.status.name,
         renderCell: (params: GridRenderCellParams<SystemUserDto>) => {
           const locked = isLocked(params.row);
-          if (locked) return <Chip size="sm" variant="plain" label="ถูกระงับ" color={ACCENT.amber} />;
+          if (locked) return <Chip size="sm" variant="plain" label="ถูกระงับ" color={ACCENT.amber} icon={LockOutlinedIcon} />;
           const active = params.row.status.code?.toUpperCase() === 'ACTIVE';
           return (
             <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
@@ -742,6 +746,7 @@ export default function UserPage() {
                 variant="plain"
                 label={params.row.status.name}
                 color={active ? ACCENT.green : ACCENT.red}
+                icon={active ? CheckCircleRoundedIcon : PauseCircleOutlineRoundedIcon}
               />
             </Stack>
           );
@@ -839,7 +844,7 @@ export default function UserPage() {
               <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} · {row.email || 'ไม่มีอีเมล'} · กลุ่มสิทธิ์: {row.groups || '—'}</Typography>
               {!canSelectUserImport(row) && <Typography variant="caption" sx={{ display: 'block' }} color="error.main">{row.detail}</Typography>}
             </Box>
-            <Chip size="sm" color={canSelectUserImport(row) ? ACCENT.green : ACCENT.red} variant="plain" label={canSelectUserImport(row) ? 'พร้อมเพิ่ม' : 'ตรวจไม่ผ่าน'} />
+            <Chip size="sm" color={canSelectUserImport(row) ? ACCENT.green : ACCENT.red} variant="plain" icon={canSelectUserImport(row) ? CheckCircleRoundedIcon : ErrorOutlineRoundedIcon} label={canSelectUserImport(row) ? 'พร้อมเพิ่ม' : 'ตรวจไม่ผ่าน'} />
           </Stack>
         )}
         onConfirm={confirmUserImport}

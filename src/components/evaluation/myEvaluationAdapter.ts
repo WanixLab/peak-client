@@ -1,11 +1,12 @@
 import { versionToDraft } from '@/components/form-management/builder/formDraftAdapter';
 import { EVAL_TYPE_META, type EvalType } from '@/data/formManagement';
-import { hasAnswer, sectionAnswers, type EvaluationTask } from '@/data/myEvaluations';
+import { hasAnswer, sectionAnswers, type EvaluationTask, type LevelCriterion } from '@/data/myEvaluations';
 import type {
   FormDraft,
   MyEvaluationFormVersionDto,
   MyEvaluationTaskDto,
   MyEvaluationValueDto,
+  LevelScoreDto,
   ResponseValueInput,
 } from '@/models';
 import { ACCENT } from '@/theme/accents';
@@ -58,6 +59,29 @@ export function toResponseValues(draft: FormDraft, answers: Record<string, unkno
   });
 }
 
+/** The task's `LEVEL` criteria, in rubric order, with levels low → high. */
+function levelCriteriaOf(dto: MyEvaluationTaskDto, version: MyEvaluationFormVersionDto): LevelCriterion[] {
+  const wanted = new Set(dto.level_criteria_ids ?? []);
+  if (!wanted.size) return [];
+  return (version.rubrics ?? [])
+    .flatMap((rubric) => rubric.rubric_criteria)
+    .filter((criterion) => wanted.has(criterion.id))
+    .map((criterion) => ({
+      id: criterion.id,
+      label: criterion.label,
+      description: criterion.description,
+      levels: [...criterion.rubric_levels]
+        .sort((a, b) => Number(a.score) - Number(b.score) || a.level_no - b.level_no)
+        .map((level) => ({ id: level.id, level_no: level.level_no, label: level.label, description: level.description, score: Number(level.score) })),
+    }));
+}
+
+/** Picked levels (by criterion id) → payload; only the task's own criteria are sent. */
+export function toLevelScores(task: EvaluationTask, picks: Record<string, string>): LevelScoreDto[] {
+  return task.level_criteria.flatMap((criterion) =>
+    picks[criterion.id] ? [{ rubric_criteria_id: criterion.id, rubric_level_id: picks[criterion.id] }] : []);
+}
+
 /** API task + its form version → the card / workspace task. `null` if the schema is missing. */
 export function toEvaluationTask(
   dto: MyEvaluationTaskDto,
@@ -98,11 +122,13 @@ export function toEvaluationTask(
     evaluator_name: dto.evaluator.name,
     submitted_count: dto.submitted_count ?? 0,
     is_mine: dto.is_mine,
+    level_criteria: levelCriteriaOf(dto, version),
     response: {
       attempt_no: dto.response?.attempt_no ?? 1,
       submitted_at: dto.response?.submitted_at ? toIso(dto.response.submitted_at) : null,
       saved_at: dto.response?.saved_at ? toIso(dto.response.saved_at) : null,
       answers: toAnswers(draft, dto.response?.values ?? []),
+      level_scores: Object.fromEntries((dto.response?.level_scores ?? []).map((item) => [item.rubric_criteria_id, item.rubric_level_id])),
     },
   };
 }

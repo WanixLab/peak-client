@@ -6,6 +6,14 @@ import type { FormDraft, MyEvaluationTargetMemberDto } from '@/models';
  * Built from `/evaluation/my-tasks` by `toEvaluationTask`. Answers use the form
  * renderer's keys: `answers[section_<n>][field_code]`.
  */
+/** A `LEVEL` rubric criterion the evaluator rates by picking one level. */
+export interface LevelCriterion {
+  id: string;
+  label: string;
+  description: string | null;
+  levels: Array<{ id: string; level_no: number; label: string; description: string | null; score: number }>;
+}
+
 export interface EvaluationTask {
   id: string;
   assignment_match_id: string;
@@ -28,11 +36,15 @@ export interface EvaluationTask {
   submitted_count: number;
   /** `false` = the user is not this task's evaluator (admin view) — read-only. */
   is_mine: boolean;
+  /** Criteria scored by picking a level; empty when the rubric scores from the answers. */
+  level_criteria: LevelCriterion[];
   response: {
     attempt_no: number;
     submitted_at: string | null;
     saved_at: string | null;
     answers: Record<string, unknown>;
+    /** Picked level id by criterion id. */
+    level_scores: Record<string, string>;
   };
 }
 

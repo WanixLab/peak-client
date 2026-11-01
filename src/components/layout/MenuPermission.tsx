@@ -12,6 +12,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { logoutUser } from '@/redux/slices/authSlice';
 import { ApiError } from '@/services/apiClient';
 import * as groupPermissionService from '@/services/groupPermissionService';
+import { readCachedPermission, writeCachedPermission } from '@/lib/permissionCache';
 import {
   findPermissionFallbackPath,
   normalizeMenuPath,
@@ -135,6 +136,11 @@ export default function MenuPermission({ children }: { children: React.ReactNode
     if (!userId) return;
 
     let current = true;
+    // Render from the tab's last copy while the fresh one loads (read here, not
+    // during render, so the server and client first paint stay the same).
+    const cached = readCachedPermission(userId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (cached) setPermission((previous) => previous ?? cached);
 
     void groupPermissionService
       .me()
@@ -145,6 +151,7 @@ export default function MenuPermission({ children }: { children: React.ReactNode
         }
         setError(null);
         setPermission(result);
+        writeCachedPermission(result);
       })
       .catch((reason: unknown) => {
         if (current) setError({ userId, retry, message: messageOf(reason) });

@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Alert,
-  Avatar,
   Box,
   Card,
   CardContent,
@@ -16,18 +15,17 @@ import {
   DialogTitle,
   FormControlLabel,
   Grid,
-  IconButton,
   LinearProgress,
   MenuItem,
   Skeleton,
   Stack,
   Switch,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
@@ -44,6 +42,10 @@ import AppPagination from "@/components/common/AppPagination";
 import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
 import FilterBar from "@/components/common/FilterBar";
+import ViewModeToggle, { type ViewMode } from "@/components/common/ViewModeToggle";
+import FormListTable, {
+  LIST_PAGE_SIZE,
+} from "@/components/form-management/FormListTable";
 import KpiCard from "@/components/common/KpiCard";
 import PageHeader from "@/components/common/PageHeader";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
@@ -65,6 +67,7 @@ import {
   latestPreviewVersion,
 } from "@/components/form-management/formVersions";
 import FormRenderer from "@/components/form-management/renderer/FormRenderer";
+import TagLabel from "@/components/form-management/TagLabel";
 import TagManagementDialog from "@/components/form-management/TagManagementDialog";
 import { zodFieldErrors, type FieldErrors } from "@/components/form-management/formValidation";
 import type {
@@ -103,6 +106,34 @@ const SORT_OPTIONS = sortOptions([
   "name_asc",
 ]);
 
+/** Label/value pair in the card's details grid. */
+function CardField({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ display: "block" }}
+      >
+        {label}
+      </Typography>
+      <Typography
+        variant="body2"
+        noWrap
+        sx={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
+      >
+        {children}
+      </Typography>
+    </Box>
+  );
+}
+
 function TemplateCard({
   template,
   onPreview,
@@ -119,208 +150,207 @@ function TemplateCard({
   const ready = readyVersions.length > 0;
   const archived = template.statuses.code === ARCHIVED_STATUS_CODE;
   const stateColor = archived
-    ? ACCENT.slate
+    ? ACCENT.red
     : ready
       ? ACCENT.green
-      : ACCENT.amber;
+      : ACCENT.slate;
+  const router = useRouter();
+  const StateIcon = archived
+    ? Inventory2OutlinedIcon
+    : ready
+      ? CheckCircleRoundedIcon
+      : DraftsOutlinedIcon;
 
   return (
     <Card
+      variant="outlined"
+      // The whole card opens the template detail; its buttons stop the click.
+      onClick={() => router.push(`/form-management/forms/${template.id}`)}
       sx={(theme) => ({
-        ...softCard(theme),
+        // Same paper sheet as the form list cards.
         height: "100%",
-        overflow: "hidden",
-        transition: "transform .2s ease, box-shadow .2s ease",
+        cursor: "pointer",
+        borderRadius: 1,
+        borderColor: "divider",
+        borderTop: `4px solid ${ACCENT.indigo}`,
+        transition: "border-color .15s ease, box-shadow .15s ease",
         "&:hover": {
-          transform: "translateY(-3px)",
-          boxShadow: `0 20px 46px -24px ${alpha(ACCENT.indigo, 0.52)}`,
+          borderColor: alpha(ACCENT.indigo, 0.4),
+          boxShadow: `0 14px 32px -18px ${alpha(ACCENT.indigo, 0.45)}`,
         },
+        ...theme.applyStyles("dark", { bgcolor: "background.paper" }),
       })}
     >
-      <Box
-        sx={{
-          height: 5,
-          background: `linear-gradient(90deg, ${ACCENT.indigo}, ${ACCENT.cyan})`,
-        }}
-      />
       <CardContent
         sx={{
-          p: { xs: 2.25, sm: 2.5 },
-          height: "calc(100% - 5px)",
+          p: 2.25,
+          height: "100%",
           display: "flex",
           flexDirection: "column",
-          "&:last-child": { pb: { xs: 2.25, sm: 2.5 } },
+          "&:last-child": { pb: 2.25 },
         }}
       >
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
-          <Avatar
-            variant="rounded"
+        {/* Icon and ready/draft status. */}
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
+          }}
+        >
+          <Box
             sx={{
-              width: 48,
-              height: 48,
-              borderRadius: 2.25,
+              display: "grid",
+              placeItems: "center",
+              width: 40,
+              height: 40,
+              borderRadius: 2,
+              bgcolor: alpha(ACCENT.indigo, 0.1),
               color: ACCENT.indigo,
-              bgcolor: alpha(ACCENT.indigo, 0.11),
+              flexShrink: 0,
             }}
           >
-            <ViewQuiltOutlinedIcon />
-          </Avatar>
-          <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-            <Typography
-              variant="subtitle1"
-              sx={{
-                fontWeight: 600,
-                lineHeight: 1.35,
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-                overflow: "hidden",
-              }}
-            >
-              {template.name}
-            </Typography>
-            <Typography
-              variant="caption"
-              color="text.disabled"
-              sx={{ fontFamily: "monospace" }}
-            >
-              {template.code}
-            </Typography>
+            <ViewQuiltOutlinedIcon sx={{ fontSize: 21 }} />
           </Box>
-          <Box
-            component={Link}
-            href={`/form-management/forms/${template.id}`}
-            sx={{ display: "inline-flex" }}
-          >
-            <IconButton
-              aria-label="ดูรายละเอียดแม่แบบ"
-              size="small"
-              sx={{ color: ACCENT.indigo }}
-            >
-              <ArrowForwardRoundedIcon fontSize="small" />
-            </IconButton>
-          </Box>
+          <Chip
+            label={
+              archived
+                ? "เก็บถาวรแล้ว"
+                : ready
+                  ? "พร้อมใช้งาน"
+                  : "ยังไม่พร้อมใช้"
+            }
+            icon={StateIcon}
+            color={stateColor}
+            variant="plain"
+            size="sm"
+          />
         </Stack>
 
         <Typography
-          variant="body2"
-          color="text.secondary"
+          variant="subtitle1"
           sx={{
             mt: 1.75,
-            minHeight: 66,
-            lineHeight: 1.55,
+            fontWeight: 600,
+            lineHeight: 1.4,
             display: "-webkit-box",
-            WebkitLineClamp: 3,
+            WebkitLineClamp: 2,
             WebkitBoxOrient: "vertical",
             overflow: "hidden",
           }}
         >
-          {template.description || "แม่แบบนี้ยังไม่มีคำอธิบายการใช้งาน"}
+          {template.name}
+        </Typography>
+        <Typography
+          variant="caption"
+          color="text.disabled"
+          sx={{ fontFamily: "monospace" }}
+        >
+          {template.code}
+        </Typography>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{
+            mt: 1,
+            lineHeight: 1.55,
+            minHeight: "3.1em",
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+          }}
+        >
+          {template.description || "ยังไม่มีคำอธิบาย"}
         </Typography>
 
-        <Stack direction="row" sx={{ mt: 1.5, flexWrap: "wrap", gap: 0.75 }}>
-          <Chip
-            label={template.form_categories?.name ?? "ไม่ระบุหมวด"}
-            icon={SellOutlinedIcon}
-            color={ACCENT.violet}
-            variant="plain"
-            size="sm"
-          />
-          <Chip
-            label={template.is_private ? "เฉพาะผู้เกี่ยวข้อง" : "ใช้ร่วมกัน"}
-            icon={template.is_private ? LockOutlinedIcon : PublicOutlinedIcon}
-            color={template.is_private ? ACCENT.slate : ACCENT.teal}
-            variant="plain"
-            size="sm"
-          />
-        </Stack>
+        <Box
+          sx={{
+            mt: 1.75,
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            columnGap: 2,
+            rowGap: 1.25,
+          }}
+        >
+          <CardField label="หมวด">
+            {template.form_categories?.name ?? "ไม่ระบุหมวด"}
+          </CardField>
+          <CardField label="การมองเห็น">
+            <Box
+              component="span"
+              sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
+            >
+              {template.is_private ? (
+                <LockOutlinedIcon sx={{ fontSize: 15 }} />
+              ) : (
+                <PublicOutlinedIcon sx={{ fontSize: 15 }} />
+              )}
+              {template.is_private ? "เฉพาะผู้เกี่ยวข้อง" : "ใช้ร่วมกัน"}
+            </Box>
+          </CardField>
+          <CardField label="อัปเดตล่าสุด">
+            {formatIsoDateTime(
+              latest?.published_at ??
+                template.updated_at ??
+                template.created_at,
+            )}
+          </CardField>
+          <CardField label="เวอร์ชันพร้อมใช้">
+            {ready ? `${readyVersions.length} เวอร์ชัน` : "ยังไม่มี"}
+          </CardField>
+        </Box>
 
-        {template.tags.length > 0 && (
-          <Stack direction="row" sx={{ mt: 1.25, flexWrap: "wrap", gap: 0.6 }}>
+        <Box sx={{ flexGrow: 1, minHeight: 12 }} />
+
+        {/* Tags. */}
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            mt: 1.75,
+            pt: 1.5,
+            alignItems: "center",
+            borderTop: "1px solid",
+            borderColor: "divider",
+          }}
+        >
+          <SellOutlinedIcon
+            sx={{ fontSize: 16, color: "text.secondary", flexShrink: 0 }}
+          />
+          <Stack
+            direction="row"
+            sx={{ flex: 1, minWidth: 0, flexWrap: "wrap", gap: 0.5 }}
+          >
             {template.tags.slice(0, 3).map((tag) => (
-              <Chip
-                key={tag.id}
-                label={tag.name}
-                color={ACCENT.indigo}
-                variant="outlined"
-                size="sm"
-              />
+              <TagLabel key={tag.id} name={tag.name} />
             ))}
             {template.tags.length > 3 && (
               <Chip
                 label={`+${template.tags.length - 3}`}
                 color={ACCENT.slate}
-                variant="outlined"
+                variant="plain"
                 size="sm"
               />
             )}
-          </Stack>
-        )}
-
-        <Box sx={{ flexGrow: 1, minHeight: 20 }} />
-        <Box
-          sx={{
-            mt: 2,
-            p: 1.25,
-            borderRadius: 2,
-            bgcolor: alpha(stateColor, 0.07),
-          }}
-        >
-          <Stack
-            direction="row"
-            sx={{
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 1,
-            }}
-          >
-            <Stack
-              direction="row"
-              spacing={0.75}
-              sx={{ alignItems: "center", minWidth: 0 }}
-            >
-              {archived ? (
-                <Inventory2OutlinedIcon
-                  sx={{ color: ACCENT.slate, fontSize: 18 }}
-                />
-              ) : ready ? (
-                <CheckCircleRoundedIcon
-                  sx={{ color: ACCENT.green, fontSize: 18 }}
-                />
-              ) : (
-                <DraftsOutlinedIcon
-                  sx={{ color: ACCENT.amber, fontSize: 18 }}
-                />
-              )}
-              <Typography
-                variant="caption"
-                sx={{ fontWeight: 500, color: stateColor }}
-              >
-                {archived
-                  ? "เก็บถาวรแล้ว"
-                  : ready
-                    ? `พร้อมใช้ · v${readyVersions[0].version_no}`
-                    : "ยังไม่พร้อมใช้"}
+            {!template.tags.length && (
+              <Typography variant="caption" color="text.disabled">
+                ไม่มีแท็ก
               </Typography>
-            </Stack>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ whiteSpace: "nowrap" }}
-            >
-              {formatIsoDateTime(
-                latest?.published_at ??
-                  template.updated_at ??
-                  template.created_at,
-              )}
-            </Typography>
+            )}
           </Stack>
-        </Box>
+        </Stack>
 
-        <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ mt: 1.5 }}
+          onClick={(event) => event.stopPropagation()}
+        >
           <Button
             fullWidth
-            variant="outlined"
+            variant="soft"
             color={ACCENT.indigo}
             startIcon={VisibilityOutlinedIcon}
             onClick={onPreview}
@@ -332,7 +362,7 @@ function TemplateCard({
             <Button
               fullWidth
               variant="solid"
-              color={ACCENT.green}
+              color={ACCENT.indigo}
               startIcon={ContentCopyRoundedIcon}
               onClick={onUse}
               disabled={!ready || archived}
@@ -348,22 +378,24 @@ function TemplateCard({
 
 function TemplateSkeleton() {
   return (
-    <Card sx={softCard}>
-      <CardContent sx={{ p: 2.5 }}>
-        <Stack spacing={2}>
-          <Stack direction="row" spacing={1.5}>
-            <Skeleton variant="rounded" width={48} height={48} />
-            <Box sx={{ flexGrow: 1 }}>
-              <Skeleton width="75%" />
-              <Skeleton width="38%" />
-            </Box>
-          </Stack>
-          <Skeleton height={66} />
-          <Skeleton variant="rounded" height={46} />
-          <Stack direction="row" spacing={1}>
-            <Skeleton variant="rounded" height={40} sx={{ flex: 1 }} />
-            <Skeleton variant="rounded" height={40} sx={{ flex: 1 }} />
-          </Stack>
+    <Card
+      variant="outlined"
+      sx={{ height: 360, borderRadius: 1, borderTopWidth: 4 }}
+    >
+      <CardContent sx={{ p: 2.25 }}>
+        <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+          <Skeleton variant="rounded" width={40} height={40} />
+          <Skeleton variant="rounded" width={96} height={24} />
+        </Stack>
+        <Skeleton sx={{ mt: 2 }} width="80%" />
+        <Skeleton width="40%" />
+        <Skeleton sx={{ mt: 1 }} />
+        <Skeleton width="70%" />
+        <Skeleton sx={{ mt: 2 }} width="55%" />
+        <Skeleton width="45%" />
+        <Stack direction="row" spacing={1} sx={{ mt: 3 }}>
+          <Skeleton variant="rounded" height={36} sx={{ flex: 1 }} />
+          <Skeleton variant="rounded" height={36} sx={{ flex: 1 }} />
         </Stack>
       </CardContent>
     </Card>
@@ -395,6 +427,8 @@ export default function TemplateLibraryPage() {
   const [recordState, setRecordState] = React.useState<RecordState>("current");
   const [sort, setSort] = React.useState<SortValue>("updated_desc");
   const [page, setPage] = React.useState(1);
+  const [viewMode, setViewMode] = React.useState<ViewMode>("card");
+  const pageSize = viewMode === "list" ? LIST_PAGE_SIZE : PAGE_SIZE;
   const [previewTarget, setPreviewTarget] = React.useState<FormDto | null>(
     null,
   );
@@ -425,14 +459,14 @@ export default function TemplateLibraryPage() {
   const query = React.useMemo<Omit<FormListQuery, "is_template">>(
     () => ({
       page: page - 1,
-      page_size: PAGE_SIZE,
+      page_size: pageSize,
       keyword: keyword || undefined,
       form_category_id: categoryId === "all" ? undefined : categoryId,
       is_private: visibilityQuery(visibility),
       archived: recordState === "archived",
       ...SORT_QUERY[sort],
     }),
-    [categoryId, keyword, page, recordState, sort, visibility],
+    [categoryId, keyword, page, pageSize, recordState, sort, visibility],
   );
 
   React.useEffect(() => {
@@ -645,7 +679,7 @@ export default function TemplateLibraryPage() {
               value={summary?.draft ?? <Skeleton width={44} />}
               caption="ยังไม่มี Version ที่เปิดใช้งาน"
               icon={DraftsOutlinedIcon}
-              color={ACCENT.amber}
+              color={ACCENT.slate}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
@@ -654,7 +688,7 @@ export default function TemplateLibraryPage() {
               value={summary?.archived ?? <Skeleton width={44} />}
               caption="ซ่อนจากคลังปกติ"
               icon={Inventory2OutlinedIcon}
-              color={ACCENT.slate}
+              color={ACCENT.red}
             />
           </Grid>
         </Grid>
@@ -721,6 +755,15 @@ export default function TemplateLibraryPage() {
                 minWidth: 150,
               },
             ]}
+            actions={
+              <ViewModeToggle
+                value={viewMode}
+                onChange={(mode) => {
+                  setViewMode(mode);
+                  setPage(1);
+                }}
+              />
+            }
             onReset={resetFilters}
             active={filtersActive}
           />
@@ -747,10 +790,58 @@ export default function TemplateLibraryPage() {
           </Alert>
         )}
 
-        {loading && templates.length === 0 ? (
+        {viewMode === "list" ? (
+          <FormListTable
+            rows={templates}
+            total={total}
+            page={page}
+            loading={loading}
+            onPageChange={setPage}
+            onRowClick={(row) =>
+              router.push(`/form-management/forms/${row.id}`)
+            }
+            noRowsLabel={
+              filtersActive ? "ไม่พบแม่แบบที่ตรงกับตัวกรอง" : "ยังไม่มีแม่แบบ"
+            }
+            actionsWidth={110}
+            renderActions={(row) => (
+              <Stack direction="row" spacing={0.5}>
+                <Tooltip title="ดูตัวอย่าง">
+                  <span>
+                    <Button
+                      variant="quiet"
+                      iconOnly
+                      color={ACCENT.indigo}
+                      startIcon={VisibilityOutlinedIcon}
+                      onClick={() => void openPreview(row)}
+                      disabled={!latestPreviewVersion(row)}
+                    />
+                  </span>
+                </Tooltip>
+                {canManageForms && (
+                  <Tooltip title="ใช้แม่แบบ">
+                    <span>
+                      <Button
+                        variant="quiet"
+                        iconOnly
+                        color={ACCENT.indigo}
+                        startIcon={ContentCopyRoundedIcon}
+                        onClick={() => openUseDialog(row)}
+                        disabled={
+                          !activeVersions(row).length ||
+                          row.statuses.code === ARCHIVED_STATUS_CODE
+                        }
+                      />
+                    </span>
+                  </Tooltip>
+                )}
+              </Stack>
+            )}
+          />
+        ) : loading && templates.length === 0 ? (
           <Grid container spacing={2}>
             {Array.from({ length: 6 }).map((_, index) => (
-              <Grid key={index} size={{ xs: 12, md: 6, xl: 4 }}>
+              <Grid key={index} size={{ xs: 12, sm: 6, lg: 4 }}>
                 <TemplateSkeleton />
               </Grid>
             ))}
@@ -826,7 +917,7 @@ export default function TemplateLibraryPage() {
         ) : (
           <Grid container spacing={2}>
             {templates.map((template) => (
-              <Grid key={template.id} size={{ xs: 12, md: 6, xl: 4 }}>
+              <Grid key={template.id} size={{ xs: 12, sm: 6, lg: 4 }}>
                 <TemplateCard
                   template={template}
                   onPreview={() => void openPreview(template)}
@@ -838,15 +929,17 @@ export default function TemplateLibraryPage() {
           </Grid>
         )}
 
-        <AppPagination
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={total}
-          onPageChange={(nextPage) => {
-            setPage(nextPage);
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-        />
+        {viewMode === "card" && (
+          <AppPagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={total}
+            onPageChange={(nextPage) => {
+              setPage(nextPage);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
+        )}
       </Stack>
 
       <Dialog
@@ -856,7 +949,17 @@ export default function TemplateLibraryPage() {
         maxWidth="lg"
       >
         <DialogTitle sx={{ fontWeight: 600 }}>
-          ตัวอย่างแม่แบบ{previewTarget ? ` · ${previewTarget.name}` : ""}
+          ตัวอย่างแม่แบบ
+          {previewTarget && (
+            <Typography
+              component="span"
+              variant="body2"
+              color="text.secondary"
+              sx={{ display: "block" }}
+            >
+              {previewTarget.name}
+            </Typography>
+          )}
         </DialogTitle>
         <DialogContent dividers sx={{ bgcolor: "action.hover" }}>
           {previewLoading ? (
@@ -877,8 +980,8 @@ export default function TemplateLibraryPage() {
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button
-            variant="ghost"
-            color={ACCENT.red}
+            variant="solid"
+            color={ACCENT.slate}
             onClick={() => setPreviewTarget(null)}
           >
             ปิด
@@ -950,7 +1053,10 @@ export default function TemplateLibraryPage() {
               >
                 {activeVersions(useTarget).map((version) => (
                   <MenuItem key={version.id} value={version.id}>
-                    v{version.version_no} · {version.name}
+                    <Box component="span" sx={{ fontWeight: 600, mr: 1 }}>
+                      v{version.version_no}
+                    </Box>
+                    {version.name}
                   </MenuItem>
                 ))}
               </TextField>

@@ -5,7 +5,7 @@ import { listMine, saveResponse } from '@/services/myEvaluationService';
 import { canResubmit, scheduleOf, type EvaluationTask } from '@/data/myEvaluations';
 import type { MyEvaluationFormVersionDto } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
-import { toEvaluationTask, toResponseValues } from './myEvaluationAdapter';
+import { toEvaluationTask, toLevelScores, toResponseValues } from './myEvaluationAdapter';
 
 /** งานประเมินของผู้ใช้ที่ login อยู่ (ผู้ดูแลระบบเห็นทุกงาน) — โหลดจาก API และบันทึกร่าง / ส่งกลับไปที่ API */
 export function useMyEvaluations() {
@@ -35,14 +35,19 @@ export function useMyEvaluations() {
   }, []);
 
   /** บันทึกร่าง (submit=false) หรือส่งการประเมิน — คืนคำตอบล่าสุดจาก server */
-  const save = async (id: string, answers: Record<string, unknown>, submit: boolean) => {
+  const save = async (id: string, answers: Record<string, unknown>, submit: boolean, levelScores: Record<string, string> = {}) => {
     const task = tasks.find((item) => item.id === id);
     const editable = task && task.is_mine && scheduleOf(task, Date.now()) === 'open'
       && (!task.response.submitted_at || canResubmit(task, Date.now()));
     if (!task || !editable) {
       throw new Error('งานนี้ไม่เปิดให้แก้ไขแล้ว กรุณากลับไปตรวจสอบรายการ');
     }
-    const saved = await saveResponse(id, { values: toResponseValues(task.assignment.form_version.draft, answers), submit });
+    const saved = await saveResponse(id, {
+      values: toResponseValues(task.assignment.form_version.draft, answers),
+      // ส่งเฉพาะงานที่ให้คะแนนแบบเลือกระดับ — งานอื่นไม่ต้องส่ง server ใช้ค่าเดิม
+      ...(task.level_criteria.length ? { level_scores: toLevelScores(task, levelScores) } : {}),
+      submit,
+    });
     const updated = toEvaluationTask(saved, versions);
     if (!updated) throw new Error('บันทึกแล้ว แต่โหลดแบบประเมินใหม่ไม่สำเร็จ กรุณารีเฟรชหน้า');
     setTasks((current) => current.map((item) => item.id === id ? updated : item));

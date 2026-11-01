@@ -1,4 +1,7 @@
-import type { RubricDto, RubricFormulaType, RubricMetadataDto } from '@/models';
+import type { SvgIconComponent } from '@mui/icons-material';
+import FieldScoreIcon from '@mui/icons-material/FactCheckOutlined';
+import LevelScoreIcon from '@mui/icons-material/LeaderboardOutlined';
+import type { RubricDto, RubricFormulaType, RubricMetadataDto, RubricScoringMode } from '@/models';
 
 /**
  * Shared vocabulary of the Rubric Config feature — the labels the UI puts on
@@ -25,6 +28,22 @@ export const FORMULA_HELP: Record<RubricFormulaType, string> = {
   weighted_average: 'นำคะแนนมาคิดตามน้ำหนัก แล้วหารด้วยน้ำหนักรวม ผลลัพธ์ยังอยู่ในช่วงคะแนนเดิม',
 };
 
+/** The two ways a rubric can score — a rubric uses exactly one. */
+export const SCORING_MODE_META: Record<RubricScoringMode, { label: string; short: string; description: string; Icon: SvgIconComponent }> = {
+  FIELD: {
+    label: 'คะแนนจากคำตอบในฟอร์ม',
+    short: 'จากคำตอบ',
+    description: 'ผู้ประเมินตอบคำถามในฟอร์ม ระบบคิดคะแนนจากคำตอบให้อัตโนมัติ แต่ละเกณฑ์ผูกกับคำถามที่มีคะแนน',
+    Icon: FieldScoreIcon,
+  },
+  LEVEL: {
+    label: 'ผู้ประเมินเลือกระดับคะแนน',
+    short: 'เลือกระดับ',
+    description: 'ผู้ประเมินเลือกระดับ (เช่น 1–5) ตามคำอธิบายของแต่ละเกณฑ์ คำตอบในฟอร์มไม่ถูกนำมาคิดคะแนน',
+    Icon: LevelScoreIcon,
+  },
+};
+
 export const SCORING_TYPE_LABEL: Record<string, string> = {
   numeric: 'คะแนนตัวเลข',
   option: 'คะแนนตามคำตอบ',
@@ -34,6 +53,7 @@ export const SCORING_TYPE_LABEL: Record<string, string> = {
 /** Fallback used until `getRubricMetadata()` answers, so the dialogs can open. */
 export const DEFAULT_METADATA: RubricMetadataDto = {
   formula_types: ['sum', 'average', 'weighted_sum', 'weighted_average'],
+  scoring_modes: ['FIELD', 'LEVEL'],
   level_templates: [
     { code: 'five_level', name: 'มาตรฐาน 5 ระดับ', level_count: 5 },
     { code: 'three_level', name: 'แบบย่อ 3 ระดับ', level_count: 3 },
@@ -74,7 +94,7 @@ export interface FieldChoice {
 /** "1–5 คะแนน" for a numeric range, the option scores for a choice question. */
 export const fieldScoreSummary = (field: FieldChoice): string => {
   if (field.scoringType === 'option' && field.options.length) {
-    return field.options.map((option) => `${option.label} = ${option.score ?? '–'}`).join(' · ');
+    return field.options.map((option) => `${option.label} = ${option.score ?? '–'}`).join(', ');
   }
   if (field.minScore != null || field.maxScore != null) {
     return `${field.minScore ?? '–'}–${field.maxScore ?? '–'} คะแนน`;

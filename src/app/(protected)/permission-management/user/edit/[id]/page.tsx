@@ -23,12 +23,14 @@ import type { RefDto, StatusDto, SystemUserDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { confirmLeave } from '@/utils/confirmLeave';
 import { errorMessage } from '@/utils/errorMessage';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 
 export default function EditUserPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const [user, setUser] = React.useState<SystemUserDto | null>(null);
+  useBreadcrumbLabel(id, user?.name);
   const [form, setForm] = React.useState<UserFormValue>(emptyUserForm);
   const [statuses, setStatuses] = React.useState<StatusDto[]>([]);
   const [userTypes, setUserTypes] = React.useState<RefDto[]>([]);

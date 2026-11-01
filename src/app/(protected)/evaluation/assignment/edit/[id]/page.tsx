@@ -59,7 +59,8 @@ import { fieldHelperSx, fieldLabelSx, initials, serverDate } from '@/components/
 import { AssignmentStepConnector, AssignmentStepIcon, STEP_META } from '@/components/assignment/AssignmentStepper';
 import WizardNotice from '@/components/assignment/WizardNotice';
 import CandidateMultiSelect from '@/components/assignment/CandidateMultiSelect';
-import { ReviewFlowNode, ReviewStatTile } from '@/components/assignment/ReviewPreview';
+import { ReviewFlowNode } from '@/components/assignment/ReviewPreview';
+import KpiCard from '@/components/common/KpiCard';
 
 import AssignmentSettings, { AssignmentSettingsSummary, validAssignmentSettings, type AssignmentSettingsValue } from '@/components/assignment/AssignmentSettings';
 
@@ -72,6 +73,7 @@ import { useAssignment } from '@/components/assignment/useAssignment';
 import { update as updateAssignment } from '@/services/evaluatorAssignmentService';
 import type { AssignmentTargetType, CreateEvaluatorAssignmentInput, EvaluatorAssignmentDto } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 interface Draft extends AssignmentSettingsValue {
   description: string;
@@ -122,6 +124,7 @@ export default function EditAssignmentPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { assignment, loading } = useAssignment(params.id);
+  useBreadcrumbLabel(params.id, assignment?.title);
 
   if (loading) {
     return (
@@ -1066,7 +1069,8 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                       </Typography>
                       <Grid container spacing={1.25}>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={GroupsIcon}
                             label="ผู้ประเมิน"
                             value={draft.evaluators.length}
@@ -1074,7 +1078,8 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={FlagIcon}
                             label="ผู้ถูกประเมิน"
                             value={draft.targets.length}
@@ -1082,7 +1087,8 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={PlaylistAddCheckIcon}
                             label="งานที่จะสร้าง"
                             value={generated}
@@ -1090,7 +1096,8 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={RuleIcon}
                             label="เกณฑ์ให้คะแนน"
                             value={mappedCriteria}
