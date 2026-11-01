@@ -94,7 +94,7 @@ export interface FieldChoice {
 /** "1–5 คะแนน" for a numeric range, the option scores for a choice question. */
 export const fieldScoreSummary = (field: FieldChoice): string => {
   if (field.scoringType === 'option' && field.options.length) {
-    return field.options.map((option) => `${option.label} = ${option.score ?? '–'}`).join(' · ');
+    return field.options.map((option) => `${option.label} = ${option.score ?? '–'}`).join(', ');
   }
   if (field.minScore != null || field.maxScore != null) {
     return `${field.minScore ?? '–'}–${field.maxScore ?? '–'} คะแนน`;

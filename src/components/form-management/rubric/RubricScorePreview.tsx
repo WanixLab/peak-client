@@ -140,7 +140,7 @@ export default function RubricScorePreview({ rubric, fieldMap }: {
             </Stack>
             <Stack direction="row" sx={{ height: 10, borderRadius: 99, overflow: 'hidden', gap: '2px', bgcolor: 'action.hover' }}>
               {scored.map((row) => (
-                <Tooltip key={row.id} title={`${row.label} · ${format(shareOf(row))}%`}>
+                <Tooltip key={row.id} title={`${row.label}: ${format(shareOf(row))}%`}>
                   <Box sx={{ width: `${shareOf(row)}%`, bgcolor: row.color }} />
                 </Tooltip>
               ))}
@@ -155,7 +155,7 @@ export default function RubricScorePreview({ rubric, fieldMap }: {
             return (
               <Tooltip
                 key={row.id}
-                title={`${row.source} · ${missing ? 'ยังไม่ได้ตั้งคะแนนเต็ม' : `เต็ม ${format(row.max ?? 0)} คะแนน`}${showWeight && !missing ? ` · น้ำหนัก ${format(row.weight)}` : ''}`}
+                title={`${row.source}: ${missing ? 'ยังไม่ได้ตั้งคะแนนเต็ม' : `เต็ม ${format(row.max ?? 0)} คะแนน`}${showWeight && !missing ? `, น้ำหนัก ${format(row.weight)}` : ''}`}
               >
                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0, maxWidth: 260, cursor: 'default' }}>
                   <Box sx={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, bgcolor: missing ? 'action.disabled' : row.color }} />

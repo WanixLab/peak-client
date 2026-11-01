@@ -17,7 +17,7 @@ export default function RubricConfigPage() {
     <RubricWorkspace
       initialFormId={formId}
       initialVersionId={versionId}
-      backHref={formId ? `/form-management/forms/${formId}?tab=rubric` : undefined}
+      backHref={formId ? `/form-management/forms/${formId}?tab=rubric` : "/form-management/forms"}
       onSelectionChange={(nextFormId, nextVersionId) =>
         router.replace(
           `/form-management/rubric?formId=${nextFormId}&versionId=${nextVersionId}`,
