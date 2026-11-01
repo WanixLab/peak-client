@@ -41,6 +41,7 @@ import {
   selectGroupPermissionSaving,
   updateGroupPermission,
 } from '@/redux/slices/groupPermissionSlice';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 
 export default function EditGroupPermissionPage() {
@@ -48,6 +49,7 @@ export default function EditGroupPermissionPage() {
   const params = useParams<{ id: string }>();
   const dispatch = useAppDispatch();
   const group = useAppSelector(selectCurrentGroupPermission);
+  useBreadcrumbLabel(params.id, group?.id === params.id ? group.name : undefined);
   const groupStatus = useAppSelector(selectCurrentGroupPermissionStatus);
   const saving = useAppSelector(selectGroupPermissionSaving);
   const lookups = useGroupPermissionLookups();
@@ -241,7 +243,7 @@ export default function EditGroupPermissionPage() {
             <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} onClick={leave} disabled={saving}>
               ยกเลิก
             </Button>
-            <Button variant="outlined" color={ACCENT.green} startIcon={SaveOutlinedIcon} onClick={submit(handleSaveDraft)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} onClick={submit(handleSaveDraft)} disabled={saving}>
               บันทึกฉบับร่าง
             </Button>
             <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} onClick={submit(handleSubmit)} disabled={saving}>
