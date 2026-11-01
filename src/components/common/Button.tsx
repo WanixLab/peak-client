@@ -18,8 +18,9 @@ import { componentsConfig } from '@/config';
  * - `ghost`    — no fill until hover; coloured text. For low-emphasis actions.
  * - `link`     — text-only with an underline on hover.
  * - `quiet`    — neutral (secondary text colour) at rest; the accent (icon + fill) only appears on hover.
+ * - `glass`    — translucent white for dark/gradient surfaces; fills with the accent on hover.
  */
-export type ButtonVariant = 'solid' | 'soft' | 'outlined' | 'smooth' | 'ghost' | 'link' | 'quiet';
+export type ButtonVariant = 'solid' | 'soft' | 'outlined' | 'smooth' | 'ghost' | 'link' | 'quiet' | 'glass';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface AppButtonProps
@@ -142,6 +143,15 @@ export default function Button({
       hoverFg = accent;
       hoverBg = alpha(accent, 0.14);
       hoverBorder = 'transparent';
+      break;
+    case 'glass':
+      bg = 'rgba(255,255,255,0.12)';
+      border = 'rgba(255,255,255,0.22)';
+      fg = '#ffffff';
+      hoverBg = accent;
+      hoverBorder = accent;
+      hoverFg = '#ffffff';
+      hoverShadow = `0 6px 16px -6px ${alpha(accent, 0.6)}`;
       break;
     case 'link':
     default:

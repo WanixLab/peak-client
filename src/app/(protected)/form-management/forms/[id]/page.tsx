@@ -703,6 +703,7 @@ export default function FormDetailPage() {
             {canManageRecord &&
               (archived ? (
                 <HeaderAction
+                  intent="restore"
                   icon={RestoreOutlinedIcon}
                   loading={lifecycleAction === "restore"}
                   onClick={() => void handleRestore()}
@@ -713,12 +714,14 @@ export default function FormDetailPage() {
                 <>
                   <HeaderAction
                     tone="secondary"
+                    intent="edit"
                     icon={EditOutlinedIcon}
                     href={editHref(draftVersion.id)}
                   >
                     แก้ไขฉบับร่าง v{draftVersion.version_no}
                   </HeaderAction>
                   <HeaderAction
+                    intent="publish"
                     icon={RocketLaunchOutlinedIcon}
                     loading={publishingVersionId === draftVersion.id}
                     onClick={() => void handlePublishVersion(draftVersion.id)}
@@ -728,6 +731,7 @@ export default function FormDetailPage() {
                 </>
               ) : (
                 <HeaderAction
+                  intent="create"
                   icon={AddRoundedIcon}
                   onClick={openNewVersionDialog}
                 >
