@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Alert,
   Avatar,
@@ -42,6 +43,10 @@ import AppPagination from "@/components/common/AppPagination";
 import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
 import FilterBar from "@/components/common/FilterBar";
+import ViewModeToggle, { type ViewMode } from "@/components/common/ViewModeToggle";
+import FormListTable, {
+  LIST_PAGE_SIZE,
+} from "@/components/form-management/FormListTable";
 import KpiCard from "@/components/common/KpiCard";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
 import PageHeader from "@/components/common/PageHeader";
@@ -57,7 +62,6 @@ import {
   type SortValue,
   type Visibility,
 } from "@/components/form-management/formListQuery";
-import { latestVersion } from "@/components/form-management/formVersions";
 import FormRenderer from "@/components/form-management/renderer/FormRenderer";
 import TagLabel from "@/components/form-management/TagLabel";
 import TagManagementDialog from "@/components/form-management/TagManagementDialog";
@@ -82,6 +86,7 @@ import {
 } from "@/redux/slices/formManagementSlice";
 import FormPublicationStatus, {
   VersionStatusChip,
+  VersionLine,
 } from "@/components/form-management/FormPublicationStatus";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
@@ -121,7 +126,6 @@ function CardField({
 }
 
 function FormCard({ form }: { form: FormDto }) {
-  const version = latestVersion(form);
   const accent = form.is_template ? ACCENT.indigo : ACCENT.violet;
 
   return (
@@ -253,10 +257,8 @@ function FormCard({ form }: { form: FormDto }) {
                 {form.is_private ? "เฉพาะผู้เกี่ยวข้อง" : "ใช้ร่วมกัน"}
               </Box>
             </CardField>
-            <CardField label="เวอร์ชันล่าสุด">
-              {version
-                ? `v${version.version_no} · ${version.name}`
-                : "ยังไม่มีเวอร์ชัน"}
+            <CardField label="เวอร์ชัน">
+              <VersionLine form={form} />
             </CardField>
             <CardField label="สร้างเมื่อ">
               {formatIsoDateTime(form.created_at)}
@@ -701,6 +703,7 @@ export default function FormListPage() {
   const summary = useAppSelector(selectFormsSummary);
   const summaryStatus = useAppSelector(selectFormsSummaryStatus);
   const lookups = useAppSelector(selectFormBuilderLookups);
+  const router = useRouter();
 
   const [search, setSearch] = React.useState("");
   const [keyword, setKeyword] = React.useState("");
@@ -709,6 +712,8 @@ export default function FormListPage() {
   const [categoryId, setCategoryId] = React.useState("all");
   const [sort, setSort] = React.useState<SortValue>("updated_desc");
   const [page, setPage] = React.useState(1);
+  const [viewMode, setViewMode] = React.useState<ViewMode>("card");
+  const pageSize = viewMode === "list" ? LIST_PAGE_SIZE : PAGE_SIZE;
 
   React.useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -721,7 +726,7 @@ export default function FormListPage() {
   const query = React.useMemo<FormListQuery>(() => {
     return {
       page: page - 1,
-      page_size: PAGE_SIZE,
+      page_size: pageSize,
       keyword: keyword || undefined,
       ...SORT_QUERY[sort],
       form_category_id: categoryId === "all" ? undefined : categoryId,
@@ -729,7 +734,7 @@ export default function FormListPage() {
       is_private: visibilityQuery(visibility),
       archived: recordState === "archived",
     };
-  }, [categoryId, keyword, page, recordState, sort, visibility]);
+  }, [categoryId, keyword, page, pageSize, recordState, sort, visibility]);
 
   React.useEffect(() => {
     void dispatch(fetchForms(query));
@@ -843,7 +848,7 @@ export default function FormListPage() {
               }
               caption="รวมฟอร์มที่มีเวอร์ชันเดิมใช้งานอยู่"
               icon={DraftsOutlinedIcon}
-              color={ACCENT.amber}
+              color={ACCENT.slate}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
@@ -858,7 +863,7 @@ export default function FormListPage() {
               }
               caption="ซ่อนจากรายการใช้งาน"
               icon={Inventory2OutlinedIcon}
-              color={ACCENT.slate}
+              color={ACCENT.red}
             />
           </Grid>
         </Grid>
@@ -928,6 +933,15 @@ export default function FormListPage() {
                 minWidth: 150,
               },
             ]}
+            actions={
+              <ViewModeToggle
+                value={viewMode}
+                onChange={(mode) => {
+                  setViewMode(mode);
+                  setPage(1);
+                }}
+              />
+            }
             onReset={resetFilters}
             active={filtersActive}
           />
@@ -954,7 +968,21 @@ export default function FormListPage() {
           </Alert>
         )}
 
-        {loading && forms.length === 0 ? (
+        {viewMode === "list" ? (
+          <FormListTable
+            rows={forms}
+            total={total}
+            page={page}
+            loading={loading}
+            onPageChange={setPage}
+            onRowClick={(row) => router.push(`/form-management/forms/${row.id}`)}
+            noRowsLabel={
+              filtersActive
+                ? "ไม่พบแบบฟอร์มที่ตรงกับตัวกรอง"
+                : "ยังไม่มีแบบฟอร์มในระบบ"
+            }
+          />
+        ) : loading && forms.length === 0 ? (
           <Grid container spacing={2}>
             {Array.from({ length: 6 }).map((_, index) => (
               <Grid key={index} size={{ xs: 12, sm: 6, lg: 4 }}>
@@ -1028,13 +1056,15 @@ export default function FormListPage() {
           </Grid>
         )}
 
-        <AppPagination
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={total}
-          // Stay where the reader is; the cards just swap in place.
-          onPageChange={setPage}
-        />
+        {viewMode === "card" && (
+          <AppPagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={total}
+            // Stay where the reader is; the cards just swap in place.
+            onPageChange={setPage}
+          />
+        )}
       </Stack>
     </>
   );
