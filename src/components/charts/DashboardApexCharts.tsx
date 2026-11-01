@@ -15,17 +15,38 @@ const sharedChart = (fontFamily?: string): ApexOptions['chart'] => ({
   animations: { enabled: true, speed: 500 },
 });
 
-function useChartPalette() {
+/**
+ * ชุดสีกราฟของระบบ แยกตามหน้าที่ของสี:
+ * - `series`  สีแยกชุดข้อมูล (ลำดับคงที่: ม่วงหลัก → ฟ้าอมเขียว)
+ * - `status`  สีสถานะที่สงวนไว้ (เสร็จ / กำลังทำ / รอ-ใกล้ครบ / เลยกำหนด) ห้ามใช้เป็นสีชุดข้อมูลทั่วไป
+ * - `neutral` สีของงานที่ยังไม่มีข้อมูลหรือยังไม่เริ่ม
+ * ทุกชุดผ่านการตรวจ CVD/ความต่างสี/คอนทราสต์ แยกกันทั้งโหมดสว่างและโหมดมืด
+ */
+const CHART_COLORS = {
+  light: {
+    series: ['#6D28D9', '#0891B2'],
+    status: { done: '#10B981', active: '#3B82F6', warning: '#F59E0B', critical: '#EF4444' },
+    neutral: '#94A3B8',
+  },
+  dark: {
+    series: ['#A78BFA', '#22D3EE'],
+    status: { done: '#34D399', active: '#60A5FA', warning: '#FBBF24', critical: '#F87171' },
+    neutral: '#64748B',
+  },
+} as const;
+
+export function useChartPalette() {
   const { mode, systemMode } = useColorScheme();
   const resolvedMode = mode === 'system' ? systemMode : mode;
   return React.useMemo(() => {
     const dark = resolvedMode === 'dark';
     return {
       mode: dark ? 'dark' as const : 'light' as const,
-      textPrimary: dark ? '#E5E7EB' : '#0F172A',
-      textSecondary: dark ? '#94A3B8' : '#64748B',
-      paper: dark ? '#111827' : '#FFFFFF',
-      grid: dark ? '#273449' : '#E2E8F0',
+      textPrimary: dark ? '#F1F0F7' : '#1E293B',
+      textSecondary: dark ? '#A19CB8' : '#64748B',
+      paper: dark ? '#171427' : '#FFFFFF',
+      grid: dark ? '#2A2640' : '#E2E8F0',
+      ...CHART_COLORS[dark ? 'dark' : 'light'],
     };
   }, [resolvedMode]);
 }
@@ -45,22 +66,12 @@ export function WeeklyActivityChart({
 }) {
   const theme = useTheme();
   const chartPalette = useChartPalette();
-  const submittedColor = '#7C3AED';
-  const startedColor = '#38BDF8';
 
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { ...sharedChart(theme.typography.fontFamily), type: 'area' },
-    colors: [submittedColor, startedColor],
-    stroke: { curve: 'smooth', width: [3, 2.5] },
-    fill: {
-      type: 'gradient',
-      gradient: {
-        shadeIntensity: 0.4,
-        opacityFrom: 0.34,
-        opacityTo: 0.015,
-        stops: [0, 88, 100],
-      },
-    },
+    colors: [...chartPalette.series],
+    stroke: { curve: 'smooth', width: 2 },
+    fill: { type: 'solid', opacity: [0.1, 0.06] },
     markers: {
       size: 0,
       hover: { size: 6 },
@@ -70,7 +81,7 @@ export function WeeklyActivityChart({
     dataLabels: { enabled: false },
     grid: {
       borderColor: chartPalette.grid,
-      strokeDashArray: 5,
+      strokeDashArray: 0,
       padding: { left: 4, right: 12, top: 0, bottom: 0 },
     },
     xaxis: {
@@ -145,7 +156,7 @@ export function TaskStatusDonut({
     chart: { ...sharedChart(theme.typography.fontFamily), type: 'donut' },
     labels: segments.map((segment) => segment.label),
     colors: segments.map((segment) => segment.color),
-    stroke: { width: 4, colors: [chartPalette.paper] },
+    stroke: { width: 2, colors: [chartPalette.paper] },
     dataLabels: { enabled: false },
     legend: { show: false },
     plotOptions: {
@@ -165,8 +176,8 @@ export function TaskStatusDonut({
               show: true,
               offsetY: -8,
               color: chartPalette.textPrimary,
-              fontSize: '30px',
-              fontWeight: 800,
+              fontSize: '28px',
+              fontWeight: 700,
               formatter: () => centerValue,
             },
             total: {
@@ -226,9 +237,9 @@ export function CourseProgressChart({
       bar: {
         horizontal: true,
         distributed: true,
-        borderRadius: 7,
+        borderRadius: 4,
         borderRadiusApplication: 'end',
-        barHeight: '48%',
+        barHeight: '44%',
         dataLabels: { position: 'top' },
       },
     },
@@ -237,7 +248,7 @@ export function CourseProgressChart({
       textAnchor: 'start',
       offsetX: 8,
       formatter: (value) => `${Math.round(Number(value))}%`,
-      style: { colors: ['#fff'], fontSize: '11px', fontWeight: 700 },
+      style: { colors: [chartPalette.textPrimary], fontSize: '11px', fontWeight: 600 },
       background: { enabled: false },
     },
     grid: { show: false, padding: { left: 8, right: 28, top: -12, bottom: -12 } },
@@ -252,7 +263,7 @@ export function CourseProgressChart({
     yaxis: {
       labels: {
         maxWidth: 90,
-        style: { colors: chartPalette.textPrimary, fontSize: '12px', fontWeight: 650 },
+        style: { colors: chartPalette.textPrimary, fontSize: '12px', fontWeight: 600 },
       },
     },
     tooltip: { theme: chartPalette.mode, y: { formatter: (value) => `${value}% เสร็จสิ้น` } },
@@ -292,11 +303,11 @@ export function EvaluatorWorkloadChart({
 
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { ...sharedChart(theme.typography.fontFamily), type: 'bar', stacked: true },
-    colors: ['#F59E0B', '#2563EB'],
+    colors: [chartPalette.status.warning, chartPalette.status.active],
     plotOptions: {
       bar: {
         horizontal: true,
-        borderRadius: 6,
+        borderRadius: 4,
         borderRadiusApplication: 'end',
         borderRadiusWhenStacked: 'last',
         barHeight: '52%',
@@ -375,7 +386,7 @@ export function AssignmentTimelineChart({
       bar: {
         horizontal: true,
         distributed: true,
-        borderRadius: 6,
+        borderRadius: 4,
         borderRadiusApplication: 'around',
         barHeight: '46%',
         rangeBarGroupRows: true,

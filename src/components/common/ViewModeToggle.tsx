@@ -25,7 +25,7 @@ export default function ViewModeToggle({
       sx={(theme) => ({
         p: 0.5,
         gap: 0.5,
-        borderRadius: 2.5,
+        borderRadius: 1.5,
         border: '1px solid',
         borderColor: 'divider',
         bgcolor: 'background.paper',
@@ -34,7 +34,7 @@ export default function ViewModeToggle({
           {
             border: 0,
             m: 0,
-            borderRadius: 2,
+            borderRadius: 1.25,
           },
         '& .MuiToggleButton-root': {
           px: 1,

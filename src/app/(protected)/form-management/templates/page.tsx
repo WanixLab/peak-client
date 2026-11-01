@@ -49,6 +49,7 @@ import FormListTable, {
 import KpiCard from "@/components/common/KpiCard";
 import PageHeader from "@/components/common/PageHeader";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
+import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import { versionToDraft } from "@/components/form-management/builder/formDraftAdapter";
 import {
@@ -205,7 +206,7 @@ function TemplateCard({
               placeItems: "center",
               width: 40,
               height: 40,
-              borderRadius: 2,
+              borderRadius: 1.25,
               bgcolor: alpha(ACCENT.indigo, 0.1),
               color: ACCENT.indigo,
               flexShrink: 0,
@@ -604,10 +605,12 @@ export default function TemplateLibraryPage() {
   );
   const firstLoad = loading && templates.length === 0;
 
+  if (firstLoad) return <PageSkeleton variant="cards" />;
+
   return (
     <>
       <PageLoadingOverlay
-        open={firstLoad || instantiating}
+        open={instantiating}
         title={
           instantiating ? "กำลังสร้างแบบฟอร์มจากแม่แบบ" : "กำลังโหลดคลังแม่แบบ"
         }
@@ -619,7 +622,7 @@ export default function TemplateLibraryPage() {
       />
       <Stack spacing={3}>
         <PageHeader
-          eyebrow="TEMPLATE LIBRARY"
+          eyebrow="คลังแม่แบบ"
           title="คลังแม่แบบฟอร์ม"
           description="เลือกแม่แบบที่พร้อมใช้งานเพื่อสร้างแบบฟอร์มฉบับร่างใหม่ โดยต้นฉบับจะไม่ถูกแก้ไข"
           icon={ViewQuiltOutlinedIcon}
@@ -865,7 +868,7 @@ export default function TemplateLibraryPage() {
                     placeItems: "center",
                     width: 64,
                     height: 64,
-                    borderRadius: 3,
+                    borderRadius: 1.5,
                     color: ACCENT.indigo,
                     bgcolor: alpha(ACCENT.indigo, 0.1),
                   }}
@@ -1021,7 +1024,7 @@ export default function TemplateLibraryPage() {
               <Box
                 sx={{
                   p: 1.5,
-                  borderRadius: 2,
+                  borderRadius: 1.25,
                   bgcolor: alpha(ACCENT.indigo, 0.07),
                 }}
               >

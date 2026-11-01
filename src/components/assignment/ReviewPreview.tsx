@@ -23,8 +23,8 @@ export function ReviewFlowNode({
         p: 1.5,
         border: '1px solid',
         borderColor: alpha(color, 0.16),
-        borderRadius: 2,
-        background: `linear-gradient(135deg, ${alpha(color, 0.09)}, ${alpha(color, 0.025)})`,
+        borderRadius: 1.5,
+        background: alpha(color, 0.05),
       }}
     >
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>

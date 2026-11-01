@@ -136,7 +136,7 @@ export default function Sidebar() {
           selected={active}
           onClick={onNavigate}
           sx={{
-            borderRadius: 2,
+            borderRadius: 1.25,
             minHeight: 44,
             justifyContent: mini ? 'center' : 'flex-start',
             pr: mini ? 1.5 : 2,
@@ -188,7 +188,7 @@ export default function Sidebar() {
             }
             selected={mini && parentActive}
             sx={{
-              borderRadius: 2,
+              borderRadius: 1.25,
               minHeight: 44,
               justifyContent: mini ? 'center' : 'flex-start',
               px: mini ? 1.5 : 2,

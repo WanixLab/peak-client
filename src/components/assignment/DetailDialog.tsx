@@ -53,7 +53,7 @@ export default function DetailDialog({ a, onClose, onViewSeries }: {
     <Dialog open={Boolean(a)} onClose={onClose} fullWidth maxWidth="sm" scroll="paper">
       <DialogTitle sx={{ pb: 1 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Avatar variant="rounded" sx={{ bgcolor: alpha(typeMeta.color, 0.14), color: typeMeta.color, borderRadius: 2 }}>
+          <Avatar variant="rounded" sx={{ bgcolor: alpha(typeMeta.color, 0.14), color: typeMeta.color, borderRadius: 1.25 }}>
             <AssignmentIndIcon />
           </Avatar>
           <Box sx={{ minWidth: 0 }}>

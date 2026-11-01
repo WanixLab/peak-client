@@ -51,7 +51,7 @@ export default function LevelScoring({ criteria, value, onChange, readOnly, colo
                         disabled={readOnly}
                         onClick={() => onChange({ ...value, [criterion.id]: level.id })}
                         sx={{
-                          p: 1.25, borderRadius: 2, border: 2, textAlign: 'left',
+                          p: 1.25, borderRadius: 1.25, border: 2, textAlign: 'left',
                           display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start',
                           borderColor: selected ? color : missing ? 'error.main' : 'divider',
                           bgcolor: selected ? alpha(color, 0.08) : 'transparent',

@@ -228,7 +228,7 @@ export function FormDialogShell({
       onClose={close}
       fullWidth
       maxWidth={maxWidth}
-      sx={{ '& .MuiDialog-paper': { borderRadius: 3 } }}
+      sx={{ '& .MuiDialog-paper': { borderRadius: 1.5 } }}
     >
       <DialogTitle sx={{ pb: 1 }}>
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
@@ -237,7 +237,7 @@ export function FormDialogShell({
             sx={{
               width: 40,
               height: 40,
-              borderRadius: 2,
+              borderRadius: 2.25,
               bgcolor: alpha(iconColor, 0.12),
               color: iconColor,
             }}

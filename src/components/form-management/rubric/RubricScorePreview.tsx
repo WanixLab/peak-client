@@ -23,7 +23,7 @@ function Stat({ label, value, hint }: { label: string; value: React.ReactNode; h
     <Box
       sx={{
         display: 'inline-flex', alignItems: 'baseline', gap: 0.75, px: 1.5, py: 0.75,
-        borderRadius: 2, bgcolor: 'action.hover', whiteSpace: 'nowrap',
+        borderRadius: 1.25, bgcolor: 'action.hover', whiteSpace: 'nowrap',
       }}
     >
       <Typography variant="caption" color="text.secondary">{label}</Typography>

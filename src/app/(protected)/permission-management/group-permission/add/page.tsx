@@ -10,7 +10,7 @@ import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import PageHeader from '@/components/common/PageHeader';
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
@@ -127,10 +127,7 @@ export default function AddGroupPermissionPage() {
       />
 
       {!lookups.ready ? (
-        <PageLoadingOverlay
-          title="กำลังเตรียมแบบฟอร์มกลุ่มสิทธิ์"
-          description="ระบบกำลังโหลดเมนู สมาชิก และขอบเขตข้อมูลที่เลือกได้"
-        />
+        <PageSkeleton variant="form" header={false} />
       ) : (
         <Stack spacing={2.5}>
           <GroupInfoSection

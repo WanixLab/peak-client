@@ -78,7 +78,7 @@ export default function SortableField({
         transform: CSS.Transform.toString(transform),
         transition: `${transition ?? ""}, border-color .15s ease, box-shadow .15s ease`,
         opacity: isDragging ? 0.45 : 1,
-        borderRadius: 2.5,
+        borderRadius: 1.5,
         borderColor: selected ? alpha(theme.palette.primary.main, 0.6) : "divider",
         boxShadow: selected ? `0 0 0 3px ${alpha(theme.palette.primary.main, 0.08)}` : "none",
         bgcolor: "background.paper",
@@ -335,7 +335,7 @@ export default function SortableField({
             <Box
               sx={{
                 p: 1.5,
-                borderRadius: 2,
+                borderRadius: 1.25,
                 bgcolor: field.scoring.enabled ? alpha(ACCENT.amber, 0.06) : "action.hover",
                 transition: "background-color .15s ease",
               }}

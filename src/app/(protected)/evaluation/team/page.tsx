@@ -9,7 +9,7 @@ export default function TeamEvaluationsPage() {
   return (
     <EvaluationTaskBoard
       title="การประเมินทีม"
-      eyebrow="TEAM EVALUATIONS"
+      eyebrow="การประเมินทีม"
       icon={GroupsOutlinedIcon}
       description="ประเมินทีมที่ได้รับมอบหมาย ดูรายชื่อสมาชิกของแต่ละทีม และตรวจสอบรายการที่ส่งแล้ว"
       groupOnly

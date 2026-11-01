@@ -437,7 +437,7 @@ export default function MenuAccessSection({
             flexGrow: 1,
             minWidth: 0,
             width: '100%',
-            borderRadius: 2,
+            borderRadius: 1.25,
             border: '1px solid',
             borderColor: 'divider',
             overflow: 'hidden',

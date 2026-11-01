@@ -40,6 +40,7 @@ import Chip from "@/components/common/Chip";
 import KpiCard from "@/components/common/KpiCard";
 import PageHeader from "@/components/common/PageHeader";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
+import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import type {
   FormDto,
@@ -168,7 +169,7 @@ function FieldScoreChips({ field }: { field: FieldChoice }) {
 
 /** Criterion card: hairline border, soft lift on hover. */
 const criterionCardSx = {
-  borderRadius: 2.5,
+  borderRadius: 1.5,
   borderColor: "divider",
   transition: "border-color 150ms ease, box-shadow 150ms ease",
   "&:hover": {
@@ -664,17 +665,19 @@ export default function RubricWorkspace({
       0,
     ) ?? 0) + 1;
 
+  if (!embedded && initialLoading) return <PageSkeleton variant="detail" />;
+
   return (
     <>
       <PageLoadingOverlay
-        open={(!embedded && initialLoading) || saving}
+        open={saving}
         title={saving ? "กำลังบันทึกชุดเกณฑ์" : "กำลังโหลดชุดเกณฑ์"}
         description="กำลังเชื่อมข้อมูลแบบฟอร์ม เกณฑ์ และระดับคะแนนกับเซิร์ฟเวอร์"
       />
       <Stack spacing={2.5}>
         {!embedded && (
           <PageHeader
-            eyebrow="RUBRIC CONFIG"
+            eyebrow="ตั้งค่าเกณฑ์การให้คะแนน"
             title="ตั้งค่าเกณฑ์การให้คะแนน"
             description="กำหนดสูตร ผูกหัวข้อกับคำถาม ถ่วงน้ำหนัก และอธิบายระดับคะแนนแยกตามเวอร์ชันแบบฟอร์ม"
             icon={RuleIcon}
@@ -1713,7 +1716,7 @@ export default function RubricWorkspace({
                                 textAlign: "center",
                                 border: "1px dashed",
                                 borderColor: "divider",
-                                borderRadius: 3,
+                                borderRadius: 1.5,
                               }}
                             >
                               <ScaleIcon

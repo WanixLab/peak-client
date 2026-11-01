@@ -171,7 +171,7 @@ export default function CoursesPage() {
               sx={{
                 width: 34,
                 height: 34,
-                borderRadius: 1.5,
+                borderRadius: 2.25,
                 bgcolor: alpha(ACCENT.violet, 0.12),
                 color: ACCENT.violet,
               }}
@@ -328,7 +328,7 @@ export default function CoursesPage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader
-        eyebrow="ACADEMIC DATA"
+        eyebrow="ข้อมูลวิชาการ"
         icon={MenuBookIcon}
         gradientTo={ACCENT.violet}
         title="รายวิชา"

@@ -15,7 +15,7 @@ import ThemeToggle from '@/components/layout/ThemeToggle';
  * dark scheme overriding it through `theme.applyStyles('dark', …)`. The layers
  * themselves just read `var(--auth-*)`, so light and dark share one DOM.
  * Palette is derived from `src/config/theme.config.json` (primary #6D28D9 /
- * secondary #7c3aed).
+ * secondary #8B5CF6).
  *
  * All motion uses only `transform` / `opacity` so it stays on the compositor,
  * and every animated layer is disabled under `prefers-reduced-motion`.

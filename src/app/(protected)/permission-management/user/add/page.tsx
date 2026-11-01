@@ -7,7 +7,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import PageHeader from '@/components/common/PageHeader';
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
 import UserForm, {
   allowedUserStatuses,
@@ -106,10 +106,7 @@ export default function AddUserPage() {
 
   if (loading) {
     return (
-      <PageLoadingOverlay
-        title="กำลังเตรียมแบบฟอร์มผู้ใช้งาน"
-        description="ระบบกำลังโหลดประเภทและสถานะสำหรับผู้ใช้งานใหม่"
-      />
+      <PageSkeleton variant="form" />
     );
   }
 

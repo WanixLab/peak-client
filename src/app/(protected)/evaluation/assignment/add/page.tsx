@@ -306,7 +306,7 @@ export default function AddAssignmentPage() {
                   color: ACCENT.violet,
                   width: 44,
                   height: 44,
-                  borderRadius: 2,
+                  borderRadius: 2.25,
                   fontWeight: 700,
                 }}
               >
@@ -561,10 +561,10 @@ export default function AddAssignmentPage() {
                   p: { xs: 1.75, sm: 2 },
                   border: '1px solid',
                   borderColor: draft.splitByTopic ? alpha(ACCENT.violet, 0.38) : 'divider',
-                  borderRadius: 2.25,
+                  borderRadius: 1.5,
                   cursor: 'pointer',
                   background: draft.splitByTopic
-                    ? `linear-gradient(135deg, ${alpha(ACCENT.violet, 0.09)}, ${alpha(ACCENT.blue, 0.045)})`
+                    ? alpha(ACCENT.violet, 0.07)
                     : 'transparent',
                   boxShadow: draft.splitByTopic
                     ? `0 12px 30px -24px ${alpha(ACCENT.violet, 0.85)}`
@@ -588,7 +588,7 @@ export default function AddAssignmentPage() {
                       height: 44,
                       bgcolor: alpha(ACCENT.violet, 0.13),
                       color: ACCENT.violet,
-                      borderRadius: 2,
+                      borderRadius: 2.25,
                     }}
                   >
                     <RuleIcon />
@@ -632,7 +632,7 @@ export default function AddAssignmentPage() {
                   <Box
                     sx={{
                       p: { xs: 1.5, sm: 2 },
-                      borderRadius: 2,
+                      borderRadius: 1.25,
                       bgcolor: alpha(ACCENT.violet, 0.045),
                       border: '1px solid',
                       borderColor: alpha(ACCENT.violet, 0.12),
@@ -673,7 +673,7 @@ export default function AddAssignmentPage() {
                             borderColor: draft.evaluators.includes(draft.topicOwner[c.label])
                               ? alpha(ACCENT.green, 0.24)
                               : 'divider',
-                            borderRadius: 2,
+                            borderRadius: 1.25,
                             bgcolor: draft.evaluators.includes(draft.topicOwner[c.label])
                               ? alpha(ACCENT.green, 0.025)
                               : 'background.paper',
@@ -766,7 +766,7 @@ export default function AddAssignmentPage() {
                               sx={{
                                 p: 1.5,
                                 height: '100%',
-                                borderRadius: 2,
+                                borderRadius: 1.25,
                                 bgcolor: alpha(ACCENT.violet, 0.05),
                                 border: '1px solid',
                                 borderColor: alpha(ACCENT.violet, 0.12),
@@ -921,7 +921,7 @@ export default function AddAssignmentPage() {
                   overflow: 'hidden',
                   border: '1px solid',
                   borderColor: alpha(ACCENT.violet, 0.14),
-                  borderRadius: 2.5,
+                  borderRadius: 1.5,
                   boxShadow: `0 18px 48px -34px ${alpha(ACCENT.violet, 0.8)}`,
                 }}
               >
@@ -929,7 +929,7 @@ export default function AddAssignmentPage() {
                   sx={{
                     px: { xs: 2, sm: 2.5 },
                     py: 2,
-                    background: `linear-gradient(120deg, ${ACCENT.violet}, ${ACCENT.blue})`,
+                    background: ACCENT.violet,
                   }}
                 >
                   <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
@@ -942,7 +942,7 @@ export default function AddAssignmentPage() {
                         color: '#fff',
                         border: '1px solid',
                         borderColor: alpha('#fff', 0.22),
-                        borderRadius: 2,
+                        borderRadius: 1.25,
                       }}
                     >
                       <FactCheckIcon sx={{ fontSize: 23 }} />
@@ -1086,7 +1086,7 @@ export default function AddAssignmentPage() {
                         <Box
                           sx={{
                             p: 1.75,
-                            borderRadius: 2,
+                            borderRadius: 1.25,
                             bgcolor: alpha(ACCENT.violet, 0.045),
                             border: '1px solid',
                             borderColor: alpha(ACCENT.violet, 0.12),

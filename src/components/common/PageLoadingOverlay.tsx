@@ -49,7 +49,7 @@ export default function PageLoadingOverlay({
           py: { xs: 3, sm: 3.5 },
           border: '1px solid',
           borderColor: alpha(theme.palette.primary.main, 0.16),
-          borderRadius: 3,
+          borderRadius: 1.5,
           backgroundColor: alpha(theme.palette.background.paper, 0.96),
           boxShadow: `0 24px 70px ${alpha('#0f172a', 0.24)}`,
           textAlign: 'center',

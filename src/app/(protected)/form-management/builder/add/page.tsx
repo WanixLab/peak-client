@@ -15,6 +15,7 @@ import {
   HeaderBackAction,
 } from "@/components/common/PageHeaderActions";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
+import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import BuilderWorkflowGuide from "@/components/form-management/builder/BuilderWorkflowGuide";
 import FormBuilderCanvas from "@/components/form-management/builder/FormBuilderCanvas";
@@ -130,7 +131,7 @@ export default function AddFormBuilderPage() {
     return (
       <Stack spacing={2.5}>
         <PageHeader
-          eyebrow="FORM BUILDER"
+          eyebrow="สร้างแบบฟอร์ม"
           title="สร้างแบบฟอร์ม"
           description="หน้านี้ใช้สำหรับสร้างโครงสร้างแบบฟอร์ม"
           icon={DynamicFormOutlinedIcon}
@@ -155,10 +156,7 @@ export default function AddFormBuilderPage() {
 
   if (lookupsStatus === "loading" || lookupsStatus === "idle") {
     return (
-      <PageLoadingOverlay
-        title={`กำลังเตรียมหน้าสร้าง${noun}`}
-        description="กำลังโหลดประเภทฟอร์ม หน่วยงาน แท็ก สถานะ และ schema จากระบบ"
-      />
+      <PageSkeleton variant="form" />
     );
   }
 
@@ -166,7 +164,7 @@ export default function AddFormBuilderPage() {
     return (
       <Stack spacing={2}>
         <PageHeader
-          eyebrow="FORM BUILDER"
+          eyebrow="สร้างแบบฟอร์ม"
           title={`สร้าง${noun}`}
           description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
           icon={DynamicFormOutlinedIcon}
@@ -201,7 +199,7 @@ export default function AddFormBuilderPage() {
       />
       <Stack spacing={2.5}>
         <PageHeader
-          eyebrow="FORM BUILDER"
+          eyebrow="สร้างแบบฟอร์ม"
           title={`สร้าง${noun}`}
           description={
             draft.is_template

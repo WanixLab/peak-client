@@ -71,7 +71,7 @@ function ActionCard({ action }: { action: QuickActionItem }) {
         textDecoration: 'none',
         height: '100%',
         p: 2.25,
-        borderRadius: 2,
+        borderRadius: 1.25,
         border: 'none',
         transition: 'box-shadow .2s ease, transform .2s ease',
         boxShadow: SHADOW.base,

@@ -98,7 +98,7 @@ export default function PublicHelpCenter() {
       <Box
         sx={(theme) => ({
           color: '#fff',
-          background: `linear-gradient(125deg, ${theme.palette.primary.dark}, ${ACCENT.violet} 55%, ${ACCENT.blue})`,
+          background: theme.palette.primary.dark,
           position: 'relative',
           overflow: 'hidden',
           '&::before': {
@@ -161,7 +161,7 @@ export default function PublicHelpCenter() {
                   '& .MuiOutlinedInput-root': {
                     bgcolor: '#fff',
                     color: '#22223b',
-                    borderRadius: 2,
+                    borderRadius: 1.25,
                     boxShadow: '0 14px 30px rgba(17,24,39,.2)',
                     '& fieldset': { border: 0 },
                   },
@@ -248,7 +248,7 @@ export default function PublicHelpCenter() {
                           sx={{
                             width: 48,
                             height: 48,
-                            borderRadius: 2,
+                            borderRadius: 2.25,
                             display: 'grid',
                             placeItems: 'center',
                             color: topic.color,
@@ -365,7 +365,7 @@ export default function PublicHelpCenter() {
                           sx={{
                             width: 42,
                             height: 42,
-                            borderRadius: 2,
+                            borderRadius: 2.25,
                             display: 'grid',
                             placeItems: 'center',
                             color: channel.color,

@@ -95,7 +95,7 @@ function FormObjectTemplate({
         overflow: 'hidden',
         border: '1px solid',
         borderColor: 'divider',
-        borderRadius: 3,
+        borderRadius: 1.5,
         bgcolor: 'background.paper',
         outline: 'none',
       }, ...(Array.isArray(sectionSx) ? sectionSx : [sectionSx])]}
@@ -227,7 +227,7 @@ export default function FormRenderer({
               overflow: 'hidden',
               border: '1px solid',
               borderColor: 'divider',
-              borderRadius: 3,
+              borderRadius: 1.5,
               bgcolor: 'background.paper',
             }, ...(Array.isArray(headerSx) ? headerSx : [headerSx])]}
           >
