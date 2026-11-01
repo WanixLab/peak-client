@@ -9,9 +9,7 @@ import {
   Card,
   CardActionArea,
   CardContent,
-  Divider,
   Grid,
-  IconButton,
   LinearProgress,
   MenuItem,
   Skeleton,
@@ -23,7 +21,6 @@ import {
 import { alpha } from "@mui/material/styles";
 import AddIcon from "@mui/icons-material/AddRounded";
 import AutoFixIcon from "@mui/icons-material/AutoFixHighOutlined";
-import CheckIcon from "@mui/icons-material/CheckCircleRounded";
 import DeleteIcon from "@mui/icons-material/DeleteOutlineRounded";
 import EditIcon from "@mui/icons-material/EditOutlined";
 import FormulaIcon from "@mui/icons-material/FunctionsOutlined";
@@ -35,6 +32,7 @@ import ScaleIcon from "@mui/icons-material/ScaleOutlined";
 import TuneIcon from "@mui/icons-material/TuneRounded";
 import ArrowBackIcon from "@mui/icons-material/ArrowBackRounded";
 import { alert } from "@/components/alert/AlertProvider";
+import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
 import KpiCard from "@/components/common/KpiCard";
@@ -78,7 +76,7 @@ import {
 } from "@/services/scoringRubricService";
 import * as statusService from "@/services/statusService";
 import { ACCENT } from "@/theme/accents";
-import { softCard } from "@/theme/surfaces";
+import { softCard, selectableCard } from "@/theme/surfaces";
 import CriterionDialog from "./CriterionDialog";
 import FieldScoringDialog from "./FieldScoringDialog";
 import LevelDialog from "./LevelDialog";
@@ -99,6 +97,88 @@ import {
 const formatPercent = (value: number) => `${Number(value.toFixed(2))}%`;
 
 /** Small neutral square for a criterion / level number. */
+/** A linked question's scoring as small chips: one per option, or the range. */
+function FieldScoreChips({ field }: { field: FieldChoice }) {
+  const chipSx = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 0.75,
+    px: 1,
+    py: 0.25,
+    borderRadius: 1.5,
+    bgcolor: "action.hover",
+    typography: "caption",
+    whiteSpace: "nowrap",
+  } as const;
+  const scoreSx = {
+    fontWeight: 700,
+    color: ACCENT.cyan,
+    fontVariantNumeric: "tabular-nums",
+  } as const;
+  if (field.scoringType === "option" && field.options.length) {
+    return (
+      <>
+        {field.options.map((option) => (
+          <Box key={option.label} sx={chipSx}>
+            {option.label}
+            <Box component="span" sx={scoreSx}>
+              {option.score ?? "–"}
+            </Box>
+          </Box>
+        ))}
+      </>
+    );
+  }
+  return (
+    <Box sx={chipSx}>
+      <Box component="span" sx={scoreSx}>
+        {fieldScoreSummary(field)}
+      </Box>
+    </Box>
+  );
+}
+
+/** Criterion card: hairline border, soft lift on hover. */
+const criterionCardSx = {
+  borderRadius: 2.5,
+  borderColor: "divider",
+  transition: "border-color 150ms ease, box-shadow 150ms ease",
+  "&:hover": {
+    borderColor: alpha(ACCENT.violet, 0.3),
+    boxShadow: "0 6px 18px -10px rgba(15,23,42,0.25)",
+  },
+} as const;
+
+/** Weight in a criterion's meta line, set apart from the linked question. */
+const criterionWeightSx = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 0.5,
+  flexShrink: 0,
+  ml: 1,
+  pl: 1.5,
+  borderLeft: "1px solid",
+  borderColor: "divider",
+  typography: "caption",
+  whiteSpace: "nowrap",
+  fontVariantNumeric: "tabular-nums",
+  "& b": { color: "text.primary", fontWeight: 600 },
+} as const;
+
+/** Round, brand-tinted criterion number. */
+const criterionNumberSx = {
+  width: 30,
+  height: 30,
+  flexShrink: 0,
+  display: "grid",
+  placeItems: "center",
+  borderRadius: "50%",
+  bgcolor: alpha(ACCENT.violet, 0.1),
+  color: ACCENT.violet,
+  fontSize: 13,
+  fontWeight: 700,
+} as const;
+
 const numberBadgeSx = {
   width: 28,
   height: 28,
@@ -546,7 +626,7 @@ export default function RubricWorkspace({
         title={saving ? "กำลังบันทึกชุดเกณฑ์" : "กำลังโหลดชุดเกณฑ์"}
         description="กำลังเชื่อมข้อมูลแบบฟอร์ม เกณฑ์ และระดับคะแนนกับเซิร์ฟเวอร์"
       />
-      <Stack spacing={3}>
+      <Stack spacing={2.5}>
         {!embedded && (
           <PageHeader
             eyebrow="RUBRIC CONFIG"
@@ -747,10 +827,22 @@ export default function RubricWorkspace({
           </Grid>
         )}
 
+        {/* Full-width above the rubric list and its criteria. */}
+        {selected && selected.rubric_criteria.length > 0 && (
+          <RubricScorePreview rubric={selected} fieldMap={fieldMap} />
+        )}
+
         <Grid container spacing={2.5}>
           <Grid size={{ xs: 12, lg: 4 }}>
             <Card sx={[softCard, { height: "100%" }]}>
-              <CardContent sx={{ p: 2.5 }}>
+              <CardContent
+                sx={{
+                  p: 2.5,
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
                 <Stack
                   direction="row"
                   sx={{
@@ -769,16 +861,32 @@ export default function RubricWorkspace({
                   </Box>
                   {editable && (
                     <Tooltip title="สร้างชุดเกณฑ์">
-                      <IconButton
+                      <Button
+                        variant="quiet"
+                        iconOnly
+                        size="md"
+                        color={ACCENT.violet}
+                        startIcon={AddIcon}
                         onClick={() => openRubric(null)}
-                        sx={{ color: ACCENT.violet }}
-                      >
-                        <AddIcon />
-                      </IconButton>
+                      />
                     </Tooltip>
                   )}
                 </Stack>
-                <Stack spacing={1.25}>
+                <Stack
+                  spacing={1.25}
+                  // Long lists scroll inside the card (items keep their height); padding keeps the selected ring visible.
+                  // On wide screens the list fills the card, which is as tall as the rubric detail beside it;
+                  // a zero flex-basis keeps the list from stretching that height itself.
+                  sx={{
+                    maxHeight: { xs: 520, lg: "none" },
+                    flex: { lg: "1 1 0" },
+                    minHeight: { lg: 240 },
+                    overflowY: "auto",
+                    m: -0.5,
+                    p: 0.5,
+                    "& > *": { flexShrink: 0 },
+                  }}
+                >
                   {loading ? (
                     [1, 2, 3].map((item) => (
                       <Skeleton key={item} variant="rounded" height={105} />
@@ -787,68 +895,103 @@ export default function RubricWorkspace({
                     rubrics.map((item) => {
                       const active = item.id === rubricId;
                       const total = rubricWeight(item);
+                      const ModeIcon =
+                        SCORING_MODE_META[item.scoring_mode].Icon;
+                      const modeColor =
+                        item.scoring_mode === "FIELD"
+                          ? ACCENT.cyan
+                          : ACCENT.violet;
                       return (
                         <Card
                           key={item.id}
                           variant="outlined"
-                          sx={{
-                            borderRadius: 2,
-                            borderColor: active
-                              ? alpha(ACCENT.violet, 0.55)
-                              : "divider",
-                            borderLeftWidth: 3,
-                            borderLeftColor: active ? ACCENT.violet : "divider",
-                            bgcolor: active
-                              ? alpha(ACCENT.violet, 0.06)
-                              : "transparent",
-                          }}
+                          sx={selectableCard(active)}
                         >
                           <CardActionArea
                             onClick={() => setRubricId(item.id)}
-                            sx={{ px: 1.75, py: 1.5 }}
+                            sx={{
+                              px: 1.75,
+                              py: 1.5,
+                              display: "flex",
+                              alignItems: "flex-start",
+                              gap: 1.5,
+                            }}
                           >
-                            <Typography
-                              variant="body2"
-                              noWrap
-                              sx={{ fontWeight: 600 }}
-                            >
-                              {item.name}
-                            </Typography>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              sx={{ display: "block" }}
-                            >
-                              {SCORING_MODE_META[item.scoring_mode].short} ·{" "}
-                              {FORMULA_LABEL[item.formula_type]}
-                            </Typography>
-                            <Stack
-                              direction="row"
+                            {/* Badge shows how this rubric scores: answers vs chosen levels. */}
+                            <Box
                               sx={{
-                                mt: 1,
-                                justifyContent: "space-between",
-                                alignItems: "center",
+                                display: "grid",
+                                placeItems: "center",
+                                width: 36,
+                                height: 36,
+                                flexShrink: 0,
+                                borderRadius: 1.75,
+                                bgcolor: alpha(modeColor, 0.12),
+                                color: modeColor,
                               }}
                             >
+                              <ModeIcon sx={{ fontSize: 19 }} />
+                            </Box>
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Stack
+                                direction="row"
+                                spacing={1}
+                                sx={{ alignItems: "center", minWidth: 0 }}
+                              >
+                                <Typography
+                                  variant="body2"
+                                  noWrap
+                                  sx={{ fontWeight: 600, minWidth: 0 }}
+                                >
+                                  {item.name}
+                                </Typography>
+                                <Chip
+                                  label={item.statuses.name}
+                                  size="sm"
+                                  color={
+                                    item.statuses.code === ACTIVE_STATUS_CODE
+                                      ? ACCENT.green
+                                      : ACCENT.slate
+                                  }
+                                  variant="plain"
+                                />
+                              </Stack>
                               <Typography
                                 variant="caption"
                                 color="text.secondary"
+                                sx={{ display: "block" }}
                               >
-                                {item.rubric_criteria.length} หัวข้อ
+                                {SCORING_MODE_META[item.scoring_mode].short} ·{" "}
+                                {FORMULA_LABEL[item.formula_type]}
                               </Typography>
-                              <Typography
-                                variant="caption"
+                              <Stack
+                                direction="row"
                                 sx={{
-                                  fontWeight: 600,
-                                  color:
-                                    Math.abs(total - 100) < 0.001
-                                      ? "success.main"
-                                      : "warning.main",
+                                  mt: 1,
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
                                 }}
                               >
-                                น้ำหนัก {formatPercent(total)}
-                              </Typography>
-                            </Stack>
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                >
+                                  {item.rubric_criteria.length} หัวข้อ
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    fontWeight: 600,
+                                    color:
+                                      Math.abs(total - 100) < 0.001
+                                        ? "success.main"
+                                        : "warning.main",
+                                  }}
+                                >
+                                  น้ำหนัก {formatPercent(total)}
+                                </Typography>
+                              </Stack>
+                            </Box>
                           </CardActionArea>
                         </Card>
                       );
@@ -890,73 +1033,94 @@ export default function RubricWorkspace({
                       sx={{ alignItems: "flex-start" }}
                     >
                       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                        <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                          {selected.name}
-                        </Typography>
+                        <Stack
+                          direction="row"
+                          spacing={1}
+                          sx={{ alignItems: "center", flexWrap: "wrap" }}
+                        >
+                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                            {selected.name}
+                          </Typography>
+                          <Chip
+                            label={selected.statuses.name}
+                            size="sm"
+                            color={
+                              selected.statuses.code === ACTIVE_STATUS_CODE
+                                ? ACCENT.green
+                                : ACCENT.slate
+                            }
+                            variant="plain"
+                          />
+                        </Stack>
+                        <Stack
+                          direction="row"
+                          sx={{
+                            mt: 0.75,
+                            columnGap: 2.5,
+                            rowGap: 0.5,
+                            flexWrap: "wrap",
+                            color: "text.secondary",
+                          }}
+                        >
+                          {[
+                            {
+                              Icon: SCORING_MODE_META[selected.scoring_mode]
+                                .Icon,
+                              text: SCORING_MODE_META[selected.scoring_mode]
+                                .label,
+                            },
+                            {
+                              Icon: FormulaIcon,
+                              text: FORMULA_LABEL[selected.formula_type],
+                            },
+                            {
+                              Icon: FlagOutlinedIcon,
+                              text:
+                                selected.pass_threshold == null
+                                  ? "ไม่กำหนดเกณฑ์ผ่าน"
+                                  : `ผ่านเมื่อ ≥ ${num(selected.pass_threshold)}%`,
+                            },
+                          ].map(({ Icon, text }) => (
+                            <Stack
+                              key={text}
+                              direction="row"
+                              spacing={0.75}
+                              sx={{ alignItems: "center" }}
+                            >
+                              <Icon sx={{ fontSize: 16 }} />
+                              <Typography variant="body2">{text}</Typography>
+                            </Stack>
+                          ))}
+                        </Stack>
                         {selected.description && (
                           <Typography
                             variant="body2"
                             color="text.secondary"
-                            sx={{ mt: 0.5 }}
+                            sx={{ mt: 1 }}
                           >
                             {selected.description}
                           </Typography>
                         )}
-                        <Stack
-                          direction="row"
-                          sx={{ mt: 1.5, gap: 0.75, flexWrap: "wrap" }}
-                        >
-                          <Chip
-                            label={
-                              SCORING_MODE_META[selected.scoring_mode].label
-                            }
-                            icon={SCORING_MODE_META[selected.scoring_mode].Icon}
-                            color={
-                              selected.scoring_mode === "FIELD"
-                                ? ACCENT.cyan
-                                : ACCENT.violet
-                            }
-                            variant="plain"
-                          />
-                          <Chip
-                            label={FORMULA_LABEL[selected.formula_type]}
-                            icon={FormulaIcon}
-                            color={ACCENT.slate}
-                            variant="plain"
-                          />
-                          <Chip
-                            label={selected.statuses.name}
-                            color={
-                              selected.statuses.code === ACTIVE_STATUS_CODE
-                                ? ACCENT.green
-                                : ACCENT.amber
-                            }
-                            variant="plain"
-                          />
-                          <Chip
-                            label={
-                              selected.pass_threshold == null
-                                ? "ไม่กำหนดเกณฑ์ผ่าน"
-                                : `ผ่านเมื่อ ≥ ${num(selected.pass_threshold)}%`
-                            }
-                            icon={CheckIcon}
-                            color={ACCENT.slate}
-                            variant="plain"
-                          />
-                        </Stack>
                       </Box>
                       {editable && (
                         <Stack direction="row">
                           <Tooltip title="แก้ไข">
-                            <IconButton
+                            <Button
+                              variant="quiet"
+                              iconOnly
+                              size="md"
+                              color={ACCENT.amber}
+                              startIcon={EditIcon}
                               onClick={() => openRubric(selected)}
-                              sx={{ color: ACCENT.blue }}
-                            >
-                              <EditIcon />
-                            </IconButton>
+                            />
                           </Tooltip>
                           <Tooltip title="ลบ">
-                            <IconButton
+                            <Button
+                              variant="ghost"
+                              iconOnly
+                              size="md"
+                              color={ACCENT.red}
+                              startIcon={DeleteIcon}
                               onClick={() =>
                                 void confirmDelete(
                                   "ลบชุดเกณฑ์นี้?",
@@ -964,18 +1128,18 @@ export default function RubricWorkspace({
                                   () => deleteRubric(selected.id),
                                 )
                               }
-                              sx={{ color: ACCENT.red }}
-                            >
-                              <DeleteIcon />
-                            </IconButton>
+                            />
                           </Tooltip>
                         </Stack>
                       )}
                     </Stack>
-                    <Divider sx={{ my: 2.25 }} />
                     <Stack
                       direction="row"
-                      sx={{ justifyContent: "space-between", mb: 1 }}
+                      sx={{
+                        justifyContent: "space-between",
+                        mt: 2.5,
+                        mb: 0.75,
+                      }}
                     >
                       <Typography variant="body2" color="text.secondary">
                         น้ำหนักรวมของหัวข้อ
@@ -997,8 +1161,9 @@ export default function RubricWorkspace({
                       variant="determinate"
                       value={Math.min(selectedWeight, 100)}
                       sx={{
-                        height: 6,
+                        height: 4,
                         borderRadius: 99,
+                        bgcolor: "action.hover",
                         "& .MuiLinearProgress-bar": {
                           bgcolor:
                             Math.abs(selectedWeight - 100) < 0.001
@@ -1075,7 +1240,16 @@ export default function RubricWorkspace({
                         </Stack>
                       )}
                     </Stack>
-                    <Stack spacing={1.5}>
+                    <Stack
+                      spacing={1.5}
+                      sx={{
+                        maxHeight: 560,
+                        overflowY: "auto",
+                        p: 0.5,
+                        m: -0.5,
+                        "& > *": { flexShrink: 0 },
+                      }}
+                    >
                       {selected.rubric_criteria.length ? (
                         selected.rubric_criteria.map((criterion, index) => {
                           const linked = criterion.field_id
@@ -1086,62 +1260,48 @@ export default function RubricWorkspace({
                             <Card
                               key={criterion.id}
                               variant="outlined"
-                              sx={{ borderRadius: 2 }}
+                              sx={criterionCardSx}
                             >
                               <CardContent
-                                sx={{ p: 2, "&:last-child": { pb: 2 } }}
+                                sx={{
+                                  p: 2.25,
+                                  "&:last-child": { pb: 2.25 },
+                                }}
                               >
                                 <Stack
                                   direction="row"
                                   spacing={1.25}
                                   sx={{ alignItems: "flex-start" }}
                                 >
-                                  <Box sx={numberBadgeSx}>{index + 1}</Box>
+                                  <Box sx={criterionNumberSx}>{index + 1}</Box>
                                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                                     <Stack
                                       direction="row"
                                       sx={{
                                         justifyContent: "space-between",
+                                        alignItems: "center",
                                         gap: 1,
                                       }}
                                     >
-                                      <Box>
-                                        <Typography
-                                          variant="body1"
-                                          sx={{
-                                            fontWeight: 600,
-                                            lineHeight: 1.5,
-                                          }}
-                                        >
-                                          {criterion.label}
-                                        </Typography>
-                                        {criterion.description && (
-                                          <Typography
-                                            variant="body2"
-                                            color="text.secondary"
-                                          >
-                                            {criterion.description}
-                                          </Typography>
-                                        )}
-                                      </Box>
                                       <Typography
-                                        variant="body2"
+                                        variant="body1"
                                         sx={{
                                           fontWeight: 600,
-                                          whiteSpace: "nowrap",
+                                          lineHeight: 1.5,
+                                          minWidth: 0,
                                         }}
                                       >
-                                        น้ำหนัก{" "}
-                                        {formatPercent(num(criterion.weight))}
+                                        {criterion.label}
                                       </Typography>
                                     </Stack>
                                     <Stack
                                       direction="row"
                                       spacing={0.75}
                                       sx={{
-                                        mt: 0.75,
+                                        mt: 0.25,
                                         alignItems: "center",
                                         color: "text.secondary",
+                                        minWidth: 0,
                                       }}
                                     >
                                       {usesFieldScore ? (
@@ -1149,252 +1309,289 @@ export default function RubricWorkspace({
                                       ) : (
                                         <RuleIcon sx={{ fontSize: 16 }} />
                                       )}
-                                      <Typography variant="caption" noWrap>
+                                      <Typography
+                                        variant="caption"
+                                        noWrap
+                                        sx={{ minWidth: 0 }}
+                                      >
                                         {linked
-                                          ? `คำถาม: ${linked.section} · ${linked.label}`
+                                          ? `${linked.section} › ${linked.label}`
                                           : usesFieldScore
                                             ? "คำถามที่ผูกไว้ไม่พร้อมใช้งาน"
                                             : "ผู้ประเมินเลือกระดับคะแนน"}
                                       </Typography>
+                                      <Box sx={criterionWeightSx}>
+                                        <ScaleIcon sx={{ fontSize: 16 }} />
+                                        น้ำหนัก
+                                        <b>
+                                          {formatPercent(num(criterion.weight))}
+                                        </b>
+                                      </Box>
                                     </Stack>
+                                    {criterion.description && (
+                                      <Typography
+                                        variant="body2"
+                                        color="text.secondary"
+                                        sx={{ mt: 0.75 }}
+                                      >
+                                        {criterion.description}
+                                      </Typography>
+                                    )}
                                   </Box>
-                                  {editable && (
-                                    <Stack direction="row">
-                                      <Tooltip title="แก้ไขหัวข้อ">
-                                        <IconButton
-                                          size="small"
-                                          onClick={() =>
-                                            openCriterion(criterion)
-                                          }
-                                        >
-                                          <EditIcon fontSize="small" />
-                                        </IconButton>
-                                      </Tooltip>
-                                      <Tooltip title="ลบหัวข้อ">
-                                        <IconButton
-                                          size="small"
-                                          sx={{ color: ACCENT.red }}
-                                          onClick={() =>
-                                            void confirmDelete(
-                                              "ลบหัวข้อเกณฑ์?",
-                                              `หัวข้อ “${criterion.label}” และระดับคะแนนจะถูกนำออก`,
-                                              () =>
-                                                deleteRubricCriterion(
-                                                  criterion.id,
-                                                ),
-                                            )
-                                          }
-                                        >
-                                          <DeleteIcon fontSize="small" />
-                                        </IconButton>
-                                      </Tooltip>
-                                    </Stack>
-                                  )}
+                                  {/* Weight and actions share the title line. */}
+                                  <Stack
+                                    direction="row"
+                                    spacing={0.5}
+                                    sx={{
+                                      alignItems: "center",
+                                      flexShrink: 0,
+                                      mt: -0.5,
+                                    }}
+                                  >
+                                    {editable && (
+                                      <>
+                                        <Tooltip title="แก้ไขหัวข้อ">
+                                          <Button
+                                            variant="quiet"
+                                            iconOnly
+                                            size="md"
+                                            color={ACCENT.amber}
+                                            startIcon={EditIcon}
+                                            onClick={() =>
+                                              openCriterion(criterion)
+                                            }
+                                          />
+                                        </Tooltip>
+                                        <Tooltip title="ลบหัวข้อ">
+                                          <Button
+                                            variant="ghost"
+                                            iconOnly
+                                            size="md"
+                                            color={ACCENT.red}
+                                            startIcon={DeleteIcon}
+                                            onClick={() =>
+                                              void confirmDelete(
+                                                "ลบหัวข้อเกณฑ์?",
+                                                `หัวข้อ “${criterion.label}” และระดับคะแนนจะถูกนำออก`,
+                                                () =>
+                                                  deleteRubricCriterion(
+                                                    criterion.id,
+                                                  ),
+                                              )
+                                            }
+                                          />
+                                        </Tooltip>
+                                      </>
+                                    )}
+                                  </Stack>
                                 </Stack>
-                                <Divider sx={{ my: 1.5 }} />
-                                {usesFieldScore ? (
-                                  linked?.scored ? (
-                                    <Stack
-                                      direction="row"
-                                      sx={{
-                                        alignItems: "center",
-                                        gap: 1,
-                                        p: 1.1,
-                                        borderRadius: 2,
-                                        bgcolor: "action.hover",
-                                      }}
-                                    >
-                                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                                <Box sx={{ mt: 1.75, pl: { sm: 5.25 } }}>
+                                  {usesFieldScore ? (
+                                    linked?.scored ? (
+                                      <Stack
+                                        direction="row"
+                                        sx={{
+                                          alignItems: "center",
+                                          gap: 1,
+                                          flexWrap: "wrap",
+                                        }}
+                                      >
                                         <Typography
                                           variant="caption"
                                           color="text.secondary"
+                                          sx={{ mr: 0.5 }}
                                         >
-                                          คะแนนของคำถาม
+                                          คะแนน
                                         </Typography>
-                                        <Typography
-                                          variant="body2"
-                                          sx={{ fontWeight: 500 }}
-                                        >
-                                          {fieldScoreSummary(linked)}
-                                        </Typography>
-                                      </Box>
-                                      {editable && (
-                                        <Button
-                                          variant="ghost"
-                                          color={ACCENT.cyan}
-                                          size="sm"
-                                          startIcon={EditIcon}
-                                          onClick={() =>
-                                            setScoringCriterion(criterion)
-                                          }
-                                        >
-                                          ตั้งคะแนน
-                                        </Button>
-                                      )}
-                                    </Stack>
-                                  ) : (
-                                    <Alert severity="warning">
-                                      คำถามที่ผูกไว้ไม่ได้เปิดให้คะแนนแล้ว
-                                      กรุณาเปิดใน Form Builder หรือลบหัวข้อนี้
-                                    </Alert>
-                                  )
-                                ) : (
-                                  <>
-                                    <Stack
-                                      direction="row"
-                                      sx={{
-                                        justifyContent: "space-between",
-                                        alignItems: "center",
-                                        mb: 1,
-                                      }}
-                                    >
-                                      <Typography
-                                        variant="subtitle2"
-                                        sx={{ fontWeight: 600 }}
-                                      >
-                                        ระดับคะแนน
-                                      </Typography>
-                                      {editable && (
-                                        <Button
-                                          variant="ghost"
-                                          color={ACCENT.violet}
-                                          size="sm"
-                                          startIcon={AddIcon}
-                                          onClick={() =>
-                                            openLevel(criterion, null)
-                                          }
-                                        >
-                                          เพิ่มระดับ
-                                        </Button>
-                                      )}
-                                    </Stack>
-                                    {criterion.rubric_levels.length ? (
-                                      <Stack spacing={0.75}>
-                                        {criterion.rubric_levels.map(
-                                          (level) => (
-                                            <Box
-                                              key={level.id}
-                                              sx={{
-                                                display: "flex",
-                                                alignItems: "center",
-                                                gap: 1,
-                                                px: 1.25,
-                                                py: 1,
-                                                borderRadius: 1.5,
-                                                border: "1px solid",
-                                                borderColor: "divider",
-                                              }}
+                                        <FieldScoreChips field={linked} />
+                                        {editable && (
+                                          <Box sx={{ ml: "auto" }}>
+                                            <Button
+                                              variant="ghost"
+                                              color={ACCENT.cyan}
+                                              size="sm"
+                                              startIcon={EditIcon}
+                                              onClick={() =>
+                                                setScoringCriterion(criterion)
+                                              }
                                             >
-                                              <Box sx={numberBadgeSx}>
-                                                {level.level_no}
-                                              </Box>
-                                              <Box
-                                                sx={{
-                                                  flexGrow: 1,
-                                                  minWidth: 0,
-                                                }}
-                                              >
-                                                <Typography
-                                                  variant="body2"
-                                                  sx={{ fontWeight: 500 }}
-                                                >
-                                                  {level.label}
-                                                </Typography>
-                                                {level.description && (
-                                                  <Typography
-                                                    variant="caption"
-                                                    color="text.secondary"
-                                                  >
-                                                    {level.description}
-                                                  </Typography>
-                                                )}
-                                              </Box>
-                                              <Typography
-                                                variant="body2"
-                                                sx={{
-                                                  fontWeight: 600,
-                                                  whiteSpace: "nowrap",
-                                                }}
-                                              >
-                                                {num(level.score)} คะแนน
-                                              </Typography>
-                                              {editable && (
-                                                <>
-                                                  <IconButton
-                                                    size="small"
-                                                    onClick={() =>
-                                                      openLevel(
-                                                        criterion,
-                                                        level,
-                                                      )
-                                                    }
-                                                  >
-                                                    <EditIcon
-                                                      sx={{ fontSize: 18 }}
-                                                    />
-                                                  </IconButton>
-                                                  <IconButton
-                                                    size="small"
-                                                    sx={{ color: ACCENT.red }}
-                                                    onClick={() =>
-                                                      void confirmDelete(
-                                                        "ลบระดับคะแนน?",
-                                                        `ระดับ “${level.label}” จะถูกนำออก`,
-                                                        () =>
-                                                          deleteRubricLevel(
-                                                            level.id,
-                                                          ),
-                                                      )
-                                                    }
-                                                  >
-                                                    <DeleteIcon
-                                                      sx={{ fontSize: 18 }}
-                                                    />
-                                                  </IconButton>
-                                                </>
-                                              )}
-                                            </Box>
-                                          ),
+                                              ตั้งคะแนน
+                                            </Button>
+                                          </Box>
                                         )}
                                       </Stack>
                                     ) : (
-                                      <Stack spacing={1}>
-                                        <Alert severity="info">
-                                          ยังไม่มีระดับคะแนน
-                                          เลือกแม่แบบเพื่อสร้างทันที
-                                          หรือเพิ่มระดับเอง
-                                        </Alert>
+                                      <Alert severity="warning">
+                                        คำถามที่ผูกไว้ไม่ได้เปิดให้คะแนนแล้ว
+                                        กรุณาเปิดใน Form Builder หรือลบหัวข้อนี้
+                                      </Alert>
+                                    )
+                                  ) : (
+                                    <>
+                                      <Stack
+                                        direction="row"
+                                        sx={{
+                                          justifyContent: "space-between",
+                                          alignItems: "center",
+                                          mb: 1,
+                                        }}
+                                      >
+                                        <Typography
+                                          variant="subtitle2"
+                                          sx={{ fontWeight: 600 }}
+                                        >
+                                          ระดับคะแนน
+                                        </Typography>
                                         {editable && (
-                                          <Stack
-                                            direction="row"
-                                            sx={{ gap: 0.75, flexWrap: "wrap" }}
+                                          <Button
+                                            variant="ghost"
+                                            color={ACCENT.violet}
+                                            size="sm"
+                                            startIcon={AddIcon}
+                                            onClick={() =>
+                                              openLevel(criterion, null)
+                                            }
                                           >
-                                            {metadata.level_templates.map(
-                                              (template) => (
-                                                <Button
-                                                  key={template.code}
-                                                  variant="soft"
-                                                  color={ACCENT.violet}
-                                                  size="sm"
-                                                  startIcon={AutoFixIcon}
-                                                  onClick={() =>
-                                                    void applyLevelTemplate(
-                                                      criterion,
-                                                      template.code,
-                                                      template.name,
-                                                    )
-                                                  }
-                                                >
-                                                  {template.name}
-                                                </Button>
-                                              ),
-                                            )}
-                                          </Stack>
+                                            เพิ่มระดับ
+                                          </Button>
                                         )}
                                       </Stack>
-                                    )}
-                                  </>
-                                )}
+                                      {criterion.rubric_levels.length ? (
+                                        <Stack spacing={0.75}>
+                                          {criterion.rubric_levels.map(
+                                            (level) => (
+                                              <Box
+                                                key={level.id}
+                                                sx={{
+                                                  display: "flex",
+                                                  alignItems: "center",
+                                                  gap: 1,
+                                                  px: 1.25,
+                                                  py: 0.75,
+                                                  borderRadius: 1.5,
+                                                  bgcolor: "action.hover",
+                                                }}
+                                              >
+                                                <Box sx={numberBadgeSx}>
+                                                  {level.level_no}
+                                                </Box>
+                                                <Box
+                                                  sx={{
+                                                    flexGrow: 1,
+                                                    minWidth: 0,
+                                                  }}
+                                                >
+                                                  <Typography
+                                                    variant="body2"
+                                                    sx={{ fontWeight: 500 }}
+                                                  >
+                                                    {level.label}
+                                                  </Typography>
+                                                  {level.description && (
+                                                    <Typography
+                                                      variant="caption"
+                                                      color="text.secondary"
+                                                    >
+                                                      {level.description}
+                                                    </Typography>
+                                                  )}
+                                                </Box>
+                                                <Typography
+                                                  variant="body2"
+                                                  sx={{
+                                                    fontWeight: 600,
+                                                    whiteSpace: "nowrap",
+                                                  }}
+                                                >
+                                                  <Box
+                                                    component="span"
+                                                    sx={{
+                                                      color: ACCENT.violet,
+                                                    }}
+                                                  >
+                                                    {num(level.score)} คะแนน
+                                                  </Box>
+                                                </Typography>
+                                                {editable && (
+                                                  <>
+                                                    <Button
+                                                      variant="quiet"
+                                                      iconOnly
+                                                      size="md"
+                                                      color={ACCENT.amber}
+                                                      startIcon={EditIcon}
+                                                      onClick={() =>
+                                                        openLevel(
+                                                          criterion,
+                                                          level,
+                                                        )
+                                                      }
+                                                    />
+                                                    <Button
+                                                      variant="ghost"
+                                                      iconOnly
+                                                      size="md"
+                                                      color={ACCENT.red}
+                                                      startIcon={DeleteIcon}
+                                                      onClick={() =>
+                                                        void confirmDelete(
+                                                          "ลบระดับคะแนน?",
+                                                          `ระดับ “${level.label}” จะถูกนำออก`,
+                                                          () =>
+                                                            deleteRubricLevel(
+                                                              level.id,
+                                                            ),
+                                                        )
+                                                      }
+                                                    />
+                                                  </>
+                                                )}
+                                              </Box>
+                                            ),
+                                          )}
+                                        </Stack>
+                                      ) : (
+                                        <Stack spacing={1}>
+                                          <Alert severity="info">
+                                            ยังไม่มีระดับคะแนน
+                                            เลือกแม่แบบเพื่อสร้างทันที
+                                            หรือเพิ่มระดับเอง
+                                          </Alert>
+                                          {editable && (
+                                            <Stack
+                                              direction="row"
+                                              sx={{
+                                                gap: 0.75,
+                                                flexWrap: "wrap",
+                                              }}
+                                            >
+                                              {metadata.level_templates.map(
+                                                (template) => (
+                                                  <Button
+                                                    key={template.code}
+                                                    variant="soft"
+                                                    color={ACCENT.violet}
+                                                    size="sm"
+                                                    startIcon={AutoFixIcon}
+                                                    onClick={() =>
+                                                      void applyLevelTemplate(
+                                                        criterion,
+                                                        template.code,
+                                                        template.name,
+                                                      )
+                                                    }
+                                                  >
+                                                    {template.name}
+                                                  </Button>
+                                                ),
+                                              )}
+                                            </Stack>
+                                          )}
+                                        </Stack>
+                                      )}
+                                    </>
+                                  )}
+                                </Box>
                               </CardContent>
                             </Card>
                           );
@@ -1446,9 +1643,6 @@ export default function RubricWorkspace({
                     </Stack>
                   </CardContent>
                 </Card>
-                {selected.rubric_criteria.length > 0 && (
-                  <RubricScorePreview rubric={selected} fieldMap={fieldMap} />
-                )}
               </Stack>
             ) : (
               <Card sx={[softCard, { minHeight: 430 }]}>
