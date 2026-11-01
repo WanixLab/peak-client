@@ -43,8 +43,6 @@ import FactCheckIcon from '@mui/icons-material/FactCheck';
 import PageHeader from '@/components/common/PageHeader';
 import AppChip, { type ChipVariant } from '@/components/common/Chip';
 import AppButton, { type ButtonVariant, type ButtonSize } from '@/components/common/Button';
-import SummaryCard, { type SummaryCardVariant } from '@/components/common/SummaryCard';
-import StatTile from '@/components/common/StatTile';
 import KpiCard from '@/components/common/KpiCard';
 import QuickActions from '@/components/common/QuickActions';
 import SearchField from '@/components/common/SearchField';

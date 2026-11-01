@@ -59,7 +59,8 @@ import { fieldHelperSx, fieldLabelSx, initials } from '@/components/assignment/f
 import { AssignmentStepConnector, AssignmentStepIcon, STEP_META } from '@/components/assignment/AssignmentStepper';
 import WizardNotice from '@/components/assignment/WizardNotice';
 import CandidateMultiSelect from '@/components/assignment/CandidateMultiSelect';
-import { ReviewFlowNode, ReviewStatTile } from '@/components/assignment/ReviewPreview';
+import { ReviewFlowNode } from '@/components/assignment/ReviewPreview';
+import KpiCard from '@/components/common/KpiCard';
 
 import AssignmentSettings, { DEFAULT_ASSIGNMENT_SETTINGS, AssignmentSettingsSummary, validAssignmentSettings, type AssignmentSettingsValue } from '@/components/assignment/AssignmentSettings';
 
@@ -1041,7 +1042,8 @@ export default function AddAssignmentPage() {
                       </Typography>
                       <Grid container spacing={1.25}>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={GroupsIcon}
                             label="ผู้ประเมิน"
                             value={draft.evaluators.length}
@@ -1049,7 +1051,8 @@ export default function AddAssignmentPage() {
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={FlagIcon}
                             label="ผู้ถูกประเมิน"
                             value={draft.targets.length}
@@ -1057,7 +1060,8 @@ export default function AddAssignmentPage() {
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={PlaylistAddCheckIcon}
                             label="งานที่จะสร้าง"
                             value={generated}
@@ -1065,7 +1069,8 @@ export default function AddAssignmentPage() {
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={RuleIcon}
                             label="เกณฑ์ให้คะแนน"
                             value={mappedCriteria}
