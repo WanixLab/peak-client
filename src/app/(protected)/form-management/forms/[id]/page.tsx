@@ -42,6 +42,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import NotInterestedOutlinedIcon from "@mui/icons-material/NotInterestedOutlined";
 import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
 import RocketLaunchOutlinedIcon from "@mui/icons-material/RocketLaunchOutlined";
+import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import RestoreOutlinedIcon from "@mui/icons-material/RestoreOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import ViewQuiltOutlinedIcon from "@mui/icons-material/ViewQuiltOutlined";
@@ -99,7 +100,7 @@ import {
 } from "@/components/form-management/readinessIssues";
 import { isLiveVersion } from "@/components/form-management/formVersions";
 import { ACCENT } from "@/theme/accents";
-import { softCard } from "@/theme/surfaces";
+import { selectableCard, softCard } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
 import {
   ACTIVE_STATUS_CODE,
@@ -663,7 +664,9 @@ export default function FormDetailPage() {
     form.versions.find((item) => item.id === versionMenu?.id) ?? null;
 
   // Three cards fill the row when the readiness card is hidden.
-  const kpiSize = { xs: 12, sm: 6, lg: showSetup ? 3 : 4 };
+  // Readiness only applies to the draft; a published version shows when it went live.
+  const showReadiness = showSetup && version?.id === draftVersion?.id;
+  const kpiSize = { xs: 12, sm: 6, lg: 3 };
 
   return (
     <Stack spacing={2.5}>
@@ -713,7 +716,6 @@ export default function FormDetailPage() {
               ) : draftVersion ? (
                 <>
                   <HeaderAction
-                    tone="secondary"
                     intent="edit"
                     icon={EditOutlinedIcon}
                     href={editHref(draftVersion.id)}
@@ -750,27 +752,37 @@ export default function FormDetailPage() {
       )}
 
       <Box ref={setupRef} sx={{ scrollMarginTop: 96 }}>
-        <Grid container spacing={2}>
+        <Grid container spacing={2.5}>
           <Grid size={kpiSize}>
             <KpiCard
-              label="ใช้งานอยู่"
+              label="เวอร์ชันที่เลือก"
               value={
-                activeVersion
-                  ? `v${activeVersion.version_no}`
-                  : archived
-                    ? "เก็บถาวร"
-                    : "ยังไม่เผยแพร่"
+                version ? `v${version.version_no}` : <Skeleton width={40} />
               }
               icon={
-                activeVersion
-                  ? CheckCircleRoundedIcon
-                  : NotInterestedOutlinedIcon
+                !version || !version.published_at
+                  ? EditOutlinedIcon
+                  : isLiveVersion(version)
+                    ? CheckCircleRoundedIcon
+                    : NotInterestedOutlinedIcon
               }
-              color={activeVersion ? ACCENT.green : ACCENT.slate}
+              color={
+                !version
+                  ? ACCENT.slate
+                  : !version.published_at
+                    ? ACCENT.amber
+                    : isLiveVersion(version)
+                      ? ACCENT.green
+                      : ACCENT.slate
+              }
               caption={
-                draftVersion
-                  ? `v${draftVersion.version_no} ฉบับร่างรอเผยแพร่`
-                  : `${form.versions.length} เวอร์ชัน`
+                !version
+                  ? undefined
+                  : !version.published_at
+                    ? "ฉบับร่าง ยังไม่เผยแพร่"
+                    : isLiveVersion(version)
+                      ? "ใช้งานอยู่"
+                      : (version.statuses?.name ?? "ปิดใช้งาน")
               }
             />
           </Grid>
@@ -808,8 +820,8 @@ export default function FormDetailPage() {
               onClick={scrollToRubric}
             />
           </Grid>
-          {showSetup && (
-            <Grid size={kpiSize}>
+          <Grid size={kpiSize}>
+            {showReadiness ? (
               <KpiCard
                 label={`ความพร้อม v${draftVersion?.version_no}`}
                 value={
@@ -849,10 +861,38 @@ export default function FormDetailPage() {
                   else setIssuesOpen((value) => !value);
                 }}
               />
-            </Grid>
-          )}
+            ) : (
+              <KpiCard
+                label={
+                  version ? `การเผยแพร่ v${version.version_no}` : "การเผยแพร่"
+                }
+                value={
+                  !version ? (
+                    <Skeleton width={90} />
+                  ) : version.published_at ? (
+                    "เผยแพร่แล้ว"
+                  ) : (
+                    "ยังไม่เผยแพร่"
+                  )
+                }
+                icon={
+                  version?.published_at
+                    ? RocketLaunchOutlinedIcon
+                    : HistoryRoundedIcon
+                }
+                color={version?.published_at ? ACCENT.indigo : ACCENT.slate}
+                caption={
+                  version?.published_at
+                    ? formatIsoDateTime(version.published_at)
+                    : version
+                      ? `สร้างเมื่อ ${formatIsoDateTime(version.created_at)}`
+                      : undefined
+                }
+              />
+            )}
+          </Grid>
         </Grid>
-        {showSetup && draftVersion && (
+        {showReadiness && draftVersion && (
           <Collapse in={issuesOpen && !readiness.loading}>
             <Card sx={[softCard, { mt: 2 }]}>
               <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
@@ -920,10 +960,13 @@ export default function FormDetailPage() {
             </Box>
             {form.versions.length ? (
               <Stack
-                spacing={0.5}
+                spacing={1.25}
                 sx={{
-                  maxHeight: { lg: 360 },
+                  maxHeight: { lg: 400 },
                   overflowY: "auto",
+                  "& > *": { flexShrink: 0 },
+                  // Room for the selected card's ring and hover shadow inside the scroller.
+                  py: 0.5,
                   mx: -0.5,
                   px: 0.5,
                 }}
@@ -950,30 +993,19 @@ export default function FormDetailPage() {
                           showVersionPreview(item.id);
                         }
                       }}
-                      sx={{
-                        alignItems: "center",
-                        py: 1.1,
-                        px: 1,
-                        borderRadius: 2,
-                        cursor: "pointer",
-                        border: "1px solid",
-                        borderColor:
-                          version?.id === item.id
-                            ? alpha(ACCENT.violet, 0.45)
-                            : "transparent",
-                        bgcolor:
-                          version?.id === item.id
-                            ? alpha(ACCENT.violet, 0.1)
-                            : "transparent",
-                        transition: "background-color .15s, border-color .15s",
-                        "&:hover": {
-                          bgcolor: alpha(ACCENT.violet, 0.06),
+                      sx={[
+                        selectableCard(version?.id === item.id),
+                        {
+                          alignItems: "center",
+                          py: 1.5,
+                          px: 1.75,
+                          cursor: "pointer",
+                          "&:focus-visible": {
+                            outline: `2px solid ${alpha(ACCENT.violet, 0.6)}`,
+                            outlineOffset: 1,
+                          },
                         },
-                        "&:focus-visible": {
-                          outline: `2px solid ${alpha(ACCENT.violet, 0.6)}`,
-                          outlineOffset: 1,
-                        },
-                      }}
+                      ]}
                     >
                       <Avatar
                         sx={{
@@ -1037,20 +1069,7 @@ export default function FormDetailPage() {
         </Card>
       </Box>
 
-      <Stack ref={rubricRef} spacing={2} sx={{ scrollMarginTop: 96 }}>
-        <SectionHeader
-          title={
-            <>เกณฑ์การให้คะแนน{version ? ` · v${version.version_no}` : ""}</>
-          }
-          meta={
-            version?.published_at && (
-              <>
-                <LockOutlinedIcon sx={{ fontSize: 16 }} />
-                เผยแพร่แล้ว ดูได้อย่างเดียว
-              </>
-            )
-          }
-        />
+      <Box ref={rubricRef} sx={{ scrollMarginTop: 96 }}>
         {version && versionStatus !== "loading" ? (
           <RubricWorkspace
             embedded
@@ -1066,7 +1085,7 @@ export default function FormDetailPage() {
         ) : (
           <Skeleton variant="rounded" height={320} />
         )}
-      </Stack>
+      </Box>
       <Menu
         anchorEl={versionMenu?.anchor ?? null}
         open={Boolean(versionMenu)}

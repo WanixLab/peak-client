@@ -33,3 +33,31 @@ export const softCardHover = (theme: Theme): SystemStyleObject<Theme> => ({
     ...theme.applyStyles('dark', { boxShadow: SHADOW.hoverDark }),
   },
 });
+
+/**
+ * List item drawn as its own card: hairline border on white, a soft shadow on
+ * hover, and a brand-coloured border when `active`. `sx={selectableCard(active)}`.
+ */
+export const selectableCard =
+  (active: boolean) =>
+  (theme: Theme): SystemStyleObject<Theme> => {
+    const brand = (opacity: number) =>
+      `rgba(${theme.vars?.palette.primary.mainChannel ?? '109 40 217'} / ${opacity})`;
+    const t = componentsConfig.transition;
+    return {
+      border: '1px solid',
+      borderColor: active ? brand(1) : 'divider',
+      borderRadius: componentsConfig.card.radius,
+      bgcolor: 'background.paper',
+      // A 1px ring on top of the border reads as 2px when selected, without shifting content.
+      boxShadow: active ? `0 0 0 1px ${brand(1)}, 0 4px 14px -6px ${brand(0.35)}` : 'none',
+      transition: `border-color ${t}, box-shadow ${t}`,
+      ...(!active && {
+        '&:hover': {
+          borderColor: brand(0.35),
+          boxShadow: SHADOW.base,
+          ...theme.applyStyles('dark', { boxShadow: SHADOW.baseDark }),
+        },
+      }),
+    };
+  };
