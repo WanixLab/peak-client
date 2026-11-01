@@ -17,12 +17,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   Grid,
   MenuItem,
   Skeleton,
   Stack,
-  Tab,
-  Tabs,
   TextField,
   Typography,
 } from "@mui/material";
@@ -52,7 +51,6 @@ import Chip from "@/components/common/Chip";
 import KpiCard from "@/components/common/KpiCard";
 import PageHeader from "@/components/common/PageHeader";
 import SectionHeader from "@/components/common/SectionHeader";
-import VersionQuestionList from "@/components/form-management/VersionQuestionList";
 import {
   HeaderAction,
   HeaderActionGroup,
@@ -182,9 +180,6 @@ export default function FormDetailPage() {
   const [versionErrors, setVersionErrors] = React.useState<FieldErrors>({});
   const [templateErrors, setTemplateErrors] = React.useState<FieldErrors>({});
   const [issuesOpen, setIssuesOpen] = React.useState(false);
-  const [tab, setTab] = React.useState<"overview" | "rubric" | "questions">(
-    "overview",
-  );
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [versionMenu, setVersionMenu] = React.useState<{
     anchor: HTMLElement;
@@ -312,7 +307,7 @@ export default function FormDetailPage() {
         );
         await alert.warning(
           "ฉบับร่างยังไม่พร้อมเผยแพร่",
-          `ยังต้องแก้ ${readiness.issues.filter(isBlockingIssue).length} รายการ ดูและกดไปแก้ได้ที่แถบฉบับร่างด้านบน`,
+          `ยังต้องแก้ ${readiness.issues.filter(isBlockingIssue).length} รายการ ดูและกดไปแก้ได้ที่การ์ด “ความพร้อม”`,
         );
         return;
       }
@@ -366,12 +361,10 @@ export default function FormDetailPage() {
     }
   };
 
-  const scrollToRubric = () => {
-    setTab("rubric");
+  const scrollToRubric = () =>
     requestAnimationFrame(() =>
       rubricRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
     );
-  };
 
   const showVersionPreview = (versionId: string) => {
     if (version?.id === versionId) return;
@@ -602,13 +595,6 @@ export default function FormDetailPage() {
   const editHref = (versionId: string) =>
     `/form-management/builder/edit/${form.id}?versionId=${versionId}${returnQuery}`;
   const showSetup = canManageRecord && !archived && Boolean(draftVersion);
-  const hasIssues = readiness.blocking.length + readiness.warnings.length > 0;
-  const readinessColor =
-    readiness.blocking.length || readiness.error
-      ? ACCENT.red
-      : readiness.warnings.length
-        ? ACCENT.amber
-        : ACCENT.green;
 
   // KPI numbers follow the version shown in the tabs (the draft by default).
   const fields =
@@ -629,36 +615,55 @@ export default function FormDetailPage() {
     scrollToRubric();
   };
   const meta: Array<{ label: string; value: React.ReactNode }> = [
-    { label: "รหัส", value: form.code },
+    { label: "ประเภท", value: form.is_template ? "แม่แบบ" : "แบบฟอร์ม" },
     { label: "หมวด", value: form.form_categories?.name ?? "ไม่ระบุ" },
     {
-      label: "หน่วยงาน",
+      label: "หน่วยงานเจ้าของ",
       value: form.departments?.name ?? "ฟอร์มส่วนกลาง",
     },
     {
       label: "การมองเห็น",
       value: (
-        <>
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
           {form.is_private ? (
-            <LockOutlinedIcon sx={{ fontSize: 15 }} />
+            <LockOutlinedIcon sx={{ fontSize: 16 }} />
           ) : (
-            <PublicOutlinedIcon sx={{ fontSize: 15 }} />
+            <PublicOutlinedIcon sx={{ fontSize: 16 }} />
           )}
-          {form.is_private ? "จำกัดสิทธิ์" : "ใช้ร่วมกัน"}
-        </>
+          <span>{form.is_private ? "จำกัดสิทธิ์" : "ใช้ร่วมกัน"}</span>
+        </Stack>
       ),
     },
     { label: "สร้างโดย", value: form.created_by },
+    { label: "สร้างเมื่อ", value: formatIsoDateTime(form.created_at) },
     {
       label: "แก้ไขล่าสุด",
       value: formatIsoDateTime(form.updated_at ?? form.created_at),
     },
-    ...(form.tags.length
-      ? [{ label: "แท็ก", value: form.tags.map((tag) => tag.name).join(", ") }]
-      : []),
+    {
+      label: "แท็ก",
+      value: form.tags.length ? (
+        <Stack direction="row" sx={{ gap: 0.5, flexWrap: "wrap" }}>
+          {form.tags.map((tag) => (
+            <Chip
+              key={tag.id}
+              label={tag.name}
+              size="sm"
+              color={ACCENT.blue}
+              variant="plain"
+            />
+          ))}
+        </Stack>
+      ) : (
+        "—"
+      ),
+    },
   ];
   const menuVersion =
     form.versions.find((item) => item.id === versionMenu?.id) ?? null;
+
+  // Three cards fill the row when the readiness card is hidden.
+  const kpiSize = { xs: 12, sm: 6, lg: showSetup ? 3 : 4 };
 
   return (
     <Stack spacing={2.5}>
@@ -666,8 +671,7 @@ export default function FormDetailPage() {
         eyebrow="FORM DETAILS"
         compact
         title={form.name}
-        description={form.description || undefined}
-        meta={meta}
+        description={form.code}
         icon={
           form.is_template ? ViewQuiltOutlinedIcon : DescriptionOutlinedIcon
         }
@@ -741,357 +745,324 @@ export default function FormDetailPage() {
         </Alert>
       )}
 
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1.5}
-        sx={{ alignItems: { sm: "center" } }}
-      >
-        <TextField
-          select
-          size="small"
-          label="กำลังดูเวอร์ชัน"
-          value={version?.id ?? ""}
-          onChange={(event) => showVersionPreview(event.target.value)}
-          disabled={!form.versions.length}
-          sx={{ minWidth: 280 }}
-        >
-          {form.versions.map((item) => (
-            <MenuItem key={item.id} value={item.id}>
-              v{item.version_no} · {item.name}
-              {item.id === activeVersion?.id
-                ? " (ใช้งานอยู่)"
-                : !item.published_at
-                  ? " (ฉบับร่าง)"
-                  : ""}
-            </MenuItem>
-          ))}
-        </TextField>
-        {version && <VersionStatusChip version={version} variant="plain" />}
-      </Stack>
-
-      {showSetup && draftVersion && (
-        <Card
-          ref={setupRef}
-          sx={(theme) => ({
-            ...softCard(theme),
-            scrollMarginTop: 96,
-            borderLeft: "4px solid",
-            borderColor: readinessColor,
-          })}
-        >
-          <CardContent
-            sx={{
-              p: { xs: 2, sm: 2.25 },
-              "&:last-child": { pb: { xs: 2, sm: 2.25 } },
-            }}
-          >
-            <Stack
-              direction="row"
-              spacing={1.5}
-              sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}
-            >
-              <Box sx={{ display: "grid", color: readinessColor }}>
-                {readiness.blocking.length || readiness.error ? (
-                  <ErrorOutlineRoundedIcon />
-                ) : (
-                  <VerifiedOutlinedIcon />
-                )}
-              </Box>
-              <Box sx={{ flex: 1, minWidth: 200 }}>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  v{draftVersion.version_no} ฉบับร่างรอเผยแพร่
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {readiness.loading
-                    ? "กำลังตรวจความพร้อม…"
-                    : readiness.error
-                      ? "ตรวจความพร้อมไม่สำเร็จ"
+      <Box ref={setupRef} sx={{ scrollMarginTop: 96 }}>
+        <Grid container spacing={2}>
+          <Grid size={kpiSize}>
+            <KpiCard
+              label="ใช้งานอยู่"
+              value={
+                activeVersion
+                  ? `v${activeVersion.version_no}`
+                  : archived
+                    ? "เก็บถาวร"
+                    : "ยังไม่เผยแพร่"
+              }
+              icon={
+                activeVersion
+                  ? CheckCircleRoundedIcon
+                  : NotInterestedOutlinedIcon
+              }
+              color={activeVersion ? ACCENT.green : ACCENT.slate}
+              caption={
+                draftVersion
+                  ? `v${draftVersion.version_no} ฉบับร่างรอเผยแพร่`
+                  : `${form.versions.length} เวอร์ชัน`
+              }
+            />
+          </Grid>
+          <Grid size={kpiSize}>
+            <KpiCard
+              label={`คำถาม ${versionLabel}`}
+              value={version ? fields.length : <Skeleton width={40} />}
+              icon={ListAltOutlinedIcon}
+              color={ACCENT.blue}
+              caption={
+                version
+                  ? `${version.form_sections.length} ส่วน · ให้คะแนน ${scoredCount} ข้อ`
+                  : undefined
+              }
+            />
+          </Grid>
+          <Grid size={kpiSize}>
+            <KpiCard
+              label={`ชุดเกณฑ์ ${versionLabel}`}
+              value={version ? shownRubrics.length : <Skeleton width={40} />}
+              icon={RuleOutlinedIcon}
+              color={ACCENT.violet}
+              caption={
+                version
+                  ? shownRubrics.length
+                    ? [
+                        fieldModeCount && `${fieldModeCount} จากคำตอบ`,
+                        levelModeCount && `${levelModeCount} เลือกระดับ`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : "ยังไม่มีชุดเกณฑ์"
+                  : undefined
+              }
+              onClick={scrollToRubric}
+            />
+          </Grid>
+          {showSetup && (
+            <Grid size={kpiSize}>
+              <KpiCard
+                label={`ความพร้อม v${draftVersion?.version_no}`}
+                value={
+                  readiness.loading ? (
+                    <Skeleton width={90} />
+                  ) : readiness.blocking.length ? (
+                    `ต้องแก้ ${readiness.blocking.length}`
+                  ) : (
+                    "เผยแพร่ได้"
+                  )
+                }
+                icon={
+                  readiness.blocking.length
+                    ? ErrorOutlineRoundedIcon
+                    : VerifiedOutlinedIcon
+                }
+                color={
+                  readiness.blocking.length
+                    ? ACCENT.red
+                    : readiness.warnings.length
+                      ? ACCENT.amber
+                      : ACCENT.green
+                }
+                caption={
+                  readiness.error
+                    ? "ตรวจไม่สำเร็จ กดเพื่อลองใหม่"
+                    : readiness.warnings.length
+                      ? `คำเตือน ${readiness.warnings.length} ข้อ · ${issuesOpen ? "ซ่อน" : "ดู"}`
                       : readiness.blocking.length
-                        ? `ต้องแก้ ${readiness.blocking.length} ข้อก่อนเผยแพร่${readiness.warnings.length ? ` · คำเตือน ${readiness.warnings.length} ข้อ` : ""}`
-                        : readiness.warnings.length
-                          ? `เผยแพร่ได้ · คำเตือน ${readiness.warnings.length} ข้อ`
-                          : "พร้อมเผยแพร่ ไม่พบปัญหา"}
-                </Typography>
-              </Box>
-              {readiness.error ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setReadinessKey((value) => value + 1)}
-                >
-                  ลองใหม่
-                </Button>
-              ) : (
-                hasIssues && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setIssuesOpen((value) => !value)}
-                  >
-                    {issuesOpen ? "ซ่อนรายการ" : "ดูรายการ"}
-                  </Button>
-                )
-              )}
-            </Stack>
-            <Collapse in={issuesOpen && hasIssues && !readiness.loading}>
-              <Box sx={{ mt: 2 }}>
+                        ? issuesOpen
+                          ? "ซ่อนรายการ"
+                          : "ดูรายการ"
+                        : "ไม่พบปัญหา"
+                }
+                onClick={() => {
+                  if (readiness.error) setReadinessKey((value) => value + 1);
+                  else setIssuesOpen((value) => !value);
+                }}
+              />
+            </Grid>
+          )}
+        </Grid>
+        {showSetup && draftVersion && (
+          <Collapse in={issuesOpen && !readiness.loading}>
+            <Card sx={[softCard, { mt: 2 }]}>
+              <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
                 <ReadinessIssueList
                   issues={[...readiness.blocking, ...readiness.warnings]}
                   builderHref={editHref(draftVersion.id)}
                   onOpenRubric={openRubricTab}
                 />
-              </Box>
-            </Collapse>
-          </CardContent>
-        </Card>
-      )}
-
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <KpiCard
-            variant="compact"
-            label="ใช้งานอยู่"
-            value={
-              activeVersion
-                ? `v${activeVersion.version_no}`
-                : archived
-                  ? "เก็บถาวร"
-                  : "ยังไม่เผยแพร่"
-            }
-            icon={
-              activeVersion ? CheckCircleRoundedIcon : NotInterestedOutlinedIcon
-            }
-            color={activeVersion ? ACCENT.green : ACCENT.slate}
-            caption={
-              draftVersion
-                ? `v${draftVersion.version_no} ฉบับร่างรอเผยแพร่`
-                : `${form.versions.length} เวอร์ชัน`
-            }
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <KpiCard
-            variant="compact"
-            label={`คำถาม ${versionLabel}`}
-            value={version ? fields.length : <Skeleton width={40} />}
-            icon={ListAltOutlinedIcon}
-            color={ACCENT.blue}
-            caption={
-              version
-                ? `${version.form_sections.length} ส่วน · ให้คะแนน ${scoredCount} ข้อ`
-                : undefined
-            }
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <KpiCard
-            variant="compact"
-            label={`ชุดเกณฑ์ ${versionLabel}`}
-            value={version ? shownRubrics.length : <Skeleton width={40} />}
-            icon={RuleOutlinedIcon}
-            color={ACCENT.violet}
-            caption={
-              version
-                ? shownRubrics.length
-                  ? [
-                      fieldModeCount && `${fieldModeCount} จากคำตอบ`,
-                      levelModeCount && `${levelModeCount} เลือกระดับ`,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")
-                  : "ยังไม่มีชุดเกณฑ์"
-                : undefined
-            }
-            onClick={scrollToRubric}
-          />
-        </Grid>
-      </Grid>
-
-      <Box>
-        <Tabs
-          value={tab}
-          onChange={(_, value) => setTab(value)}
-          sx={{ borderBottom: 1, borderColor: "divider", mb: 2.5 }}
-        >
-          <Tab value="overview" label="ภาพรวมเวอร์ชัน" />
-          <Tab value="rubric" label="เกณฑ์การให้คะแนน" />
-          <Tab
-            value="questions"
-            label={`คำถาม${version ? ` (${fields.length})` : ""}`}
-          />
-        </Tabs>
-
-        {tab === "overview" && (
-          <Card sx={softCard}>
-            <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
-              <Box sx={{ mb: 1.5 }}>
-                <SectionHeader
-                  title="เวอร์ชัน"
-                  meta={`${form.versions.length} เวอร์ชัน · กดแถวเพื่อสลับเวอร์ชันที่ดู`}
-                />
-              </Box>
-              {form.versions.length ? (
-                <Stack
-                  spacing={0.5}
-                  sx={{
-                    maxHeight: { lg: 360 },
-                    overflowY: "auto",
-                    mx: -0.5,
-                    px: 0.5,
-                  }}
-                >
-                  {form.versions.map((item) => {
-                    const tone =
-                      item.statuses?.code === INACTIVE_STATUS_CODE
-                        ? ACCENT.red
-                        : item.published_at
-                          ? ACCENT.green
-                          : ACCENT.amber;
-                    return (
-                      <Stack
-                        key={item.id}
-                        direction="row"
-                        spacing={1.5}
-                        role="button"
-                        tabIndex={0}
-                        aria-pressed={version?.id === item.id}
-                        onClick={() => showVersionPreview(item.id)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            showVersionPreview(item.id);
-                          }
-                        }}
-                        sx={{
-                          alignItems: "center",
-                          py: 1.1,
-                          px: 1,
-                          borderRadius: 2,
-                          cursor: "pointer",
-                          border: "1px solid",
-                          borderColor:
-                            version?.id === item.id
-                              ? alpha(ACCENT.violet, 0.45)
-                              : "transparent",
-                          bgcolor:
-                            version?.id === item.id
-                              ? alpha(ACCENT.violet, 0.1)
-                              : "transparent",
-                          transition:
-                            "background-color .15s, border-color .15s",
-                          "&:hover": {
-                            bgcolor: alpha(ACCENT.violet, 0.06),
-                          },
-                          "&:focus-visible": {
-                            outline: `2px solid ${alpha(ACCENT.violet, 0.6)}`,
-                            outlineOffset: 1,
-                          },
-                        }}
-                      >
-                        <Avatar
-                          sx={{
-                            width: 36,
-                            height: 36,
-                            fontSize: 12,
-                            fontWeight: 600,
-                            bgcolor: alpha(tone, 0.12),
-                            color: tone,
-                          }}
-                        >
-                          v{item.version_no}
-                        </Avatar>
-                        <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Typography
-                            variant="body2"
-                            noWrap
-                            sx={{ fontWeight: 500 }}
-                          >
-                            {item.name}
-                          </Typography>
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            noWrap
-                            sx={{ display: "block" }}
-                          >
-                            {item.published_at ? "เผยแพร่" : "สร้าง"}{" "}
-                            {formatIsoDateTime(
-                              item.published_at ?? item.created_at,
-                            )}
-                            {item.description ? ` · ${item.description}` : ""}
-                          </Typography>
-                        </Box>
-                        <VersionStatusChip version={item} variant="plain" />
-                        <Button
-                          variant="quiet"
-                          color={ACCENT.indigo}
-                          size="sm"
-                          iconOnly
-                          startIcon={MoreHorizRoundedIcon}
-                          aria-label={`คำสั่งของ v${item.version_no}`}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setVersionMenu({
-                              anchor: event.currentTarget,
-                              id: item.id,
-                            });
-                          }}
-                        />
-                      </Stack>
-                    );
-                  })}
-                </Stack>
-              ) : (
-                <Typography variant="body2" color="text.secondary">
-                  ยังไม่มีเวอร์ชัน
-                </Typography>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {tab === "questions" &&
-          (version && versionStatus !== "loading" ? (
-            <VersionQuestionList sections={version.form_sections} />
-          ) : (
-            <Skeleton variant="rounded" height={320} />
-          ))}
-
-        {tab === "rubric" && (
-          <Stack ref={rubricRef} spacing={2} sx={{ scrollMarginTop: 96 }}>
-            <SectionHeader
-              title={
-                <>
-                  เกณฑ์การให้คะแนน{version ? ` · v${version.version_no}` : ""}
-                </>
-              }
-              meta={
-                version?.published_at && (
-                  <>
-                    <LockOutlinedIcon sx={{ fontSize: 16 }} />
-                    เผยแพร่แล้ว ดูได้อย่างเดียว
-                  </>
-                )
-              }
-            />
-            {version && versionStatus !== "loading" ? (
-              <RubricWorkspace
-                embedded
-                initialFormId={form.id}
-                initialVersionId={version.id}
-                hostForm={form}
-                hostVersion={version}
-                onChanged={(rubrics) => {
-                  setEditedRubrics({ versionId: version.id, rubrics });
-                  setReadinessKey((value) => value + 1);
-                }}
-              />
-            ) : (
-              <Skeleton variant="rounded" height={320} />
-            )}
-          </Stack>
+              </CardContent>
+            </Card>
+          </Collapse>
         )}
       </Box>
+
+      <Box
+        sx={{
+          display: "grid",
+          gap: 2.5,
+          gridTemplateColumns: {
+            xs: "1fr",
+            lg: "minmax(0, 3fr) minmax(0, 2fr)",
+          },
+          alignItems: "stretch",
+        }}
+      >
+        <Card sx={[softCard, { height: "100%" }]}>
+          <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+            <SectionHeader title="รายละเอียดแบบฟอร์ม" />
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ mt: 0.75, whiteSpace: "pre-wrap", lineHeight: 1.7 }}
+            >
+              {form.description || "ยังไม่มีคำอธิบายสำหรับแบบฟอร์มนี้"}
+            </Typography>
+            <Divider sx={{ my: 2 }} />
+            <Grid container spacing={2}>
+              {meta.map((item) => (
+                <Grid key={item.label} size={{ xs: 6, md: 3 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    {item.label}
+                  </Typography>
+                  <Box
+                    sx={{
+                      typography: "body2",
+                      fontWeight: 500,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {item.value}
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+          </CardContent>
+        </Card>
+
+        <Card sx={[softCard, { height: "100%" }]}>
+          <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+            <Box sx={{ mb: 1.5 }}>
+              <SectionHeader
+                title="เวอร์ชัน"
+                meta={`${form.versions.length} เวอร์ชัน · กดเพื่อดูชุดเกณฑ์ของเวอร์ชันนั้น`}
+              />
+            </Box>
+            {form.versions.length ? (
+              <Stack
+                spacing={0.5}
+                sx={{
+                  maxHeight: { lg: 360 },
+                  overflowY: "auto",
+                  mx: -0.5,
+                  px: 0.5,
+                }}
+              >
+                {form.versions.map((item) => {
+                  const tone =
+                    item.statuses?.code === INACTIVE_STATUS_CODE
+                      ? ACCENT.red
+                      : item.published_at
+                        ? ACCENT.green
+                        : ACCENT.amber;
+                  return (
+                    <Stack
+                      key={item.id}
+                      direction="row"
+                      spacing={1.5}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={version?.id === item.id}
+                      onClick={() => showVersionPreview(item.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          showVersionPreview(item.id);
+                        }
+                      }}
+                      sx={{
+                        alignItems: "center",
+                        py: 1.1,
+                        px: 1,
+                        borderRadius: 2,
+                        cursor: "pointer",
+                        border: "1px solid",
+                        borderColor:
+                          version?.id === item.id
+                            ? alpha(ACCENT.violet, 0.45)
+                            : "transparent",
+                        bgcolor:
+                          version?.id === item.id
+                            ? alpha(ACCENT.violet, 0.1)
+                            : "transparent",
+                        transition: "background-color .15s, border-color .15s",
+                        "&:hover": {
+                          bgcolor: alpha(ACCENT.violet, 0.06),
+                        },
+                        "&:focus-visible": {
+                          outline: `2px solid ${alpha(ACCENT.violet, 0.6)}`,
+                          outlineOffset: 1,
+                        },
+                      }}
+                    >
+                      <Avatar
+                        sx={{
+                          width: 36,
+                          height: 36,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          bgcolor: alpha(tone, 0.12),
+                          color: tone,
+                        }}
+                      >
+                        v{item.version_no}
+                      </Avatar>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography
+                          variant="body2"
+                          noWrap
+                          sx={{ fontWeight: 500 }}
+                        >
+                          {item.name}
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          noWrap
+                          sx={{ display: "block" }}
+                        >
+                          {item.published_at ? "เผยแพร่" : "สร้าง"}{" "}
+                          {formatIsoDateTime(
+                            item.published_at ?? item.created_at,
+                          )}
+                          {item.description ? ` · ${item.description}` : ""}
+                        </Typography>
+                      </Box>
+                      <VersionStatusChip version={item} variant="plain" />
+                      <Button
+                        variant="quiet"
+                        color={ACCENT.indigo}
+                        size="sm"
+                        iconOnly
+                        startIcon={MoreHorizRoundedIcon}
+                        aria-label={`คำสั่งของ v${item.version_no}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setVersionMenu({
+                            anchor: event.currentTarget,
+                            id: item.id,
+                          });
+                        }}
+                      />
+                    </Stack>
+                  );
+                })}
+              </Stack>
+            ) : (
+              <Typography variant="body2" color="text.secondary">
+                ยังไม่มีเวอร์ชัน
+              </Typography>
+            )}
+          </CardContent>
+        </Card>
+      </Box>
+
+      <Stack ref={rubricRef} spacing={2} sx={{ scrollMarginTop: 96 }}>
+        <SectionHeader
+          title={
+            <>เกณฑ์การให้คะแนน{version ? ` · v${version.version_no}` : ""}</>
+          }
+          meta={
+            version?.published_at && (
+              <>
+                <LockOutlinedIcon sx={{ fontSize: 16 }} />
+                เผยแพร่แล้ว ดูได้อย่างเดียว
+              </>
+            )
+          }
+        />
+        {version && versionStatus !== "loading" ? (
+          <RubricWorkspace
+            embedded
+            initialFormId={form.id}
+            initialVersionId={version.id}
+            hostForm={form}
+            hostVersion={version}
+            onChanged={(rubrics) => {
+              setEditedRubrics({ versionId: version.id, rubrics });
+              setReadinessKey((value) => value + 1);
+            }}
+          />
+        ) : (
+          <Skeleton variant="rounded" height={320} />
+        )}
+      </Stack>
       <Menu
         anchorEl={versionMenu?.anchor ?? null}
         open={Boolean(versionMenu)}

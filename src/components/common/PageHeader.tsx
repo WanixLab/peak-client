@@ -29,8 +29,6 @@ export interface PageHeaderProps {
   actionsSurface?: 'glass' | 'none';
   /** ให้กลุ่มปุ่มชิดขวาและขึ้นบรรทัดใหม่เมื่อพื้นที่ไม่พอ */
   wrapActions?: boolean;
-  /** แถวข้อมูลสั้นๆ ใต้คำอธิบาย เช่น หมวด, ผู้สร้าง, วันที่ */
-  meta?: Array<{ label: string; value: ReactNode }>;
 }
 
 /**
@@ -50,7 +48,6 @@ export default function PageHeader({
   compact = false,
   actionsSurface = 'glass',
   wrapActions = false,
-  meta,
 }: PageHeaderProps) {
   const content = (
     <Stack
@@ -123,23 +120,6 @@ export default function PageHeader({
             >
               {description}
             </Typography>
-          )}
-          {meta && meta.length > 0 && (
-            <Stack
-              direction="row"
-              sx={{ mt: 1.25, flexWrap: 'wrap', columnGap: 2.5, rowGap: 0.75 }}
-            >
-              {meta.map((item) => (
-                <Stack key={item.label} direction="row" spacing={0.75} sx={{ alignItems: 'center', typography: 'body2' }}>
-                  <Box component="span" sx={{ color: variant === 'card' ? alpha('#fff', 0.68) : 'text.secondary' }}>
-                    {item.label}
-                  </Box>
-                  <Box component="span" sx={{ fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-                    {item.value}
-                  </Box>
-                </Stack>
-              ))}
-            </Stack>
           )}
         </Box>
       </Stack>
