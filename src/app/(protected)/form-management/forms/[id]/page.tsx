@@ -38,7 +38,6 @@ import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import NotInterestedOutlinedIcon from "@mui/icons-material/NotInterestedOutlined";
 import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
@@ -87,9 +86,7 @@ import {
   reactivateFormVersion,
   restoreForm,
 } from "@/services/formManagementService";
-import FormPublicationStatus, {
-  VersionStatusChip,
-} from "@/components/form-management/FormPublicationStatus";
+import { VersionStatusChip } from "@/components/form-management/FormPublicationStatus";
 import {
   ReadinessIssueList,
   useVersionReadiness,
@@ -664,6 +661,9 @@ export default function FormDetailPage() {
   const menuVersion =
     form.versions.find((item) => item.id === versionMenu?.id) ?? null;
 
+  // Three cards fill the row when the readiness card is hidden.
+  const kpiSize = { xs: 12, sm: 6, lg: showSetup ? 3 : 4 };
+
   return (
     <Stack spacing={2.5}>
       <PageHeader
@@ -726,7 +726,10 @@ export default function FormDetailPage() {
                   </HeaderAction>
                 </>
               ) : (
-                <HeaderAction icon={AddRoundedIcon} onClick={openNewVersionDialog}>
+                <HeaderAction
+                  icon={AddRoundedIcon}
+                  onClick={openNewVersionDialog}
+                >
                   สร้าง Version ใหม่
                 </HeaderAction>
               ))}
@@ -743,7 +746,7 @@ export default function FormDetailPage() {
 
       <Box ref={setupRef} sx={{ scrollMarginTop: 96 }}>
         <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <Grid size={kpiSize}>
             <KpiCard
               label="ใช้งานอยู่"
               value={
@@ -766,7 +769,7 @@ export default function FormDetailPage() {
               }
             />
           </Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <Grid size={kpiSize}>
             <KpiCard
               label={`คำถาม ${versionLabel}`}
               value={version ? fields.length : <Skeleton width={40} />}
@@ -779,7 +782,7 @@ export default function FormDetailPage() {
               }
             />
           </Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <Grid size={kpiSize}>
             <KpiCard
               label={`ชุดเกณฑ์ ${versionLabel}`}
               value={version ? shownRubrics.length : <Skeleton width={40} />}
@@ -800,8 +803,8 @@ export default function FormDetailPage() {
               onClick={scrollToRubric}
             />
           </Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            {showSetup ? (
+          {showSetup && (
+            <Grid size={kpiSize}>
               <KpiCard
                 label={`ความพร้อม v${draftVersion?.version_no}`}
                 value={
@@ -841,16 +844,8 @@ export default function FormDetailPage() {
                   else setIssuesOpen((value) => !value);
                 }}
               />
-            ) : (
-              <KpiCard
-                label="สถานะ"
-                value={<FormPublicationStatus form={form} />}
-                icon={archived ? ArchiveOutlinedIcon : HistoryRoundedIcon}
-                color={archived ? ACCENT.slate : ACCENT.indigo}
-                caption={`ล่าสุด v${form.versions[0]?.version_no ?? 0}`}
-              />
-            )}
-          </Grid>
+            </Grid>
+          )}
         </Grid>
         {showSetup && draftVersion && (
           <Collapse in={issuesOpen && !readiness.loading}>
@@ -888,22 +883,6 @@ export default function FormDetailPage() {
               <Typography variant="h6" sx={{ fontWeight: 600 }}>
                 รายละเอียดแบบฟอร์ม
               </Typography>
-              {showSetup && draftVersion && (
-                <Box
-                  component={Link}
-                  href={editHref(draftVersion.id)}
-                  sx={{ textDecoration: "none" }}
-                >
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    color={ACCENT.violet}
-                    startIcon={EditOutlinedIcon}
-                  >
-                    แก้ไขข้อมูล
-                  </Button>
-                </Box>
-              )}
             </Stack>
             <Typography
               variant="body2"
@@ -1265,8 +1244,8 @@ export default function FormDetailPage() {
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button
-            variant="solid"
-            color={ACCENT.red}
+            variant="ghost"
+            color={ACCENT.slate}
             onClick={() => setCreateDialogOpen(false)}
             disabled={creatingVersion}
           >
@@ -1274,7 +1253,6 @@ export default function FormDetailPage() {
           </Button>
           <Button
             variant="solid"
-            color={ACCENT.green}
             startIcon={AddRoundedIcon}
             onClick={() => void handleCreateVersion()}
             loading={creatingVersion}
@@ -1341,8 +1319,8 @@ export default function FormDetailPage() {
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button
-            variant="solid"
-            color={ACCENT.red}
+            variant="ghost"
+            color={ACCENT.slate}
             onClick={() => setTemplateDialogOpen(false)}
             disabled={cloningTemplate}
           >
@@ -1350,7 +1328,6 @@ export default function FormDetailPage() {
           </Button>
           <Button
             variant="solid"
-            color={ACCENT.green}
             startIcon={ContentCopyRoundedIcon}
             loading={cloningTemplate}
             onClick={() => void handleCloneAsTemplate()}
