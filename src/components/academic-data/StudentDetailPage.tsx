@@ -22,6 +22,7 @@ import { ACCENT } from '@/theme/accents';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
 import { STUDENT_GROUP_ROLES } from './StudentMembersPicker';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 const LIST_PATH = '/academic-data/students';
 
@@ -53,6 +54,7 @@ export default function StudentDetailPage() {
   const router = useRouter();
   const { canManage } = usePagePermission();
   const [student, setStudent] = React.useState<StudentDto>();
+  useBreadcrumbLabel(id, student?.name);
   const [department, setDepartment] = React.useState<DepartmentDto>();
   /** กลุ่ม (พร้อมสมาชิก) แยกตาม `${courseId}:${groupId}` */
   const [groupDetails, setGroupDetails] = React.useState<Map<string, GroupDto>>(new Map());

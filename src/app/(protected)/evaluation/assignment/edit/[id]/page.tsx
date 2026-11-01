@@ -73,6 +73,7 @@ import { useAssignment } from '@/components/assignment/useAssignment';
 import { update as updateAssignment } from '@/services/evaluatorAssignmentService';
 import type { AssignmentTargetType, CreateEvaluatorAssignmentInput, EvaluatorAssignmentDto } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 interface Draft extends AssignmentSettingsValue {
   description: string;
@@ -123,6 +124,7 @@ export default function EditAssignmentPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { assignment, loading } = useAssignment(params.id);
+  useBreadcrumbLabel(params.id, assignment?.title);
 
   if (loading) {
     return (

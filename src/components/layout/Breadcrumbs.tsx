@@ -7,6 +7,7 @@ import { Breadcrumbs as MuiBreadcrumbs, Link as MuiLink, Typography } from '@mui
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import type { MenuItem } from '@/config';
 import { useMenuPermission } from './MenuPermission';
+import { isIdSegment, useBreadcrumbLabels } from './breadcrumbLabels';
 
 const STATIC_ROUTE_TITLES = new Map<string, string>([
   ['/profile', 'โปรไฟล์ของฉัน'],
@@ -43,7 +44,22 @@ function indexMenu(items: MenuItem[]) {
   return { routeTitles, containerTitles };
 }
 
+/** Thai names for action and sub-page segments that have no menu entry. */
+const SEGMENT_TITLES: Record<string, string> = {
+  add: 'เพิ่ม',
+  edit: 'แก้ไข',
+  view: 'รายละเอียด',
+  semester: 'ภาคเรียน',
+  builder: 'สร้างแบบฟอร์ม',
+  import: 'นำเข้า',
+  export: 'ส่งออก',
+  history: 'ประวัติ',
+  summary: 'สรุป',
+  settings: 'ตั้งค่า',
+};
+
 function prettify(segment: string): string {
+  if (SEGMENT_TITLES[segment]) return SEGMENT_TITLES[segment];
   return segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
 }
 
@@ -66,6 +82,7 @@ export default function Breadcrumbs() {
   const pathname = usePathname();
   const { items } = useMenuPermission();
   const { routeTitles, containerTitles } = React.useMemo(() => indexMenu(items), [items]);
+  const idLabels = useBreadcrumbLabels();
   const segments = pathname.split('/').filter(Boolean);
 
   const crumbs: Crumb[] = segments.map((segment, i) => {
@@ -74,7 +91,9 @@ export default function Breadcrumbs() {
     const label = STATIC_ROUTE_TITLES.get(path)
       ?? routeTitles.get(path)
       ?? containerTitles.get(path)
-      ?? prettify(segment);
+      ?? idLabels.get(decodeURIComponent(segment))
+      // An id with no name yet shows a placeholder rather than the raw id.
+      ?? (isIdSegment(segment) ? '…' : prettify(segment));
     // Link only to real routes, and never link the current (last) page.
     const href = !last && routeTitles.has(path) ? path : undefined;
     return { path, label, href };

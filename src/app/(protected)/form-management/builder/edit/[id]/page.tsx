@@ -40,6 +40,7 @@ import {
 } from "@/redux/slices/formManagementSlice";
 import { getForm, getFormVersion } from "@/services/formManagementService";
 import { ACCENT } from "@/theme/accents";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumbLabels";
 
 /**
  * Edit the schema of an existing form's **unpublished** draft version.
@@ -63,6 +64,7 @@ export default function EditFormBuilderPage() {
   const loadError = useAppSelector(selectFormManagementError);
 
   const [draft, setDraft] = React.useState<FormDraft>(emptyFormDraft);
+  useBreadcrumbLabel(formId, draft.name.trim() || undefined);
   const [source, setSource] = React.useState<{
     form: FormDto;
     version: FormVersionDetailDto;
