@@ -54,7 +54,7 @@ export default function SortableSection(props: SortableSectionProps) {
         transform: CSS.Transform.toString(transform),
         transition,
         opacity: isDragging ? 0.45 : 1,
-        borderRadius: 3,
+        borderRadius: 1.5,
         bgcolor: "background.paper",
       }}
     >
@@ -153,7 +153,7 @@ export default function SortableSection(props: SortableSectionProps) {
               placeItems: "center",
               border: "1px dashed",
               borderColor: "divider",
-              borderRadius: 2.5,
+              borderRadius: 1.5,
               color: "text.secondary",
               textAlign: "center",
               px: 2,

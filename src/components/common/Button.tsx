@@ -125,10 +125,10 @@ export default function Button({
       hoverBorder = alpha(accent, 0.7);
       break;
     case 'smooth':
-      bg = `linear-gradient(180deg, ${alpha(accent, 0.14)}, ${alpha(accent, 0.24)})`;
+      bg = alpha(accent, 0.18);
       border = alpha(accent, 0.4);
       fg = accent;
-      hoverBg = `linear-gradient(180deg, ${alpha(accent, 0.22)}, ${alpha(accent, 0.34)})`;
+      hoverBg = alpha(accent, 0.28);
       hoverBorder = alpha(accent, 0.55);
       break;
     case 'ghost':
@@ -193,7 +193,7 @@ export default function Button({
         px: iconOnly || isLink ? 0 : s.px,
         maxWidth: '100%',
         // Quiet and ghost icon buttons are round, like row actions in lists.
-        borderRadius: isLink ? 0.5 : iconOnly && (variant === 'quiet' || variant === 'ghost') ? '50%' : s.radius,
+        borderRadius: isLink ? 0.5 : iconOnly && (variant === 'quiet' || variant === 'ghost') ? '50%' : iconOnly ? s.iconRadius ?? s.radius : s.radius,
         background: bg,
         border: '1px solid',
         borderColor: border,

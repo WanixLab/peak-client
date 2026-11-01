@@ -131,7 +131,7 @@ export default function AcademicTermPage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader
-        eyebrow="ACADEMIC DATA"
+        eyebrow="ข้อมูลวิชาการ"
         icon={SchoolIcon}
         gradientTo={ACCENT.violet}
         title="ปีการศึกษา / ภาคเรียน"

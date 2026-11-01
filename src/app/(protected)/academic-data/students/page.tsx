@@ -324,7 +324,7 @@ export default function StudentsPage() {
     <StudentImportDialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} onImported={resetFilters} />
     <Stack spacing={2.5}>
       <PageHeader
-        eyebrow="ACADEMIC DATA"
+        eyebrow="ข้อมูลวิชาการ"
         icon={PeopleIcon}
         gradientTo={ACCENT.violet}
         title="นักศึกษา"

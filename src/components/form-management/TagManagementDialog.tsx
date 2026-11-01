@@ -209,7 +209,7 @@ export default function TagManagementDialog({
       <Dialog open={open} onClose={handleClose} fullWidth maxWidth="md">
         <DialogTitle sx={{ px: { xs: 2, sm: 3 }, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <Box sx={{ width: 40, height: 40, display: 'grid', placeItems: 'center', borderRadius: 2, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
+            <Box sx={{ width: 40, height: 40, display: 'grid', placeItems: 'center', borderRadius: 2.25, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
               <SellOutlinedIcon />
             </Box>
             <Box sx={{ minWidth: 0, flexGrow: 1 }}>
@@ -250,7 +250,7 @@ export default function TagManagementDialog({
                 </Button>
               </Stack>
               {editor && (
-                <Box sx={{ p: { xs: 2, sm: 2.5 }, border: '1px solid', borderColor: alpha(ACCENT.violet, 0.35), borderRadius: 2 }}>
+                <Box sx={{ p: { xs: 2, sm: 2.5 }, border: '1px solid', borderColor: alpha(ACCENT.violet, 0.35), borderRadius: 1.25 }}>
                   <Stack spacing={2}>
                   <Box>
                     <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
@@ -351,7 +351,7 @@ export default function TagManagementDialog({
                   <Typography variant="body2" color="text.secondary">กำลังโหลดรายการแท็ก…</Typography>
                 </Stack>
               ) : filteredTags.length === 0 ? (
-                <Box sx={{ py: 6, textAlign: 'center', border: '1px dashed', borderColor: 'divider', borderRadius: 2 }}>
+                <Box sx={{ py: 6, textAlign: 'center', border: '1px dashed', borderColor: 'divider', borderRadius: 1.25 }}>
                   <LocalOfferOutlinedIcon sx={{ fontSize: 36, color: 'text.disabled' }} />
                   <Typography sx={{ mt: 1, fontWeight: 600 }}>{tags.length ? 'ไม่พบแท็กที่ตรงกับคำค้น' : 'ยังไม่มีแท็ก'}</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>

@@ -85,7 +85,7 @@ function TypeChip({ type }: { type: string }) {
 /** ป้ายข้อมูลย่อยในกล่องรายละเอียด: ไอคอน + หัวข้อ + ค่า */
 function InfoTile({ icon: Icon, label, children }: { icon: typeof HistoryIcon; label: string; children: React.ReactNode }) {
   return (
-    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', p: 1.5, borderRadius: 2, bgcolor: 'action.hover', height: '100%' }}>
+    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', p: 1.5, borderRadius: 1.25, bgcolor: 'action.hover', height: '100%' }}>
       <Icon sx={{ fontSize: 20, color: 'text.secondary', mt: 0.25 }} />
       <Box sx={{ minWidth: 0 }}>
         <Typography variant="caption" color="text.secondary">{label}</Typography>
@@ -104,7 +104,7 @@ function PersonBlock({ label, avatar, name, caption, color }: {
   color: string;
 }) {
   return (
-    <Box sx={{ p: 1.75, borderRadius: 2, border: '1px solid', borderColor: 'divider', height: '100%' }}>
+    <Box sx={{ p: 1.75, borderRadius: 2.25, border: '1px solid', borderColor: 'divider', height: '100%' }}>
       <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>{label}</Typography>
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mt: 1 }}>
         <Avatar sx={{ width: 40, height: 40, fontSize: 15, bgcolor: alpha(color, 0.12), color }}>{avatar}</Avatar>
@@ -138,7 +138,7 @@ function HistoryDetailDialog({
           {/* หัว: ประเภท + ชื่อการประเมิน + รายวิชา */}
           <DialogTitle component="div" sx={{ pr: 7, pb: 2 }}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Avatar variant="rounded" sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: alpha(typeMeta.color, 0.12), color: typeMeta.color }}>
+              <Avatar variant="rounded" sx={{ width: 44, height: 44, borderRadius: 2.25, bgcolor: alpha(typeMeta.color, 0.12), color: typeMeta.color }}>
                 <FactCheckOutlinedIcon />
               </Avatar>
               <Box sx={{ minWidth: 0 }}>
@@ -154,7 +154,7 @@ function HistoryDetailDialog({
           <DialogContent dividers sx={{ py: 2.5 }}>
             <Stack spacing={2.5}>
               {/* คะแนน */}
-              <Box sx={{ p: 2, borderRadius: 2.5, bgcolor: alpha(color, 0.06), border: '1px solid', borderColor: alpha(color, 0.18) }}>
+              <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: alpha(color, 0.06), border: '1px solid', borderColor: alpha(color, 0.18) }}>
                 <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5 }}>
                   <Box>
                     <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>คะแนนที่ได้</Typography>

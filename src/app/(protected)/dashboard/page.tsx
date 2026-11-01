@@ -25,6 +25,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import PageHeader from '@/components/common/PageHeader';
+import KpiCard from '@/components/common/KpiCard';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
@@ -34,10 +35,9 @@ import {
   EvaluatorWorkloadChart,
   TaskStatusDonut,
   WeeklyActivityChart,
+  useChartPalette,
 } from '@/components/charts/DashboardApexCharts';
-import { ACCENT } from '@/theme/accents';
-import { softCard } from '@/theme/surfaces';
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import { useScoreReport } from '@/components/score/useScoreReport';
 import {
   ASSIGNMENT_STATUS_META,
@@ -51,7 +51,6 @@ import {
 const DAY = 86_400_000;
 const percent = (part: number, whole: number) => whole > 0 ? Math.round((part / whole) * 100) : 0;
 const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
-const timeFormat = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit' });
 
 function daysToDue(assignment: EvaluationAssignmentReport, now: number): number {
   return Math.ceil((new Date(assignment.due_at).getTime() - now) / DAY);
@@ -74,65 +73,6 @@ interface AssignmentStat {
   days: number;
 }
 
-function MetricCard({
-  label,
-  value,
-  caption,
-  color,
-  icon: Icon,
-  meter,
-}: {
-  label: string;
-  value: React.ReactNode;
-  caption: string;
-  color: string;
-  icon: typeof DonutLargeOutlinedIcon;
-  meter?: number;
-}) {
-  const theme = useTheme();
-  return (
-    <Card
-      sx={{
-        ...softCard(theme),
-        position: 'relative',
-        height: '100%',
-        overflow: 'hidden',
-        borderRadius: 3,
-        '&::after': {
-          content: '\"\"',
-          position: 'absolute',
-          width: 96,
-          height: 96,
-          borderRadius: '50%',
-          right: -34,
-          top: -42,
-          bgcolor: alpha(color, theme.palette.mode === 'dark' ? 0.13 : 0.07),
-        },
-      }}
-    >
-      <CardContent sx={{ p: 2.25 }}>
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-          <Box sx={{ width: 40, height: 40, borderRadius: 2, display: 'grid', placeItems: 'center', bgcolor: alpha(color, 0.12), color }}>
-            <Icon sx={{ fontSize: 21 }} />
-          </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 650 }}>{label}</Typography>
-        </Stack>
-        <Typography sx={{ mt: 1.5, fontSize: 32, lineHeight: 1, fontWeight: 850, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}>
-          {value}
-        </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>{caption}</Typography>
-        {meter != null && (
-          <LinearProgress
-            variant="determinate"
-            value={meter}
-            sx={{ mt: 1.5, height: 5, borderRadius: 99, bgcolor: alpha(color, 0.12), '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 99 } }}
-          />
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
 function Panel({
   eyebrow,
   title,
@@ -147,14 +87,14 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <Card sx={(theme) => ({ ...softCard(theme), height: '100%', borderRadius: 3, overflow: 'hidden' })}>
+    <Card sx={{ height: '100%', borderRadius: 1.5, overflow: 'hidden', border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
       <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
         <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="overline" sx={{ display: 'block', color: ACCENT.violet, fontWeight: 800, letterSpacing: '.1em', lineHeight: 1.2 }}>
+            <Typography variant="caption" sx={{ display: 'block', color: 'primary.main', fontWeight: 600, lineHeight: 1.2 }}>
               {eyebrow}
             </Typography>
-            <Typography variant="h6" sx={{ mt: 0.35, fontWeight: 800 }}>{title}</Typography>
+            <Typography variant="h6" sx={{ mt: 0.35, fontWeight: 600 }}>{title}</Typography>
             {caption && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.3 }}>{caption}</Typography>}
           </Box>
           {action && <Box sx={{ flexShrink: 0 }}>{action}</Box>}
@@ -170,7 +110,7 @@ function StatusLegend({ color, label, value, total }: { color: string; label: st
     <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
       <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
       <Typography variant="body2" sx={{ flexGrow: 1 }}>{label}</Typography>
-      <Typography variant="body2" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
+      <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
       <Typography variant="caption" color="text.secondary" sx={{ width: 34, textAlign: 'right' }}>{percent(value, total)}%</Typography>
     </Stack>
   );
@@ -178,20 +118,21 @@ function StatusLegend({ color, label, value, total }: { color: string; label: st
 
 function UrgentItem({ item, index }: { item: AssignmentStat; index: number }) {
   const theme = useTheme();
+  const { status } = useChartPalette();
   const overdue = item.days < 0;
   const dueSoon = item.days >= 0 && item.days <= 7;
-  const color = overdue ? ACCENT.red : dueSoon ? ACCENT.amber : ACCENT.blue;
+  const color = overdue ? status.critical : dueSoon ? status.warning : status.active;
   const dueLabel = overdue ? `เลย ${Math.abs(item.days)} วัน` : item.days === 0 ? 'วันนี้' : `อีก ${item.days} วัน`;
   const progress = percent(item.completed, item.total);
 
   return (
     <Stack direction="row" spacing={1.25} sx={{ py: 1.35, alignItems: 'flex-start' }}>
-      <Box sx={{ width: 30, height: 30, borderRadius: 1.5, display: 'grid', placeItems: 'center', bgcolor: alpha(color, 0.12), color, fontSize: 12, fontWeight: 850, flexShrink: 0 }}>
+      <Box sx={{ width: 30, height: 30, borderRadius: 2.25, display: 'grid', placeItems: 'center', bgcolor: alpha(color, 0.12), color, fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
         {index + 1}
       </Box>
       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{item.assignment.title}</Typography>
+          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{item.assignment.title}</Typography>
           <Chip size="sm" variant="soft" color={color} label={dueLabel} />
         </Stack>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.65 }}>
@@ -203,7 +144,7 @@ function UrgentItem({ item, index }: { item: AssignmentStat; index: number }) {
               sx={{ height: 5, borderRadius: 99, bgcolor: alpha(color, theme.palette.mode === 'dark' ? 0.2 : 0.1), '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 99 } }}
             />
           </Box>
-          <Typography variant="caption" sx={{ fontWeight: 750, minWidth: 46, textAlign: 'right' }}>ค้าง {item.pending}</Typography>
+          <Typography variant="caption" sx={{ fontWeight: 600, minWidth: 46, textAlign: 'right' }}>ค้าง {item.pending}</Typography>
         </Stack>
       </Box>
     </Stack>
@@ -224,6 +165,7 @@ export default function DashboardPage() {
   const [assignmentStatus, setAssignmentStatus] = React.useState('all');
   const [evaluationType, setEvaluationType] = React.useState('all');
   const report = useScoreReport('dashboard');
+  const palette = useChartPalette();
   // "ตอนนี้" ของรายงาน = เวลาที่ server สร้างข้อมูล (เวลาไทยแบบเดียวกับวันที่ในงาน)
   const refreshedAt = report.generatedAt;
   const now = refreshedAt?.getTime() ?? 0;
@@ -287,9 +229,10 @@ export default function DashboardPage() {
     return {
       label: courseStats[0]?.assignment.course.course_code ?? courseId,
       value,
-      color: value >= 80 ? ACCENT.green : value >= 50 ? ACCENT.violet : value > 0 ? ACCENT.amber : ACCENT.slate,
+      // สีหลักเป็นปกติ เตือนเฉพาะรายวิชาที่ต่ำกว่าครึ่ง และเทาเมื่อยังไม่มีงานเสร็จ
+      color: value >= 50 ? palette.series[0] : value > 0 ? palette.status.warning : palette.neutral,
     };
-  }).sort((a, b) => a.value - b.value), [assignments, stats]);
+  }).sort((a, b) => a.value - b.value), [assignments, palette, stats]);
 
   const evaluatorWorkload = React.useMemo(() => {
     const loads = new Map<string, { label: string; waiting: number; inProgress: number }>();
@@ -310,8 +253,8 @@ export default function DashboardPage() {
       label: `${item.assignment.course.course_code} · ${item.assignment.title}`,
       start: new Date(item.assignment.start_at).getTime(),
       end: new Date(item.assignment.due_at).getTime(),
-      color: item.assignment.status.code === 'CLOSED' ? ACCENT.green : item.days < 0 ? ACCENT.red : item.days <= 7 ? ACCENT.amber : item.assignment.status.code === 'SCHEDULED' ? ACCENT.blue : ACCENT.violet,
-    })), [stats]);
+      color: item.assignment.status.code === 'CLOSED' ? palette.status.done : item.days < 0 ? palette.status.critical : item.days <= 7 ? palette.status.warning : item.assignment.status.code === 'SCHEDULED' ? palette.neutral : palette.series[0],
+    })), [palette, stats]);
 
   const urgent = React.useMemo(() => stats
     .filter((item) => item.pending > 0 && item.assignment.status.code !== 'CLOSED')
@@ -319,32 +262,25 @@ export default function DashboardPage() {
     .slice(0, 4), [stats]);
 
   const statusSegments = [
-    { label: 'เสร็จสิ้น', value: aggregate.completed, color: ACCENT.green },
-    { label: 'กำลังประเมิน', value: aggregate.inProgress, color: ACCENT.blue },
-    { label: 'ยังไม่เริ่ม', value: aggregate.waiting, color: ACCENT.amber },
+    { label: 'เสร็จสิ้น', value: aggregate.completed, color: palette.status.done },
+    { label: 'กำลังประเมิน', value: aggregate.inProgress, color: palette.status.active },
+    { label: 'ยังไม่เริ่ม', value: aggregate.waiting, color: palette.status.warning },
   ];
   const filtersActive = facultyId !== 'all' || assignmentStatus !== 'all' || evaluationType !== 'all';
+
+  // โหลดครั้งแรก (ยังไม่มีข้อมูล) แสดงโครงหน้า ส่วนการรีเฟรชคงข้อมูลเดิมไว้และแสดงแถบโหลดบาง ๆ
+  if (report.loading && !refreshedAt) return <PageSkeleton variant="dashboard" />;
 
   return (
     <Stack spacing={2.5} sx={{ minWidth: 0 }}>
       <PageHeader
-        eyebrow="EVALUATION CONTROL CENTER"
+        eyebrow={`ศูนย์ควบคุมการประเมิน · ข้อมูล ณ ${refreshedAt ? dateFormat.format(refreshedAt) : '—'}`}
         title="แดชบอร์ดการประเมิน"
         icon={AutoGraphOutlinedIcon}
-        color="#312E81"
-        gradientTo="#7C3AED"
         description="มองเห็นจังหวะการส่งงาน กำหนดส่ง และภาระผู้ประเมิน เพื่อจัดการงานที่ต้องลงมือก่อน"
-        actions={
-          <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-            <Box>
-              <Typography variant="caption" sx={{ display: 'block', color: 'inherit', opacity: 0.72 }}>อัปเดตล่าสุด</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 750, color: 'inherit' }}>{refreshedAt ? timeFormat.format(refreshedAt) : '—'}</Typography>
-            </Box>
-            <Button variant="soft" color="#ffffff" startIcon={RefreshIcon} disabled={report.loading} onClick={report.reload}>รีเฟรช</Button>
-          </Stack>
-        }
+        actions={<Button variant="soft" color="#ffffff" startIcon={RefreshIcon} disabled={report.loading} onClick={report.reload}>รีเฟรช</Button>}
       />
-      <PageLoadingOverlay open={report.loading} title="กำลังโหลดแดชบอร์ด" description="ระบบกำลังดึงงานประเมินและสถานะล่าสุด" />
+      {report.loading && <LinearProgress aria-label="กำลังรีเฟรชข้อมูล" sx={{ height: 3, borderRadius: 99 }} />}
       {report.error && <Alert severity="error">{report.error}</Alert>}
 
       <FilterBar
@@ -354,34 +290,34 @@ export default function DashboardPage() {
           { key: 'type', label: 'รูปแบบประเมิน', value: evaluationType, onChange: setEvaluationType, minWidth: 170, options: [{ value: 'all', label: 'ทุกรูปแบบ' }, ...REPORT_EVALUATION_TYPES.map((type) => ({ value: type, label: EVALUATION_TYPE_META[type].label }))] },
         ]}
         active={filtersActive}
+        align="right"
         onReset={() => { setFacultyId('all'); setAssignmentStatus('all'); setEvaluationType('all'); }}
         leading={<Typography variant="body2" sx={{ fontWeight: 700 }}>{assignments.length} งานมอบหมาย</Typography>}
-        actions={<Typography variant="caption" color="text.secondary">ข้อมูล ณ {refreshedAt ? dateFormat.format(refreshedAt) : '—'}</Typography>}
       />
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <MetricCard label="ความคืบหน้ารวม" value={`${aggregate.progress}%`} caption={`เสร็จแล้ว ${aggregate.completed} จาก ${aggregate.total} task`} icon={DonutLargeOutlinedIcon} color={ACCENT.violet} meter={aggregate.progress} />
+          <KpiCard variant="large" label="ความคืบหน้ารวม" value={`${aggregate.progress}%`} caption={`เสร็จแล้ว ${aggregate.completed} จาก ${aggregate.total} task`} icon={DonutLargeOutlinedIcon} color={palette.series[0]} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <MetricCard label="งานค้างประเมิน" value={aggregate.pending} caption={`กำลังทำ ${aggregate.inProgress} · ยังไม่เริ่ม ${aggregate.waiting}`} icon={PendingActionsOutlinedIcon} color={ACCENT.amber} />
+          <KpiCard variant="large" label="งานค้างประเมิน" value={aggregate.pending} caption={`กำลังทำ ${aggregate.inProgress} · ยังไม่เริ่ม ${aggregate.waiting}`} icon={PendingActionsOutlinedIcon} color={palette.status.active} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <MetricCard label="เลยกำหนด" value={aggregate.overdue} caption={aggregate.overdue > 0 ? 'ต้องติดตามผู้ประเมินทันที' : 'ไม่มีรายการเลยกำหนด'} icon={ReportProblemOutlinedIcon} color={ACCENT.red} />
+          <KpiCard variant="large" label="เลยกำหนด" value={aggregate.overdue} caption={aggregate.overdue > 0 ? 'ต้องติดตามผู้ประเมินทันที' : 'ไม่มีรายการเลยกำหนด'} icon={ReportProblemOutlinedIcon} color={palette.status.critical} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <MetricCard label="ครบกำหนดใน 7 วัน" value={aggregate.dueSoon} caption="นับเฉพาะ task ที่ยังไม่เสร็จ" icon={ScheduleOutlinedIcon} color={ACCENT.pink} />
+          <KpiCard variant="large" label="ครบกำหนดใน 7 วัน" value={aggregate.dueSoon} caption="นับเฉพาะ task ที่ยังไม่เสร็จ" icon={ScheduleOutlinedIcon} color={palette.status.warning} />
         </Grid>
       </Grid>
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
-          <Panel eyebrow="ACTIVITY" title="จังหวะการทำแบบประเมิน" caption="จำนวน task ที่เริ่มทำและส่ง response ในแต่ละสัปดาห์">
+          <Panel eyebrow="กิจกรรม" title="จังหวะการทำแบบประเมิน" caption="จำนวน task ที่เริ่มทำและส่ง response ในแต่ละสัปดาห์">
             <WeeklyActivityChart data={weeklyActivity} height={320} />
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
-          <Panel eyebrow="TASK STATUS" title="สถานะงานทั้งหมด" caption={`${aggregate.total} task ในมุมมองนี้`}>
+          <Panel eyebrow="สถานะงาน" title="สถานะงานทั้งหมด" caption={`${aggregate.total} task ในมุมมองนี้`}>
             <TaskStatusDonut segments={statusSegments} centerValue={`${aggregate.progress}%`} height={245} />
             <Stack spacing={1.15} sx={{ px: 1, mt: -1 }}>
               {statusSegments.map((segment) => <StatusLegend key={segment.label} {...segment} total={aggregate.total} />)}
@@ -392,16 +328,16 @@ export default function DashboardPage() {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
-          <Panel eyebrow="SCHEDULE" title="Timeline งานประเมิน" caption="สีแดงคือเลยกำหนด · สีเหลืองคือครบกำหนดภายใน 7 วัน">
+          <Panel eyebrow="กำหนดการ" title="ไทม์ไลน์งานประเมิน" caption="แดง = เลยกำหนด · เหลือง = ครบกำหนดใน 7 วัน · เขียว = ปิดแล้ว · เทา = ยังไม่เปิด">
             {timeline.length > 0 ? <AssignmentTimelineChart data={timeline} height={350} /> : <EmptyChart text="ไม่มีงานในมุมมองนี้" />}
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
           <Panel
-            eyebrow="ACTION QUEUE"
+            eyebrow="งานที่ต้องดำเนินการ"
             title="รายการที่ต้องจัดการ"
             caption="เรียงตามความเร่งด่วนและจำนวนงานค้าง"
-            action={<MuiLink component={Link} href="/evaluation/assignment" underline="none" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.4, color: ACCENT.violet, fontSize: 12, fontWeight: 750 }}>ดูทั้งหมด <ArrowOutwardIcon sx={{ fontSize: 14 }} /></MuiLink>}
+            action={<MuiLink component={Link} href="/evaluation/assignment" underline="none" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.4, color: 'primary.main', fontSize: 12, fontWeight: 600 }}>ดูทั้งหมด <ArrowOutwardIcon sx={{ fontSize: 14 }} /></MuiLink>}
           >
             {urgent.length > 0 ? (
               <Stack divider={<Divider flexItem />} sx={{ mt: 1 }}>
@@ -414,12 +350,12 @@ export default function DashboardPage() {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 6 }}>
-          <Panel eyebrow="COURSE HEALTH" title="ความคืบหน้ารายวิชา" caption="เปอร์เซ็นต์ task ที่เสร็จสิ้น เรียงจากน้อยไปมาก">
+          <Panel eyebrow="ภาพรวมรายวิชา" title="ความคืบหน้ารายวิชา" caption="เปอร์เซ็นต์ task ที่เสร็จสิ้น เรียงจากน้อยไปมาก · เหลือง = ต่ำกว่า 50%">
             {courseProgress.length > 0 ? <CourseProgressChart data={courseProgress} height={320} /> : <EmptyChart text="ไม่มีข้อมูลรายวิชา" />}
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 6 }}>
-          <Panel eyebrow="WORKLOAD" title="ภาระงานผู้ประเมิน" caption="แยก task ที่ยังไม่เริ่มและกำลังดำเนินการ">
+          <Panel eyebrow="ภาระงาน" title="ภาระงานผู้ประเมิน" caption="แยก task ที่ยังไม่เริ่มและกำลังดำเนินการ">
             {evaluatorWorkload.length > 0 ? <EvaluatorWorkloadChart data={evaluatorWorkload} height={320} /> : <EmptyChart text="ผู้ประเมินส่งงานครบแล้ว" />}
           </Panel>
         </Grid>

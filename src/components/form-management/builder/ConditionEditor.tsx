@@ -12,7 +12,7 @@ export default function ConditionEditor({ field, fields, onChange }: {
   const rules = field.conditions ?? [];
   const sources = fields.filter((item) => item.field_code !== field.field_code);
   const update = (index: number, changes: Partial<BuilderConditionDraft>) => onChange(rules.map((rule, i) => i === index ? { ...rule, ...changes } : rule));
-  return <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}><Stack spacing={1.5}>
+  return <Paper variant="outlined" sx={{ p: 2, borderRadius: 1.25 }}><Stack spacing={1.5}>
     <Typography variant="subtitle2">เงื่อนไขระหว่างคำถาม (Conditional Logic)</Typography>
     <Typography variant="caption" color="text.secondary">แสดง/เปิดให้กรอกเมื่อครบทุกเงื่อนไข ส่วนซ่อน/ปิดการกรอกทำงานเมื่อเข้าเงื่อนไขใดเงื่อนไขหนึ่ง คำตอบที่ซ่อนหรือปิดจะถูกล้าง</Typography>
     {rules.map((rule, index) => {

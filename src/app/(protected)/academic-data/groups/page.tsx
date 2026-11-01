@@ -127,7 +127,7 @@ export default function GroupsPage() {
       <PageHeader
         title="กลุ่ม / ทีม"
         description="จัดการทีม สมาชิก และบทบาทสำหรับแต่ละรายวิชา"
-        eyebrow="ACADEMIC DATA"
+        eyebrow="ข้อมูลวิชาการ"
         icon={GroupsIcon}
         gradientTo={ACCENT.violet}
         actions={canManage ? (

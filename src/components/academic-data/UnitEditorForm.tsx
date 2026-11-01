@@ -55,7 +55,7 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
 
   return (
     <Stack component="form" onSubmit={submit} spacing={2.5}>
-      <PageHeader eyebrow="ACADEMIC DATA" icon={AccountTreeIcon} gradientTo={ACCENT.violet}
+      <PageHeader eyebrow="ข้อมูลวิชาการ" icon={AccountTreeIcon} gradientTo={ACCENT.violet}
         title={mode === 'add' ? 'เพิ่มหน่วยงาน' : 'แก้ไขหน่วยงาน'}
         description={mode === 'add' ? 'กำหนดประเภท ชื่อ และสังกัด เพื่อจัดโครงสร้างคณะและสาขา' : 'ปรับปรุงชื่อหน่วยงานและเลือกคณะต้นสังกัดของภาควิชา / สาขา'}
         actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave}>กลับหน้ารายการ</Button>} />
@@ -78,7 +78,7 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
                       ] as const).map((option) => <FormControlLabel key={option.value} value={option.value}
                         disabled={isSubmitting || (option.value === 'department' && faculties.length === 0)}
                         control={<Radio size="small" sx={{ '&.Mui-checked': { color: option.color } }} />}
-                        sx={{ m: 0, p: 1.5, border: 1, borderRadius: 2, alignItems: 'flex-start', borderColor: kind === option.value ? option.color : 'divider', bgcolor: kind === option.value ? alpha(option.color, 0.06) : 'transparent', '& .MuiFormControlLabel-label': { flex: 1 }, '&:focus-within': { outline: `2px solid ${option.color}`, outlineOffset: 2 } }}
+                        sx={{ m: 0, p: 1.5, border: 1, borderRadius: 1.25, alignItems: 'flex-start', borderColor: kind === option.value ? option.color : 'divider', bgcolor: kind === option.value ? alpha(option.color, 0.06) : 'transparent', '& .MuiFormControlLabel-label': { flex: 1 }, '&:focus-within': { outline: `2px solid ${option.color}`, outlineOffset: 2 } }}
                         label={<Stack spacing={1} sx={{ py: 0.5 }}><option.icon sx={{ color: option.color, fontSize: 26 }} /><Typography variant="subtitle2">{option.title}</Typography><Typography variant="caption" color="text.secondary">{option.detail}</Typography></Stack>} />)}
                     </RadioGroup>
                     {faculties.length === 0 && <Alert severity="warning" sx={{ mt: 2 }}>เพิ่มคณะก่อน จึงจะเพิ่มภาควิชาหรือสาขาภายใต้คณะได้</Alert>}

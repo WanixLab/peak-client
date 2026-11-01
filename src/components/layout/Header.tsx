@@ -717,7 +717,7 @@ export default function Header() {
             display: "flex",
             alignItems: "center",
             gap: { xs: 0, lg: 1 },
-            borderRadius: 2,
+            borderRadius: 1.25,
             p: { xs: 0.25, sm: 0.5 },
             pr: { xs: 0.25, lg: 1 },
             ml: { xs: 0, sm: 0.25, md: 0.5 },
@@ -765,7 +765,7 @@ export default function Header() {
                   }
                 : {
                     color: userAvatarColor,
-                    background: `linear-gradient(145deg, ${alpha(userAvatarColor, 0.2)}, ${alpha(userAvatarColor, 0.08)})`,
+                    background: alpha(userAvatarColor, 0.12),
                     border: `1px solid ${alpha(userAvatarColor, 0.24)}`,
                     boxShadow: `0 3px 10px ${alpha(userAvatarColor, 0.14)}`,
                   }),
@@ -793,7 +793,7 @@ export default function Header() {
                 width: 300,
                 maxWidth: "calc(100vw - 24px)",
                 mt: 1,
-                borderRadius: 2,
+                borderRadius: 1.25,
               },
             },
           }}

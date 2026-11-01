@@ -102,10 +102,7 @@ export default function ErrorScreen({
             fontWeight: 800,
             lineHeight: 0.9,
             letterSpacing: -4,
-            backgroundImage: `linear-gradient(135deg, ${theme.palette.primary.main} 5%, ${ACCENT.violet} 48%, ${ACCENT.blue} 100%)`,
-            backgroundClip: 'text',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
+            color: theme.palette.primary.main,
             filter: `drop-shadow(0 8px 18px ${alpha(theme.palette.primary.main, 0.16)})`,
           })}
         >
@@ -137,7 +134,7 @@ export default function ErrorScreen({
               p: 1.5,
               border: '1px solid',
               borderColor: alpha(ACCENT.red, 0.13),
-              borderRadius: 2,
+              borderRadius: 1.25,
               bgcolor: alpha(ACCENT.red, 0.045),
               color: 'text.secondary',
               textAlign: 'left',

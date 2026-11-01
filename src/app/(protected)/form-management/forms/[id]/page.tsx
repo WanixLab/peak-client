@@ -56,7 +56,7 @@ import {
   HeaderBackAction,
   HeaderActionGroup,
 } from "@/components/common/PageHeaderActions";
-import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
+import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import { versionToDraft } from "@/components/form-management/builder/formDraftAdapter";
 import FormPreviewDrawer from "@/components/form-management/builder/FormPreviewDrawer";
@@ -546,10 +546,7 @@ export default function FormDetailPage() {
 
   if (loading) {
     return (
-      <PageLoadingOverlay
-        title="กำลังโหลดรายละเอียดแบบฟอร์ม"
-        description="ระบบกำลังโหลดข้อมูล เวอร์ชัน และตัวอย่างแบบฟอร์ม"
-      />
+      <PageSkeleton variant="detail" />
     );
   }
 
@@ -668,7 +665,7 @@ export default function FormDetailPage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader
-        eyebrow="FORM DETAILS"
+        eyebrow="รายละเอียดแบบฟอร์ม"
         compact
         title={form.name}
         description={form.code}
@@ -1187,7 +1184,7 @@ export default function FormDetailPage() {
                 justifyContent: "space-between",
                 gap: 2,
                 p: 1.5,
-                borderRadius: 2,
+                borderRadius: 1.25,
                 bgcolor: alpha(ACCENT.violet, 0.07),
               }}
             >

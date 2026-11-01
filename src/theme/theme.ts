@@ -37,7 +37,7 @@ export const theme = createTheme({
     },
     dark: {
       palette: {
-        primary: { main: colors.primary, contrastText: '#ffffff' },
+        primary: { main: colors.dark.primary, contrastText: '#ffffff' },
         secondary: { main: colors.secondary },
         background: {
           default: colors.dark.backgroundDefault,

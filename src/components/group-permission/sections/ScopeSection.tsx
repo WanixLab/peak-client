@@ -36,7 +36,7 @@ function FacultyCard({
   return (
     <Box
       sx={{
-        borderRadius: 2,
+        borderRadius: 1.25,
         border: '1px solid',
         borderColor: active ? 'primary.main' : 'divider',
         overflow: 'hidden',
@@ -155,7 +155,7 @@ function ScopePicker({
         sx={(theme) => ({
           alignItems: 'center',
           p: 1.5,
-          borderRadius: 2,
+          borderRadius: 1.25,
           cursor: 'pointer',
           border: '1px solid',
           borderColor: allScope ? 'primary.main' : 'divider',

@@ -50,7 +50,7 @@ export default function PaletteItem({
         pr: 0.5,
         py: 0.5,
         minHeight: 40,
-        borderRadius: 2,
+        borderRadius: 1.25,
         cursor: "grab",
         touchAction: "none",
         transition: "background-color .15s ease",

@@ -29,7 +29,7 @@ function enumOptionsOf(options: WidgetProps['options']): EnumOptionsType[] {
 }
 
 const inputRootSx = {
-  borderRadius: 2,
+  borderRadius: 1.25,
   bgcolor: 'background.paper',
   transition: 'box-shadow .18s ease',
   '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
@@ -50,7 +50,7 @@ const optionCardSx = (selected: boolean, color?: string) => (theme: Theme) => {
     py: 0.5,
     border: '1px solid',
     borderColor: selected ? tone : theme.palette.divider,
-    borderRadius: 2,
+    borderRadius: 1.25,
     boxSizing: 'border-box',
     bgcolor: selected ? alpha(tone, 0.06) : 'background.paper',
     textAlign: 'left',
@@ -269,7 +269,7 @@ export function RatingScaleWidget(props: WidgetProps) {
                   gap: 0.5,
                   border: '1px solid',
                   borderColor: selected ? theme.palette.primary.main : theme.palette.divider,
-                  borderRadius: 2,
+                  borderRadius: 1.25,
                   bgcolor: selected ? alpha(theme.palette.primary.main, 0.06) : 'background.paper',
                   boxSizing: 'border-box',
                   transition: 'border-color .15s ease, background-color .15s ease',
@@ -368,7 +368,7 @@ export function LikertWidget(props: WidgetProps) {
           gridTemplateColumns: `repeat(${Math.max(choices.length, 1)}, minmax(0, 1fr))`,
           border: '1px solid',
           borderColor: 'divider',
-          borderRadius: 2,
+          borderRadius: 1.25,
           overflow: 'hidden',
         }}
       >
@@ -443,7 +443,7 @@ export function EmojiWidget(props: WidgetProps) {
               display: 'flex',
               flexDirection: 'column',
               gap: 0.5,
-              borderRadius: 2,
+              borderRadius: 1.25,
               border: '1px solid',
               borderColor: selected ? tone : 'transparent',
               bgcolor: selected ? alpha(tone, 0.08) : 'transparent',

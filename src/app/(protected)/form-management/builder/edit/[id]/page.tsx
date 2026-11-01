@@ -11,6 +11,7 @@ import { alert } from "@/components/alert/AlertProvider";
 import Button from "@/components/common/Button";
 import PageHeader from "@/components/common/PageHeader";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
+import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import BuilderWorkflowGuide from "@/components/form-management/builder/BuilderWorkflowGuide";
 import FormBuilderCanvas from "@/components/form-management/builder/FormBuilderCanvas";
@@ -195,7 +196,7 @@ export default function EditFormBuilderPage() {
     return (
       <Stack spacing={2.5}>
         <PageHeader
-          eyebrow="FORM BUILDER"
+          eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description="หน้านี้ใช้สำหรับแก้ไขโครงสร้างแบบฟอร์ม"
           icon={DynamicFormOutlinedIcon}
@@ -220,10 +221,7 @@ export default function EditFormBuilderPage() {
 
   if (lookupsStatus === "loading" || lookupsStatus === "idle" || loading) {
     return (
-      <PageLoadingOverlay
-        title="กำลังโหลดแบบฟอร์ม"
-        description="กำลังโหลดประเภทฟอร์ม หน่วยงาน แท็ก สถานะ และ schema จากระบบ"
-      />
+      <PageSkeleton variant="form" />
     );
   }
 
@@ -231,7 +229,7 @@ export default function EditFormBuilderPage() {
     return (
       <Stack spacing={2}>
         <PageHeader
-          eyebrow="FORM BUILDER"
+          eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
           icon={DynamicFormOutlinedIcon}
@@ -276,7 +274,7 @@ export default function EditFormBuilderPage() {
       />
       <Stack spacing={2.5}>
         <PageHeader
-          eyebrow="FORM BUILDER"
+          eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description={
             source

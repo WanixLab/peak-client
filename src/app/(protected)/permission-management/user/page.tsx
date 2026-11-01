@@ -24,7 +24,7 @@ import PasswordIcon from '@mui/icons-material/PasswordOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
 import PageHeader from '@/components/common/PageHeader';
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
@@ -701,7 +701,7 @@ export default function UserPage() {
                     boxShadow: (theme) => `0 0 0 1px ${alpha(theme.palette.divider, 0.8)}`,
                   } : {
                     color: avatarColor,
-                    background: `linear-gradient(145deg, ${alpha(avatarColor, 0.2)}, ${alpha(avatarColor, 0.08)})`,
+                    background: alpha(avatarColor, 0.12),
                     border: `1px solid ${alpha(avatarColor, 0.24)}`,
                     boxShadow: `0 3px 10px ${alpha(avatarColor, 0.14)}`,
                   }),
@@ -828,6 +828,8 @@ export default function UserPage() {
     return base;
   }, [busyIds, canManage, pagination.page, pagination.pageSize, removeUser, resetPassword, router, toggleLock, toggleStatus]);
 
+  if (loading && !loadedOnce) return <PageSkeleton variant="list" />;
+
   return (
     <>
       <ImportReviewDialog<UserImportReviewRow>
@@ -850,14 +852,9 @@ export default function UserPage() {
         onConfirm={confirmUserImport}
         onClose={() => { setImportDialogOpen(false); importReviewRowsRef.current = []; }}
       />
-      <PageLoadingOverlay
-        open={loading && !loadedOnce}
-        title="กำลังโหลดรายชื่อผู้ใช้งาน"
-        description="ระบบกำลังดึงข้อมูลบัญชี ประเภท และสถานะผู้ใช้งาน"
-      />
       <Stack spacing={3} sx={{ minWidth: 0 }}>
         <PageHeader
-          eyebrow="USER MANAGEMENT"
+          eyebrow="จัดการผู้ใช้"
           title="ผู้ใช้งาน"
           icon={ManageAccountsOutlinedIcon}
           description={isViewOnly ? 'ดูบัญชีและประเภทผู้ใช้งาน (สิทธิ์ดูอย่างเดียว)' : 'จัดการบัญชี ประเภท และสถานะผู้ใช้งาน'}

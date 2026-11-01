@@ -113,7 +113,7 @@ export default function OrganizationPage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader
-        eyebrow="ACADEMIC DATA"
+        eyebrow="ข้อมูลวิชาการ"
         icon={AccountTreeIcon}
         gradientTo={ACCENT.violet}
         title="โครงสร้างองค์กร"

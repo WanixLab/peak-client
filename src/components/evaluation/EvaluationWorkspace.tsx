@@ -149,7 +149,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
       {!task.is_mine && <Alert severity="info">งานนี้เป็นของผู้ประเมิน {task.evaluator_name} · คุณไม่ได้อยู่ในรายชื่อผู้ประเมิน จึงดูได้อย่างเดียว</Alert>}
       {resubmitDraft && !readOnly && <Alert
         severity="info"
-        sx={{ borderRadius: 2.5, alignItems: 'center' }}
+        sx={{ borderRadius: 1.5, alignItems: 'center' }}
         action={editing ? <Button size="sm" variant="ghost" disabled={saving} onClick={() => { setAnswers(savedAnswers); setLevels(savedLevels); setEditing(false); }}>ยกเลิกการแก้ไข</Button> : undefined}
       >
         กำลังแก้ไขเพื่อส่งครั้งที่ {nextAttempt} จาก {task.assignment.max_attempts} ครั้ง — ผลคะแนนยังใช้คำตอบที่ส่งครั้งล่าสุดจนกว่าคุณจะกดส่งอีกครั้ง
@@ -199,7 +199,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
           <Card sx={softCard}>
             <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                <Avatar variant="rounded" sx={{ width: 52, height: 52, borderRadius: 2, bgcolor: alpha(task.color, 0.1), color: task.color }}>
+                <Avatar variant="rounded" sx={{ width: 52, height: 52, borderRadius: 2.25, bgcolor: alpha(task.color, 0.1), color: task.color }}>
                   {task.target.type === 'group' ? <GroupsOutlinedIcon /> : <PersonOutlinedIcon />}
                 </Avatar>
                 <Box sx={{ minWidth: 0 }}>

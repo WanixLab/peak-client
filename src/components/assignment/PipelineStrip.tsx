@@ -72,7 +72,7 @@ function PipelineNode({
         p: { xs: 1.5, sm: 1.75 },
         border: '1px solid',
         borderColor: alpha(color, 0.16),
-        borderRadius: 2,
+        borderRadius: 1.25,
         bgcolor: alpha(theme.palette.background.paper, 0.76),
         boxShadow: `0 8px 22px -18px ${alpha(color, 0.48)}`,
         transition: 'transform .2s ease, border-color .2s ease, box-shadow .2s ease',
@@ -94,7 +94,7 @@ function PipelineNode({
           color,
           width: 46,
           height: 46,
-          borderRadius: 2,
+          borderRadius: 2.25,
           boxShadow: `inset 0 0 0 1px ${alpha(color, 0.1)}`,
           flexShrink: 0,
           '& svg': { fontSize: 23 },
@@ -173,7 +173,7 @@ export default function PipelineStrip() {
         (theme) => ({
           position: 'relative',
           overflow: 'hidden',
-          background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.045)} 0%, ${alpha(ACCENT.violet, 0.025)} 48%, ${alpha(ACCENT.green, 0.035)} 100%)`,
+          background: alpha(theme.palette.primary.main, 0.035),
           '&::after': {
             content: '""',
             position: 'absolute',
@@ -196,7 +196,7 @@ export default function PipelineStrip() {
               placeItems: 'center',
               width: 34,
               height: 34,
-              borderRadius: 1.5,
+              borderRadius: 2.25,
               bgcolor: alpha(theme.palette.primary.main, 0.1),
               color: 'primary.main',
             })}

@@ -184,7 +184,7 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
             <Stack spacing={2}>
               {fields.length === 0 && <Alert severity="info">ยังไม่มีภาคเรียน สามารถบันทึกปีการศึกษาไว้ก่อน แล้วกลับมาเพิ่มภาคเรียนภายหลัง</Alert>}
               {fields.map((field, index) => (
-                <Box key={field.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: { xs: 2, sm: 2.5 } }}>
+                <Box key={field.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.25, p: { xs: 2, sm: 2.5 } }}>
                   <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 2 }}>
                     <Typography variant="subtitle2">ภาคเรียนลำดับที่ {index + 1}</Typography>
                     <Button size="sm" variant="ghost" color={ACCENT.red} startIcon={DeleteIcon} disabled={isSubmitting} onClick={() => void removeSemester(index)}>นำออก</Button>

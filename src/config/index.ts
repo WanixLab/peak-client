@@ -117,6 +117,8 @@ export interface ThemeConfig {
     dark: {
       backgroundDefault: string;
       backgroundPaper: string;
+      /** Lighter brand color used as the primary in dark mode. */
+      primary: string;
       divider: string;
       textPrimary: string;
       textSecondary: string;
@@ -149,6 +151,8 @@ export interface ControlSizeConfig {
   font: number;
   icon: number;
   radius: number;
+  /** Corner radius for icon-only buttons (falls back to `radius`). */
+  iconRadius?: number;
 }
 
 export interface ComponentsConfig {
