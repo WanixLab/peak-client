@@ -130,8 +130,6 @@ const safeReturnTo = (value: string | null) =>
   value && value.startsWith("/") && !value.startsWith("//") ? value : null;
 
 /** Icon-only header button with a tooltip; `href` renders it as a link. */
-
-/** Icon-only header button with a tooltip; `href` renders it as a link. */
 function HeaderIconButton({
   title,
   icon,
@@ -705,7 +703,7 @@ export default function FormDetailPage() {
               label={tag.name}
               size="sm"
               color={ACCENT.blue}
-              variant="soft"
+              variant="plain"
             />
           ))}
         </Stack>
@@ -1117,9 +1115,13 @@ export default function FormDetailPage() {
                           {item.description ? ` · ${item.description}` : ""}
                         </Typography>
                       </Box>
-                      <VersionStatusChip version={item} />
-                      <IconButton
-                        size="small"
+                      <VersionStatusChip version={item} variant="plain" />
+                      <Button
+                        variant="quiet"
+                        color={ACCENT.indigo}
+                        size="sm"
+                        iconOnly
+                        startIcon={MoreHorizRoundedIcon}
                         aria-label={`คำสั่งของ v${item.version_no}`}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -1128,9 +1130,7 @@ export default function FormDetailPage() {
                             id: item.id,
                           });
                         }}
-                      >
-                        <MoreHorizRoundedIcon fontSize="small" />
-                      </IconButton>
+                      />
                     </Stack>
                   );
                 })}
@@ -1303,7 +1303,7 @@ export default function FormDetailPage() {
               <Chip
                 label={`v${nextVersionNo}`}
                 color={ACCENT.violet}
-                variant="smooth"
+                variant="plain"
               />
             </Box>
 

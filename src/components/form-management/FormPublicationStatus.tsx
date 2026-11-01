@@ -1,7 +1,7 @@
 "use client";
 
 import { Stack, Typography } from "@mui/material";
-import Chip from "@/components/common/Chip";
+import Chip, { type ChipVariant } from "@/components/common/Chip";
 import {
   ARCHIVED_STATUS_CODE,
   type FormDto,
@@ -12,8 +12,10 @@ import { activeVersions, draftVersion, isLiveVersion } from "./formVersions";
 
 export function VersionStatusChip({
   version,
+  variant = "soft",
 }: {
   version: FormVersionSummaryDto;
+  variant?: ChipVariant;
 }) {
   const draft = !version.published_at;
   const live = isLiveVersion(version);
@@ -21,7 +23,7 @@ export function VersionStatusChip({
     <Chip
       label={`${draft ? "ฉบับร่าง" : live ? "พร้อมใช้งาน" : "ปิดใช้งาน"} v${version.version_no}`}
       color={draft ? ACCENT.amber : live ? ACCENT.green : ACCENT.slate}
-      variant="soft"
+      variant={variant}
       size="sm"
     />
   );

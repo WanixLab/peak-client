@@ -16,8 +16,9 @@ import { alpha, useTheme } from '@mui/material/styles';
  * - `smooth`   — a soft top-to-bottom colour fade + border, slightly glossier.
  * - `ghost`    — no fill until hover; coloured text. For low-emphasis actions.
  * - `link`     — text-only with an underline on hover.
+ * - `quiet`    — neutral (secondary text colour) at rest; the accent (icon + fill) only appears on hover.
  */
-export type ButtonVariant = 'solid' | 'soft' | 'outlined' | 'smooth' | 'ghost' | 'link';
+export type ButtonVariant = 'solid' | 'soft' | 'outlined' | 'smooth' | 'ghost' | 'link' | 'quiet';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface AppButtonProps
@@ -98,6 +99,7 @@ export default function Button({
   let fg: string;
   let hoverBg: string;
   let hoverBorder: string;
+  let hoverFg: string | undefined;
   let shadow = 'none';
   let hoverShadow = 'none';
 
@@ -137,6 +139,14 @@ export default function Button({
       border = 'transparent';
       fg = accent;
       hoverBg = alpha(accent, 0.1);
+      hoverBorder = 'transparent';
+      break;
+    case 'quiet':
+      bg = 'transparent';
+      border = 'transparent';
+      fg = theme.palette.text.secondary;
+      hoverFg = accent;
+      hoverBg = alpha(accent, 0.14);
       hoverBorder = 'transparent';
       break;
     case 'link':
@@ -192,6 +202,7 @@ export default function Button({
           background: hoverBg,
           borderColor: hoverBorder,
           boxShadow: hoverShadow,
+          ...(hoverFg && { color: hoverFg }),
           ...(isLink && { textDecoration: 'underline', textUnderlineOffset: 3 }),
         },
         '&:active': { transform: isLink ? 'none' : 'translateY(1px)' },

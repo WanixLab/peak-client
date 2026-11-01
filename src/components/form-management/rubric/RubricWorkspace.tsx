@@ -916,7 +916,7 @@ export default function RubricWorkspace({
                                 ? ACCENT.cyan
                                 : ACCENT.violet
                             }
-                            variant="soft"
+                            variant="plain"
                           />
                           <Chip
                             label={FORMULA_LABEL[selected.formula_type]}
@@ -931,7 +931,7 @@ export default function RubricWorkspace({
                                 ? ACCENT.green
                                 : ACCENT.amber
                             }
-                            variant="soft"
+                            variant="plain"
                           />
                           <Chip
                             label={
