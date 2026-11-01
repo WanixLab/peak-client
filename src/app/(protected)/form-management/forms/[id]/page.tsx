@@ -50,6 +50,7 @@ import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
 import KpiCard from "@/components/common/KpiCard";
 import PageHeader from "@/components/common/PageHeader";
+import SectionHeader from "@/components/common/SectionHeader";
 import {
   HeaderAction,
   HeaderActionGroup,
@@ -875,15 +876,7 @@ export default function FormDetailPage() {
       >
         <Card sx={[softCard, { height: "100%" }]}>
           <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
-            <Stack
-              direction="row"
-              spacing={1}
-              sx={{ justifyContent: "space-between", alignItems: "center" }}
-            >
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                รายละเอียดแบบฟอร์ม
-              </Typography>
-            </Stack>
+            <SectionHeader title="รายละเอียดแบบฟอร์ม" />
             <Typography
               variant="body2"
               color="text.secondary"
@@ -915,23 +908,22 @@ export default function FormDetailPage() {
 
         <Card sx={[softCard, { height: "100%" }]}>
           <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
-            <Stack
-              direction="row"
-              sx={{
-                justifyContent: "space-between",
-                alignItems: "center",
-                mb: 1.5,
-              }}
-            >
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                เวอร์ชัน
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                กดเพื่อดูชุดเกณฑ์ของเวอร์ชันนั้น
-              </Typography>
-            </Stack>
+            <Box sx={{ mb: 1.5 }}>
+              <SectionHeader
+                title="เวอร์ชัน"
+                meta={`${form.versions.length} เวอร์ชัน · กดเพื่อดูชุดเกณฑ์ของเวอร์ชันนั้น`}
+              />
+            </Box>
             {form.versions.length ? (
-              <Stack spacing={0.5}>
+              <Stack
+                spacing={0.5}
+                sx={{
+                  maxHeight: { lg: 360 },
+                  overflowY: "auto",
+                  mx: -0.5,
+                  px: 0.5,
+                }}
+              >
                 {form.versions.map((item) => {
                   const tone =
                     item.statuses?.code === INACTIVE_STATUS_CODE
@@ -1042,27 +1034,19 @@ export default function FormDetailPage() {
       </Box>
 
       <Stack ref={rubricRef} spacing={2} sx={{ scrollMarginTop: 96 }}>
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: "center", flexWrap: "wrap" }}
-        >
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            เกณฑ์การให้คะแนน{version ? ` · v${version.version_no}` : ""}
-          </Typography>
-          {version?.published_at && (
-            <Stack
-              direction="row"
-              spacing={0.5}
-              sx={{ alignItems: "center", color: "text.secondary" }}
-            >
-              <LockOutlinedIcon sx={{ fontSize: 16 }} />
-              <Typography variant="body2">
+        <SectionHeader
+          title={
+            <>เกณฑ์การให้คะแนน{version ? ` · v${version.version_no}` : ""}</>
+          }
+          meta={
+            version?.published_at && (
+              <>
+                <LockOutlinedIcon sx={{ fontSize: 16 }} />
                 เผยแพร่แล้ว ดูได้อย่างเดียว
-              </Typography>
-            </Stack>
-          )}
-        </Stack>
+              </>
+            )
+          }
+        />
         {version && versionStatus !== "loading" ? (
           <RubricWorkspace
             embedded
@@ -1096,19 +1080,6 @@ export default function FormDetailPage() {
               <VisibilityOutlinedIcon fontSize="small" />
             </ListItemIcon>
             ดูตัวอย่าง
-          </MenuItem>,
-          <MenuItem
-            key="rubric"
-            onClick={() => {
-              setVersionMenu(null);
-              showVersionPreview(menuVersion.id);
-              scrollToRubric();
-            }}
-          >
-            <ListItemIcon>
-              <RuleOutlinedIcon fontSize="small" />
-            </ListItemIcon>
-            ดูชุดเกณฑ์
           </MenuItem>,
           canManageRecord && !menuVersion.published_at && (
             <MenuItem
