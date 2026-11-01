@@ -11,7 +11,6 @@ import {
   Card,
   CardContent,
   Collapse,
-  IconButton,
   ListItemIcon,
   Menu,
   Dialog,
@@ -24,10 +23,8 @@ import {
   Skeleton,
   Stack,
   TextField,
-  Tooltip,
   Typography,
 } from "@mui/material";
-import type { SvgIconComponent } from "@mui/icons-material";
 import { alpha } from "@mui/material/styles";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import ArchiveOutlinedIcon from "@mui/icons-material/ArchiveOutlined";
@@ -54,6 +51,13 @@ import Button from "@/components/common/Button";
 import Chip from "@/components/common/Chip";
 import KpiCard from "@/components/common/KpiCard";
 import PageHeader from "@/components/common/PageHeader";
+import {
+  HeaderAction,
+  HeaderActionGroup,
+  HeaderBackAction,
+  HeaderIconAction,
+  HeaderMoreMenu,
+} from "@/components/common/PageHeaderActions";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import { versionToDraft } from "@/components/form-management/builder/formDraftAdapter";
@@ -128,61 +132,6 @@ const templateInputSchema = z.object({
 /** Only same-app paths are followed after publishing (no open redirects). */
 const safeReturnTo = (value: string | null) =>
   value && value.startsWith("/") && !value.startsWith("//") ? value : null;
-
-/** Icon-only header button with a tooltip; `href` renders it as a link. */
-function HeaderIconButton({
-  title,
-  icon,
-  href,
-  color = "#ffffff",
-  variant = "soft",
-  disabled,
-  loading,
-  onClick,
-}: {
-  title: string;
-  icon: SvgIconComponent;
-  href?: string;
-  color?: string;
-  variant?: "soft" | "solid";
-  disabled?: boolean;
-  loading?: boolean;
-  onClick?: () => void;
-}) {
-  const button = (
-    <Button
-      variant={variant}
-      color={color}
-      iconOnly
-      aria-label={title}
-      disabled={disabled}
-      loading={loading}
-      onClick={onClick}
-      startIcon={icon}
-    />
-  );
-  return (
-    <Tooltip title={title}>
-      {href ? (
-        <Box
-          component={Link}
-          href={href}
-          sx={{
-            textDecoration: "none",
-            display: "inline-flex",
-          }}
-        >
-          {button}
-        </Box>
-      ) : (
-        // span keeps the tooltip working while the button is disabled
-        <Box component="span" sx={{ display: "inline-flex" }}>
-          {button}
-        </Box>
-      )}
-    </Tooltip>
-  );
-}
 
 export default function FormDetailPage() {
   const { id: formId } = useParams<{ id: string }>();
@@ -726,94 +675,63 @@ export default function FormDetailPage() {
           form.is_template ? ViewQuiltOutlinedIcon : DescriptionOutlinedIcon
         }
         actions={
-          // One row that wraps on narrow screens (PageHeader's wrapActions grid
-          // would put each icon button in its own cell).
-          <Box
-            sx={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 1,
-              justifyContent: "flex-end",
-              // Wrap to a second row on mid widths instead of squeezing the title.
-              maxWidth: { sm: 360, lg: 560, xl: "none" },
-            }}
-          >
-            <HeaderIconButton
+          <HeaderActionGroup>
+            <HeaderIconAction
               title={`ดูตัวอย่าง${version ? ` v${version.version_no}` : ""}`}
               icon={VisibilityOutlinedIcon}
               disabled={!previewDraft}
               onClick={() => setPreviewOpen(true)}
             />
-            {canCreateTemplate && (
-              <HeaderIconButton
-                title="สร้างแม่แบบจากฟอร์มนี้"
-                icon={ContentCopyRoundedIcon}
-                onClick={openTemplateDialog}
-              />
-            )}
+            <HeaderMoreMenu
+              items={[
+                canCreateTemplate && {
+                  label: "สร้างแม่แบบจากฟอร์มนี้",
+                  icon: ContentCopyRoundedIcon,
+                  onClick: openTemplateDialog,
+                },
+                canManageRecord &&
+                  !archived && {
+                    label: "เก็บถาวร",
+                    icon: ArchiveOutlinedIcon,
+                    danger: true,
+                    disabled: lifecycleAction === "archive",
+                    onClick: () => void handleArchive(),
+                  },
+              ]}
+            />
             {canManageRecord &&
               (archived ? (
-                <Button
-                  variant="solid"
-                  color={ACCENT.green}
-                  startIcon={RestoreOutlinedIcon}
+                <HeaderAction
+                  icon={RestoreOutlinedIcon}
                   loading={lifecycleAction === "restore"}
                   onClick={() => void handleRestore()}
                 >
                   นำกลับมาใช้งาน
-                </Button>
+                </HeaderAction>
               ) : draftVersion ? (
                 <>
-                  <Box
-                    component={Link}
+                  <HeaderAction
+                    tone="secondary"
+                    icon={EditOutlinedIcon}
                     href={editHref(draftVersion.id)}
-                    sx={{ textDecoration: "none" }}
                   >
-                    <Button
-                      variant="solid"
-                      color="#ffffff"
-                      startIcon={EditOutlinedIcon}
-                    >
-                      แก้ไขฉบับร่าง v{draftVersion.version_no}
-                    </Button>
-                  </Box>
-                  <Button
-                    variant="solid"
-                    color={ACCENT.green}
-                    startIcon={RocketLaunchOutlinedIcon}
+                    แก้ไขฉบับร่าง v{draftVersion.version_no}
+                  </HeaderAction>
+                  <HeaderAction
+                    icon={RocketLaunchOutlinedIcon}
                     loading={publishingVersionId === draftVersion.id}
                     onClick={() => void handlePublishVersion(draftVersion.id)}
                   >
                     ตรวจสอบและเผยแพร่
-                  </Button>
+                  </HeaderAction>
                 </>
               ) : (
-                <Button
-                  variant="solid"
-                  color="#ffffff"
-                  startIcon={AddRoundedIcon}
-                  onClick={openNewVersionDialog}
-                >
+                <HeaderAction icon={AddRoundedIcon} onClick={openNewVersionDialog}>
                   สร้าง Version ใหม่
-                </Button>
+                </HeaderAction>
               ))}
-            {canManageRecord && !archived && (
-              <HeaderIconButton
-                title="เก็บถาวร"
-                icon={ArchiveOutlinedIcon}
-                color={ACCENT.red}
-                variant="solid"
-                loading={lifecycleAction === "archive"}
-                onClick={() => void handleArchive()}
-              />
-            )}
-            {/* กลับหน้ารายการอยู่ขวาสุดเสมอ */}
-            <HeaderIconButton
-              title="กลับหน้ารายการ"
-              icon={ArrowBackRoundedIcon}
-              href={listHref}
-            />
-          </Box>
+            <HeaderBackAction href={listHref} />
+          </HeaderActionGroup>
         }
       />
 
