@@ -1,20 +1,21 @@
 {
   "colors": {
     "primary": "#6D28D9",
-    "secondary": "#7c3aed",
+    "secondary": "#8B5CF6",
     "light": {
-      "backgroundDefault": "#f7f7fb",
+      "backgroundDefault": "#F8FAFC",
       "backgroundPaper": "#ffffff",
-      "divider": "#ececf3",
+      "divider": "#E2E8F0",
       "textPrimary": "#1f2937",
       "textSecondary": "#6b7280"
     },
     "dark": {
-      "backgroundDefault": "#0b0f1a",
-      "backgroundPaper": "#111827",
-      "divider": "rgba(148, 163, 184, 0.14)",
+      "backgroundDefault": "#0e0c18",
+      "backgroundPaper": "#171427",
+      "primary": "#A78BFA",
+      "divider": "rgba(167, 154, 214, 0.14)",
       "textPrimary": "#f8fafc",
-      "textSecondary": "#94a3b8"
+      "textSecondary": "#a19cb8"
     }
   },
   "shape": {

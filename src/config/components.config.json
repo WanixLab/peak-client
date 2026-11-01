@@ -10,9 +10,9 @@
   "button": {
     "fontWeight": 600,
     "sizes": {
-      "sm": { "height": 32, "px": 1.5, "gap": 0.625, "font": 13, "icon": 16, "radius": 1.25 },
-      "md": { "height": 40, "px": 2, "gap": 0.75, "font": 14, "icon": 18, "radius": 1.5 },
-      "lg": { "height": 48, "px": 2.75, "gap": 0.875, "font": 15, "icon": 20, "radius": 1.75 }
+      "sm": { "height": 32, "px": 1.5, "gap": 0.625, "font": 13, "icon": 16, "radius": 0.75, "iconRadius": 1.25 },
+      "md": { "height": 40, "px": 2, "gap": 0.75, "font": 14, "icon": 18, "radius": 0.75, "iconRadius": 1.5 },
+      "lg": { "height": 48, "px": 2.75, "gap": 0.875, "font": 15, "icon": 20, "radius": 1, "iconRadius": 1.75 }
     }
   },
   "chip": {
@@ -23,18 +23,18 @@
     }
   },
   "card": {
-    "radius": 1.4,
+    "radius": 1,
     "softRadius": 1
   },
   "kpiCard": {
-    "radius": 2,
+    "radius": 1,
     "iconBadge": { "large": 40, "compact": 44 },
     "valueFontSize": { "large": 30, "compact": 22 }
   },
   "pageHeader": {
-    "radius": 3,
+    "radius": 1.5,
     "titleWeight": 800,
-    "gradientTo": "#7C3AED"
+    "gradientTo": "#8B5CF6"
   },
   "sectionHeader": {
     "titleWeight": 600

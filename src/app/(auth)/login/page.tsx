@@ -290,7 +290,7 @@ export default function LoginPage() {
                 severity="error"
                 variant="outlined"
                 sx={(theme) => ({
-                  borderRadius: 2.5,
+                  borderRadius: 1.5,
                   color: 'var(--auth-card-danger)',
                   borderColor: 'color-mix(in srgb, var(--auth-card-danger) 45%, transparent)',
                   backgroundColor: 'rgba(220, 38, 38, 0.08)',
