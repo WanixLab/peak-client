@@ -43,6 +43,7 @@ import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlineOutl
 import { RESULT_STATE_META as stateMeta, resultDetailHref, toRows, type ScoreResultRow } from '@/components/score/scoreResultRows';
 import { useRouter } from 'next/navigation';
 import * as viewScoreService from '@/services/viewScoreService';
+import type { ViewScoreSummaryDto, ViewScoreSummaryQuery } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { dataGridSx } from '@/theme/dataGrid';
 import { softCard } from '@/theme/surfaces';
@@ -126,7 +127,32 @@ export default function ViewScoresPage() {
     });
   }, [allRows, courseId, evaluationType, facultyId, resultState, search, targetType]);
 
-  // computed locally from the loaded rows — used until the server summary arrives
+  // KPIs and charts are computed by the server (GET /view-score/summary) with the same filters as the table
+  const summaryQuery = React.useMemo<ViewScoreSummaryQuery>(() => ({
+    search: search.trim() || undefined,
+    faculty_id: facultyId === 'all' ? undefined : facultyId,
+    course_id: courseId === 'all' ? undefined : courseId,
+    // the summary API takes lower-case types (self | peer | advisor | committee)
+    evaluation_type: evaluationType === 'all' ? undefined : evaluationType.toLowerCase(),
+    target_type: targetType === 'all' ? undefined : targetType === 'GROUP' ? 'group' : 'student',
+    result_state: resultState === 'all' ? undefined : resultState as ViewScoreSummaryQuery['result_state'],
+  }), [courseId, evaluationType, facultyId, resultState, search, targetType]);
+  const summaryKey = JSON.stringify(summaryQuery) + `|${reportAssignments.length}`;
+  const [serverSummary, setServerSummary] = React.useState<{ key: string; data?: ViewScoreSummaryDto; failed?: boolean }>({ key: '' });
+  React.useEffect(() => {
+    let active = true;
+    // typing in the search box waits a moment before asking the server
+    const timer = setTimeout(() => {
+      viewScoreService.getSummary(summaryQuery)
+        .then((data) => { if (active) setServerSummary({ key: summaryKey, data }); })
+        .catch(() => { if (active) setServerSummary({ key: summaryKey, failed: true }); });
+    }, summaryQuery.search ? 300 : 0);
+    return () => { active = false; clearTimeout(timer); };
+  }, [summaryKey, summaryQuery]);
+  const remote = serverSummary.key === summaryKey ? serverSummary.data : undefined;
+  const summaryLoading = serverSummary.key !== summaryKey;
+
+  // fallback only when the summary endpoint cannot be reached (e.g. server not restarted yet)
   const localSummary = React.useMemo(() => {
     const scored = rows.filter((row) => row.score != null);
     const average = scored.length ? scored.reduce((sum, row) => sum + (row.score ?? 0), 0) / scored.length : 0;
@@ -167,11 +193,18 @@ export default function ViewScoresPage() {
     return map;
   }, new Map<string, number[]>())).map(([label, scores]) => ({ label, average: scores.reduce((sum, value) => sum + value, 0) / scores.length, results: scores.length })).sort((a, b) => b.average - a.average), [rows]);
 
-  // KPIs and chart data follow the filtered rows of the report
-  const summary = localSummary;
-  const distribution = localDistribution;
-  const courseAverages = localCourseAverages;
+  const useLocal = !remote && serverSummary.key === summaryKey && serverSummary.failed;
+  const summary = remote
+    ? { total: remote.total, scored: remote.scored, average: remote.average ?? 0, passRate: remote.pass_rate, pending: remote.pending, completion: remote.completion }
+    : useLocal ? localSummary : { total: 0, scored: 0, average: 0, passRate: null, pending: 0, completion: 0 };
+  const distribution = remote
+    ? remote.distribution.map((band) => ({ label: band.label, count: band.count, courses: band.courses.map((course) => ({ label: course.course_code, count: course.count })) }))
+    : useLocal ? localDistribution : [];
+  const courseAverages = remote
+    ? remote.course_averages.map((course) => ({ label: course.course_code, average: course.average, results: course.results }))
+    : useLocal ? localCourseAverages : [];
   const chartCourses = courseAverages;
+  const kpiLoading = loading || (summaryLoading && !useLocal);
 
   const columns = React.useMemo<GridColDef<ScoreResultRow>[]>(() => [
     {
@@ -237,10 +270,10 @@ export default function ViewScoresPage() {
       {tab === 'series' ? <SeriesScoresPanel exportOpen={seriesExportOpen} onExportClose={() => setSeriesExportOpen(false)} /> : (
         <>
         <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ผลลัพธ์ทั้งหมด" value={loading ? '—' : summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="คะแนนเฉลี่ย" value={summary.scored ? summary.average.toFixed(1) : '—'} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="อัตราผ่าน" value={summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color="#15803D" caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="รอผล" value={loading ? '—' : summary.pending} icon={HourglassBottomOutlinedIcon} color="#B45309" caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ผลลัพธ์ทั้งหมด" value={kpiLoading ? '—' : summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="คะแนนเฉลี่ย" value={!kpiLoading && summary.scored ? summary.average.toFixed(1) : '—'} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="อัตราผ่าน" value={kpiLoading || summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color="#15803D" caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="รอผล" value={kpiLoading ? '—' : summary.pending} icon={HourglassBottomOutlinedIcon} color="#B45309" caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
         </Grid>
         <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: 2.5, '& [data-filter-bar] > .MuiBox-root, & [data-filter-bar] .MuiFormControl-root': { flex: { md: '1 1 0' }, minWidth: { md: 0 } }, '& [data-filter-bar] .MuiFormControl-root:first-of-type': { flexGrow: { md: 1.6 } }, '& [data-filter-bar] > .MuiBox-root > .MuiButton-root:last-child': { mr: { md: -1.5 } } })}>
           <FilterBar
