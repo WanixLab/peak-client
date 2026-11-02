@@ -51,6 +51,33 @@ export type {
   LevelScoreDto,
 } from './myEvaluation.model';
 export type {
+  MyScoreEvaluatorDto,
+  MyScoreItemDto,
+  MyScoreReport,
+  MyScoresDto,
+  MyScoreTargetOptionDto,
+  MyScoreCriterionScoreDto,
+  MyScoreRubricDto,
+  MyScoreValueDto,
+} from './myScore.model';
+export { toAssignmentReport, toMyScoreReport } from './myScore.model';
+export type {
+  ViewScoreAnswerDto,
+  ViewScoreDetailDto,
+  ViewScoreFacultyDto,
+  ViewScoreFieldDto,
+  ViewScoreItemDto,
+  ViewScoreResponseDto,
+  ScoreExportDto,
+  ScoreExportRowDto,
+  ScoreBandDto,
+  CourseAverageDto,
+  ViewScoreSummaryDto,
+  ViewScoreSummaryQuery,
+  ViewScoresDto,
+} from './viewScore.model';
+export { toViewScoreAssignments, withViewScoreDetail } from './viewScore.model';
+export type {
   EvaluationHistoryItemDto,
   EvaluationHistoryQuery,
   EvaluationHistoryResult,

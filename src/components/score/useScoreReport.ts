@@ -5,12 +5,19 @@ import type { ReportAssignmentDto } from '@/models';
 import { getReport, type ScoreReportScope } from '@/services/scoreReportService';
 import { errorMessage } from '@/utils/errorMessage';
 
+/**
+ * Last report per scope, kept in memory until the browser reloads the app.
+ * Coming back to a page shows it straight away while a fresh copy loads behind it.
+ */
+const lastReport = new Map<ScoreReportScope, { assignments: ReportAssignmentDto[]; generatedAt: Date }>();
+
 /** Load the score report for a page; `reload()` fetches it again (e.g. a refresh button). */
 export function useScoreReport(scope: ScoreReportScope) {
-  const [assignments, setAssignments] = React.useState<ReportAssignmentDto[]>([]);
-  const [generatedAt, setGeneratedAt] = React.useState<Date | null>(null);
-  const [ready, setReady] = React.useState(false);
-  const [loading, setLoading] = React.useState(true);
+  const cached = lastReport.get(scope);
+  const [assignments, setAssignments] = React.useState<ReportAssignmentDto[]>(cached?.assignments ?? []);
+  const [generatedAt, setGeneratedAt] = React.useState<Date | null>(cached?.generatedAt ?? null);
+  const [ready, setReady] = React.useState(Boolean(cached));
+  const [loading, setLoading] = React.useState(!cached);
   const [error, setError] = React.useState('');
   const [version, setVersion] = React.useState(0);
 
@@ -18,9 +25,11 @@ export function useScoreReport(scope: ScoreReportScope) {
     let active = true;
     getReport(scope)
       .then((data) => {
+        const report = { assignments: data.assignments, generatedAt: new Date(data.generated_at) };
+        lastReport.set(scope, report);
         if (!active) return;
-        setAssignments(data.assignments);
-        setGeneratedAt(new Date(data.generated_at));
+        setAssignments(report.assignments);
+        setGeneratedAt(report.generatedAt);
         setError('');
       })
       .catch((err: unknown) => {
