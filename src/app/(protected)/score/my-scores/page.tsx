@@ -126,7 +126,7 @@ export default function MyScoresPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="MY PERFORMANCE" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} color="#312E81" gradientTo="#7C3AED" />
+      <PageHeader eyebrow="ผลการประเมิน" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} gradientTo="#8B5CF6" />
 
       {loadError && <Alert severity="error">{loadError}</Alert>}
 

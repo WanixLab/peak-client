@@ -209,7 +209,7 @@ export default function ViewScoresPage() {
   const columns = React.useMemo<GridColDef<ScoreResultRow>[]>(() => [
     {
       field: 'target', headerName: 'ผู้ถูกประเมิน', minWidth: 220, flex: 1.25,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}><Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 1.5, display: 'grid', placeItems: 'center', bgcolor: alpha(row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue, 0.1), color: row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue }}>{row.target.target_type === 'GROUP' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box><Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.target.name}</Typography><Typography variant="caption" color="text.secondary">{row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล'} · {row.target.code}</Typography></Box></Stack>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}><Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 2.25, display: 'grid', placeItems: 'center', bgcolor: alpha(row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue, 0.1), color: row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue }}>{row.target.target_type === 'GROUP' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box><Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.target.name}</Typography><Typography variant="caption" color="text.secondary">{row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล'} · {row.target.code}</Typography></Box></Stack>,
     },
     {
       field: 'course', headerName: 'วิชา / งานประเมิน', minWidth: 250, flex: 1.45,
@@ -256,7 +256,7 @@ export default function ViewScoresPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="SCORE ANALYTICS" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} color="#312E81" gradientTo="#7C3AED" actions={<Button variant="soft" color="#FFFFFF" startIcon={FileDownloadOutlinedIcon} disabled={tab === 'overview' && !allRows.length} onClick={() => (tab === 'series' ? setSeriesExportOpen(true) : setExportOpen(true))}>ส่งออก Excel</Button>} />
+      <PageHeader eyebrow="วิเคราะห์คะแนน" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} color="#312E81" gradientTo="#7C3AED" actions={<Button variant="soft" color="#FFFFFF" startIcon={FileDownloadOutlinedIcon} disabled={tab === 'overview' && !allRows.length} onClick={() => (tab === 'series' ? setSeriesExportOpen(true) : setExportOpen(true))}>ส่งออก Excel</Button>} />
 
       {loadError && <Alert severity="error">{loadError}</Alert>}
       {exportError && <Alert severity="error" onClose={() => setExportError(null)}>{exportError}</Alert>}

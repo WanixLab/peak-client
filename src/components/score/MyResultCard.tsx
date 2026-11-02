@@ -171,7 +171,7 @@ export function ResultCard({ view, href, detail = false }: { view: TargetResultV
             <Divider sx={{ my: 2 }} />
             <Grid container spacing={2}>
               {assignment.has_scoring && <Grid size={{ xs: 12, md: 4 }}>
-                <Box sx={(theme) => ({ p: 1.75, borderRadius: 2, bgcolor: alpha(theme.palette.text.primary, 0.035), height: '100%' })}>
+                <Box sx={(theme) => ({ p: 1.75, borderRadius: 1.25, bgcolor: alpha(theme.palette.text.primary, 0.035), height: '100%' })}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>ภาพรวมคะแนน</Typography>
                   <Stack spacing={1.25} sx={{ mt: 1.25 }}>
                     <Stack direction="row" sx={{ justifyContent: 'space-between' }}><Typography variant="body2" color="text.secondary">คะแนนต่ำสุด</Typography><Typography variant="body2" sx={{ fontWeight: 500 }}>{values.length ? Math.min(...values).toFixed(1) : '—'}</Typography></Stack>
