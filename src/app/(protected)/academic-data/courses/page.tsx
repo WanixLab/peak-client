@@ -128,11 +128,8 @@ export default function CoursesPage() {
         filterable: false,
         align: "center",
         headerAlign: "center",
-        // ลำดับต่อเนื่องข้ามหน้า (หน้า 2 เริ่มที่ 11 เมื่อแสดงหน้าละ 10) — index ของ DataGrid นับใหม่ทุกหน้า
-        renderCell: (params: GridRenderCellParams<Subject>) => {
-          const { page, pageSize } = params.api.state.pagination.paginationModel;
-          return page * pageSize + params.api.getRowIndexRelativeToVisibleRows(params.id) + 1;
-        },
+        // ลำดับนับ 1 ใหม่ทุกหน้า (index ของ DataGrid นับใหม่ตามหน้าที่แสดง)
+        renderCell: (params: GridRenderCellParams<Subject>) => params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
       },
       {
         field: "course_code",
@@ -450,6 +447,9 @@ export default function CoursesPage() {
           getRowId={(row) => row.id}
           disableRowSelectionOnClick
           pageSizeOptions={[10, 25, 50]}
+          localeText={{
+            noRowsLabel: filtersActive ? "ไม่พบรายวิชาที่ตรงกับเงื่อนไขการค้นหา" : "ยังไม่มีข้อมูลรายวิชา",
+          }}
           initialState={{
             pagination: { paginationModel: { pageSize: 10, page: 0 } },
             sorting: { sortModel: [{ field: "course_code", sort: "asc" }] },
