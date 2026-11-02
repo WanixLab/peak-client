@@ -2,7 +2,7 @@
 
 import { Accordion, AccordionDetails, AccordionSummary, Box, Stack, Typography } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { answerText, evaluatorName, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport } from '@/data/scoreReport';
+import { answerText, evaluatorName, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport } from '@/models/scoreReport.model';
 
 export default function AnswerResults({ assignment, matches }: { assignment: EvaluationAssignmentReport; matches: AssignmentMatchReport[] }) {
   const responses = matches.flatMap((match, index) => {
