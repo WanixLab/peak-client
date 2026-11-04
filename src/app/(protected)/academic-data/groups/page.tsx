@@ -11,7 +11,6 @@ import {
   CircularProgress,
   Grid,
   Stack,
-  Tooltip,
   Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -32,7 +31,7 @@ import { ApiError } from "@/services/apiClient";
 import * as groupService from "@/services/groupService";
 
 // groups ไม่ผูก course โดยตรง; ความสัมพันธ์อยู่ใน group_members.course_id
-// ค่าเริ่มต้นแสดงกลุ่มของทุกรายวิชา แล้วกรองทีละรายวิชาได้ — เพิ่มกลุ่มต้องเลือกรายวิชาก่อน
+// ค่าเริ่มต้นแสดงกลุ่มของทุกรายวิชา แล้วกรองทีละรายวิชาได้ — เพิ่มกลุ่มเลือกรายวิชาในหน้าเพิ่มกลุ่ม
 const GROUPS_PER_PAGE = 6;
 
 export default function GroupsPage() {
@@ -94,7 +93,8 @@ export default function GroupsPage() {
     };
   }, [groups, courses]);
 
-  const openAdd = () => router.push(`/academic-data/groups/add/${encodeURIComponent(subjectId)}`);
+  // เพิ่มได้เสมอ — กรองรายวิชาไว้จะเลือกรายวิชานั้นให้ก่อน เปลี่ยนได้ในหน้าเพิ่มกลุ่ม
+  const openAdd = () => router.push(subject ? `/academic-data/groups/add/${encodeURIComponent(subject.id)}` : '/academic-data/groups/add');
   const openEdit = (group: GroupDto) => router.push(`/academic-data/groups/edit/${encodeURIComponent(group.id)}?course=${encodeURIComponent(group.course.id)}`);
 
   const handleDelete = async (group: GroupDto) => {
@@ -131,9 +131,7 @@ export default function GroupsPage() {
         icon={GroupsIcon}
         gradientTo={ACCENT.violet}
         actions={canManage ? (
-          <Tooltip title={subject ? '' : 'เลือกรายวิชาในตัวกรองก่อนเพิ่มกลุ่ม'}>
-            <span><Button color="#ffffff" startIcon={AddIcon} onClick={openAdd} disabled={!subject}>เพิ่มกลุ่มใหม่</Button></span>
-          </Tooltip>
+          <Button color="#ffffff" startIcon={AddIcon} onClick={openAdd}>เพิ่มกลุ่มใหม่</Button>
         ) : undefined}
       />
 
@@ -211,7 +209,7 @@ export default function GroupsPage() {
             <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}><CircularProgress /></Box>
           ) : subjectGroups.length === 0 ? (
             <Alert severity="info" icon={<GroupsIcon fontSize="inherit" />}>
-              {search ? "ไม่พบกลุ่มที่ค้นหา ลองเปลี่ยนคำค้นหา" : allCourses ? "ยังไม่มีกลุ่มในรายวิชาใด เลือกรายวิชาแล้วกดเพิ่มกลุ่มเพื่อเริ่มจัดทีม" : "ยังไม่มีกลุ่มในวิชานี้ กดเพิ่มกลุ่มเพื่อเริ่มจัดทีมของคุณ"}
+              {search ? "ไม่พบกลุ่มที่ค้นหา ลองเปลี่ยนคำค้นหา" : allCourses ? "ยังไม่มีกลุ่มในรายวิชาใด กดเพิ่มกลุ่มใหม่เพื่อเริ่มจัดทีม" : "ยังไม่มีกลุ่มในวิชานี้ กดเพิ่มกลุ่มเพื่อเริ่มจัดทีมของคุณ"}
             </Alert>
           ) : (
             <Stack spacing={2.5}>

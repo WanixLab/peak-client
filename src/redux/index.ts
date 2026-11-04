@@ -4,10 +4,12 @@ import authReducer from './slices/authSlice';
 import courseReducer from './slices/courseSlice';
 import formManagementReducer from './slices/formManagementSlice';
 import groupPermissionReducer from './slices/groupPermissionSlice';
+import myScoreReducer from './slices/myScoreSlice';
 import organizationReducer from './slices/organizationSlice';
 import studentReducer from './slices/studentSlice';
 import uiReducer from './slices/uiSlice';
 import usersReducer from './slices/usersSlice';
+import viewScoreReducer from './slices/viewScoreSlice';
 
 /**
  * Root reducer — the single place to register a slice.
@@ -23,10 +25,12 @@ export const rootReducer = combineReducers({
   course: courseReducer,
   formManagement: formManagementReducer,
   groupPermission: groupPermissionReducer,
+  myScore: myScoreReducer,
   organization: organizationReducer,
   student: studentReducer,
   ui: uiReducer,
   users: usersReducer,
+  viewScore: viewScoreReducer,
 });
 
 export type RootReducerState = ReturnType<typeof rootReducer>;

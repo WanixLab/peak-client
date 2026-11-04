@@ -1,0 +1,216 @@
+'use client';
+
+import * as React from 'react';
+import { Alert, Box, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import Button from '@/components/common/Button';
+import { RESULT_STATE_META, type ScoreResultRow } from '@/components/score/scoreResultRows';
+import { answerText, evaluationTypeMeta, evaluatorName } from '@/models/scoreReport.model';
+import type { ExportColumnGroup, ExportOptions, ExportSheet } from '@/services/viewScoreService';
+import { ACCENT } from '@/theme/accents';
+
+const SHEETS: { value: ExportSheet; label: string; hint: string }[] = [
+  { value: 'summary', label: 'สรุปผล', hint: 'หนึ่งแถวต่อผู้ถูกประเมิน' },
+  { value: 'evaluators', label: 'รายผู้ประเมิน', hint: 'หนึ่งแถวต่อผู้ประเมินแต่ละคน' },
+];
+
+const COLUMNS: { value: ExportColumnGroup; label: string; hint: string }[] = [
+  { value: 'target', label: 'ข้อมูลผู้ถูกประเมิน', hint: 'ประเภท · รหัส' },
+  { value: 'course', label: 'รายวิชา', hint: 'รหัสวิชา · ชื่อวิชา · ภาคเรียน' },
+  { value: 'assignment', label: 'งานประเมิน', hint: 'ชื่องาน · รูปแบบ' },
+  { value: 'score', label: 'คะแนน', hint: 'ได้ · เต็ม · ร้อยละ' },
+  { value: 'result', label: 'ผลลัพธ์ / สถานะ', hint: 'ผ่าน · ไม่ผ่าน · รอผล' },
+  { value: 'progress', label: 'ความคืบหน้าและเวลา', hint: 'ผู้ประเมินที่ส่งแล้ว · เวลาคำนวณ / ส่ง' },
+];
+
+export interface ExportScoresDialogProps {
+  open: boolean;
+  onClose: () => void;
+  /** Every row the user may export — the dialog narrows it with its own choices. */
+  rows: ScoreResultRow[];
+  exporting: boolean;
+  /** Why export is unavailable (e.g. sample data). */
+  disabledReason?: string;
+  /** `assignment_targets.id` of the chosen rows + what goes into the file (POST /view-score/export). */
+  onExport: (targetIds: string[], options: Required<ExportOptions>) => void;
+}
+
+/**
+ * Choose what goes into the Excel file, all inside the dialog: which rows
+ * (course / evaluation type / result), which sheets and which columns.
+ * Independent of the page filters, so what you pick here is exactly what you get.
+ */
+export default function ExportScoresDialog({ open, onClose, rows, exporting, disabledReason, onExport }: ExportScoresDialogProps) {
+  const [courseId, setCourseId] = React.useState('all');
+  const [type, setType] = React.useState('all');
+  const [state, setState] = React.useState('all');
+  const [sheets, setSheets] = React.useState<ExportSheet[]>(['summary', 'evaluators']);
+  const [columns, setColumns] = React.useState<ExportColumnGroup[]>(COLUMNS.map((c) => c.value));
+  const [includeAnswers, setIncludeAnswers] = React.useState(true);
+
+  const courses = Array.from(new Map(rows.map((row) => [row.assignment.course.id, row.assignment.course])).values()).sort((a, b) => a.course_code.localeCompare(b.course_code));
+  const types = Array.from(new Set(rows.map((row) => row.assignment.evaluation_type)));
+  const chosen = rows.filter((row) => (courseId === 'all' || row.assignment.course.id === courseId)
+    && (type === 'all' || row.assignment.evaluation_type === type)
+    && (state === 'all' || row.resultState === state));
+  const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
+  const ready = sheets.length > 0 && chosen.length > 0 && !disabledReason;
+
+  return (
+    <Dialog open={open} onClose={exporting ? undefined : onClose} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
+      <DialogTitle sx={{ fontWeight: 700, pb: 0.5 }}>ส่งออกผลการประเมินเป็น Excel</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>เลือกข้อมูลที่ต้องการในหน้าต่างนี้ได้เลย ไม่เกี่ยวกับตัวกรองบนหน้า</Typography>
+
+        <Section title="1. ข้อมูลที่จะส่งออก">
+          <Stack spacing={1.25} sx={{ mt: 0.5 }}>
+            <TextField select size="small" label="วิชา" value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+              <MenuItem value="all">ทุกวิชา</MenuItem>
+              {courses.map((c) => <MenuItem key={c.id} value={c.id}>{c.course_code} — {c.name}</MenuItem>)}
+            </TextField>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25}>
+              <TextField select fullWidth size="small" label="รูปแบบการประเมิน" value={type} onChange={(e) => setType(e.target.value)}>
+                <MenuItem value="all">ทุกรูปแบบ</MenuItem>
+                {types.map((t) => <MenuItem key={t} value={t}>{evaluationTypeMeta(t).label}</MenuItem>)}
+              </TextField>
+              <TextField select fullWidth size="small" label="ผลลัพธ์" value={state} onChange={(e) => setState(e.target.value)}>
+                <MenuItem value="all">ทุกผลลัพธ์</MenuItem>
+                {Object.entries(RESULT_STATE_META).map(([value, meta]) => <MenuItem key={value} value={value}>{meta.label}</MenuItem>)}
+              </TextField>
+            </Stack>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: chosen.length ? ACCENT.violet : '#B91C1C' }}>{chosen.length ? `พบ ${chosen.length} รายการ` : 'ไม่มีรายการตามที่เลือก'}</Typography>
+          </Stack>
+        </Section>
+
+        <Section title="2. Sheet ในไฟล์">
+          {SHEETS.map((sheet) => (
+            <FormControlLabel key={sheet.value} control={<Checkbox size="small" checked={sheets.includes(sheet.value)} onChange={() => setSheets((current) => toggle(current, sheet.value))} />} label={<Label text={sheet.label} hint={sheet.hint} />} sx={{ display: 'flex' }} />
+          ))}
+          {!sheets.length && <Typography variant="caption" sx={{ color: '#B91C1C' }}>เลือกอย่างน้อย 1 sheet</Typography>}
+        </Section>
+
+        <Section title="3. ข้อมูลในแต่ละแถว">
+          <Typography variant="caption" color="text.secondary">ชื่อผู้ถูกประเมิน (และผู้ประเมิน) ใส่ให้เสมอ</Typography>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 1 }}>
+            {COLUMNS.map((column) => (
+              <FormControlLabel key={column.value} control={<Checkbox size="small" checked={columns.includes(column.value)} onChange={() => setColumns((current) => toggle(current, column.value))} />} label={<Label text={column.label} hint={column.hint} />} />
+            ))}
+          </Box>
+          <FormControlLabel
+            disabled={!sheets.includes('evaluators')}
+            control={<Switch size="small" checked={includeAnswers && sheets.includes('evaluators')} onChange={(event) => setIncludeAnswers(event.target.checked)} />}
+            label={<Label text="ใส่คำตอบรายข้อ" hint="อยู่ใน sheet รายผู้ประเมิน" />}
+            sx={{ mt: 0.5, ml: 0 }}
+          />
+        </Section>
+
+        <Section title="ตัวอย่างไฟล์ที่จะได้">
+          <Typography variant="caption" color="text.secondary" sx={{ mb: 1 }}>หัวคอลัมน์และ 3 แถวแรกของแต่ละ sheet ตามที่เลือกไว้ (คอลัมน์เดียวกับไฟล์จริง)</Typography>
+          {sheets.map((sheet) => <SheetPreview key={sheet} sheet={sheet} rows={chosen} columns={columns} includeAnswers={includeAnswers} />)}
+          {!sheets.length && <Typography variant="body2" color="text.secondary">ยังไม่ได้เลือก sheet</Typography>}
+        </Section>
+
+        {disabledReason && <Alert severity="info">{disabledReason}</Alert>}
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>{chosen.length} รายการ · {sheets.length} sheet</Typography>
+        <Button variant="ghost" onClick={onClose} disabled={exporting}>ยกเลิก</Button>
+        <Button startIcon={FileDownloadOutlinedIcon} loading={exporting} disabled={!ready} onClick={() => onExport(chosen.map((row) => row.target.id), { sheets, columns, include_answers: includeAnswers && sheets.includes('evaluators') })}>ส่งออก</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Box sx={{ mb: 2, p: 1.75, borderRadius: 2, bgcolor: alpha(ACCENT.violet, 0.04), border: '1px solid', borderColor: alpha(ACCENT.violet, 0.12) }}>
+      <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>{title}</Typography>
+      <Stack>{children}</Stack>
+    </Box>
+  );
+}
+
+function Label({ text, hint }: { text: string; hint: string }) {
+  return (
+    <Box sx={{ py: 0.25 }}>
+      <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.3 }}>{text}</Typography>
+      <Typography variant="caption" color="text.secondary">{hint}</Typography>
+    </Box>
+  );
+}
+
+type Cell = string | number;
+interface PreviewColumn { header: string; group: ExportColumnGroup | 'answers' | null; value: (row: PreviewRow) => Cell }
+type PreviewRow = { row: ScoreResultRow; match?: ScoreResultRow['matches'][number]; index?: number };
+
+const termOf = (row: ScoreResultRow) => {
+  const term = (row.assignment as { term?: { academic_year: number; semester: string } | null }).term;
+  return term ? `${term.academic_year} / ${term.semester}` : '';
+};
+const typeOf = (row: ScoreResultRow) => (row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล');
+
+/** Same columns, same order as the server's file (view-score-export-file.ts). */
+const SUMMARY_PREVIEW: PreviewColumn[] = [
+  { header: 'ผู้ถูกประเมิน', group: null, value: ({ row }) => row.target.name },
+  { header: 'ประเภท', group: 'target', value: ({ row }) => typeOf(row) },
+  { header: 'รหัส', group: 'target', value: ({ row }) => row.target.code },
+  { header: 'รหัสวิชา', group: 'course', value: ({ row }) => row.assignment.course.course_code },
+  { header: 'วิชา', group: 'course', value: ({ row }) => row.assignment.course.name },
+  { header: 'ภาคเรียน', group: 'course', value: ({ row }) => termOf(row) },
+  { header: 'งานประเมิน', group: 'assignment', value: ({ row }) => row.assignment.title },
+  { header: 'รูปแบบ', group: 'assignment', value: ({ row }) => evaluationTypeMeta(row.assignment.evaluation_type).label },
+  { header: 'คะแนนที่ได้', group: 'score', value: ({ row }) => row.result?.final_score ?? '' },
+  { header: 'คะแนนเต็ม', group: 'score', value: ({ row }) => row.result?.max_score ?? '' },
+  { header: 'คะแนน (%)', group: 'score', value: ({ row }) => row.result?.score_percent ?? '' },
+  { header: 'ผลลัพธ์', group: 'result', value: ({ row }) => RESULT_STATE_META[row.resultState].label },
+  { header: 'ผู้ประเมินส่งแล้ว', group: 'progress', value: ({ row }) => row.submittedCount },
+  { header: 'ผู้ประเมินทั้งหมด', group: 'progress', value: ({ row }) => row.evaluatorCount },
+  { header: 'คำนวณล่าสุด', group: 'progress', value: ({ row }) => (row.result?.calculated_at ? new Date(row.result.calculated_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '') },
+];
+
+const EVALUATOR_PREVIEW: PreviewColumn[] = [
+  { header: 'ผู้ถูกประเมิน', group: null, value: ({ row }) => row.target.name },
+  { header: 'ประเภท', group: 'target', value: ({ row }) => typeOf(row) },
+  { header: 'รหัสวิชา', group: 'course', value: ({ row }) => row.assignment.course.course_code },
+  { header: 'วิชา', group: 'course', value: ({ row }) => row.assignment.course.name },
+  { header: 'ภาคเรียน', group: 'course', value: ({ row }) => termOf(row) },
+  { header: 'งานประเมิน', group: 'assignment', value: ({ row }) => row.assignment.title },
+  { header: 'รูปแบบ', group: 'assignment', value: ({ row }) => evaluationTypeMeta(row.assignment.evaluation_type).label },
+  { header: 'ผู้ประเมิน', group: null, value: ({ row, match, index = 0 }) => (match ? evaluatorName(row.assignment, match, index) : '') },
+  { header: 'สถานะ', group: 'result', value: ({ match }) => (match?.task.latest_response ? 'ส่งแล้ว' : 'ยังไม่ส่ง') },
+  { header: 'คะแนนที่ได้', group: 'score', value: ({ match }) => match?.task.latest_response?.total_score ?? '' },
+  { header: 'คะแนนเต็ม', group: 'score', value: ({ match }) => match?.task.latest_response?.max_score ?? '' },
+  { header: 'คะแนน (%)', group: 'score', value: ({ match }) => match?.task.latest_response?.score_percent ?? '' },
+  { header: 'ส่งเมื่อ', group: 'progress', value: ({ match }) => (match?.task.latest_response?.submitted_at ? new Date(match.task.latest_response.submitted_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '') },
+  {
+    header: 'คำตอบรายข้อ', group: 'answers',
+    value: ({ row, match }) => {
+      const response = match?.task.latest_response;
+      if (!response) return '';
+      return row.assignment.fields.map((field) => `${field.label}: ${answerText(field, response.answers.find((a) => a.field_id === field.id)?.value ?? null)}`).join(' / ');
+    },
+  },
+];
+
+/** A miniature of one sheet: header row in the file's purple and the first 3 rows. */
+function SheetPreview({ sheet, rows, columns, includeAnswers }: { sheet: ExportSheet; rows: ScoreResultRow[]; columns: ExportColumnGroup[]; includeAnswers: boolean }) {
+  const defs = (sheet === 'summary' ? SUMMARY_PREVIEW : EVALUATOR_PREVIEW).filter((c) => c.group === null || (c.group === 'answers' ? includeAnswers : columns.includes(c.group)));
+  const data: PreviewRow[] = sheet === 'summary'
+    ? rows.slice(0, 3).map((row) => ({ row }))
+    : rows.flatMap((row) => row.matches.map((match, index) => ({ row, match, index }))).slice(0, 3);
+  return (
+    <Box sx={{ mt: 1 }}>
+      <Typography variant="caption" sx={{ fontWeight: 600 }}>Sheet “{sheet === 'summary' ? 'สรุปผล' : 'รายผู้ประเมิน'}”</Typography>
+      <Box sx={{ mt: 0.5, overflowX: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+        <Box component="table" sx={{ borderCollapse: 'collapse', fontSize: 11.5, whiteSpace: 'nowrap', '& td, & th': { px: 1, py: 0.5, borderRight: '1px solid', borderBottom: '1px solid', borderColor: 'divider', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' } }}>
+          <thead><tr>{defs.map((c) => <Box component="th" key={c.header} sx={{ bgcolor: '#6D28D9', color: '#FFFFFF', fontWeight: 600, textAlign: 'left' }}>{c.header}</Box>)}</tr></thead>
+          <tbody>
+            {data.map((r, i) => <tr key={i}>{defs.map((c) => { const v = c.value(r); return <Box component="td" key={c.header} sx={{ bgcolor: i % 2 ? 'action.hover' : 'transparent' }}>{typeof v === 'number' ? v.toFixed(1).replace(/\.0$/, '') : v || ' '}</Box>; })}</tr>)}
+            {!data.length && <tr><Box component="td" colSpan={defs.length} sx={{ color: 'text.secondary' }}>ไม่มีข้อมูล</Box></tr>}
+          </tbody>
+        </Box>
+      </Box>
+    </Box>
+  );
+}

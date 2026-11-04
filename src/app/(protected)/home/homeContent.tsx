@@ -92,7 +92,7 @@ const mentor: HomeContent = {
     { id: 'scores', title: 'ดูคะแนน', description: 'ผลของน้องและกลุ่ม', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
     { id: 'assign', title: 'การมอบหมาย', description: 'ดูกลุ่มน้องของคุณ', href: '/evaluation/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
     { id: 'history', title: 'ประวัติการประเมิน', description: 'ย้อนดูการประเมินที่ผ่านมา', href: '/evaluation/history', icon: HistoryIcon, color: ACCENT.blue },
-    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดสรุปผล', href: '/score/export', icon: FileDownloadIcon, color: ACCENT.amber },
+    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดสรุปผล', href: '/score/view-scores', icon: FileDownloadIcon, color: ACCENT.amber },
   ],
 };
 
@@ -106,7 +106,7 @@ const admin: HomeContent = {
     { id: 'builder', title: 'สร้างแบบฟอร์ม', description: 'สร้างแบบฟอร์มการประเมิน', href: '/form-management/builder/add', icon: BuildIcon, color: ACCENT.cyan },
     { id: 'audit', title: 'บันทึกการใช้งาน', description: 'ตรวจสอบกิจกรรมของระบบ', href: '/activity-logs/audit-log', icon: FactCheckIcon, color: ACCENT.green },
     { id: 'org', title: 'โครงสร้างองค์กร', description: 'จัดการโครงสร้าง', href: '/academic-data/organization', icon: AccountTreeIcon, color: ACCENT.amber },
-    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดรายงานคะแนน', href: '/score/export', icon: FileDownloadIcon, color: ACCENT.pink },
+    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดรายงานคะแนน', href: '/score/view-scores', icon: FileDownloadIcon, color: ACCENT.pink },
   ],
 };
 
@@ -137,7 +137,7 @@ const manager: HomeContent = {
   cta: { label: 'ดูคะแนนของทีม', href: '/score/view-scores' },
   actions: [
     { id: 'scores', title: 'ดูคะแนน', description: 'ผลของทีมและรายบุคคล', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
-    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดสรุปผล', href: '/score/export', icon: FileDownloadIcon, color: ACCENT.amber },
+    { id: 'export', title: 'ส่งออกรายงาน', description: 'ดาวน์โหลดสรุปผล', href: '/score/view-scores', icon: FileDownloadIcon, color: ACCENT.amber },
     { id: 'assign', title: 'การมอบหมาย', description: 'มอบหมายผู้ประเมิน', href: '/evaluation/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
     { id: 'org', title: 'โครงสร้างองค์กร', description: 'ดูโครงสร้างทีม', href: '/academic-data/organization', icon: AccountTreeIcon, color: ACCENT.violet },
   ],
