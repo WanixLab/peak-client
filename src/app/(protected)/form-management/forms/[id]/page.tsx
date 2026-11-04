@@ -91,6 +91,7 @@ import {
   useVersionReadiness,
 } from "@/components/form-management/FormReadiness";
 import RubricWorkspace from "@/components/form-management/rubric/RubricWorkspace";
+import { scoringModeOf } from "@/components/form-management/rubric/rubricConfig";
 import {
   isBlockingIssue,
   issueLabel,
@@ -146,7 +147,7 @@ export default function FormDetailPage() {
   // panel current without reloading the whole version schema.
   const [editedRubrics, setEditedRubrics] = React.useState<{
     versionId: string;
-    rubrics: Array<Pick<RubricDto, "id" | "name" | "scoring_mode">>;
+    rubrics: Array<Omit<RubricDto, "form_versions">>;
   } | null>(null);
   const dispatch = useAppDispatch();
   const form = useAppSelector(selectSelectedForm);
@@ -598,7 +599,8 @@ export default function FormDetailPage() {
   const shownRubrics =
     (editedRubrics && editedRubrics.versionId === version?.id
       ? editedRubrics.rubrics
-      : version?.rubrics) ?? [];
+      : version?.rubrics
+    )?.map((item) => ({ ...item, scoring_mode: scoringModeOf(item) })) ?? [];
   const fieldModeCount = shownRubrics.filter(
     (item) => item.scoring_mode === "FIELD",
   ).length;
@@ -1164,6 +1166,7 @@ export default function FormDetailPage() {
           key={version?.id}
           open={previewOpen && versionStatus !== "loading"}
           draft={previewDraft}
+          rubrics={shownRubrics.filter((item) => item.is_active)}
           onClose={() => setPreviewOpen(false)}
         />
       )}

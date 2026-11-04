@@ -44,6 +44,19 @@ export const SCORING_MODE_META: Record<RubricScoringMode, { label: string; short
   },
 };
 
+/**
+ * A server without the `scoring_mode` column sends none — infer it the way
+ * the server's backfill does: criteria bound to a field mean FIELD.
+ */
+export const scoringModeOf = (
+  rubric: Pick<RubricDto, 'scoring_mode' | 'rubric_criteria'>,
+): RubricScoringMode =>
+  rubric.scoring_mode === 'FIELD' || rubric.scoring_mode === 'LEVEL'
+    ? rubric.scoring_mode
+    : (rubric.rubric_criteria ?? []).some((item) => item.field_id)
+      ? 'FIELD'
+      : 'LEVEL';
+
 export const SCORING_TYPE_LABEL: Record<string, string> = {
   numeric: 'คะแนนตัวเลข',
   option: 'คะแนนตามคำตอบ',

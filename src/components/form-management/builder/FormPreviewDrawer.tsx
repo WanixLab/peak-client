@@ -7,16 +7,24 @@ import CloseIcon from '@mui/icons-material/Close';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import type { FormDraft } from '@/models';
 import FormRenderer from '../renderer/FormRenderer';
+import Chip from '@/components/common/Chip';
+import RubricEvaluatorPanel, { RubricModeNote, draftForRubric, type PreviewRubric } from '../rubric/RubricEvaluatorPanel';
 
 interface FormPreviewDrawerProps {
   open: boolean;
   draft: FormDraft;
+  /** Rubrics of the version — the preview then scores like the evaluator sees it. */
+  rubrics?: PreviewRubric[];
   onClose: () => void;
 }
 
-export default function FormPreviewDrawer({ open, draft, onClose }: FormPreviewDrawerProps) {
+export default function FormPreviewDrawer({ open, draft, rubrics = [], onClose }: FormPreviewDrawerProps) {
   const [formData, setFormData] = React.useState<Record<string, unknown>>({});
-  const hasAnswers = Object.keys(formData).length > 0;
+  const [levels, setLevels] = React.useState<Record<string, string>>({});
+  const [rubricId, setRubricId] = React.useState<string | null>(null);
+  const rubric = rubrics.find((item) => item.id === rubricId) ?? rubrics[0] ?? null;
+  const shownDraft = React.useMemo(() => draftForRubric(draft, rubric), [draft, rubric]);
+  const hasAnswers = Object.keys(formData).length > 0 || Object.keys(levels).length > 0;
 
   return (
     <Drawer
@@ -70,7 +78,7 @@ export default function FormPreviewDrawer({ open, draft, onClose }: FormPreviewD
                 size="small"
                 color="inherit"
                 startIcon={<RestartAltRoundedIcon fontSize="small" />}
-                onClick={() => setFormData({})}
+                onClick={() => { setFormData({}); setLevels({}); }}
                 sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'inline-flex' } }}
               >
                 เริ่มใหม่
@@ -81,9 +89,36 @@ export default function FormPreviewDrawer({ open, draft, onClose }: FormPreviewD
         </Stack>
 
         <FormRenderer
-          draft={draft}
+          draft={shownDraft}
           formData={formData}
           onChange={setFormData}
+          beforeForm={rubric && (
+            <Stack spacing={1}>
+              {rubrics.length > 1 && (
+                <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <Typography variant="body2" color="text.secondary">ดูตามเกณฑ์</Typography>
+                  {rubrics.map((item) => (
+                    <Chip
+                      key={item.id}
+                      label={item.name}
+                      variant={item.id === rubric.id ? 'solid' : 'outlined'}
+                      onClick={() => setRubricId(item.id)}
+                    />
+                  ))}
+                </Stack>
+              )}
+              <RubricModeNote rubric={rubric} />
+            </Stack>
+          )}
+          afterForm={rubric && (
+            <RubricEvaluatorPanel
+              rubric={rubric}
+              draft={shownDraft}
+              formData={formData}
+              levels={levels}
+              onLevelsChange={setLevels}
+            />
+          )}
           surfaceProps={{ sx: { flex: 1, overflowY: 'auto' } }}
         />
       </Stack>

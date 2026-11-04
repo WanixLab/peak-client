@@ -93,6 +93,7 @@ import {
   messageOf,
   num,
   rubricWeight,
+  scoringModeOf,
   type FieldChoice,
 } from "./rubricConfig";
 
@@ -238,6 +239,7 @@ const loadLookups = () => {
 const rubricsOf = (version: FormVersionDetailDto): RubricDto[] =>
   (version.rubrics ?? []).map((rubric) => ({
     ...rubric,
+    scoring_mode: scoringModeOf(rubric),
     form_versions: {
       id: version.id,
       form_id: version.form_id,
