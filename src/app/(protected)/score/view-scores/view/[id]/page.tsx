@@ -14,7 +14,9 @@ import Chip from '@/components/common/Chip';
 import FilterBar from '@/components/common/FilterBar';
 import AnswerResults from '@/components/score/AnswerResults';
 import { RESULT_STATE_META, toRows } from '@/components/score/scoreResultRows';
-import { useScoreReport } from '@/components/score/useScoreReport';
+import * as viewScoreService from '@/services/viewScoreService';
+import { errorMessage } from '@/utils/errorMessage';
+import type { ReportAssignmentDto } from '@/models';
 import { answerText, evaluationTypeMeta, evaluatorName, fromReportAssignment, isSubmitted } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
@@ -27,7 +29,19 @@ export default function ScoreResultDetailPage() {
   const { id } = useParams<{ id: string }>();
   const targetId = decodeURIComponent(id);
   const router = useRouter();
-  const { assignments: reportAssignments, loading, error } = useScoreReport('all');
+  // ดึงเฉพาะผู้ถูกประเมินรายการนี้ ไม่โหลดรายงานทั้งหมด
+  const [loaded, setLoaded] = React.useState<{ id: string; assignments: ReportAssignmentDto[]; error: string } | null>(null);
+  React.useEffect(() => {
+    let active = true;
+    viewScoreService.getReportOf(targetId)
+      .then((data) => { if (active) setLoaded({ id: targetId, assignments: data.assignments, error: '' }); })
+      .catch((err: unknown) => { if (active) setLoaded({ id: targetId, assignments: [], error: errorMessage(err, 'โหลดผลการประเมินไม่สำเร็จ') }); });
+    return () => { active = false; };
+  }, [targetId]);
+  const current = loaded?.id === targetId ? loaded : null;
+  const reportAssignments = React.useMemo(() => current?.assignments ?? [], [current]);
+  const loading = current === null;
+  const error = current?.error ?? '';
   const [search, setSearch] = React.useState('');
   const [evaluatorId, setEvaluatorId] = React.useState('all');
   const [status, setStatus] = React.useState('all');

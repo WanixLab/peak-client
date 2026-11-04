@@ -34,9 +34,10 @@ export function cumulativeOf(target: SeriesTargetScoreDto, method: SeriesScoreMe
   return target.rounds.map((r) => {
     if (r.score_percent == null) return null;
     graded.push(r);
-    if (method === 'SUM') {
-      const max = graded.reduce((s, x) => s + (x.max_score ?? 0), 0);
-      return max ? Math.round((graded.reduce((s, x) => s + (x.score ?? 0), 0) / max) * 1000) / 10 : null;
+    if (method === 'SUM' || method === 'WEIGHTED_SUM') {
+      const w = (x: (typeof graded)[number]) => (method === 'WEIGHTED_SUM' ? x.weight ?? 1 : 1);
+      const max = graded.reduce((s, x) => s + (x.max_score ?? 0) * w(x), 0);
+      return max ? Math.round((graded.reduce((s, x) => s + (x.score ?? 0) * w(x), 0) / max) * 1000) / 10 : null;
     }
     const weights = graded.map((x) => (method === 'WEIGHTED' ? x.weight ?? 1 : 1));
     const total = weights.reduce((s, w) => s + w, 0);
@@ -70,7 +71,7 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
     let active = true;
     listByCourse(courseId)
       .then((items) => { if (active) { setSeries(items); setSeriesId(items[0]?.id ?? ''); setError(''); } })
-      .catch((err: unknown) => { if (active) { setSeries([]); setSeriesId(''); setError(errorMessage(err, 'โหลดวงรอบไม่สำเร็จ')); } });
+      .catch((err: unknown) => { if (active) { setSeries([]); setSeriesId(''); setError(errorMessage(err, 'โหลดครั้งไม่สำเร็จ')); } });
     return () => { active = false; };
   }, [courseId, local]);
 
@@ -80,7 +81,7 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
     let active = true;
     listScores(seriesId)
       .then((items) => { if (active) { setScores(items); setTargetId(items[0]?.target_id ?? ''); setError(''); } })
-      .catch((err: unknown) => { if (active) { setScores([]); setError(errorMessage(err, 'โหลดคะแนนรายวงรอบไม่สำเร็จ')); } })
+      .catch((err: unknown) => { if (active) { setScores([]); setError(errorMessage(err, 'โหลดคะแนนรายครั้งไม่สำเร็จ')); } })
       .finally(() => { if (active) setLoadedFor(seriesId); });
     return () => { active = false; };
   }, [local, seriesId]);
@@ -113,16 +114,16 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
   }), [cum, dark, target, text, theme.typography.fontFamily]);
 
   const chartSeries = target ? [
-    { name: 'คะแนนวงรอบ', type: 'column', data: target.rounds.map((r) => r.score_percent) },
+    { name: 'คะแนนแต่ละครั้ง', type: 'column', data: target.rounds.map((r) => r.score_percent) },
     { name: 'คะแนนสะสม', type: 'line', data: running },
   ] : [];
 
   return (
     <Card sx={(t) => ({ ...softCard(t), p: { xs: 2, sm: 2.5 } })}>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: { md: 'center' } }}>
-        <Box><Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนรายวงรอบ</Typography><Typography variant="body2" color="text.secondary">แท่ง = คะแนนแต่ละรอบ · เส้น = คะแนนสะสมถึงรอบนั้น{current ? ` · ${SCORE_METHOD_LABEL[method] ?? method}` : ''}</Typography></Box>
+        <Box><Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนรายครั้ง</Typography><Typography variant="body2" color="text.secondary">แท่ง = คะแนนแต่ละรอบ · เส้น = คะแนนสะสมถึงรอบนั้น{current ? ` · ${SCORE_METHOD_LABEL[method] ?? method}` : ''}</Typography></Box>
         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-          {shownSeries.length > 1 && <TextField select size="small" label="ชุดวงรอบ" value={current?.id ?? ''} onChange={(e) => setSeriesId(e.target.value)} sx={{ minWidth: 200 }}>{shownSeries.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}</TextField>}
+          {shownSeries.length > 1 && <TextField select size="small" label="ชุดการประเมิน" value={current?.id ?? ''} onChange={(e) => setSeriesId(e.target.value)} sx={{ minWidth: 200 }}>{shownSeries.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}</TextField>}
           {shownScores.length > 0 && <TextField select size="small" label="ผู้ถูกประเมิน" value={target?.target_id ?? ''} onChange={(e) => setTargetId(e.target.value)} sx={{ minWidth: 200 }}>{shownScores.map((s) => <MenuItem key={s.target_id} value={s.target_id}>{s.target_name ?? s.target_code ?? s.target_id}</MenuItem>)}</TextField>}
           <TimelineOutlinedIcon sx={{ color: accent, alignSelf: 'center' }} />
         </Stack>
@@ -131,9 +132,9 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
       {error && <Alert severity="warning" sx={{ mt: 2 }}>{error}</Alert>}
 
       {!local && !courseId ? (
-        <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">เลือกวิชาในตัวกรองด้านล่างเพื่อดูคะแนนรายวงรอบ</Typography></Box>
+        <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">เลือกวิชาในตัวกรองด้านล่างเพื่อดูคะแนนรายครั้ง</Typography></Box>
       ) : !error && !current ? (
-        <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{emptyText ?? 'วิชานี้ไม่มีวงรอบ · แต่ละงานตัดสินแยกกัน'}</Typography></Box>
+        <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{emptyText ?? 'วิชานี้ไม่มีครั้ง · แต่ละงานตัดสินแยกกัน'}</Typography></Box>
       ) : target ? (
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} sx={{ mt: 1, alignItems: { md: 'center' } }}>
           <Box sx={{ flex: 1, minWidth: 0 }}><ApexChart type="line" options={options} series={chartSeries} height={300} width="100%" /></Box>
@@ -152,7 +153,7 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
           </Box>
         </Stack>
       ) : (
-        <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{loading ? 'กำลังโหลดคะแนนรายวงรอบ…' : 'ยังไม่มีคะแนนในวงรอบนี้'}</Typography></Box>
+        <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{loading ? 'กำลังโหลดคะแนนรายครั้ง…' : 'ยังไม่มีคะแนนในครั้งนี้'}</Typography></Box>
       )}
     </Card>
   );

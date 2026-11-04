@@ -133,7 +133,7 @@ export default function MyScoresPage() {
       {/* results | rounds of the evaluation series the user is in (real data from GET /view-score/my) */}
       <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
         <Tab value="results" icon={<AssessmentOutlinedIcon fontSize="small" />} iconPosition="start" label="ผลประเมินทั้งหมด" />
-        <Tab value="series" icon={<TimelineOutlinedIcon fontSize="small" />} iconPosition="start" label="ความคืบหน้ารายวงรอบ" />
+        <Tab value="series" icon={<TimelineOutlinedIcon fontSize="small" />} iconPosition="start" label="ความคืบหน้ารายครั้ง" />
       </Tabs>
 
       {tab === 'series' ? <SeriesProgressCard views={seriesViews} loading={loading} /> : (<>

@@ -15,7 +15,9 @@ import {
   Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
+import { type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
+import DataTable from '@/components/common/DataTable';
+import { useDebounced, useServerTable } from '@/components/common/useServerTable';
 import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
@@ -33,9 +35,8 @@ import KpiCard from '@/components/common/KpiCard';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { CourseAverageRankChart, ScoreDistributionAreaChart } from '@/components/charts/ScoreReportApexCharts';
-import { useScoreReport } from '@/components/score/useScoreReport';
 import { fromReportAssignment } from '@/models/scoreReport.model';
-import ExportScoresDialog from '@/components/score/ExportScoresDialog';
+import ExportScoresDialog, { type ExportFilters } from '@/components/score/ExportScoresDialog';
 import SeriesScoresPanel from '@/components/score/SeriesScoresPanel';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
@@ -95,8 +96,6 @@ function exportCsv(rows: ScoreResultRow[]) {
 }
 
 export default function ViewScoresPage() {
-  // GET /view-score/all — every target in the signed-in user's scope, with answers
-  const { assignments: reportAssignments, loading, error: loadError } = useScoreReport('all');
   const [search, setSearch] = React.useState('');
   const [facultyId, setFacultyId] = React.useState('all');
   const [courseId, setCourseId] = React.useState('all');
@@ -110,101 +109,70 @@ export default function ViewScoresPage() {
   const [seriesExportOpen, setSeriesExportOpen] = React.useState(false);
   const [exportError, setExportError] = React.useState<string | null>(null);
 
-  const assignments = React.useMemo(() => reportAssignments.map(fromReportAssignment), [reportAssignments]);
-  const allRows = React.useMemo(() => toRows(assignments), [assignments]);
-  const courses = React.useMemo(() => Array.from(new Map(assignments.map((assignment) => [assignment.course.id, assignment.course])).values()), [assignments]);
-  const faculties = React.useMemo(() => Array.from(new Map(courses.map((course) => [course.department.faculty.id, course.department.faculty])).values()), [courses]);
-  const rows = React.useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('th');
-    return allRows.filter((row) => {
-      const haystack = `${row.target.name} ${row.target.code} ${row.assignment.title} ${row.assignment.course.course_code} ${row.assignment.course.name}`.toLocaleLowerCase('th');
-      return (!query || haystack.includes(query))
-        && (facultyId === 'all' || row.assignment.course.department.faculty.id === facultyId)
-        && (courseId === 'all' || row.assignment.course.id === courseId)
-        && (evaluationType === 'all' || row.assignment.evaluation_type === evaluationType)
-        && (targetType === 'all' || row.target.target_type === targetType)
-        && (resultState === 'all' || row.resultState === resultState);
-    });
-  }, [allRows, courseId, evaluationType, facultyId, resultState, search, targetType]);
-
   // KPIs and charts are computed by the server (GET /view-score/summary) with the same filters as the table
+  const keyword = useDebounced(search.trim());
   const summaryQuery = React.useMemo<ViewScoreSummaryQuery>(() => ({
-    search: search.trim() || undefined,
+    search: keyword || undefined,
     faculty_id: facultyId === 'all' ? undefined : facultyId,
     course_id: courseId === 'all' ? undefined : courseId,
-    // the summary API takes lower-case types (self | peer | advisor | committee)
+    // the API takes lower-case types (self | peer | advisor | committee)
     evaluation_type: evaluationType === 'all' ? undefined : evaluationType.toLowerCase(),
     target_type: targetType === 'all' ? undefined : targetType === 'GROUP' ? 'group' : 'student',
     result_state: resultState === 'all' ? undefined : resultState as ViewScoreSummaryQuery['result_state'],
-  }), [courseId, evaluationType, facultyId, resultState, search, targetType]);
-  const summaryKey = JSON.stringify(summaryQuery) + `|${reportAssignments.length}`;
-  const [serverSummary, setServerSummary] = React.useState<{ key: string; data?: ViewScoreSummaryDto; failed?: boolean }>({ key: '' });
+  }), [courseId, evaluationType, facultyId, resultState, keyword, targetType]);
+  const summaryKey = JSON.stringify(summaryQuery);
+  const [serverSummary, setServerSummary] = React.useState<{ key: string; data?: ViewScoreSummaryDto }>({ key: '' });
   React.useEffect(() => {
     let active = true;
-    // typing in the search box waits a moment before asking the server
-    const timer = setTimeout(() => {
-      viewScoreService.getSummary(summaryQuery)
-        .then((data) => { if (active) setServerSummary({ key: summaryKey, data }); })
-        .catch(() => { if (active) setServerSummary({ key: summaryKey, failed: true }); });
-    }, summaryQuery.search ? 300 : 0);
-    return () => { active = false; clearTimeout(timer); };
-  }, [summaryKey, summaryQuery]);
+    viewScoreService.getSummary(JSON.parse(summaryKey) as ViewScoreSummaryQuery)
+      .then((data) => { if (active) setServerSummary({ key: summaryKey, data }); })
+      .catch(() => { if (active) setServerSummary({ key: summaryKey }); });
+    return () => { active = false; };
+  }, [summaryKey]);
   const remote = serverSummary.key === summaryKey ? serverSummary.data : undefined;
   const summaryLoading = serverSummary.key !== summaryKey;
 
-  // fallback only when the summary endpoint cannot be reached (e.g. server not restarted yet)
-  const localSummary = React.useMemo(() => {
-    const scored = rows.filter((row) => row.score != null);
-    const average = scored.length ? scored.reduce((sum, row) => sum + (row.score ?? 0), 0) / scored.length : 0;
-    const judged = rows.filter((row) => row.result?.is_passed != null);
-    const passed = judged.filter((row) => row.resultState === 'PASSED').length;
-    const totalEvaluators = rows.reduce((sum, row) => sum + row.evaluatorCount, 0);
-    const submitted = rows.reduce((sum, row) => sum + row.submittedCount, 0);
-    return { total: rows.length, scored: scored.length, average, passRate: judged.length ? Math.round((passed / judged.length) * 100) : null, pending: rows.filter((row) => row.resultState === 'PENDING').length, completion: totalEvaluators ? Math.round((submitted / totalEvaluators) * 100) : 0 };
-  }, [rows]);
+  // ตาราง — ดึงเฉพาะหน้าที่แสดง กรองและเรียงที่ server (GET /view-score/results)
+  const table = useServerTable(
+    // items = ลำดับแถวของหน้านี้ (ตารางแสดง rows ที่สร้างจากรายงานด้านล่าง)
+    (query) => viewScoreService.listResults({ ...summaryQuery, ...query }).then((data) => ({ ...data, items: data.rows })),
+    summaryQuery,
+    { defaultSort: [{ field: 'score', sort: 'desc' }] },
+  );
+  const loading = table.initialLoading;
+  const loadError = table.error;
+  const rows = React.useMemo(() => {
+    if (!table.result) return [];
+    const built = toRows(table.result.assignments.map(fromReportAssignment));
+    const byKey = new Map(built.map((row) => [row.id, row]));
+    return table.result.rows.map((key) => byKey.get(`${key.assignment_id}:${key.target_id}`)).filter((row): row is ScoreResultRow => Boolean(row));
+  }, [table.result]);
+  const options = table.result?.filter_options ?? { faculties: [], courses: [], evaluation_types: [] };
+  const faculties = options.faculties;
+  const courses = options.courses;
 
-  const localDistribution = React.useMemo(() => {
-    const bins = [
-      { label: '< 50', min: 0, max: 49.999, count: 0 },
-      { label: '50–59', min: 50, max: 59.999, count: 0 },
-      { label: '60–69', min: 60, max: 69.999, count: 0 },
-      { label: '70–79', min: 70, max: 79.999, count: 0 },
-      { label: '80–100', min: 80, max: 100, count: 0 },
-    ];
-    const coursesOf = bins.map(() => new Map<string, number>());
-    rows.forEach((row) => {
-      if (row.score == null) return;
-      const index = bins.findIndex((bin) => row.score! >= bin.min && row.score! <= bin.max);
-      if (index < 0) return;
-      bins[index].count += 1;
-      const code = row.assignment.course.course_code;
-      coursesOf[index].set(code, (coursesOf[index].get(code) ?? 0) + 1);
-    });
-    // courses per band, most results first — shown when a point on the curve is tapped
-    return bins.map(({ label, count }, index) => ({ label, count, courses: Array.from(coursesOf[index], ([course, total]) => ({ label: course, count: total })).sort((a, b) => b.count - a.count) }));
-  }, [rows]);
-
-  const localCourseAverages = React.useMemo(() => Array.from(rows.reduce((map, row) => {
-    if (row.score == null) return map;
-    const key = row.assignment.course.course_code;
-    const current = map.get(key) ?? [];
-    current.push(row.score);
-    map.set(key, current);
-    return map;
-  }, new Map<string, number[]>())).map(([label, scores]) => ({ label, average: scores.reduce((sum, value) => sum + value, 0) / scores.length, results: scores.length })).sort((a, b) => b.average - a.average), [rows]);
-
-  const useLocal = !remote && serverSummary.key === summaryKey && serverSummary.failed;
   const summary = remote
     ? { total: remote.total, scored: remote.scored, average: remote.average ?? 0, passRate: remote.pass_rate, pending: remote.pending, completion: remote.completion }
-    : useLocal ? localSummary : { total: 0, scored: 0, average: 0, passRate: null, pending: 0, completion: 0 };
+    : { total: 0, scored: 0, average: 0, passRate: null, pending: 0, completion: 0 };
   const distribution = remote
     ? remote.distribution.map((band) => ({ label: band.label, count: band.count, courses: band.courses.map((course) => ({ label: course.course_code, count: course.count })) }))
-    : useLocal ? localDistribution : [];
+    : [];
   const courseAverages = remote
     ? remote.course_averages.map((course) => ({ label: course.course_code, average: course.average, results: course.results }))
-    : useLocal ? localCourseAverages : [];
+    : [];
   const chartCourses = courseAverages;
-  const kpiLoading = loading || (summaryLoading && !useLocal);
+  const kpiLoading = summaryLoading;
+
+  /** Preview of the export dialog: 3 rows + the total matching its choices. */
+  const loadExportPreview = React.useCallback(async (scope: ExportFilters) => {
+    const data = await viewScoreService.listResults({ ...scope, result_state: scope.result_state as ViewScoreSummaryQuery['result_state'], page: 0, page_size: 3 });
+    const built = toRows(data.assignments.map(fromReportAssignment));
+    const byKey = new Map(built.map((row) => [row.id, row]));
+    return {
+      rows: data.rows.map((key) => byKey.get(`${key.assignment_id}:${key.target_id}`)).filter((row): row is ScoreResultRow => Boolean(row)),
+      total: data.total_count,
+    };
+  }, []);
 
   const columns = React.useMemo<GridColDef<ScoreResultRow>[]>(() => [
     {
@@ -238,11 +206,11 @@ export default function ViewScoresPage() {
   ], [router]);
 
   /** Excel built by the server — the rows in scope, with the sheets / columns picked in the dialog. */
-  const exportExcel = async (targetIds: string[], options: viewScoreService.ExportOptions) => {
+  const exportExcel = async (scope: ExportFilters, options: viewScoreService.ExportOptions) => {
     setExporting(true);
     setExportError(null);
     try {
-      const blob = await viewScoreService.exportFile(targetIds, options);
+      const blob = await viewScoreService.exportFile(scope, options);
       saveBlob(blob, `evaluation-results-${new Date().toISOString().slice(0, 10)}.xlsx`);
       setExportOpen(false);
     } catch (error) {
@@ -256,7 +224,7 @@ export default function ViewScoresPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="วิเคราะห์คะแนน" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} color="#312E81" gradientTo="#7C3AED" actions={<Button variant="soft" color="#FFFFFF" startIcon={FileDownloadOutlinedIcon} disabled={tab === 'overview' && !allRows.length} onClick={() => (tab === 'series' ? setSeriesExportOpen(true) : setExportOpen(true))}>ส่งออก Excel</Button>} />
+      <PageHeader eyebrow="วิเคราะห์คะแนน" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} color="#312E81" gradientTo="#7C3AED" actions={<Button variant="soft" color="#FFFFFF" startIcon={FileDownloadOutlinedIcon} disabled={tab === 'overview' && !(remote?.total ?? table.total)} onClick={() => (tab === 'series' ? setSeriesExportOpen(true) : setExportOpen(true))}>ส่งออก Excel</Button>} />
 
       {loadError && <Alert severity="error">{loadError}</Alert>}
       {exportError && <Alert severity="error" onClose={() => setExportError(null)}>{exportError}</Alert>}
@@ -264,7 +232,7 @@ export default function ViewScoresPage() {
       {/* overview of single assignments | series (groups of rounds, e.g. 1 series = 4 rounds) */}
       <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
         <Tab value="overview" icon={<AnalyticsOutlinedIcon fontSize="small" />} iconPosition="start" label="ภาพรวมงานประเมิน" />
-        <Tab value="series" icon={<TimelineOutlinedIcon fontSize="small" />} iconPosition="start" label="ชุดวงรอบ" />
+        <Tab value="series" icon={<TimelineOutlinedIcon fontSize="small" />} iconPosition="start" label="ชุดการประเมิน" />
       </Tabs>
 
       {tab === 'series' ? <SeriesScoresPanel exportOpen={seriesExportOpen} onExportClose={() => setSeriesExportOpen(false)} /> : (
@@ -318,7 +286,7 @@ export default function ViewScoresPage() {
           <Typography variant="body2" color="text.secondary">แต่ละแถวคือผลของผู้ถูกประเมินหนึ่งคน (หรือหนึ่งกลุ่ม) ในงานประเมินหนึ่งงาน</Typography>
         </Box>
         <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 1, sm: 1.5 } })}>
-          <DataGrid rows={rows} columns={columns} getRowId={(row) => row.id} loading={loading} onRowClick={({ row }) => router.push(resultDetailHref(row))} disableRowSelectionOnClick rowHeight={76} pageSizeOptions={[10, 25, 50]} localeText={{ noRowsLabel: filtersActive ? 'ไม่พบผลการประเมินที่ตรงกับเงื่อนไขการค้นหา' : 'ยังไม่มีผลการประเมิน' }} initialState={{ pagination: { paginationModel: { page: 0, pageSize: 10 } }, sorting: { sortModel: [{ field: 'score', sort: 'desc' }] } }} sx={(theme) => ({
+          <DataTable<ScoreResultRow> {...table.gridProps} rows={rows} columns={columns} getRowId={(row) => row.id} onRowClick={({ row }) => router.push(resultDetailHref(row))} rowHeight={76} pageSizeOptions={[10, 25, 50]} noRowsLabel={filtersActive ? 'ไม่พบผลการประเมินที่ตรงกับเงื่อนไขการค้นหา' : 'ยังไม่มีผลการประเมิน'} sx={(theme) => ({
             ...dataGridSx(theme),
             minHeight: 475,
             '& .MuiDataGrid-columnHeaderTitle': { color: theme.palette.primary.main, fontWeight: 600 },
@@ -337,7 +305,9 @@ export default function ViewScoresPage() {
       <ExportScoresDialog
         open={exportOpen}
         onClose={() => setExportOpen(false)}
-        rows={allRows}
+        courses={courses}
+        types={options.evaluation_types}
+        loadPreview={loadExportPreview}
         exporting={exporting}
         onExport={exportExcel}
       />

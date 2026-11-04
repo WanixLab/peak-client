@@ -27,13 +27,22 @@ const COLUMNS: { value: ExportColumnGroup; label: string; hint: string }[] = [
 export interface ExportScoresDialogProps {
   open: boolean;
   onClose: () => void;
-  /** Every row the user may export — the dialog narrows it with its own choices. */
-  rows: ScoreResultRow[];
+  /** Choices for the course / evaluation-type selects (everything the user may export). */
+  courses: { id: string; course_code: string; name: string }[];
+  types: string[];
+  /** First rows + total matching the dialog's choices (for the preview and the count). */
+  loadPreview: (scope: ExportFilters) => Promise<{ rows: ScoreResultRow[]; total: number }>;
   exporting: boolean;
   /** Why export is unavailable (e.g. sample data). */
   disabledReason?: string;
-  /** `assignment_targets.id` of the chosen rows + what goes into the file (POST /view-score/export). */
-  onExport: (targetIds: string[], options: Required<ExportOptions>) => void;
+  /** The dialog's choices (the server finds the rows) + what goes into the file (POST /view-score/export). */
+  onExport: (scope: ExportFilters, options: Required<ExportOptions>) => void;
+}
+
+export interface ExportFilters {
+  course_id?: string;
+  evaluation_type?: string;
+  result_state?: string;
 }
 
 /**
@@ -41,7 +50,7 @@ export interface ExportScoresDialogProps {
  * (course / evaluation type / result), which sheets and which columns.
  * Independent of the page filters, so what you pick here is exactly what you get.
  */
-export default function ExportScoresDialog({ open, onClose, rows, exporting, disabledReason, onExport }: ExportScoresDialogProps) {
+export default function ExportScoresDialog({ open, onClose, courses, types, loadPreview, exporting, disabledReason, onExport }: ExportScoresDialogProps) {
   const [courseId, setCourseId] = React.useState('all');
   const [type, setType] = React.useState('all');
   const [state, setState] = React.useState('all');
@@ -49,13 +58,29 @@ export default function ExportScoresDialog({ open, onClose, rows, exporting, dis
   const [columns, setColumns] = React.useState<ExportColumnGroup[]>(COLUMNS.map((c) => c.value));
   const [includeAnswers, setIncludeAnswers] = React.useState(true);
 
-  const courses = Array.from(new Map(rows.map((row) => [row.assignment.course.id, row.assignment.course])).values()).sort((a, b) => a.course_code.localeCompare(b.course_code));
-  const types = Array.from(new Set(rows.map((row) => row.assignment.evaluation_type)));
-  const chosen = rows.filter((row) => (courseId === 'all' || row.assignment.course.id === courseId)
-    && (type === 'all' || row.assignment.evaluation_type === type)
-    && (state === 'all' || row.resultState === state));
+  // แถวตามที่เลือก — server หาให้ (ตัวอย่าง 3 แถว + จำนวนทั้งหมด) ไม่โหลดทุกแถวมาที่หน้าเว็บ
+  const scope: ExportFilters = {
+    course_id: courseId === 'all' ? undefined : courseId,
+    evaluation_type: type === 'all' ? undefined : type.toLowerCase(),
+    result_state: state === 'all' ? undefined : state,
+  };
+  const scopeKey = JSON.stringify(scope);
+  const [preview, setPreview] = React.useState<{ key: string; rows: ScoreResultRow[]; total: number } | null>(null);
+  const loadRef = React.useRef(loadPreview);
+  React.useEffect(() => { loadRef.current = loadPreview; });
+  React.useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void loadRef.current(JSON.parse(scopeKey) as ExportFilters)
+      .then((result) => { if (active) setPreview({ key: scopeKey, ...result }); })
+      .catch(() => { if (active) setPreview({ key: scopeKey, rows: [], total: 0 }); });
+    return () => { active = false; };
+  }, [open, scopeKey]);
+  const previewReady = preview?.key === scopeKey;
+  const chosen = previewReady ? preview.rows : [];
+  const chosenTotal = previewReady ? preview.total : 0;
   const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
-  const ready = sheets.length > 0 && chosen.length > 0 && !disabledReason;
+  const ready = sheets.length > 0 && chosenTotal > 0 && !disabledReason;
 
   return (
     <Dialog open={open} onClose={exporting ? undefined : onClose} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
@@ -79,7 +104,7 @@ export default function ExportScoresDialog({ open, onClose, rows, exporting, dis
                 {Object.entries(RESULT_STATE_META).map(([value, meta]) => <MenuItem key={value} value={value}>{meta.label}</MenuItem>)}
               </TextField>
             </Stack>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: chosen.length ? ACCENT.violet : '#B91C1C' }}>{chosen.length ? `พบ ${chosen.length} รายการ` : 'ไม่มีรายการตามที่เลือก'}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: !previewReady || chosenTotal ? ACCENT.violet : '#B91C1C' }}>{!previewReady ? 'กำลังนับรายการ…' : chosenTotal ? `พบ ${chosenTotal} รายการ` : 'ไม่มีรายการตามที่เลือก'}</Typography>
           </Stack>
         </Section>
 
@@ -114,9 +139,9 @@ export default function ExportScoresDialog({ open, onClose, rows, exporting, dis
         {disabledReason && <Alert severity="info">{disabledReason}</Alert>}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>{chosen.length} รายการ · {sheets.length} sheet</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>{chosenTotal} รายการ, {sheets.length} sheet</Typography>
         <Button variant="ghost" onClick={onClose} disabled={exporting}>ยกเลิก</Button>
-        <Button startIcon={FileDownloadOutlinedIcon} loading={exporting} disabled={!ready} onClick={() => onExport(chosen.map((row) => row.target.id), { sheets, columns, include_answers: includeAnswers && sheets.includes('evaluators') })}>ส่งออก</Button>
+        <Button startIcon={FileDownloadOutlinedIcon} loading={exporting} disabled={!ready} onClick={() => onExport(scope, { sheets, columns, include_answers: includeAnswers && sheets.includes('evaluators') })}>ส่งออก</Button>
       </DialogActions>
     </Dialog>
   );
