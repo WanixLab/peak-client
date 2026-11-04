@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
-import { Alert, Box, Card, Stack, Typography } from "@mui/material";
+import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
+import LightbulbOutlinedIcon from "@mui/icons-material/LightbulbOutlined";
+import { Box, ButtonBase, Card, Collapse, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 
 export interface BuilderWorkflowStep {
@@ -10,13 +13,14 @@ export interface BuilderWorkflowStep {
   done: boolean;
 }
 
-const BEFORE_SAVE_NOTE =
-  "ระบบสร้างรหัสคำถามให้เอง คำถามแบบแสดงความคิดเห็นไม่ต้องเปิดคะแนน หน้านี้แค่เลือกว่าข้อไหนให้คะแนน ส่วนตัวเลขคะแนนตั้งที่หน้า Rubric";
+const TIPS = [
+  "ระบบสร้างรหัสคำถามให้อัตโนมัติ",
+  "หน้านี้แค่เลือกว่าข้อไหนให้คะแนน ตัวเลขคะแนนและน้ำหนักไปตั้งที่หน้า Rubric หลังบันทึก",
+  "คำถามแบบแสดงความคิดเห็นไม่ต้องเปิดคะแนน",
+  "เผยแพร่แล้วแก้คำถามไม่ได้ ต้องสร้างเวอร์ชันใหม่",
+];
 
-const AFTER_SAVE_NOTE =
-  "ไปหน้า Rubric เพื่อตั้งคะแนนเต็ม น้ำหนัก และคะแนนของตัวเลือก แล้วเผยแพร่และนำไปมอบหมายงาน";
-
-/** Compact progress row, the next thing to do, and the two always-visible notes. */
+/** Connected stepper, the next thing to do, and short tips tucked behind a toggle. */
 export default function BuilderWorkflowGuide({
   steps,
   activeStep,
@@ -24,46 +28,71 @@ export default function BuilderWorkflowGuide({
   steps: BuilderWorkflowStep[];
   activeStep: number;
 }) {
+  const [showTips, setShowTips] = useState(false);
   const currentStep = steps[activeStep];
 
   return (
-    <Card variant="outlined" sx={{ borderRadius: 3 }}>
-      <Stack spacing={2.25} sx={{ p: { xs: 2, md: 3 } }}>
+    <Card variant="outlined" sx={{ borderRadius: 1.5 }}>
+      <Stack spacing={2.5} sx={{ p: { xs: 2, md: 3 } }}>
         <Box
           component="ol"
           aria-label="ขั้นตอนสร้างแบบฟอร์ม"
-          sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexWrap: "wrap", columnGap: 3, rowGap: 1.25 }}
+          sx={{
+            listStyle: "none",
+            m: 0,
+            p: 0,
+            display: "grid",
+            gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`,
+          }}
         >
           {steps.map((step, index) => {
             const current = index === activeStep;
+            const last = index === steps.length - 1;
             return (
               <Box
                 key={step.title}
                 component="li"
                 aria-current={current ? "step" : undefined}
-                sx={{ display: "flex", alignItems: "center", gap: 1 }}
+                sx={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 0.75 }}
               >
+                {!last && (
+                  <Box
+                    aria-hidden
+                    sx={(theme) => ({
+                      position: "absolute",
+                      top: 14,
+                      left: "calc(50% + 18px)",
+                      right: "calc(-50% + 18px)",
+                      height: 2,
+                      borderRadius: 1,
+                      bgcolor: step.done ? "success.main" : alpha(theme.palette.text.primary, 0.1),
+                    })}
+                  />
+                )}
                 <Box
                   sx={(theme) => ({
-                    width: 22,
-                    height: 22,
-                    flexShrink: 0,
+                    width: 30,
+                    height: 30,
                     display: "grid",
                     placeItems: "center",
                     borderRadius: "50%",
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: 600,
-                    color: step.done ? "#fff" : current ? "primary.main" : "text.disabled",
-                    bgcolor: step.done ? "success.main" : "transparent",
-                    border: step.done ? 0 : "1.5px solid",
-                    borderColor: current ? "primary.main" : alpha(theme.palette.text.primary, 0.18),
+                    color: step.done || current ? "#fff" : "text.disabled",
+                    bgcolor: step.done ? "success.main" : current ? "primary.main" : "transparent",
+                    border: step.done || current ? 0 : "1.5px solid",
+                    borderColor: alpha(theme.palette.text.primary, 0.15),
+                    boxShadow: current ? `0 0 0 4px ${alpha(theme.palette.primary.main, 0.15)}` : "none",
                   })}
                 >
-                  {step.done ? <CheckRoundedIcon sx={{ fontSize: 15 }} titleAccess="เสร็จแล้ว" /> : index + 1}
+                  {step.done ? <CheckRoundedIcon sx={{ fontSize: 17 }} titleAccess="เสร็จแล้ว" /> : index + 1}
                 </Box>
                 <Typography
-                  variant="body2"
+                  variant="caption"
                   sx={{
+                    textAlign: "center",
+                    lineHeight: 1.35,
+                    px: 0.5,
                     fontWeight: current ? 600 : 400,
                     color: current ? "text.primary" : step.done ? "text.secondary" : "text.disabled",
                   }}
@@ -75,39 +104,52 @@ export default function BuilderWorkflowGuide({
           })}
         </Box>
 
-        {currentStep && (
-          <Box sx={{ pl: 1.5, borderLeft: "2px solid", borderColor: "primary.main" }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              ถัดไป: {currentStep.title}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {currentStep.description}
-            </Typography>
-          </Box>
-        )}
+        <Box
+          sx={(theme) => ({
+            borderRadius: 1.5,
+            bgcolor: alpha(theme.palette.primary.main, 0.06),
+            px: 2,
+            py: 1.5,
+          })}
+        >
+          <Stack direction="row" sx={{ alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+            {currentStep && (
+              <Box sx={{ flex: 1, minWidth: 220 }}>
+                <Typography variant="caption" sx={{ color: "primary.main", fontWeight: 600 }}>
+                  ขั้นต่อไป
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {currentStep.title}
+                  <Box component="span" sx={{ fontWeight: 400, color: "text.secondary" }}>
+                    {" — "}
+                    {currentStep.description}
+                  </Box>
+                </Typography>
+              </Box>
+            )}
+            <ButtonBase
+              onClick={() => setShowTips((open) => !open)}
+              aria-expanded={showTips}
+              sx={{ gap: 0.5, px: 1, py: 0.5, borderRadius: 1.25, color: "text.secondary", typography: "body2" }}
+            >
+              <LightbulbOutlinedIcon sx={{ fontSize: 18, color: "warning.main" }} />
+              ข้อควรรู้
+              <ExpandMoreRoundedIcon
+                sx={{ fontSize: 18, transition: "transform .2s", transform: showTips ? "rotate(180deg)" : "none" }}
+              />
+            </ButtonBase>
+          </Stack>
 
-        <Stack spacing={1.25}>
-          <Alert severity="warning" role="note">
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-              ก่อนบันทึก
-            </Typography>
-            <Typography variant="body2" component="div" sx={{ lineHeight: 1.7 }}>
-              {BEFORE_SAVE_NOTE}
-            </Typography>
-          </Alert>
-
-          <Box sx={{ px: 0.5 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              หลังบันทึกแล้ว
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {AFTER_SAVE_NOTE}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-              ถ้าเผยแพร่แล้วอยากแก้คำถาม ต้องสร้างเวอร์ชันใหม่
-            </Typography>
-          </Box>
-        </Stack>
+          <Collapse in={showTips} unmountOnExit>
+            <Box component="ul" sx={{ m: 0, mt: 1.25, pl: 2.5, color: "text.secondary" }}>
+              {TIPS.map((tip) => (
+                <Typography key={tip} component="li" variant="body2" sx={{ lineHeight: 1.8 }}>
+                  {tip}
+                </Typography>
+              ))}
+            </Box>
+          </Collapse>
+        </Box>
       </Stack>
     </Card>
   );

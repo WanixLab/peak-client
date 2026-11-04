@@ -59,11 +59,13 @@ import { fieldHelperSx, fieldLabelSx, initials, serverDate } from '@/components/
 import { AssignmentStepConnector, AssignmentStepIcon, STEP_META } from '@/components/assignment/AssignmentStepper';
 import WizardNotice from '@/components/assignment/WizardNotice';
 import CandidateMultiSelect from '@/components/assignment/CandidateMultiSelect';
-import { ReviewFlowNode, ReviewStatTile } from '@/components/assignment/ReviewPreview';
+import { ReviewFlowNode } from '@/components/assignment/ReviewPreview';
+import KpiCard from '@/components/common/KpiCard';
 
 import AssignmentSettings, { AssignmentSettingsSummary, validAssignmentSettings, type AssignmentSettingsValue } from '@/components/assignment/AssignmentSettings';
 
 import CoursePicker from '@/components/assignment/CoursePicker';
+import SeriesPicker, { EMPTY_SERIES_LINK, SeriesLinkSummary, seriesLinkFromAssignment, seriesLinkPayload, useCourseSeries, validSeriesLink, type SeriesLinkValue } from '@/components/assignment/SeriesPicker';
 import { useAssignmentCourses } from '@/components/assignment/useAssignmentCourses';
 import { useAssignmentForms } from '@/components/assignment/useAssignmentForms';
 import { useAssignmentCandidates } from '@/components/assignment/useAssignmentCandidates';
@@ -71,6 +73,7 @@ import { useAssignment } from '@/components/assignment/useAssignment';
 import { update as updateAssignment } from '@/services/evaluatorAssignmentService';
 import type { AssignmentTargetType, CreateEvaluatorAssignmentInput, EvaluatorAssignmentDto } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 interface Draft extends AssignmentSettingsValue {
   description: string;
@@ -89,6 +92,8 @@ interface Draft extends AssignmentSettingsValue {
   topicOwner: Record<string, string>;
   assignedDate: Date | null;
   dueDate: Date | null;
+  /** ชุดการประเมินหลายวงรอบที่งานนี้สังกัด */
+  series: SeriesLinkValue;
 }
 
 /** แปลงการมอบหมายจาก API → ค่าเริ่มต้นของฟอร์ม */
@@ -100,6 +105,7 @@ function toDraft(a: EvaluatorAssignmentDto): Draft {
     description: a.description ?? '',
     type: a.evaluation_type,
     course_id: a.course.id,
+    series: seriesLinkFromAssignment(a),
     title: a.title,
     formId: a.form.id,
     rubricId: a.rubric?.id ?? '',
@@ -118,6 +124,7 @@ export default function EditAssignmentPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { assignment, loading } = useAssignment(params.id);
+  useBreadcrumbLabel(params.id, assignment?.title);
 
   if (loading) {
     return (
@@ -188,6 +195,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
   const [step, setStep] = React.useState(0);
   const [saving, setSaving] = React.useState(false);
   const [draft, setDraft] = React.useState<Draft>(() => toDraft(assignment));
+  const initialSeries = React.useMemo(() => seriesLinkFromAssignment(assignment), [assignment]);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
@@ -195,6 +203,8 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
   const { forms, loading: formsLoading } = useAssignmentForms();
   const { candidates, loading: candidatesLoading } = useAssignmentCandidates(draft.course_id);
   const selectedCourse = courses.find((course) => course.id === draft.course_id);
+  const { series: courseSeries, loading: seriesLoading, reload: reloadSeries } = useCourseSeries(draft.course_id || null);
+  const selectedSeries = courseSeries.find((item) => item.id === draft.series.seriesId);
   const form = forms.find((f) => f.id === draft.formId);
   const rubricOptions = form?.rubrics ?? [];
   const rubric = rubricOptions.find((r) => r.id === draft.rubricId);
@@ -227,7 +237,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
     .filter((s) => s.topics.length > 0);
 
   const stepValid = [
-    Boolean(draft.formId && draft.rubricId && draft.title.trim() && selectedCourse && !coursesLoading && !coursesError),
+    Boolean(draft.formId && draft.rubricId && draft.title.trim() && selectedCourse && !coursesLoading && !coursesError) && validSeriesLink(draft.series, selectedSeries),
     draft.evaluators.length > 0 && draft.targets.length > 0,
     !draft.splitByTopic || allTopicsOwned,
     scheduleValid && validAssignmentSettings(draft),
@@ -235,7 +245,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
 
   // เมื่อเปลี่ยนรายวิชา รายชื่อผู้ประเมิน / ผู้ถูกประเมินเปลี่ยนตาม จึงล้างที่เลือกไว้
   const chooseCourse = (courseId: string) =>
-    setDraft((d) => ({ ...d, course_id: courseId, evaluators: [], targets: [], topicOwner: {} }));
+    setDraft((d) => ({ ...d, course_id: courseId, evaluators: [], targets: [], topicOwner: {}, series: EMPTY_SERIES_LINK }));
 
   // เมื่อเปลี่ยนแบบฟอร์ม ให้เลือกเกณฑ์แรกของแบบฟอร์มนั้นเป็นค่าเริ่มต้น และล้างการแบ่งหัวข้อเดิม
   const chooseForm = (formId: string) => {
@@ -289,6 +299,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
       rubric_id: rubric.id,
       evaluation_type: draft.type,
       course_id: selectedCourse.id,
+      ...seriesLinkPayload(draft.series),
       evaluator_user_ids: draft.evaluators,
       targets: draft.targets.map((key) => {
         const [type, id] = key.split(':');
@@ -333,7 +344,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                   color: ACCENT.violet,
                   width: 44,
                   height: 44,
-                  borderRadius: 2,
+                  borderRadius: 2.25,
                   fontWeight: 700,
                 }}
               >
@@ -431,6 +442,15 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                 error={coursesError}
                 onChange={(course) => chooseCourse(course?.id ?? '')}
                 onRetry={retryCourses}
+              />
+              <SeriesPicker
+                courseId={draft.course_id || null}
+                value={draft.series}
+                onChange={(series) => set('series', series)}
+                series={courseSeries}
+                loading={seriesLoading}
+                onCreated={reloadSeries}
+                initial={initialSeries}
               />
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 6 }}>
@@ -568,10 +588,10 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                   p: { xs: 1.75, sm: 2 },
                   border: '1px solid',
                   borderColor: draft.splitByTopic ? alpha(ACCENT.violet, 0.38) : 'divider',
-                  borderRadius: 2.25,
+                  borderRadius: 1.5,
                   cursor: 'pointer',
                   background: draft.splitByTopic
-                    ? `linear-gradient(135deg, ${alpha(ACCENT.violet, 0.09)}, ${alpha(ACCENT.blue, 0.045)})`
+                    ? alpha(ACCENT.violet, 0.07)
                     : 'transparent',
                   boxShadow: draft.splitByTopic
                     ? `0 12px 30px -24px ${alpha(ACCENT.violet, 0.85)}`
@@ -595,7 +615,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                       height: 44,
                       bgcolor: alpha(ACCENT.violet, 0.13),
                       color: ACCENT.violet,
-                      borderRadius: 2,
+                      borderRadius: 2.25,
                     }}
                   >
                     <RuleIcon />
@@ -639,7 +659,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                   <Box
                     sx={{
                       p: { xs: 1.5, sm: 2 },
-                      borderRadius: 2,
+                      borderRadius: 1.25,
                       bgcolor: alpha(ACCENT.violet, 0.045),
                       border: '1px solid',
                       borderColor: alpha(ACCENT.violet, 0.12),
@@ -680,7 +700,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                             borderColor: draft.evaluators.includes(draft.topicOwner[c.label])
                               ? alpha(ACCENT.green, 0.24)
                               : 'divider',
-                            borderRadius: 2,
+                            borderRadius: 1.25,
                             bgcolor: draft.evaluators.includes(draft.topicOwner[c.label])
                               ? alpha(ACCENT.green, 0.025)
                               : 'background.paper',
@@ -773,7 +793,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                               sx={{
                                 p: 1.5,
                                 height: '100%',
-                                borderRadius: 2,
+                                borderRadius: 1.25,
                                 bgcolor: alpha(ACCENT.violet, 0.05),
                                 border: '1px solid',
                                 borderColor: alpha(ACCENT.violet, 0.12),
@@ -928,7 +948,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                   overflow: 'hidden',
                   border: '1px solid',
                   borderColor: alpha(ACCENT.violet, 0.14),
-                  borderRadius: 2.5,
+                  borderRadius: 1.5,
                   boxShadow: `0 18px 48px -34px ${alpha(ACCENT.violet, 0.8)}`,
                 }}
               >
@@ -936,7 +956,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                   sx={{
                     px: { xs: 2, sm: 2.5 },
                     py: 2,
-                    background: `linear-gradient(120deg, ${ACCENT.violet}, ${ACCENT.blue})`,
+                    background: ACCENT.violet,
                   }}
                 >
                   <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
@@ -949,7 +969,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                         color: '#fff',
                         border: '1px solid',
                         borderColor: alpha('#fff', 0.22),
-                        borderRadius: 2,
+                        borderRadius: 1.25,
                       }}
                     >
                       <FactCheckIcon sx={{ fontSize: 23 }} />
@@ -992,6 +1012,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                     <Typography variant="body2" sx={{ mb: 1 }}>ประเภท: {EVAL_TYPE_META[draft.type].label} · รายวิชา: {selectedCourse ? selectedCourse.course_code + ' — ' + selectedCourse.name : 'ยังไม่ได้เลือกรายวิชา'}</Typography>
                     {draft.description && <Typography variant="body2" sx={{ mb: 1, whiteSpace: 'pre-wrap' }}>{draft.description}</Typography>}
                     <AssignmentSettingsSummary value={draft} />
+                    <SeriesLinkSummary value={draft.series} series={selectedSeries} />
                   </Box>
                   <Stack spacing={2.25}>
                     <Box>
@@ -1048,7 +1069,8 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                       </Typography>
                       <Grid container spacing={1.25}>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={GroupsIcon}
                             label="ผู้ประเมิน"
                             value={draft.evaluators.length}
@@ -1056,7 +1078,8 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={FlagIcon}
                             label="ผู้ถูกประเมิน"
                             value={draft.targets.length}
@@ -1064,7 +1087,8 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={PlaylistAddCheckIcon}
                             label="งานที่จะสร้าง"
                             value={generated}
@@ -1072,7 +1096,8 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={RuleIcon}
                             label="เกณฑ์ให้คะแนน"
                             value={mappedCriteria}
@@ -1088,7 +1113,7 @@ function EditAssignmentForm({ assignment }: { assignment: EvaluatorAssignmentDto
                         <Box
                           sx={{
                             p: 1.75,
-                            borderRadius: 2,
+                            borderRadius: 1.25,
                             bgcolor: alpha(ACCENT.violet, 0.045),
                             border: '1px solid',
                             borderColor: alpha(ACCENT.violet, 0.12),

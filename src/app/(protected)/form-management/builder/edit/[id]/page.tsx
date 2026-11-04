@@ -11,6 +11,7 @@ import { alert } from "@/components/alert/AlertProvider";
 import Button from "@/components/common/Button";
 import PageHeader from "@/components/common/PageHeader";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
+import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import BuilderWorkflowGuide from "@/components/form-management/builder/BuilderWorkflowGuide";
 import FormBuilderCanvas from "@/components/form-management/builder/FormBuilderCanvas";
@@ -40,6 +41,7 @@ import {
 } from "@/redux/slices/formManagementSlice";
 import { getForm, getFormVersion } from "@/services/formManagementService";
 import { ACCENT } from "@/theme/accents";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumbLabels";
 
 /**
  * Edit the schema of an existing form's **unpublished** draft version.
@@ -53,7 +55,8 @@ import { ACCENT } from "@/theme/accents";
 export default function EditFormBuilderPage() {
   const router = useRouter();
   const { id: formId } = useParams<{ id: string }>();
-  const requestedVersionId = useSearchParams().get("versionId");
+  const searchParams = useSearchParams();
+  const requestedVersionId = searchParams.get("versionId");
   const { canManage, isViewOnly } = usePagePermission();
   const dispatch = useAppDispatch();
   const lookups = useAppSelector(selectFormBuilderLookups);
@@ -62,6 +65,7 @@ export default function EditFormBuilderPage() {
   const loadError = useAppSelector(selectFormManagementError);
 
   const [draft, setDraft] = React.useState<FormDraft>(emptyFormDraft);
+  useBreadcrumbLabel(formId, draft.name.trim() || undefined);
   const [source, setSource] = React.useState<{
     form: FormDto;
     version: FormVersionDetailDto;
@@ -75,7 +79,9 @@ export default function EditFormBuilderPage() {
   const fieldSequenceRef = React.useRef(0);
 
   const { navigateAway, markSaved, allowNavigation } = useUnsavedDraftGuard(draft);
-  const backHref = `/form-management/forms/${formId}`;
+  // Keep ?returnTo= (from creating an assignment) so publishing still goes back there.
+  const returnTo = searchParams.get("returnTo");
+  const backHref = `/form-management/forms/${formId}${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`;
 
   React.useEffect(() => {
     if (lookupsStatus === "idle") void dispatch(fetchFormBuilderLookups());
@@ -190,7 +196,7 @@ export default function EditFormBuilderPage() {
     return (
       <Stack spacing={2.5}>
         <PageHeader
-          eyebrow="FORM BUILDER"
+          eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description="หน้านี้ใช้สำหรับแก้ไขโครงสร้างแบบฟอร์ม"
           icon={DynamicFormOutlinedIcon}
@@ -215,10 +221,7 @@ export default function EditFormBuilderPage() {
 
   if (lookupsStatus === "loading" || lookupsStatus === "idle" || loading) {
     return (
-      <PageLoadingOverlay
-        title="กำลังโหลดแบบฟอร์ม"
-        description="กำลังโหลดประเภทฟอร์ม หน่วยงาน แท็ก สถานะ และ schema จากระบบ"
-      />
+      <PageSkeleton variant="form" />
     );
   }
 
@@ -226,7 +229,7 @@ export default function EditFormBuilderPage() {
     return (
       <Stack spacing={2}>
         <PageHeader
-          eyebrow="FORM BUILDER"
+          eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
           icon={DynamicFormOutlinedIcon}
@@ -271,7 +274,7 @@ export default function EditFormBuilderPage() {
       />
       <Stack spacing={2.5}>
         <PageHeader
-          eyebrow="FORM BUILDER"
+          eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description={
             source

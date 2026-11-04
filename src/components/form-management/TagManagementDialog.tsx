@@ -10,8 +10,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Divider,
-  IconButton,
   InputAdornment,
   Stack,
   TextField,
@@ -28,7 +26,6 @@ import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 import { alert } from '@/components/alert/AlertProvider';
 import Button, { type ButtonVariant } from '@/components/common/Button';
-import Chip from '@/components/common/Chip';
 import type { FormTagDto } from '@/models';
 import { useAppDispatch } from '@/redux/hooks';
 import { fetchFormBuilderLookups } from '@/redux/slices/formManagementSlice';
@@ -39,6 +36,7 @@ import {
   updateTag,
 } from '@/services/formManagementService';
 import { ACCENT } from '@/theme/accents';
+import TagLabel from './TagLabel';
 import { zodFieldErrors, type FieldErrors } from './formValidation';
 
 const tagInputSchema = z.object({
@@ -155,8 +153,8 @@ export default function TagManagementDialog({
       void dispatch(fetchFormBuilderLookups());
       onChanged?.();
       await alert.success(
-        editor.mode === 'edit' ? 'แก้ไขแท็กแล้ว' : 'เพิ่มแท็กแล้ว',
-        `“${name}” พร้อมใช้กับแบบฟอร์มและแม่แบบ`,
+        editor.mode === 'edit' ? 'บันทึกการแก้ไขแล้ว' : 'สร้างแท็กเรียบร้อย',
+        `แท็ก “${name}” พร้อมใช้งานกับแบบฟอร์มและแม่แบบแล้ว`,
       );
     } catch (error) {
       setEditorError(messageOf(error));
@@ -167,8 +165,8 @@ export default function TagManagementDialog({
 
   const remove = async (tag: FormTagDto) => {
     const confirmed = await alert.confirm(
-      'ลบแท็กนี้หรือไม่?',
-      `แท็ก “${tag.name}” จะถูกนำออกจากแบบฟอร์มและแม่แบบที่เลือกใช้อยู่ โดยตัวแบบฟอร์มจะไม่ถูกลบ`,
+      'ต้องการลบแท็กนี้ใช่ไหม?',
+      `แท็ก “${tag.name}” จะถูกถอดออกจากทุกแบบฟอร์มและแม่แบบที่ใช้อยู่ ตัวแบบฟอร์มยังอยู่ครบ`,
       { confirmText: 'ลบแท็ก', cancelText: 'ยกเลิก', danger: true },
     );
     if (!confirmed) return;
@@ -180,7 +178,7 @@ export default function TagManagementDialog({
       await load();
       void dispatch(fetchFormBuilderLookups());
       onChanged?.();
-      await alert.success('ลบแท็กแล้ว', `นำ “${tag.name}” ออกจากระบบเรียบร้อย`);
+      await alert.success('ลบแท็กเรียบร้อย', `ถอดแท็ก “${tag.name}” ออกจากระบบแล้ว`);
     } catch (error) {
       await alert.error('ลบแท็กไม่สำเร็จ', messageOf(error));
     } finally {
@@ -209,68 +207,77 @@ export default function TagManagementDialog({
       </Button>
 
       <Dialog open={open} onClose={handleClose} fullWidth maxWidth="md">
-        <DialogTitle sx={{ p: 0 }}>
-          <Box
-            sx={(theme) => ({
-              px: { xs: 2, sm: 3 },
-              py: 2.25,
-              background: `linear-gradient(135deg, ${alpha(ACCENT.violet, 0.11)}, ${alpha(ACCENT.blue, 0.05)})`,
-              borderBottom: `1px solid ${theme.palette.divider}`,
-            })}
-          >
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Box sx={{ width: 44, height: 44, display: 'grid', placeItems: 'center', borderRadius: 2, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.12) }}>
-                <SellOutlinedIcon />
-              </Box>
-              <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>จัดการแท็กแบบฟอร์ม</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  ใช้แท็กช่วยจัดกลุ่มและค้นหาแบบฟอร์มกับแม่แบบได้ง่ายขึ้น
-                </Typography>
-              </Box>
-              <IconButton onClick={handleClose} disabled={saving || Boolean(deletingId)} aria-label="ปิด">
-                <CloseRoundedIcon />
-              </IconButton>
-            </Stack>
-          </Box>
+        <DialogTitle sx={{ px: { xs: 2, sm: 3 }, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Box sx={{ width: 40, height: 40, display: 'grid', placeItems: 'center', borderRadius: 2.25, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
+              <SellOutlinedIcon />
+            </Box>
+            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, lineHeight: 1.3 }}>จัดการแท็กแบบฟอร์ม</Typography>
+              <Typography variant="body2" color="text.secondary">
+                ติดแท็กให้แบบฟอร์มและแม่แบบ เพื่อจัดหมวดหมู่และค้นหาได้รวดเร็วขึ้น
+              </Typography>
+            </Box>
+            <Button
+              variant="quiet"
+              color={ACCENT.slate}
+              iconOnly
+              startIcon={CloseRoundedIcon}
+              onClick={handleClose}
+              disabled={saving || Boolean(deletingId)}
+              aria-label="ปิด"
+            />
+          </Stack>
         </DialogTitle>
 
         <DialogContent sx={{ p: 0 }}>
-          <Stack spacing={2.25} sx={{ p: { xs: 2, sm: 3 } }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25}>
-              <TextField
-                fullWidth
-                size="small"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="ค้นหาชื่อหรือคำอธิบายแท็ก…"
-                slotProps={{
-                  input: {
-                    startAdornment: <InputAdornment position="start"><SearchRoundedIcon color="action" /></InputAdornment>,
-                  },
-                }}
-              />
-              <Button variant="solid" color={ACCENT.green} startIcon={AddRoundedIcon} onClick={beginCreate} disabled={saving}>
-                เพิ่มแท็ก
-              </Button>
-            </Stack>
-
-            {editor && (
-              <Box sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2.5, bgcolor: alpha(editor.mode === 'create' ? ACCENT.green : ACCENT.blue, 0.055), border: '1px solid', borderColor: alpha(editor.mode === 'create' ? ACCENT.green : ACCENT.blue, 0.2) }}>
-                <Stack spacing={2}>
-                  <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+          <Stack spacing={2} sx={{ p: { xs: 2, sm: 3 } }}>
+              <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="ค้นหาจากชื่อหรือคำอธิบายแท็ก"
+                  slotProps={{
+                    input: {
+                      startAdornment: <InputAdornment position="start"><SearchRoundedIcon color="action" /></InputAdornment>,
+                    },
+                  }}
+                />
+                <Button variant="solid" color={ACCENT.green} startIcon={AddRoundedIcon} onClick={beginCreate} disabled={saving} style={{ flexShrink: 0 }}>
+                  แท็กใหม่
+                </Button>
+              </Stack>
+              {editor && (
+                <Box sx={{ p: { xs: 2, sm: 2.5 }, border: '1px solid', borderColor: alpha(ACCENT.violet, 0.35), borderRadius: 1.25 }}>
+                  <Stack spacing={2}>
+                  <Box>
                     <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                      {editor.mode === 'create' ? 'เพิ่มแท็กใหม่' : 'แก้ไขแท็ก'}
+                      {editor.mode === 'create' ? 'สร้างแท็กใหม่' : 'แก้ไขแท็ก'}
                     </Typography>
-                    <Chip label={editor.mode === 'create' ? 'รายการใหม่' : 'กำลังแก้ไข'} color={editor.mode === 'create' ? ACCENT.green : ACCENT.blue} variant="soft" size="sm" />
-                  </Stack>
+                    <Typography variant="caption" color="text.secondary">
+                      {editor.mode === 'create'
+                        ? 'ตั้งชื่อสั้น กระชับ และสื่อความหมายชัดเจน'
+                        : 'การแก้ไขจะมีผลกับทุกแบบฟอร์มที่ใช้แท็กนี้'}
+                    </Typography>
+                  </Box>
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gap: 2.5,
+                      gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) minmax(0, 1fr)' },
+                      alignItems: 'start',
+                    }}
+                  >
+                    <Stack spacing={2}>
                   {editorError && <Alert severity="error">{editorError}</Alert>}
                   <TextField
                     autoFocus
                     label="ชื่อแท็ก"
                     value={editor.name}
                     onChange={(event) => setEditor((current) => current ? { ...current, name: event.target.value } : current)}
-                    placeholder="เช่น ประเมินประจำภาคเรียน"
+                    placeholder="เช่น ประเมินปลายภาค"
                     required
                     fullWidth
                     error={Boolean(fieldErrors.name)}
@@ -278,77 +285,125 @@ export default function TagManagementDialog({
                     slotProps={{ htmlInput: { maxLength: 500 } }}
                   />
                   <TextField
-                    label="คำอธิบาย"
+                    label="คำอธิบาย (ไม่บังคับ)"
                     value={editor.description}
                     onChange={(event) => setEditor((current) => current ? { ...current, description: event.target.value } : current)}
                     multiline
                     minRows={2}
                     fullWidth
-                    placeholder="อธิบายว่าแท็กนี้เหมาะกับแบบฟอร์มประเภทใด (ไม่บังคับ)"
+                    placeholder="แท็กนี้ใช้กับแบบฟอร์มลักษณะใด"
                   />
-                  <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                    <Button variant="solid" color={ACCENT.red} onClick={() => setEditor(null)} disabled={saving}>ยกเลิก</Button>
-                    <Button variant="solid" color={ACCENT.green} onClick={() => void save()} loading={saving}>
-                      {editor.mode === 'create' ? 'เพิ่มแท็ก' : 'บันทึกการแก้ไข'}
-                    </Button>
-                  </Stack>
-                </Stack>
-              </Box>
-            )}
 
-            <Divider />
-            <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>แท็กที่ใช้งานอยู่</Typography>
-              <Typography variant="body2" color="text.secondary">{filteredTags.length} จาก {tags.length} แท็ก</Typography>
-            </Stack>
-
-            {loadError ? (
-              <Alert severity="error" action={<Button size="sm" variant="ghost" color={ACCENT.red} onClick={() => void load()}>ลองใหม่</Button>}>{loadError}</Alert>
-            ) : loading && tags.length === 0 ? (
-              <Stack spacing={1.5} sx={{ alignItems: 'center', py: 5 }}>
-                <CircularProgress size={34} />
-                <Typography variant="body2" color="text.secondary">กำลังโหลดแท็ก…</Typography>
-              </Stack>
-            ) : filteredTags.length === 0 ? (
-              <Box sx={{ py: 5, textAlign: 'center', border: '1px dashed', borderColor: 'divider', borderRadius: 2.5 }}>
-                <LocalOfferOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} />
-                <Typography sx={{ mt: 1, fontWeight: 600 }}>{tags.length ? 'ไม่พบแท็กที่ค้นหา' : 'ยังไม่มีแท็กในระบบ'}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                  {tags.length ? 'ลองเปลี่ยนคำค้นแล้วค้นหาอีกครั้ง' : 'เพิ่มแท็กแรกเพื่อเริ่มจัดกลุ่มแบบฟอร์ม'}
-                </Typography>
-              </Box>
-            ) : (
-              <Stack spacing={1}>
-                {filteredTags.map((tag) => {
-                  const deleting = deletingId === tag.id;
-                  return (
-                    <Box key={tag.id} sx={(theme) => ({ px: { xs: 1.5, sm: 2 }, py: 1.5, borderRadius: 2, border: '1px solid', borderColor: theme.palette.divider, transition: 'border-color .15s ease, background-color .15s ease', '&:hover': { borderColor: alpha(ACCENT.violet, 0.35), bgcolor: alpha(ACCENT.violet, 0.025) } })}>
-                      <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-                        <Box sx={{ width: 36, height: 36, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: 1.75, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
-                          <LocalOfferOutlinedIcon sx={{ fontSize: 19 }} />
-                        </Box>
-                        <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{tag.name}</Typography>
-                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25, overflowWrap: 'anywhere' }}>
-                            {tag.description || 'ไม่มีคำอธิบาย'}
-                          </Typography>
-                        </Box>
-                        {deleting ? <CircularProgress size={22} /> : (
-                          <Stack direction="row" spacing={0.25}>
-                            <Tooltip title="แก้ไขแท็ก"><IconButton size="small" onClick={() => beginEdit(tag)} disabled={saving || Boolean(deletingId)} aria-label={`แก้ไข ${tag.name}`}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
-                            <Tooltip title="ลบแท็ก"><IconButton size="small" onClick={() => void remove(tag)} disabled={saving || Boolean(deletingId)} aria-label={`ลบ ${tag.name}`} sx={{ color: ACCENT.red }}><DeleteOutlineRoundedIcon fontSize="small" /></IconButton></Tooltip>
-                          </Stack>
+                    </Stack>
+                  {/* Live preview on a mini form card. */}
+                  <Box>
+                    <Typography variant="caption" color="text.secondary">ตัวอย่างเมื่อแสดงบนการ์ดแบบฟอร์ม</Typography>
+                    <Box
+                      sx={{
+                        mt: 0.75,
+                        p: 1.75,
+                        bgcolor: 'background.paper',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderTop: `4px solid ${ACCENT.violet}`,
+                        borderRadius: 1,
+                      }}
+                    >
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>แบบประเมินโครงงานกลุ่ม</Typography>
+                      <Typography variant="caption" color="text.disabled" sx={{ fontFamily: 'monospace' }}>FORM-0001</Typography>
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{ mt: 1.25, pt: 1.25, alignItems: 'center', borderTop: '1px solid', borderColor: 'divider' }}
+                      >
+                        <SellOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                        {editor.name.trim() ? (
+                          <TagLabel name={editor.name.trim()} />
+                        ) : (
+                          <Typography variant="caption" color="text.disabled">พิมพ์ชื่อแท็กเพื่อดูตัวอย่าง</Typography>
                         )}
                       </Stack>
                     </Box>
-                  );
-                })}
-              </Stack>
-            )}
+                  </Box>
+
+                  </Box>
+                  <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                    <Button variant="solid" color={ACCENT.red} onClick={() => setEditor(null)} disabled={saving}>ยกเลิก</Button>
+                    <Button variant="solid" color={ACCENT.green} onClick={() => void save()} loading={saving}>
+                      {editor.mode === 'create' ? 'สร้างแท็ก' : 'บันทึกการแก้ไข'}
+                    </Button>
+                  </Stack>
+                  </Stack>
+                </Box>
+              )}
+
+              <Typography variant="caption" color="text.secondary">
+                {search.trim()
+                  ? `พบ ${filteredTags.length} จากทั้งหมด ${tags.length} แท็ก`
+                  : `ทั้งหมด ${tags.length} แท็ก`}
+              </Typography>
+
+              {loadError ? (
+                <Alert severity="error" action={<Button size="sm" variant="ghost" color={ACCENT.red} onClick={() => void load()}>ลองอีกครั้ง</Button>}>{loadError}</Alert>
+              ) : loading && tags.length === 0 ? (
+                <Stack spacing={1.5} sx={{ alignItems: 'center', py: 6 }}>
+                  <CircularProgress size={30} />
+                  <Typography variant="body2" color="text.secondary">กำลังโหลดรายการแท็ก…</Typography>
+                </Stack>
+              ) : filteredTags.length === 0 ? (
+                <Box sx={{ py: 6, textAlign: 'center', border: '1px dashed', borderColor: 'divider', borderRadius: 1.25 }}>
+                  <LocalOfferOutlinedIcon sx={{ fontSize: 36, color: 'text.disabled' }} />
+                  <Typography sx={{ mt: 1, fontWeight: 600 }}>{tags.length ? 'ไม่พบแท็กที่ตรงกับคำค้น' : 'ยังไม่มีแท็ก'}</Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    {tags.length ? 'ลองใช้คำค้นอื่น หรือสร้างแท็กใหม่' : 'สร้างแท็กแรกเพื่อเริ่มจัดหมวดหมู่แบบฟอร์ม'}
+                  </Typography>
+                </Box>
+              ) : (
+                <Stack spacing={1} sx={{ maxHeight: { md: 380 }, overflowY: 'auto', m: -0.5, p: 0.5, '& > *': { flexShrink: 0 } }}>
+                  {filteredTags.map((tag) => {
+                    const deleting = deletingId === tag.id;
+                    const editing = editor?.tagId === tag.id;
+                    return (
+                      <Box
+                        key={tag.id}
+                        sx={{
+                          px: 1.75,
+                          py: 1.25,
+                          borderRadius: 1.5,
+                          border: '1px solid',
+                          borderColor: editing ? ACCENT.violet : 'divider',
+                          boxShadow: editing ? `0 0 0 1px ${ACCENT.violet}` : 'none',
+                          transition: 'border-color .15s ease',
+                          '&:hover': { borderColor: editing ? ACCENT.violet : alpha(ACCENT.violet, 0.35) },
+                        }}
+                      >
+                        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                          <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                            <TagLabel name={tag.name} maxWidth="100%" />
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, overflowWrap: 'anywhere' }}>
+                              {tag.description || 'ไม่มีคำอธิบาย'}
+                            </Typography>
+                          </Box>
+                          {deleting ? <CircularProgress size={20} /> : (
+                            <Stack direction="row">
+                              <Tooltip title="แก้ไขแท็ก">
+                                <Button variant="quiet" iconOnly color={ACCENT.amber} startIcon={EditOutlinedIcon} onClick={() => beginEdit(tag)} disabled={saving || Boolean(deletingId)} aria-label={`แก้ไขแท็ก ${tag.name}`} />
+                              </Tooltip>
+                              <Tooltip title="ลบแท็ก">
+                                <Button variant="ghost" iconOnly color={ACCENT.red} startIcon={DeleteOutlineRoundedIcon} onClick={() => void remove(tag)} disabled={saving || Boolean(deletingId)} aria-label={`ลบแท็ก ${tag.name}`} />
+                              </Tooltip>
+                            </Stack>
+                          )}
+                        </Stack>
+                      </Box>
+                    );
+                  })}
+                </Stack>
+              )}
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-          <Button variant="soft" color={ACCENT.slate} onClick={handleClose} disabled={saving || Boolean(deletingId)}>ปิด</Button>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
+          <Button variant="solid" color={ACCENT.slate} onClick={handleClose} disabled={saving || Boolean(deletingId)}>ปิดหน้าต่าง</Button>
         </DialogActions>
       </Dialog>
     </>

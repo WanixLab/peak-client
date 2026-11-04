@@ -46,12 +46,12 @@ export const AssignmentStepConnector = styled(StepConnector)(() => ({
     height: 4,
     border: 0,
     borderRadius: 999,
-    background: `linear-gradient(90deg, ${alpha(ACCENT.violet, 0.12)}, ${alpha(ACCENT.blue, 0.12)})`,
+    background: alpha(ACCENT.violet, 0.12),
     transition: 'background-color .25s ease, box-shadow .25s ease',
   },
   [`&.${stepConnectorClasses.active} .${stepConnectorClasses.line},
     &.${stepConnectorClasses.completed} .${stepConnectorClasses.line}`]: {
-    background: `linear-gradient(90deg, ${ACCENT.violet}, ${ACCENT.blue})`,
+    background: ACCENT.violet,
     boxShadow: `0 2px 8px ${alpha(ACCENT.violet, 0.22)}`,
   },
 }));
@@ -71,10 +71,10 @@ export function AssignmentStepIcon({ active, completed, icon }: StepIconProps) {
         borderRadius: 2.25,
         color: completed || active ? '#fff' : alpha(ACCENT.violet, 0.78),
         background: completed
-          ? `linear-gradient(135deg, ${ACCENT.green}, ${ACCENT.cyan})`
+          ? ACCENT.green
           : active
-            ? `linear-gradient(135deg, ${ACCENT.violet}, ${ACCENT.blue})`
-            : `linear-gradient(135deg, ${alpha(ACCENT.violet, 0.08)}, ${alpha(ACCENT.blue, 0.12)})`,
+            ? ACCENT.violet
+            : alpha(ACCENT.violet, 0.08),
         border: '1px solid',
         borderColor: active
           ? alpha(ACCENT.violet, 0.5)

@@ -32,12 +32,8 @@ const initials = (name: string) =>
     .join('')
     .toUpperCase();
 
-const AVATAR_PALETTE = [
-  { bg: '#ede9fe', color: ACCENT.violet },
-  { bg: '#dbeafe', color: ACCENT.blue },
-  { bg: '#cffafe', color: ACCENT.cyan },
-  { bg: '#dcfce7', color: ACCENT.green },
-];
+/** สมาชิกทุกคนใช้สีฟ้าเดียวกัน (สีของนักศึกษาในระบบ) */
+const MEMBER_AVATAR = { bg: '#dbeafe', color: ACCENT.blue };
 
 /** การ์ดสรุปหนึ่งกลุ่ม — แสดงสมาชิกและจำนวนตามบทบาท พร้อมปุ่มแก้ไข/ลบ */
 export default function GroupCard({
@@ -81,10 +77,7 @@ export default function GroupCard({
           <Avatar
             variant="rounded"
             sx={{
-              background: `linear-gradient(135deg, ${alpha(ACCENT.violet, 0.18)}, ${alpha(
-                ACCENT.violet,
-                0.08,
-              )})`,
+              background: alpha(ACCENT.violet, 0.12),
               color: ACCENT.violet,
               width: 48,
               height: 48,
@@ -147,7 +140,7 @@ export default function GroupCard({
         <Box
           sx={{
             p: 2, flexGrow: 1,
-            borderRadius: 2.5,
+            borderRadius: 1.5,
             bgcolor: 'action.hover',
           }}
         >
@@ -180,11 +173,13 @@ export default function GroupCard({
                 border: '3px solid',
                 borderColor: 'background.paper',
                 boxShadow: '0 0 0 1px rgba(109, 40, 217, 0.08)',
+                bgcolor: MEMBER_AVATAR.bg,
+                color: MEMBER_AVATAR.color,
               },
             }}
           >
-            {members.map((member, index) => {
-              const color = AVATAR_PALETTE[index % AVATAR_PALETTE.length];
+            {members.map((member) => {
+              const color = MEMBER_AVATAR;
               return (
                 <Tooltip key={member.id} title={`${member.student?.name ?? member.user.name} (${member.student?.student_code ?? member.user.username})`}>
                   <Avatar sx={{ bgcolor: color.bg, color: color.color }}>

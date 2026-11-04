@@ -38,8 +38,8 @@ export default function WizardNotice({
         pl: { xs: 1.75, sm: 2.25 },
         border: '1px solid',
         borderColor: alpha(meta.color, 0.2),
-        borderRadius: 2.25,
-        background: `linear-gradient(135deg, ${alpha(meta.color, 0.09)}, ${alpha(meta.color, 0.025)})`,
+        borderRadius: 1.5,
+        background: alpha(meta.color, 0.05),
         boxShadow: `0 10px 28px -22px ${alpha(meta.color, 0.8)}`,
         '&::before': {
           content: '""',

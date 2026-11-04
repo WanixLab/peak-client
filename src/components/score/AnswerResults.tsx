@@ -2,7 +2,7 @@
 
 import { Accordion, AccordionDetails, AccordionSummary, Box, Stack, Typography } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { answerText, evaluatorName, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport } from '@/data/scoreReport';
+import { answerText, evaluatorName, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport } from '@/models/scoreReport.model';
 
 export default function AnswerResults({ assignment, matches }: { assignment: EvaluationAssignmentReport; matches: AssignmentMatchReport[] }) {
   const responses = matches.flatMap((match, index) => {
@@ -19,7 +19,7 @@ export default function AnswerResults({ assignment, matches }: { assignment: Eva
           return answer?.value == null || answer.value === '' ? [] : [{ id: response.id, name, value: answer.value }];
         });
         return (
-          <Box key={field.id} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+          <Box key={field.id} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 1.25 }}>
             <Typography sx={{ fontWeight: 600 }}>{index + 1}. {field.label}</Typography>
             <Typography variant="caption" color="text.secondary">ตอบ {answers.length}/{responses.length} คน</Typography>
             {field.options ? <Stack spacing={0.5} sx={{ mt: 1 }}>

@@ -32,8 +32,11 @@ export default function GroupForm({
   initial,
   onClose,
   onSubmit,
+  courseField,
 }: {
   subject: { code: string; name: string } | null;
+  /** ช่องเลือกรายวิชา (หน้าเพิ่มกลุ่ม) — แสดงแทนชื่อรายวิชา */
+  courseField?: React.ReactNode;
   /** นักศึกษาที่เลือกเป็นสมาชิกได้ (รวมสมาชิกเดิมที่อยู่ใน ineligibleIds) */
   students: Student[];
   /** สมาชิกเดิมที่ไม่อยู่ในสาขาของรายวิชาแล้ว */
@@ -63,7 +66,7 @@ export default function GroupForm({
       <Card sx={softCard}>
       <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>ข้อมูลกลุ่ม</Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>{subject?.code} — {subject?.name}</Typography>
+      {courseField ?? <Typography color="text.secondary" sx={{ mb: 3 }}>{subject?.code} — {subject?.name}</Typography>}
       <Stack spacing={2} sx={{ mt: 1 }}>
         <RHFText
           control={control}

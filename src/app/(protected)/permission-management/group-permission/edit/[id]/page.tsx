@@ -11,7 +11,7 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PageHeader from '@/components/common/PageHeader';
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
@@ -41,6 +41,7 @@ import {
   selectGroupPermissionSaving,
   updateGroupPermission,
 } from '@/redux/slices/groupPermissionSlice';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 
 export default function EditGroupPermissionPage() {
@@ -48,6 +49,7 @@ export default function EditGroupPermissionPage() {
   const params = useParams<{ id: string }>();
   const dispatch = useAppDispatch();
   const group = useAppSelector(selectCurrentGroupPermission);
+  useBreadcrumbLabel(params.id, group?.id === params.id ? group.name : undefined);
   const groupStatus = useAppSelector(selectCurrentGroupPermissionStatus);
   const saving = useAppSelector(selectGroupPermissionSaving);
   const lookups = useGroupPermissionLookups();
@@ -146,10 +148,7 @@ export default function EditGroupPermissionPage() {
 
   if (groupStatus === 'loading' || (!group && groupStatus !== 'failed')) {
     return (
-      <PageLoadingOverlay
-        title="กำลังโหลดข้อมูลกลุ่มสิทธิ์"
-        description="ระบบกำลังเตรียมรายละเอียดสมาชิก เมนู และขอบเขตข้อมูล"
-      />
+      <PageSkeleton variant="form" />
     );
   }
 
@@ -197,10 +196,7 @@ export default function EditGroupPermissionPage() {
       )}
 
       {!loaded ? (
-        <PageLoadingOverlay
-          title="กำลังเตรียมข้อมูลสำหรับแก้ไข"
-          description="ระบบกำลังโหลดเมนู สมาชิก และขอบเขตข้อมูลที่เกี่ยวข้อง"
-        />
+        <PageSkeleton variant="form" header={false} />
       ) : (
         <Stack spacing={2.5}>
           <GroupInfoSection
@@ -241,7 +237,7 @@ export default function EditGroupPermissionPage() {
             <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} onClick={leave} disabled={saving}>
               ยกเลิก
             </Button>
-            <Button variant="outlined" color={ACCENT.green} startIcon={SaveOutlinedIcon} onClick={submit(handleSaveDraft)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} onClick={submit(handleSaveDraft)} disabled={saving}>
               บันทึกฉบับร่าง
             </Button>
             <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} onClick={submit(handleSubmit)} disabled={saving}>

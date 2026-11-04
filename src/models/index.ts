@@ -32,6 +32,15 @@ export type {
   EvaluatorAssignmentDto,
 } from './evaluatorAssignment.model';
 export type {
+  CreateEvaluationSeriesInput,
+  EvaluationSeriesDetailDto,
+  EvaluationSeriesDto,
+  EvaluationSeriesRoundDto,
+  SeriesRoundScoreDto,
+  SeriesScoreMethod,
+  SeriesTargetScoreDto,
+} from './evaluationSeries.model';
+export type {
   MyEvaluationFormVersionDto,
   MyEvaluationsDto,
   MyEvaluationTargetMemberDto,
@@ -39,7 +48,35 @@ export type {
   MyEvaluationValueDto,
   ResponseValueInput,
   SaveMyEvaluationResponseInput,
+  LevelScoreDto,
 } from './myEvaluation.model';
+export type {
+  MyScoreEvaluatorDto,
+  MyScoreItemDto,
+  MyScoreReport,
+  MyScoresDto,
+  MyScoreTargetOptionDto,
+  MyScoreCriterionScoreDto,
+  MyScoreRubricDto,
+  MyScoreValueDto,
+} from './myScore.model';
+export { toAssignmentReport, toMyScoreReport } from './myScore.model';
+export type {
+  ViewScoreAnswerDto,
+  ViewScoreDetailDto,
+  ViewScoreFacultyDto,
+  ViewScoreFieldDto,
+  ViewScoreItemDto,
+  ViewScoreResponseDto,
+  ScoreExportDto,
+  ScoreExportRowDto,
+  ScoreBandDto,
+  CourseAverageDto,
+  ViewScoreSummaryDto,
+  ViewScoreSummaryQuery,
+  ViewScoresDto,
+} from './viewScore.model';
+export { toViewScoreAssignments, withViewScoreDetail } from './viewScore.model';
 export type {
   EvaluationHistoryItemDto,
   EvaluationHistoryQuery,
@@ -62,6 +99,7 @@ export type {
   GroupMemberDto,
   GroupMenuNodeDto,
   GroupPermissionDto,
+  GroupPermissionListItemDto,
   GroupPermissionMenuItemInput,
   GroupPermissionScopeItemInput,
   GroupPermissionSummaryDto,
@@ -156,6 +194,7 @@ export type {
   RubricCriterionDto,
   RubricDto,
   RubricFormulaType,
+  RubricScoringMode,
   RubricLevelDto,
   RubricMetadataDto,
   SaveRubricCriterionInput,

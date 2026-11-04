@@ -7,7 +7,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import PageHeader from '@/components/common/PageHeader';
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
 import UserForm, {
   allowedUserStatuses,
@@ -23,12 +23,14 @@ import type { RefDto, StatusDto, SystemUserDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { confirmLeave } from '@/utils/confirmLeave';
 import { errorMessage } from '@/utils/errorMessage';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 
 export default function EditUserPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const [user, setUser] = React.useState<SystemUserDto | null>(null);
+  useBreadcrumbLabel(id, user?.name);
   const [form, setForm] = React.useState<UserFormValue>(emptyUserForm);
   const [statuses, setStatuses] = React.useState<StatusDto[]>([]);
   const [userTypes, setUserTypes] = React.useState<RefDto[]>([]);
@@ -111,10 +113,7 @@ export default function EditUserPage() {
 
   if (loading) {
     return (
-      <PageLoadingOverlay
-        title="กำลังโหลดข้อมูลผู้ใช้งาน"
-        description="ระบบกำลังเตรียมข้อมูลบัญชีสำหรับการแก้ไข"
-      />
+      <PageSkeleton variant="form" />
     );
   }
 

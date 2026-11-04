@@ -9,14 +9,11 @@ import {
 import { alpha } from '@mui/material/styles';
 import CheckIcon from '@mui/icons-material/CheckCircleRounded';
 import FormulaIcon from '@mui/icons-material/FunctionsOutlined';
-import LinkIcon from '@mui/icons-material/LinkOutlined';
-import LockIcon from '@mui/icons-material/LockClockOutlined';
-import RuleIcon from '@mui/icons-material/RuleOutlined';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
-import type { RubricCriterionDto, RubricMetadataDto, SaveRubricCriterionInput } from '@/models';
+import type { RubricCriterionDto, RubricMetadataDto, RubricScoringMode, SaveRubricCriterionInput } from '@/models';
 import { ACCENT } from '@/theme/accents';
-import { SCORING_TYPE_LABEL, fieldScoreSummary, num, type FieldChoice } from './rubricConfig';
+import { SCORING_MODE_META, SCORING_TYPE_LABEL, fieldScoreSummary, num, type FieldChoice } from './rubricConfig';
 import { zodFieldErrors, type FieldErrors } from '../formValidation';
 
 const criterionInputSchema = z.object({
@@ -37,34 +34,31 @@ const criterionInputSchema = z.object({
 /**
  * Create/edit one criterion of a rubric.
  *
- * A criterion scores in one of two ways, and a rubric may only mix one:
- *  - `rubric` — the evaluator picks a level (ดีมาก / ดี / พอใช้); levels are
+ * How it scores follows the rubric's `scoringMode`, chosen when the rubric
+ * was created:
+ *  - `LEVEL` — the evaluator picks a level (ดีมาก / ดี / พอใช้); levels are
  *    added afterwards or seeded from a template.
- *  - `field`  — the score comes from a scored question of the form; its option
+ *  - `FIELD` — the score comes from a scored question of the form; its option
  *    scores / range are edited from the criterion card afterwards.
  *
  * Either way the weight is typed here: the rubric is the only place it lives.
- *
- * `lockedMode` is set once the rubric already has a criterion, pinning every
- * later criterion to the same method.
  */
-export default function CriterionDialog({ open, initial, fields, levelTemplates, lockedMode, otherWeight, nextOrder, saving, onClose, onSave }: {
+export default function CriterionDialog({ open, initial, fields, levelTemplates, scoringMode, otherWeight, nextOrder, saving, onClose, onSave }: {
   open: boolean;
   initial: RubricCriterionDto | null;
   fields: FieldChoice[];
   /** Total weight of the rubric's *other* criteria — the new value must fit under 100%. */
   otherWeight: number;
   levelTemplates: RubricMetadataDto['level_templates'];
-  lockedMode: 'field' | 'rubric' | null;
+  scoringMode: RubricScoringMode;
   nextOrder: number;
   saving: boolean;
   onClose: () => void;
   onSave: (input: SaveRubricCriterionInput) => Promise<void>;
 }) {
   const [fieldId, setFieldId] = React.useState(initial?.field_id ?? '');
-  const [sourceMode, setSourceMode] = React.useState<'rubric' | 'field'>(
-    lockedMode ?? (initial?.rubric_levels.length ? 'rubric' : initial?.field_id ? 'field' : 'rubric'),
-  );
+  const sourceMode = scoringMode === 'FIELD' ? 'field' : 'rubric';
+  const modeMeta = SCORING_MODE_META[scoringMode];
   const [label, setLabel] = React.useState(initial?.label ?? '');
   const [description, setDescription] = React.useState(initial?.description ?? '');
   const [weight, setWeight] = React.useState(
@@ -78,12 +72,6 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
     if (field && !label.trim()) setLabel(field.label);
   };
   const selectedField = fields.find((item) => item.id === fieldId) ?? null;
-  const selectSourceMode = (mode: 'rubric' | 'field') => {
-    if (lockedMode && lockedMode !== mode) return;
-    setSourceMode(mode);
-    if (mode === 'rubric') setFieldId('');
-    if (mode === 'field') setLevelTemplateCode('');
-  };
   const submit = () => {
     const result = criterionInputSchema.safeParse({ label, weight, fieldId, sourceMode, otherWeight });
     if (!result.success) {
@@ -97,48 +85,10 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
     <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
       <DialogTitle sx={{ fontWeight: 600 }}>{initial ? 'แก้ไขหัวข้อเกณฑ์' : 'เพิ่มหัวข้อเกณฑ์'}</DialogTitle>
       <DialogContent dividers><Stack spacing={2.25} sx={{ pt: 0.5 }}>
-        {lockedMode && <Alert severity="info" icon={<LockIcon />}>Rubric นี้ล็อกเป็นโหมด “{lockedMode === 'field' ? 'ใช้คะแนนจากคำถาม' : 'เลือกระดับ Rubric'}” แล้ว ทุกหัวข้อต้องใช้วิธีเดียวกัน</Alert>}
-        <Box>
-          <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>วิธีให้คะแนนหัวข้อนี้</Typography>
-          <Grid container spacing={1.25}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Card
-                variant="outlined"
-                sx={{
-                  height: '100%',
-                  borderColor: sourceMode === 'rubric' ? ACCENT.violet : 'divider',
-                  bgcolor: sourceMode === 'rubric' ? alpha(ACCENT.violet, 0.06) : 'transparent',
-                  opacity: lockedMode === 'field' ? 0.45 : 1,
-                }}
-              >
-                <CardActionArea disabled={lockedMode === 'field'} onClick={() => selectSourceMode('rubric')} sx={{ height: '100%', p: 1.5 }}>
-                  <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
-                    <Avatar sx={{ width: 34, height: 34, bgcolor: alpha(ACCENT.violet, 0.12), color: ACCENT.violet }}><RuleIcon fontSize="small" /></Avatar>
-                    <Box><Typography variant="body2" sx={{ fontWeight: 600 }}>เลือกระดับ Rubric</Typography><Typography variant="caption" color="text.secondary">ผู้ประเมินเลือกระดับ เช่น ดีมาก / ดี / พอใช้</Typography></Box>
-                  </Stack>
-                </CardActionArea>
-              </Card>
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Card
-                variant="outlined"
-                sx={{
-                  height: '100%',
-                  borderColor: sourceMode === 'field' ? ACCENT.cyan : 'divider',
-                  bgcolor: sourceMode === 'field' ? alpha(ACCENT.cyan, 0.06) : 'transparent',
-                  opacity: lockedMode === 'rubric' ? 0.45 : 1,
-                }}
-              >
-                <CardActionArea disabled={lockedMode === 'rubric'} onClick={() => selectSourceMode('field')} sx={{ height: '100%', p: 1.5 }}>
-                  <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
-                    <Avatar sx={{ width: 34, height: 34, bgcolor: alpha(ACCENT.cyan, 0.12), color: ACCENT.cyan }}><LinkIcon fontSize="small" /></Avatar>
-                    <Box><Typography variant="body2" sx={{ fontWeight: 600 }}>ใช้คะแนนจากคำถาม</Typography><Typography variant="caption" color="text.secondary">ดึงคะแนนจากคำตอบที่ตั้งค่าไว้ในแบบฟอร์ม</Typography></Box>
-                  </Stack>
-                </CardActionArea>
-              </Card>
-            </Grid>
-          </Grid>
-        </Box>
+        <Alert severity="info" icon={<modeMeta.Icon />}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>{modeMeta.label}</Typography>
+          <Typography variant="caption">{sourceMode === 'field' ? 'เลือกคำถามที่มีคะแนน คะแนนของหัวข้อนี้มาจากคำตอบของคำถามนั้น' : 'ผู้ประเมินเลือกระดับของหัวข้อนี้เองตอนประเมิน'}</Typography>
+        </Alert>
         {sourceMode === 'field' ? fields.length ? (
           <Autocomplete
             options={fields}
@@ -179,8 +129,8 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
             }}
             renderInput={(params) => <TextField {...params} required label="ค้นหาและเลือกคำถามให้คะแนน" placeholder="พิมพ์ชื่อ Section หรือคำถาม" error={Boolean(errors.fieldId)} helperText={errors.fieldId} />}
           />
-        ) : <Alert severity="warning">Version นี้ยังไม่มีคำถามที่เปิดให้คะแนน กรุณาเปิด “ใช้คำถามนี้คำนวณคะแนน” ใน Form Builder หรือเลือก “เลือกระดับ Rubric”</Alert> : (
-          <Alert severity="info">หลังบันทึกหัวข้อ ให้เพิ่มระดับคะแนนอย่างน้อย 1 ระดับ ระบบจะใช้คะแนนจากระดับ Rubric และไม่คำนวณคะแนนคำตอบซ้ำ</Alert>
+        ) : <Alert severity="warning">Version นี้ยังไม่มีคำถามที่เปิดให้คะแนน กรุณาเปิด “นำคำตอบข้อนี้ไปคิดคะแนน” ใน Form Builder แล้วกลับมาเพิ่มหัวข้อ</Alert> : (
+          <Alert severity="info">หลังบันทึกหัวข้อ ให้เพิ่มระดับคะแนนอย่างน้อย 1 ระดับ ระบบจะใช้คะแนนจากระดับชุดเกณฑ์และไม่คำนวณคะแนนคำตอบซ้ำ</Alert>
         )}
         {sourceMode === 'field' && selectedField && (
           <Alert severity="success" icon={<CheckIcon />}>
@@ -190,7 +140,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
         <TextField label="ชื่อหัวข้อ" required placeholder="เช่น คุณภาพของผลงาน" value={label} onChange={(e) => setLabel(e.target.value)} error={Boolean(errors.label)} helperText={errors.label} slotProps={{ htmlInput: { maxLength: 500 } }} />
         <TextField label="คำอธิบาย" placeholder="อธิบายสิ่งที่ต้องพิจารณาในหัวข้อนี้" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
         <TextField
-          label="น้ำหนักหัวข้อใน Rubric (%)"
+          label="น้ำหนักหัวข้อในชุดเกณฑ์ (%)"
           required
           type="number"
           value={weight}

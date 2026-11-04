@@ -8,7 +8,7 @@ export default function MyEvaluationsPage() {
   return (
     <EvaluationTaskBoard
       title="งานประเมินของฉัน"
-      eyebrow="MY EVALUATIONS"
+      eyebrow="การประเมินของฉัน"
       icon={AssignmentOutlinedIcon}
       description="ติดตามงานที่ได้รับมอบหมาย ประเมินตามเกณฑ์ และตรวจสอบรายการที่ส่งแล้ว"
       detailPath={EVALUATIONS_PATH}

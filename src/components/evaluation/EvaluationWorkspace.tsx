@@ -26,6 +26,7 @@ import {
   sectionAnswers, type EvaluationTask,
 } from '@/data/myEvaluations';
 import { validatePreviewAnswers } from './evaluationAnswers';
+import LevelScoring from './LevelScoring';
 import TeamMembers from './TeamMembers';
 import { softCard } from '@/theme/surfaces';
 import { ACCENT } from '@/theme/accents';
@@ -36,7 +37,7 @@ interface Props {
   now: number;
   canManage: boolean;
   loadError: string;
-  onSave: (id: string, answers: Record<string, unknown>, submit: boolean) => Promise<Response>;
+  onSave: (id: string, answers: Record<string, unknown>, submit: boolean, levelScores: Record<string, string>) => Promise<Response>;
   /** หน้ารายการที่ปุ่ม "กลับ" พาไป (หน้าประเมินทีมใช้ของตัวเอง) */
   backPath?: string;
   backLabel?: string;
@@ -47,6 +48,9 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
   const draft = task.assignment.form_version.draft;
   const [answers, setAnswers] = React.useState(task.response.answers);
   const [savedAnswers, setSavedAnswers] = React.useState(task.response.answers);
+  // ระดับที่เลือกของเกณฑ์แบบ "ผู้ประเมินเลือกระดับ" (criteria id -> level id)
+  const [levels, setLevels] = React.useState(task.response.level_scores);
+  const [savedLevels, setSavedLevels] = React.useState(task.response.level_scores);
   const [showErrors, setShowErrors] = React.useState(false);
   const [confirmSubmit, setConfirmSubmit] = React.useState(false);
   const [confirmLeave, setConfirmLeave] = React.useState(false);
@@ -75,9 +79,14 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
     const values = sectionAnswers(data, index);
     return part.fields.map((field) => hasAnswer(values[field.field_code]) ? values[field.field_code] : null);
   }));
-  const dirty = fingerprint(answers) !== fingerprint(savedAnswers);
+  const levelFingerprint = (data: Record<string, string>) => JSON.stringify(task.level_criteria.map((criterion) => data[criterion.id] ?? null));
+  const dirty = fingerprint(answers) !== fingerprint(savedAnswers) || levelFingerprint(levels) !== levelFingerprint(savedLevels);
+  const missingLevels = task.level_criteria.filter((criterion) => !levels[criterion.id]);
   const issues = validatePreviewAnswers(draft, answers);
-  const unscored = unscoredFields(draft, answers);
+  const blocked = issues.length > 0 || missingLevels.length > 0;
+  const levelRef = React.useRef<HTMLDivElement>(null);
+  // เลือกระดับ: คะแนนมาจากระดับที่เลือก ไม่ใช่คำตอบในฟอร์ม จึงไม่เตือนข้อที่ยังไม่ให้คะแนน
+  const unscored = task.level_criteria.length ? [] : unscoredFields(draft, answers);
 
   React.useEffect(() => {
     if (!dirty) return;
@@ -94,7 +103,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
   };
   const requestSubmit = () => {
     setShowErrors(true);
-    if (issues.length) {
+    if (blocked) {
       requestAnimationFrame(() => errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       return;
     }
@@ -102,15 +111,16 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
   };
   const save = async (submit: boolean) => {
     if (readOnly || saving) return;
-    if (submit && validatePreviewAnswers(draft, answers).length) {
+    if (submit && blocked) {
       setConfirmSubmit(false);
       requestSubmit();
       return;
     }
     setSaving(true);
     try {
-      await onSave(task.id, answers, submit);
+      await onSave(task.id, answers, submit, levels);
       setSavedAnswers(answers);
+      setSavedLevels(levels);
       setSaveError('');
       setConfirmSubmit(false);
       setNotice(submit ? 'ส่งการประเมินเรียบร้อยแล้ว' : 'บันทึกร่างเรียบร้อยแล้ว');
@@ -139,8 +149,8 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
       {!task.is_mine && <Alert severity="info">งานนี้เป็นของผู้ประเมิน {task.evaluator_name} · คุณไม่ได้อยู่ในรายชื่อผู้ประเมิน จึงดูได้อย่างเดียว</Alert>}
       {resubmitDraft && !readOnly && <Alert
         severity="info"
-        sx={{ borderRadius: 2.5, alignItems: 'center' }}
-        action={editing ? <Button size="sm" variant="ghost" disabled={saving} onClick={() => { setAnswers(savedAnswers); setEditing(false); }}>ยกเลิกการแก้ไข</Button> : undefined}
+        sx={{ borderRadius: 1.5, alignItems: 'center' }}
+        action={editing ? <Button size="sm" variant="ghost" disabled={saving} onClick={() => { setAnswers(savedAnswers); setLevels(savedLevels); setEditing(false); }}>ยกเลิกการแก้ไข</Button> : undefined}
       >
         กำลังแก้ไขเพื่อส่งครั้งที่ {nextAttempt} จาก {task.assignment.max_attempts} ครั้ง — ผลคะแนนยังใช้คำตอบที่ส่งครั้งล่าสุดจนกว่าคุณจะกดส่งอีกครั้ง
       </Alert>}
@@ -189,7 +199,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
           <Card sx={softCard}>
             <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                <Avatar variant="rounded" sx={{ width: 52, height: 52, borderRadius: 2, bgcolor: alpha(task.color, 0.1), color: task.color }}>
+                <Avatar variant="rounded" sx={{ width: 52, height: 52, borderRadius: 2.25, bgcolor: alpha(task.color, 0.1), color: task.color }}>
                   {task.target.type === 'group' ? <GroupsOutlinedIcon /> : <PersonOutlinedIcon />}
                 </Avatar>
                 <Box sx={{ minWidth: 0 }}>
@@ -206,10 +216,11 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
             </CardContent>
           </Card>
 
-          {showErrors && issues.length > 0 && <Alert severity="error" ref={errorRef}>
-            <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.75 }}>ตรวจสอบคำตอบอีก {issues.length} ข้อก่อนส่ง</Typography>
+          {showErrors && blocked && <Alert severity="error" ref={errorRef}>
+            <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.75 }}>ตรวจสอบอีก {issues.length + missingLevels.length} ข้อก่อนส่ง</Typography>
             <Stack spacing={0.5}>
               {issues.map((issue, index) => <Button key={index} variant="link" size="sm" color={ACCENT.red} onClick={() => jumpToSection(issue.section)} style={{ justifyContent: 'flex-start', height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}>{issue.label} — {issue.message}</Button>)}
+              {missingLevels.map((criterion) => <Button key={criterion.id} variant="link" size="sm" color={ACCENT.red} onClick={() => levelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} style={{ justifyContent: 'flex-start', height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}>{criterion.label} — ยังไม่ได้เลือกระดับคะแนน</Button>)}
             </Stack>
           </Alert>}
 
@@ -225,6 +236,17 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
               surfaceProps={{ sx: { px: { xs: 0, sm: 0 }, py: { xs: 0, sm: 0 }, bgcolor: 'transparent' } }}
             />
           </Box>
+
+          {task.level_criteria.length > 0 && <Box ref={levelRef}>
+            <LevelScoring
+              criteria={task.level_criteria}
+              value={levels}
+              onChange={setLevels}
+              readOnly={readOnly}
+              color={task.color}
+              showErrors={showErrors}
+            />
+          </Box>}
 
           {/* ท้ายฟอร์ม — แบบ Google Forms: ส่งได้เมื่อเลื่อนมาถึงข้อสุดท้าย */}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', px: 0.5 }}>

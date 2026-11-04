@@ -1,10 +1,5 @@
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 
 export default function Loading() {
-  return (
-    <PageLoadingOverlay
-      title="กำลังเปิดหน้าสร้างแบบฟอร์ม"
-      description="กรุณารอสักครู่ ระบบกำลังเตรียมเครื่องมือสร้าง Section และคำถาม"
-    />
-  );
+  return <PageSkeleton variant="form" />;
 }

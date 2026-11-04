@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Alert, Box, CircularProgress, Stack } from '@mui/material';
+import { Alert, Autocomplete, Box, CircularProgress, FormControl, FormHelperText, FormLabel, Stack, TextField } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import GroupsIcon from '@mui/icons-material/Groups';
 import Button from '@/components/common/Button';
@@ -14,8 +14,10 @@ import * as groupService from '@/services/groupService';
 import * as studentService from '@/services/studentService';
 import GroupForm, { type GroupFormValues } from './GroupForm';
 import { ALL_COURSES, useGroups } from './GroupsProvider';
+import { helperSx, labelSx } from './formKit';
 import { alert } from '@/components/alert/AlertProvider';
 import { confirmLeave } from '@/utils/confirmLeave';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 const ROLE_CODES: GroupMemberRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
 const toRoleCode = (code: string): GroupMemberRoleCode =>
@@ -39,25 +41,33 @@ const toThaiSaveError = (message: string) => {
   return message;
 };
 
-/** หน้าเพิ่ม/แก้ไขกลุ่ม — ทำงานในบริบทของรายวิชาเดียว (add: /add/[subjectId], edit: /edit/[groupId]?course=) */
+/**
+ * หน้าเพิ่ม/แก้ไขกลุ่ม — edit: /edit/[groupId]?course= (รายวิชาเดิม)
+ * add: /add หรือ /add/[subjectId] — เลือก/เปลี่ยนรายวิชาได้ในหน้านี้ (ค้นหาได้)
+ */
 export default function GroupEditorPage() {
   const params = useParams<{ groupId?: string; subjectId?: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { courses, coursesLoaded, coursesError, subjectId, setSubjectId } = useGroups();
-  const courseId = decodeURIComponent(params.subjectId ?? searchParams.get('course') ?? (subjectId === ALL_COURSES ? '' : subjectId));
+  const initialCourseId = decodeURIComponent(params.subjectId ?? searchParams.get('course') ?? (subjectId === ALL_COURSES ? '' : subjectId));
   const groupId = params.groupId ? decodeURIComponent(params.groupId) : undefined;
+  const [pickedCourseId, setPickedCourseId] = React.useState<string>();
+  const courseId = groupId ? initialCourseId : pickedCourseId ?? initialCourseId;
   const subject = courses.find((item) => item.id === courseId);
   const [students, setStudents] = React.useState<StudentDto[]>([]);
   const [group, setGroup] = React.useState<GroupDto>();
+  useBreadcrumbLabel(params.groupId, group?.name);
+  useBreadcrumbLabel(params.subjectId, subject ? `${subject.course_code} ${subject.name}` : undefined);
   const [loadError, setLoadError] = React.useState<string>();
   const [loaded, setLoaded] = React.useState(false);
 
+  // นักศึกษาโหลดครั้งเดียว (กรองตามสาขาของรายวิชาที่เลือก) — แก้ไขกลุ่มโหลดกลุ่มเดิมด้วย
   React.useEffect(() => {
-    if (!courseId) return;
+    if (groupId && !initialCourseId) return;
     void Promise.all([
       studentService.list(),
-      groupId ? groupService.listByCourse(courseId) : Promise.resolve([]),
+      groupId ? groupService.listByCourse(initialCourseId) : Promise.resolve([]),
     ])
       .then(([studentRows, groupRows]) => {
         setStudents(studentRows);
@@ -65,7 +75,7 @@ export default function GroupEditorPage() {
       })
       .catch((err: unknown) => setLoadError(err instanceof ApiError || err instanceof Error ? err.message : 'โหลดข้อมูลไม่สำเร็จ'))
       .finally(() => setLoaded(true));
-  }, [courseId, groupId]);
+  }, [initialCourseId, groupId]);
 
   const back = () => {
     if (subject) setSubjectId(subject.id);
@@ -85,7 +95,10 @@ export default function GroupEditorPage() {
   const ineligibleIds = new Set(pickerStudents.filter((student) => !inDepartment(student)).map((student) => student.id));
 
   const save = async (input: GroupFormValues) => {
-    if (!subject) return;
+    if (!subject) {
+      await alert.error('ยังไม่ได้เลือกรายวิชา', 'กรุณาเลือกรายวิชาของกลุ่มก่อนบันทึก');
+      return;
+    }
     if (!(await alert.confirm('ยืนยันการบันทึก?', 'ต้องการบันทึกกลุ่มใช่หรือไม่', { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' }))) return;
     const userIdOf = new Map(students.map((student) => [student.id, student.user.id]));
     const members: GroupMemberInput[] = [
@@ -106,26 +119,46 @@ export default function GroupEditorPage() {
     back();
   };
 
-  if (!coursesLoaded || (courseId && !loaded && !coursesError)) {
+  if (!coursesLoaded || (!loaded && !coursesError)) {
     return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
   }
 
   const error = coursesError ?? loadError;
-  const missing = !subject || (groupId && !group);
+  const missing = groupId ? !subject || !group : false;
+  // same look as the other fields of the form: label above, helper text below
+  const coursePicker = groupId ? undefined : (
+    <FormControl fullWidth required sx={{ mb: 2 }}>
+      <FormLabel sx={labelSx}>รายวิชา</FormLabel>
+      <Autocomplete
+        options={[...courses].sort((a, b) => a.course_code.localeCompare(b.course_code))}
+        value={subject ?? null}
+        onChange={(_, next) => setPickedCourseId(next?.id ?? '')}
+        getOptionLabel={(option) => `${option.course_code} — ${option.name}`}
+        isOptionEqualToValue={(a, b) => a.id === b.id}
+        noOptionsText="ไม่พบรายวิชา"
+        clearText="ล้างรายวิชา"
+        openText="เลือกรายวิชา"
+        closeText="ปิด"
+        renderInput={(inputParams) => <TextField {...inputParams} placeholder="ค้นหาด้วยรหัสวิชาหรือชื่อรายวิชา" />}
+      />
+      <FormHelperText sx={helperSx}>{subject ? `เลือกสมาชิกได้จากนักศึกษาสาขา ${subject.department.name}` : 'เลือกรายวิชาก่อน แล้วจึงเลือกสมาชิกได้'}</FormHelperText>
+    </FormControl>
+  );
   return (
     <Stack spacing={2.5}>
       <PageHeader title={groupId ? 'แก้ไขกลุ่ม' : 'เพิ่มกลุ่มใหม่'} icon={GroupsIcon}
-        eyebrow="ACADEMIC DATA"
+        eyebrow="ข้อมูลวิชาการ"
         description="ตั้งชื่อกลุ่ม เลือกสมาชิก และกำหนดบทบาทสำหรับการทำงานร่วมกัน"
         actions={
           <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave}>กลับหน้ารายการ</Button>
         } />
       {error ? <Alert severity="error">{error}</Alert> : missing ? <Alert severity="warning">ไม่พบกลุ่มหรือรายวิชาที่ต้องการ</Alert> : (
-        <GroupForm key={group?.id ?? subject.id}
-          subject={{ code: subject.course_code, name: subject.name }}
+        <GroupForm key={group?.id ?? subject?.id ?? 'new'}
+          subject={subject ? { code: subject.course_code, name: subject.name } : null}
+          courseField={coursePicker}
           students={pickerStudents.map(toPickerStudent)}
           ineligibleIds={ineligibleIds}
-          emptyStudentsText={`ยังไม่มีนักศึกษาในสาขา ${subject.department.name}`}
+          emptyStudentsText={subject ? `ยังไม่มีนักศึกษาในสาขา ${subject.department.name}` : 'เลือกรายวิชาก่อน'}
           onClose={leave} onSubmit={save}
           initial={group ? {
             name: group.name,

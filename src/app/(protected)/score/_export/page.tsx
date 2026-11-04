@@ -18,44 +18,53 @@ import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
-import {
-  EVAL_TYPE_META,
-  gradeFor,
-  toCsv,
-  downloadCsv,
-  type EvalType,
-  type ScoreEntry,
-} from '@/data/scores';
+import { gradeFor, toCsv, downloadCsv } from '@/data/scores';
+import type { ScoreExportRowDto } from '@/models';
+import { EVALUATION_TYPE_META, EVALUATION_TYPES, type EvaluationType } from '@/models/scoreReport.model';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { fetchScoreExport, selectScoreExport, selectScoreExportError, selectScoreExportStatus } from '@/redux/slices/viewScoreSlice';
 
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
-import { useScoreReport } from '@/components/score/useScoreReport';
-import { answerText, evaluatorName, isSubmitted, termLabel, type EvaluationAssignmentReport } from '@/data/scoreReport';
+interface ReportEntry {
+  id: string;
+  title: string;
+  subjectCode: string;
+  subject: string;
+  evalType: EvaluationType;
+  evaluator: string;
+  target: string;
+  targetKind: 'student' | 'group';
+  status: 'submitted' | 'pending';
+  /** 0–100; null while pending or when the form has no scoring. */
+  scorePercent: number | null;
+  rawScore: number | null;
+  maxScore: number | null;
+  submittedAt: string | null;
+  isPassed: boolean | null;
+  term: string;
+  answers: string;
+}
 
-type ReportEntry = Omit<ScoreEntry, 'rubricId' | 'formula' | 'passThreshold'> & { isPassed: boolean | null; answers: string };
-
-/** หนึ่งแถว = ผู้ประเมิน 1 คน x เป้าหมาย 1 ราย (evaluation_tasks) */
-const entriesOf = (assignments: EvaluationAssignmentReport[]): ReportEntry[] => assignments.flatMap((assignment) => assignment.matches.map((match) => {
-  const response = match.task.latest_response;
-  const submitted = isSubmitted(response);
-  const target = assignment.targets.find((item) => item.id === match.assignment_target_id)!;
-  const targetMatches = assignment.matches.filter((item) => item.assignment_target_id === target.id);
-  return {
-    id: match.id, assignmentId: assignment.id, title: assignment.title,
-    subjectCode: assignment.course.course_code, subject: assignment.course.name,
-    evalType: assignment.evaluation_type.toLowerCase() as EvalType,
-    evaluator: evaluatorName(assignment, match, targetMatches.findIndex((item) => item.id === match.id)),
-    target: target.name, targetKind: target.target_type === 'GROUP' ? 'group' : 'student',
-    status: submitted ? 'submitted' : 'pending', scorePercent: submitted ? response.score_percent : null,
-    submittedAt: submitted ? response.submitted_at : null, isPassed: submitted ? response.is_passed : null,
-    term: termLabel(assignment),
-    answers: submitted ? assignment.fields.map((field) => field.label + ': ' + answerText(field, response.answers.find((answer) => answer.field_id === field.id)?.value ?? null)).join('\n') : '',
-  };
-}));
-
-const evalTypeLabel = (type: EvalType) => EVAL_TYPE_META[type]?.label ?? type;
+/** One `/view-score/export` row (one evaluator × one target) → a report entry. */
+const toEntry = (row: ScoreExportRowDto): ReportEntry => ({
+  id: row.id,
+  title: row.title,
+  subjectCode: row.course_code,
+  subject: row.course_name,
+  evalType: row.evaluation_type.toUpperCase() as EvaluationType,
+  evaluator: row.evaluator_name,
+  target: row.target_name,
+  targetKind: row.target_type,
+  status: row.status,
+  scorePercent: row.score?.percent ?? null,
+  rawScore: row.score?.raw ?? null,
+  maxScore: row.score?.max ?? null,
+  submittedAt: row.submitted_at,
+  isPassed: row.is_passed,
+  term: row.term ?? '—',
+  answers: row.answers,
+});
 
 const dateFmt = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
-const EVAL_TYPES = Object.keys(EVAL_TYPE_META) as EvalType[];
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
 type ReportType = 'raw' | 'byTarget' | 'bySubject';
@@ -195,10 +204,12 @@ function buildReport(type: ReportType, entries: ReportEntry[]): BuiltReport {
     subjectCode: e.subjectCode,
     subject: e.subject,
     evaluator: e.evaluator,
-    evalType: evalTypeLabel(e.evalType),
+    evalType: EVALUATION_TYPE_META[e.evalType]?.label ?? e.evalType,
     term: e.term,
     answers: e.answers,
     scorePercent: e.scorePercent,
+    rawScore: e.rawScore,
+    maxScore: e.maxScore,
     status: e.status === 'submitted' ? 'ส่งแล้ว' : 'รอประเมิน',
     submittedAt: e.submittedAt,
   }));
@@ -228,22 +239,33 @@ function buildReport(type: ReportType, entries: ReportEntry[]): BuiltReport {
     },
   ];
   const csv = toCsv(
-    ['ผู้ถูกประเมิน', 'รหัสวิชา', 'วิชา', 'ผู้ประเมิน', 'รูปแบบ', 'เทอม', 'คะแนน', 'สถานะ', 'วันที่ส่ง', 'คำตอบรายข้อ', 'งานประเมิน'],
-    rows.map((r) => [r.target, r.subjectCode, r.subject, r.evaluator, r.evalType, r.term, r.scorePercent ?? '', r.status, r.submittedAt ?? '', r.answers, r.title]),
+    ['ผู้ถูกประเมิน', 'รหัสวิชา', 'วิชา', 'ผู้ประเมิน', 'รูปแบบ', 'เทอม', 'คะแนนที่ได้', 'คะแนนเต็ม', 'คะแนน (%)', 'สถานะ', 'วันที่ส่ง', 'คำตอบรายข้อ', 'งานประเมิน'],
+    rows.map((r) => [r.target, r.subjectCode, r.subject, r.evaluator, r.evalType, r.term, r.rawScore ?? '', r.maxScore ?? '', r.scorePercent ?? '', r.status, r.submittedAt ?? '', r.answers, r.title]),
   );
   return { columns, rows, csv };
 }
 
 export default function ExportReportPage() {
-  const { assignments, loading, error } = useScoreReport('all');
-  const allEntries = React.useMemo(() => entriesOf(assignments), [assignments]);
-  const subjects = React.useMemo(() => Array.from(new Map(allEntries.map((entry) => [entry.subjectCode, entry.subject])).entries()).map(([code, name]) => ({ code, name })), [allEntries]);
-  const terms = React.useMemo(() => Array.from(new Set(allEntries.map((entry) => entry.term))).sort().reverse(), [allEntries]);
+  const dispatch = useAppDispatch();
+  const items = useAppSelector(selectScoreExport);
+  const loadStatus = useAppSelector(selectScoreExportStatus);
+  const loadError = useAppSelector(selectScoreExportError);
   const [reportType, setReportType] = React.useState<ReportType>('raw');
   const [term, setTerm] = React.useState('all');
   const [subject, setSubject] = React.useState('all');
   const [evalType, setEvalType] = React.useState('all');
   const [status, setStatus] = React.useState('all');
+
+  React.useEffect(() => {
+    void dispatch(fetchScoreExport());
+  }, [dispatch]);
+
+  const allEntries = React.useMemo(() => items.map(toEntry), [items]);
+  const subjects = React.useMemo(
+    () => Array.from(new Map(allEntries.map((entry) => [entry.subjectCode, entry.subject])).entries()).map(([code, name]) => ({ code, name })),
+    [allEntries],
+  );
+  const terms = React.useMemo(() => Array.from(new Set(allEntries.map((entry) => entry.term))).sort().reverse(), [allEntries]);
 
   const entries = React.useMemo(
     () =>
@@ -300,8 +322,8 @@ export default function ExportReportPage() {
           </Stack>
         }
       />
-      <PageLoadingOverlay open={loading} title="กำลังโหลดข้อมูลรายงาน" description="ระบบกำลังดึงผลการประเมินสำหรับสร้างรายงาน" />
-      {error && <Alert severity="error">{error}</Alert>}
+
+      {loadError && <Alert severity="error">{loadError}</Alert>}
 
       {/* Report type picker */}
       <Card>
@@ -355,7 +377,7 @@ export default function ExportReportPage() {
             minWidth: 150,
             options: [
               { value: 'all', label: 'ทุกรูปแบบ' },
-              ...EVAL_TYPES.map((t) => ({ value: t, label: EVAL_TYPE_META[t].label })),
+              ...EVALUATION_TYPES.map((t) => ({ value: t, label: EVALUATION_TYPE_META[t].label })),
             ],
           },
           {
@@ -397,6 +419,7 @@ export default function ExportReportPage() {
           rows={report.rows}
           columns={report.columns}
           getRowId={(row) => row.id}
+          loading={loadStatus === 'idle' || loadStatus === 'loading'}
           disableRowSelectionOnClick
           pageSizeOptions={[10, 25, 50]}
           initialState={{ pagination: { paginationModel: { pageSize: 10, page: 0 } } }}

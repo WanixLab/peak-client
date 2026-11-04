@@ -91,10 +91,10 @@ export default function AppPagination({
               },
               '& .MuiPaginationItem-root.Mui-selected': {
                 color: theme.palette.primary.contrastText,
-                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${ACCENT.violet})`,
+                background: theme.palette.primary.main,
                 boxShadow: `0 0 0 4px ${alpha(theme.palette.primary.main, 0.12)}, 0 8px 18px -8px ${alpha(theme.palette.primary.main, 0.9)}`,
                 '&:hover': {
-                  background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${ACCENT.violet})`,
+                  background: theme.palette.primary.main,
                 },
               },
               '& .MuiPaginationItem-ellipsis': {

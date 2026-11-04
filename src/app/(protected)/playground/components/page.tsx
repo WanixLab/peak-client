@@ -43,8 +43,6 @@ import FactCheckIcon from '@mui/icons-material/FactCheck';
 import PageHeader from '@/components/common/PageHeader';
 import AppChip, { type ChipVariant } from '@/components/common/Chip';
 import AppButton, { type ButtonVariant, type ButtonSize } from '@/components/common/Button';
-import SummaryCard, { type SummaryCardVariant } from '@/components/common/SummaryCard';
-import StatTile from '@/components/common/StatTile';
 import KpiCard from '@/components/common/KpiCard';
 import QuickActions from '@/components/common/QuickActions';
 import SearchField from '@/components/common/SearchField';
@@ -392,7 +390,7 @@ export default function ComponentsPlaygroundPage() {
           actions={[
             { id: 'evaluate', title: 'New Evaluation', description: 'Start an evaluation round', href: '/evaluation/my-evaluations', icon: RateReviewIcon, color: ACCENT.violet },
             { id: 'scores', title: 'View Scores', description: 'Browse submitted results', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
-            { id: 'export', title: 'Export Report', description: 'Download the score report', href: '/score/export', icon: DownloadIcon, color: ACCENT.blue },
+            { id: 'export', title: 'Export Report', description: 'Download the score report', href: '/score/view-scores', icon: DownloadIcon, color: ACCENT.blue },
             { id: 'assign', title: 'Assignment', description: 'Assign evaluators', href: '/evaluation/assignment', icon: AssignmentIndIcon, color: ACCENT.cyan },
             { id: 'users', title: 'Users', description: 'Manage user accounts', href: '/permission-management/user', icon: PeopleIcon, color: ACCENT.pink },
             { id: 'forms', title: 'Form Builder', description: 'Create evaluation forms', href: '/form-management/builder/add', icon: DynamicFormIcon, color: ACCENT.amber },

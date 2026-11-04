@@ -4,7 +4,8 @@ import * as React from 'react';
 import type { ReactNode } from 'react';
 import type { SvgIconComponent } from '@mui/icons-material';
 import { Box, CircularProgress } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { alpha, getLuminance, useTheme } from '@mui/material/styles';
+import { componentsConfig } from '@/config';
 
 /**
  * Visual treatment of the button. All are driven by a single `color`, mirroring
@@ -16,8 +17,11 @@ import { alpha, useTheme } from '@mui/material/styles';
  * - `smooth`   — a soft top-to-bottom colour fade + border, slightly glossier.
  * - `ghost`    — no fill until hover; coloured text. For low-emphasis actions.
  * - `link`     — text-only with an underline on hover.
+ * - `quiet`    — neutral (secondary text colour) at rest; the accent (icon + fill) only appears on hover.
+ * - `glass`    — translucent white for dark/gradient surfaces; fills with the accent on hover.
+ * - `white`    — opaque white with accent text; fills with the accent on hover.
  */
-export type ButtonVariant = 'solid' | 'soft' | 'outlined' | 'smooth' | 'ghost' | 'link';
+export type ButtonVariant = 'solid' | 'soft' | 'outlined' | 'smooth' | 'ghost' | 'link' | 'quiet' | 'glass' | 'white';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface AppButtonProps
@@ -42,14 +46,7 @@ export interface AppButtonProps
   iconOnly?: boolean;
 }
 
-const SIZES: Record<
-  ButtonSize,
-  { height: number; px: number; gap: number; font: number; icon: number; radius: number }
-> = {
-  sm: { height: 32, px: 1.5, gap: 0.625, font: 13, icon: 16, radius: 1.25 },
-  md: { height: 40, px: 2, gap: 0.75, font: 14, icon: 18, radius: 1.5 },
-  lg: { height: 48, px: 2.75, gap: 0.875, font: 15, icon: 20, radius: 1.75 },
-};
+const SIZES = componentsConfig.button.sizes;
 
 function isIconComponent(icon: AppButtonProps['startIcon']): icon is SvgIconComponent {
   return typeof icon === 'function' || (typeof icon === 'object' && icon !== null && !React.isValidElement(icon));
@@ -91,13 +88,15 @@ export default function Button({
   const s = SIZES[size];
   const isDisabled = disabled || loading;
 
-  const contrast = theme.palette.getContrastText(accent);
+  // White text on every coloured fill; dark text only on near-white fills.
+  const contrast = getLuminance(accent) > 0.75 ? theme.palette.text.primary : '#ffffff';
 
   let bg: string;
   let border: string;
   let fg: string;
   let hoverBg: string;
   let hoverBorder: string;
+  let hoverFg: string | undefined;
   let shadow = 'none';
   let hoverShadow = 'none';
 
@@ -126,10 +125,10 @@ export default function Button({
       hoverBorder = alpha(accent, 0.7);
       break;
     case 'smooth':
-      bg = `linear-gradient(180deg, ${alpha(accent, 0.14)}, ${alpha(accent, 0.24)})`;
+      bg = alpha(accent, 0.18);
       border = alpha(accent, 0.4);
       fg = accent;
-      hoverBg = `linear-gradient(180deg, ${alpha(accent, 0.22)}, ${alpha(accent, 0.34)})`;
+      hoverBg = alpha(accent, 0.28);
       hoverBorder = alpha(accent, 0.55);
       break;
     case 'ghost':
@@ -138,6 +137,32 @@ export default function Button({
       fg = accent;
       hoverBg = alpha(accent, 0.1);
       hoverBorder = 'transparent';
+      break;
+    case 'quiet':
+      bg = 'transparent';
+      border = 'transparent';
+      fg = theme.palette.text.secondary;
+      hoverFg = accent;
+      hoverBg = alpha(accent, 0.14);
+      hoverBorder = 'transparent';
+      break;
+    case 'white':
+      bg = '#ffffff';
+      border = '#ffffff';
+      fg = getLuminance(accent) > 0.75 ? theme.palette.text.primary : accent;
+      hoverBg = accent;
+      hoverBorder = accent;
+      hoverFg = contrast;
+      hoverShadow = `0 6px 16px -6px ${alpha(accent, 0.6)}`;
+      break;
+    case 'glass':
+      bg = 'rgba(255,255,255,0.12)';
+      border = 'rgba(255,255,255,0.22)';
+      fg = '#ffffff';
+      hoverBg = accent;
+      hoverBorder = accent;
+      hoverFg = contrast;
+      hoverShadow = `0 6px 16px -6px ${alpha(accent, 0.6)}`;
       break;
     case 'link':
     default:
@@ -167,13 +192,14 @@ export default function Button({
         width: fullWidth ? '100%' : iconOnly ? s.height : 'auto',
         px: iconOnly || isLink ? 0 : s.px,
         maxWidth: '100%',
-        borderRadius: isLink ? 0.5 : s.radius,
+        // Quiet and ghost icon buttons are round, like row actions in lists.
+        borderRadius: isLink ? 0.5 : iconOnly && (variant === 'quiet' || variant === 'ghost') ? '50%' : iconOnly ? s.iconRadius ?? s.radius : s.radius,
         background: bg,
         border: '1px solid',
         borderColor: border,
         color: fg,
         fontSize: s.font,
-        fontWeight: 600,
+        fontWeight: componentsConfig.button.fontWeight,
         fontFamily: 'inherit',
         lineHeight: 1,
         letterSpacing: '0.01em',
@@ -192,6 +218,7 @@ export default function Button({
           background: hoverBg,
           borderColor: hoverBorder,
           boxShadow: hoverShadow,
+          ...(hoverFg && { color: hoverFg }),
           ...(isLink && { textDecoration: 'underline', textUnderlineOffset: 3 }),
         },
         '&:active': { transform: isLink ? 'none' : 'translateY(1px)' },

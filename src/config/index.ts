@@ -38,6 +38,7 @@ import LabelIcon from '@mui/icons-material/LabelOutlined';
 import appConfigJson from './app.config.json';
 import layoutConfigJson from './layout.config.json';
 import themeConfigJson from './theme.config.json';
+import componentsConfigJson from './components.config.json';
 
 /**
  * Configuration loader.
@@ -116,6 +117,8 @@ export interface ThemeConfig {
     dark: {
       backgroundDefault: string;
       backgroundPaper: string;
+      /** Lighter brand color used as the primary in dark mode. */
+      primary: string;
       divider: string;
       textPrimary: string;
       textSecondary: string;
@@ -137,6 +140,45 @@ export interface ThemeConfig {
  * to build the MUI theme, so a change here re-skins the whole app.
  */
 export const themeConfig = themeConfigJson as ThemeConfig;
+
+// --- Components config ---------------------------------------------------
+
+/** Size token for Button/Chip; spacing values are MUI units (×8px), the rest px. */
+export interface ControlSizeConfig {
+  height: number;
+  px: number;
+  gap: number;
+  font: number;
+  icon: number;
+  radius: number;
+  /** Corner radius for icon-only buttons (falls back to `radius`). */
+  iconRadius?: number;
+}
+
+export interface ComponentsConfig {
+  shadow: { base: string; baseDark: string; hover: string; hoverDark: string; hoverLift: number };
+  transition: string;
+  button: { fontWeight: number; sizes: Record<'sm' | 'md' | 'lg', ControlSizeConfig> };
+  chip: { fontWeight: number; sizes: Record<'sm' | 'md', ControlSizeConfig> };
+  card: { radius: number; softRadius: number };
+  kpiCard: {
+    radius: number;
+    iconBadge: { large: number; compact: number };
+    valueFontSize: { large: number; compact: number };
+  };
+  pageHeader: { radius: number; titleWeight: number; gradientTo: string };
+  sectionHeader: { titleWeight: number };
+  input: { focusRingOpacity: number; focusRingWidth: number };
+  table: { headFontSize: string; headFontWeight: number };
+  tooltip: { fontSize: string; radius: number };
+}
+
+/**
+ * Look of the shared components (sizes, radii, shadows, weights), editable from
+ * `components.config.json`. Radii are in theme units (× `shape.borderRadius`)
+ * except `tooltip.radius` (px). Colours stay in `theme.config.json`.
+ */
+export const componentsConfig = componentsConfigJson as ComponentsConfig;
 
 // --- Menu config ----------------------------------------------------------
 

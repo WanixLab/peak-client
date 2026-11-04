@@ -1,5 +1,5 @@
 import { createTheme } from '@mui/material/styles';
-import { themeConfig } from '@/config';
+import { componentsConfig, themeConfig } from '@/config';
 
 /**
  * System theme configuration.
@@ -15,6 +15,7 @@ import { themeConfig } from '@/config';
  * this module just maps it onto MUI's theme shape.
  */
 const { colors, shape, typography } = themeConfig;
+const { card, input, table, tooltip, transition } = componentsConfig;
 const { variants } = typography;
 
 export const theme = createTheme({
@@ -36,7 +37,7 @@ export const theme = createTheme({
     },
     dark: {
       palette: {
-        primary: { main: colors.primary, contrastText: '#ffffff' },
+        primary: { main: colors.dark.primary, contrastText: '#ffffff' },
         secondary: { main: colors.secondary },
         background: {
           default: colors.dark.backgroundDefault,
@@ -86,12 +87,54 @@ export const theme = createTheme({
     MuiCard: {
       defaultProps: { variant: 'outlined' },
       styleOverrides: {
-        root: { backgroundImage: 'none' },
+        root: ({ theme }) => ({
+          backgroundImage: 'none',
+          borderRadius: shape.borderRadius * card.radius,
+          borderColor: theme.vars.palette.divider,
+        }),
       },
     },
     MuiPaper: {
       styleOverrides: {
         root: { backgroundImage: 'none' },
+        outlined: ({ theme }) => ({ borderColor: theme.vars.palette.divider }),
+      },
+    },
+    // Flat tables: tinted header, no heavy rules, soft hover row.
+    MuiTableCell: {
+      styleOverrides: {
+        root: ({ theme }) => ({ borderColor: theme.vars.palette.divider }),
+        head: ({ theme }) => ({
+          backgroundColor: theme.vars.palette.action.hover,
+          color: theme.vars.palette.text.secondary,
+          fontSize: table.headFontSize,
+          fontWeight: table.headFontWeight,
+        }),
+      },
+    },
+    MuiTableRow: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          transition: `background-color ${transition}`,
+          '&.MuiTableRow-hover:hover': { backgroundColor: theme.vars.palette.action.hover },
+        }),
+      },
+    },
+    // Inputs: quiet border at rest, soft brand ring on focus.
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          transition: `box-shadow ${transition}`,
+          '& .MuiOutlinedInput-notchedOutline': { borderColor: theme.vars.palette.divider },
+          '&.Mui-focused': {
+            boxShadow: `0 0 0 ${input.focusRingWidth}px rgba(${theme.vars.palette.primary.mainChannel} / ${input.focusRingOpacity})`,
+          },
+        }),
+      },
+    },
+    MuiTooltip: {
+      styleOverrides: {
+        tooltip: { fontSize: tooltip.fontSize, borderRadius: tooltip.radius },
       },
     },
   },

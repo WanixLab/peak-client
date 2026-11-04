@@ -14,6 +14,7 @@ import { useAppDispatch } from '@/redux/hooks';
 import { createStudent, createStudentWithAccount, updateStudent } from '@/redux/slices/studentSlice';
 import { toCeYear } from '@/components/validate/studentForm';
 import StudentFormDialog, { type StudentInput } from './StudentFormDialog';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 const LIST_PATH = '/academic-data/students';
 /** ย้อนหลังกี่ปีในตัวเลือกปีที่เข้าศึกษา */
@@ -57,6 +58,7 @@ export default function StudentEditorPage({ mode }: { mode: 'add' | 'edit' }) {
   const { canManage } = usePagePermission();
   const [departments, setDepartments] = React.useState<DepartmentDto[]>([]);
   const [student, setStudent] = React.useState<StudentDto>();
+  useBreadcrumbLabel(id, student?.name);
   const [loadError, setLoadError] = React.useState<string>();
   const [loaded, setLoaded] = React.useState(false);
 

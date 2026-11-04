@@ -71,7 +71,7 @@ function ActionCard({ action }: { action: QuickActionItem }) {
         textDecoration: 'none',
         height: '100%',
         p: 2.25,
-        borderRadius: 2,
+        borderRadius: 1.25,
         border: 'none',
         transition: 'box-shadow .2s ease, transform .2s ease',
         boxShadow: SHADOW.base,
@@ -124,7 +124,7 @@ function ActionCard({ action }: { action: QuickActionItem }) {
  * A grid of quick-action shortcut cards for the home page (and anywhere a set of
  * "jump to…" links makes sense). Each card carries a tinted icon badge, a
  * title/description and a trailing arrow, on the same calm surface as
- * {@link SummaryCard} — hairline border, one soft layered shadow, a hover lift —
+ * {@link KpiCard} — hairline border, one soft layered shadow, a hover lift —
  * so the two read as one family. Data-driven: pass an `actions` array where each
  * item links via `href` or fires an `onClick`.
  */

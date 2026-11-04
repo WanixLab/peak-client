@@ -78,7 +78,7 @@ export default function SortableField({
         transform: CSS.Transform.toString(transform),
         transition: `${transition ?? ""}, border-color .15s ease, box-shadow .15s ease`,
         opacity: isDragging ? 0.45 : 1,
-        borderRadius: 2.5,
+        borderRadius: 1.5,
         borderColor: selected ? alpha(theme.palette.primary.main, 0.6) : "divider",
         boxShadow: selected ? `0 0 0 3px ${alpha(theme.palette.primary.main, 0.08)}` : "none",
         bgcolor: "background.paper",
@@ -335,7 +335,7 @@ export default function SortableField({
             <Box
               sx={{
                 p: 1.5,
-                borderRadius: 2,
+                borderRadius: 1.25,
                 bgcolor: field.scoring.enabled ? alpha(ACCENT.amber, 0.06) : "action.hover",
                 transition: "background-color .15s ease",
               }}
@@ -349,10 +349,10 @@ export default function SortableField({
                   <WorkspacePremiumOutlinedIcon fontSize="small" sx={{ color: field.scoring.enabled ? ACCENT.amber : "text.disabled" }} />
                   <Box sx={{ flex: 1 }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                      ใช้คำถามนี้คำนวณคะแนน
+                      นำคำตอบข้อนี้ไปคิดคะแนน
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      ตั้งคะแนนเต็ม น้ำหนัก และคะแนนของแต่ละตัวเลือกได้ที่หน้า Rubric
+                      เปิดเมื่ออยากให้คำตอบข้อนี้กลายเป็นคะแนน ส่วนว่าแต่ละคำตอบได้กี่คะแนน ไปตั้งต่อที่หน้า Rubric
                     </Typography>
                   </Box>
                   <Switch

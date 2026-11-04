@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { SvgIconComponent } from '@mui/icons-material';
 import { Box } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
+import { componentsConfig } from '@/config';
 import CloseIcon from '@mui/icons-material/Close';
 
 /**
@@ -40,10 +41,7 @@ export interface ChipProps {
   disabled?: boolean;
 }
 
-const SIZES: Record<ChipSize, { height: number; px: number; gap: number; font: number; icon: number; radius: number }> = {
-  sm: { height: 24, px: 0.875, gap: 0.5, font: 12, icon: 14, radius: 1.25 },
-  md: { height: 30, px: 1.125, gap: 0.625, font: 13, icon: 16, radius: 1.5 },
-};
+const SIZES = componentsConfig.chip.sizes;
 
 function isIconComponent(icon: ChipProps['icon']): icon is SvgIconComponent {
   return typeof icon === 'function' || typeof icon === 'object';
@@ -94,11 +92,10 @@ export default function Chip({
       hoverBg = alpha(accent, 0.08);
       break;
     case 'smooth':
-      // Soft vertical colour fade — the signature "smooth" look.
-      bg = `linear-gradient(180deg, ${alpha(accent, selected ? 0.2 : 0.08)}, ${alpha(accent, selected ? 0.32 : 0.16)})`;
+      bg = alpha(accent, selected ? 0.26 : 0.12);
       border = alpha(accent, 0.4);
       fg = accent;
-      hoverBg = `linear-gradient(180deg, ${alpha(accent, 0.16)}, ${alpha(accent, 0.26)})`;
+      hoverBg = alpha(accent, 0.2);
       break;
     case 'plain':
       // Same tint fill as `soft`, but borderless.
@@ -151,7 +148,7 @@ export default function Chip({
         borderColor: border,
         color: fg,
         fontSize: s.font,
-        fontWeight: 600,
+        fontWeight: componentsConfig.chip.fontWeight,
         lineHeight: 1,
         letterSpacing: '0.01em',
         whiteSpace: 'nowrap',

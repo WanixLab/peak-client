@@ -154,7 +154,7 @@ export default function SupportCenter() {
           position: 'relative',
           overflow: 'hidden',
           color: '#fff',
-          background: `linear-gradient(125deg, ${theme.palette.primary.dark} 0%, ${ACCENT.violet} 50%, ${ACCENT.blue} 120%)`,
+          background: theme.palette.primary.dark,
           '&::before': {
             content: '""',
             position: 'absolute',
@@ -205,7 +205,7 @@ export default function SupportCenter() {
               sx={{
                 '& .MuiOutlinedInput-root': {
                   bgcolor: '#fff',
-                  borderRadius: 2,
+                  borderRadius: 1.25,
                   color: '#22223b',
                   boxShadow: '0 12px 30px rgba(17,24,39,0.18)',
                   '& fieldset': { border: 0 },
@@ -307,7 +307,7 @@ export default function SupportCenter() {
                     sx={{
                       width: 48,
                       height: 48,
-                      borderRadius: 2,
+                      borderRadius: 2.25,
                       display: 'grid',
                       placeItems: 'center',
                       color: item.color,
@@ -398,7 +398,7 @@ export default function SupportCenter() {
                     sx={{
                       width: 44,
                       height: 44,
-                      borderRadius: 2,
+                      borderRadius: 2.25,
                       display: 'grid',
                       placeItems: 'center',
                       color: category.color,
@@ -603,7 +603,7 @@ export default function SupportCenter() {
                       sx={{
                         width: 48,
                         height: 48,
-                        borderRadius: 2,
+                        borderRadius: 2.25,
                         display: 'grid',
                         placeItems: 'center',
                         color: channel.color,

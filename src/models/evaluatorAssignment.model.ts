@@ -19,6 +19,8 @@ export interface AssignmentRubricOptionDto {
   name: string;
   /** Usually `weighted` | `average` | `sum`. */
   formula_type: string;
+  /** `FIELD` = scored from the answers, `LEVEL` = the evaluator picks a level. */
+  scoring_mode: 'FIELD' | 'LEVEL';
   pass_threshold: number | null;
   criteria: AssignmentCriterionOptionDto[];
 }
@@ -72,6 +74,12 @@ export interface CreateEvaluatorAssignmentInput {
   is_anonymous: boolean;
   can_resubmit: boolean;
   max_attempts: number;
+  /** Series this assignment is a round of; `null` removes it from its series. Omit on update to keep. */
+  series_id?: string | null;
+  /** Round in the series — required with `series_id`, unique within it. */
+  round_no?: number | null;
+  /** Weight of this round in the series total; `null` = 1. */
+  weight?: number | null;
 }
 
 export interface CreatedEvaluatorAssignmentDto {
@@ -95,6 +103,10 @@ export interface EvaluatorAssignmentDto {
   is_anonymous: boolean;
   can_resubmit: boolean;
   max_attempts: number;
+  /** Series this assignment is a round of; `null` = standalone. */
+  series: { id: string; code: string; name: string } | null;
+  round_no: number | null;
+  weight: number | null;
   course: { id: string; course_code: string; name: string };
   form: { id: string; name: string };
   /** Read from the criteria given to evaluators; `null` if none. */

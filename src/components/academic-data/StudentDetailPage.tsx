@@ -22,6 +22,7 @@ import { ACCENT } from '@/theme/accents';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
 import { STUDENT_GROUP_ROLES } from './StudentMembersPicker';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 const LIST_PATH = '/academic-data/students';
 
@@ -53,6 +54,7 @@ export default function StudentDetailPage() {
   const router = useRouter();
   const { canManage } = usePagePermission();
   const [student, setStudent] = React.useState<StudentDto>();
+  useBreadcrumbLabel(id, student?.name);
   const [department, setDepartment] = React.useState<DepartmentDto>();
   /** กลุ่ม (พร้อมสมาชิก) แยกตาม `${courseId}:${groupId}` */
   const [groupDetails, setGroupDetails] = React.useState<Map<string, GroupDto>>(new Map());
@@ -92,7 +94,7 @@ export default function StudentDetailPage() {
   const studentActive = student.status.code.toUpperCase() === 'ACTIVE';
 
   return <Stack spacing={2.5}>
-    <PageHeader title="รายละเอียดนักศึกษา" eyebrow="ACADEMIC DATA" icon={PersonIcon} description="ข้อมูลนักศึกษา"
+    <PageHeader title="รายละเอียดนักศึกษา" eyebrow="ข้อมูลวิชาการ" icon={PersonIcon} description="ข้อมูลนักศึกษา"
       actions={<Stack direction="row" spacing={1}><Button variant="soft" color="#ffffff" startIcon={BackIcon} onClick={back}>กลับหน้ารายการ</Button>{canManage && <Button color="#ffffff" startIcon={EditIcon} onClick={() => router.push(`/academic-data/students/edit/${encodeURIComponent(student.id)}`)}>แก้ไขนักศึกษา</Button>}</Stack>} />
     <Grid container spacing={2.5}>
       <Grid size={{ xs: 12, lg: 4 }}><Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
@@ -106,7 +108,7 @@ export default function StudentDetailPage() {
               fontSize: 30,
               fontWeight: 700,
               color: studentTypeColor,
-              background: `linear-gradient(145deg, ${alpha(studentTypeColor, 0.2)}, ${alpha(studentTypeColor, 0.08)})`,
+              background: alpha(studentTypeColor, 0.12),
               border: `1px solid ${alpha(studentTypeColor, 0.24)}`,
               boxShadow: `0 3px 10px ${alpha(studentTypeColor, 0.14)}`,
             }}
@@ -155,7 +157,7 @@ export default function StudentDetailPage() {
           {!student.groups.length ? <Alert severity="info">นักศึกษายังไม่ได้อยู่ในทีมใด</Alert> : <Stack spacing={2}>{student.groups.map((membership) => {
             const detail = groupDetails.get(`${membership.course.id}:${membership.id}`);
             const role = roleOf(membership.role.code);
-            return <Box key={`${membership.course.id}:${membership.id}`} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}>
+            return <Box key={`${membership.course.id}:${membership.id}`} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.25, p: 2 }}>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
                 <Box>
                   <Typography variant="subtitle2">{membership.name}</Typography>

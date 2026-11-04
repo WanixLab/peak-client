@@ -6,12 +6,12 @@
  * read well in both light and dark mode.
  */
 export const ACCENT = {
-  violet: '#7C3AED',
+  violet: '#6D28D9',
   blue: '#2563EB',
   green: '#16A34A',
-  amber: '#D97706',
+  amber: '#F59E0B',
   pink: '#DB2777',
-  cyan: '#0891B2',
+  cyan: '#06B6D4',
   red: '#DC2626',
   indigo: '#4F46E5',
   teal: '#0F766E',

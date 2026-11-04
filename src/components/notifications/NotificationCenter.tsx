@@ -117,7 +117,7 @@ function NotificationRow({
             placeItems: 'center',
             border: '1px solid',
             borderColor: alpha(meta.color, 0.14),
-            borderRadius: 2,
+            borderRadius: 1.25,
             bgcolor: alpha(meta.color, 0.1),
             color: meta.color,
             flexShrink: 0,
@@ -252,7 +252,7 @@ export default function NotificationCenter() {
           overflow: 'hidden',
           border: 'none',
           color: '#fff',
-          background: `linear-gradient(120deg, ${theme.palette.primary.dark}, ${ACCENT.violet} 55%, ${ACCENT.blue})`,
+          background: theme.palette.primary.dark,
         })}
       >
         <Box
@@ -304,7 +304,7 @@ export default function NotificationCenter() {
                   height: { xs: 58, sm: 68 },
                   placeItems: 'center',
                   border: '1px solid rgba(255,255,255,.2)',
-                  borderRadius: 2.5,
+                  borderRadius: 1.5,
                   bgcolor: 'rgba(255,255,255,.13)',
                   backdropFilter: 'blur(8px)',
                   flexShrink: 0,
@@ -509,7 +509,7 @@ export default function NotificationCenter() {
                 height: 68,
                 mx: 'auto',
                 placeItems: 'center',
-                borderRadius: 2.5,
+                borderRadius: 2.25,
                 bgcolor: alpha(theme.palette.primary.main, 0.08),
                 color: 'primary.main',
               })}

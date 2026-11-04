@@ -4,6 +4,7 @@ import * as authService from '@/services/authService';
 import type { LoginRequest, MeResult, RefDto, SessionInfo } from '@/models';
 import { applyAuthToken, toAppUser } from '@/lib/authSession';
 import { clearSession, saveSession } from '@/lib/authStorage';
+import { clearCachedPermission } from '@/lib/permissionCache';
 
 export interface User {
   id: string;
@@ -118,6 +119,7 @@ export const logoutUser = createAsyncThunk<void, void>('auth/logout', async () =
     // Already expired or offline — the local sign-out below still applies.
   } finally {
     clearSession();
+    clearCachedPermission();
     applyAuthToken(null);
   }
 });

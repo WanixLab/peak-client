@@ -1,0 +1,54 @@
+{
+  "shadow": {
+    "base": "0 1px 3px rgba(15,23,42,0.06), 0 8px 24px -6px rgba(15,23,42,0.12)",
+    "baseDark": "0 1px 3px rgba(0,0,0,0.5), 0 10px 26px -6px rgba(0,0,0,0.65)",
+    "hover": "0 14px 32px -8px rgba(15,23,42,0.20)",
+    "hoverDark": "0 16px 36px -8px rgba(0,0,0,0.8)",
+    "hoverLift": 2
+  },
+  "transition": "150ms ease",
+  "button": {
+    "fontWeight": 600,
+    "sizes": {
+      "sm": { "height": 32, "px": 1.5, "gap": 0.625, "font": 13, "icon": 16, "radius": 0.75, "iconRadius": 1.25 },
+      "md": { "height": 40, "px": 2, "gap": 0.75, "font": 14, "icon": 18, "radius": 0.75, "iconRadius": 1.5 },
+      "lg": { "height": 48, "px": 2.75, "gap": 0.875, "font": 15, "icon": 20, "radius": 1, "iconRadius": 1.75 }
+    }
+  },
+  "chip": {
+    "fontWeight": 600,
+    "sizes": {
+      "sm": { "height": 24, "px": 0.875, "gap": 0.5, "font": 12, "icon": 14, "radius": 1.25 },
+      "md": { "height": 30, "px": 1.125, "gap": 0.625, "font": 13, "icon": 16, "radius": 1.5 }
+    }
+  },
+  "card": {
+    "radius": 1,
+    "softRadius": 1
+  },
+  "kpiCard": {
+    "radius": 1,
+    "iconBadge": { "large": 40, "compact": 44 },
+    "valueFontSize": { "large": 30, "compact": 22 }
+  },
+  "pageHeader": {
+    "radius": 1.5,
+    "titleWeight": 800,
+    "gradientTo": "#8B5CF6"
+  },
+  "sectionHeader": {
+    "titleWeight": 600
+  },
+  "input": {
+    "focusRingOpacity": 0.12,
+    "focusRingWidth": 3
+  },
+  "table": {
+    "headFontSize": "0.8125rem",
+    "headFontWeight": 500
+  },
+  "tooltip": {
+    "fontSize": "0.75rem",
+    "radius": 6
+  }
+}

@@ -77,7 +77,7 @@ export default function AssignmentCard({
             position: 'absolute',
             inset: '0 0 auto 0',
             height: 4,
-            background: `linear-gradient(90deg, ${alpha(cardColor, 0.35)}, ${cardColor}, ${alpha(cardColor, 0.35)})`,
+            background: cardColor,
           },
         },
       ]}
@@ -88,7 +88,7 @@ export default function AssignmentCard({
           <Avatar
             variant="rounded"
             sx={{
-              background: `linear-gradient(135deg, ${alpha(cardColor, 0.2)}, ${alpha(cardColor, 0.08)})`,
+              background: alpha(cardColor, 0.12),
               color: cardColor,
               width: 46,
               height: 46,

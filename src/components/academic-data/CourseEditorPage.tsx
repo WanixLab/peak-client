@@ -13,6 +13,7 @@ import { listDepartments } from '@/services/organizationService';
 import { useAppDispatch } from '@/redux/hooks';
 import { createCourse, updateCourse } from '@/redux/slices/courseSlice';
 import SubjectFormDialog, { type SubjectInput } from './SubjectFormDialog';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 const LIST_PATH = '/academic-data/courses';
 
@@ -43,6 +44,7 @@ export default function CourseEditorPage({ mode }: { mode: 'add' | 'edit' }) {
   const { canManage } = usePagePermission();
   const [departments, setDepartments] = React.useState<DepartmentDto[]>([]);
   const [course, setCourse] = React.useState<CourseDto>();
+  useBreadcrumbLabel(id, course ? `${course.course_code} ${course.name}` : undefined);
   const [existingCodes, setExistingCodes] = React.useState<string[]>([]);
   const [loadError, setLoadError] = React.useState<string>();
   const [loaded, setLoaded] = React.useState(false);

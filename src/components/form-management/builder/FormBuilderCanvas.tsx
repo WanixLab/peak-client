@@ -357,7 +357,7 @@ export default function FormBuilderCanvas({
       onDragEnd={onDragEnd}
       onDragCancel={() => setActiveLabel(null)}
     >
-        <Card variant="outlined" sx={{ borderRadius: 3 }}>
+        <Card variant="outlined" sx={{ borderRadius: 1.5 }}>
           <Stack spacing={2.25} sx={{ p: { xs: 2, md: 3 } }}>
             <Stack direction="row" spacing={2} sx={{ alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", rowGap: 0.5 }}>
               <Box>
@@ -603,7 +603,7 @@ export default function FormBuilderCanvas({
                 width: "100%",
                 py: 1.5,
                 gap: 0.75,
-                borderRadius: 3,
+                borderRadius: 1.5,
                 border: "1px dashed",
                 borderColor: "divider",
                 color: "text.secondary",
@@ -619,7 +619,7 @@ export default function FormBuilderCanvas({
           </Stack>
 
           <Stack spacing={2} sx={{ position: { lg: "sticky" }, top: { lg: 84 } }}>
-            <Paper variant="outlined" sx={{ p: 1, borderRadius: 3 }}>
+            <Paper variant="outlined" sx={{ p: 1, borderRadius: 1.5 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, px: 1.25, pt: 1 }}>
                 คลังคำถาม
               </Typography>
@@ -642,7 +642,7 @@ export default function FormBuilderCanvas({
                 ))}
               </Stack>
             </Paper>
-            <Paper variant="outlined" sx={{ p: 1, borderRadius: 3 }}>
+            <Paper variant="outlined" sx={{ p: 1, borderRadius: 1.5 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, px: 1.25, pt: 1, pb: 0.75 }}>
                 ชุดหัวข้อประเมิน
               </Typography>
@@ -666,7 +666,7 @@ export default function FormBuilderCanvas({
             sx={{
               px: 2,
               py: 1.25,
-              borderRadius: 2,
+              borderRadius: 1.25,
               border: "1px solid",
               borderColor: "primary.main",
               boxShadow: 8,

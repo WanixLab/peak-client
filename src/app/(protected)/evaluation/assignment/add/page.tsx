@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Avatar,
   Box,
@@ -58,17 +59,20 @@ import { fieldHelperSx, fieldLabelSx, initials } from '@/components/assignment/f
 import { AssignmentStepConnector, AssignmentStepIcon, STEP_META } from '@/components/assignment/AssignmentStepper';
 import WizardNotice from '@/components/assignment/WizardNotice';
 import CandidateMultiSelect from '@/components/assignment/CandidateMultiSelect';
-import { ReviewFlowNode, ReviewStatTile } from '@/components/assignment/ReviewPreview';
+import { ReviewFlowNode } from '@/components/assignment/ReviewPreview';
+import KpiCard from '@/components/common/KpiCard';
 
 import AssignmentSettings, { DEFAULT_ASSIGNMENT_SETTINGS, AssignmentSettingsSummary, validAssignmentSettings, type AssignmentSettingsValue } from '@/components/assignment/AssignmentSettings';
 
 import CoursePicker from '@/components/assignment/CoursePicker';
+import SeriesPicker, { EMPTY_SERIES_LINK, SeriesLinkSummary, seriesLinkPayload, useCourseSeries, validSeriesLink, type SeriesLinkValue } from '@/components/assignment/SeriesPicker';
 import { useAssignmentCourses } from '@/components/assignment/useAssignmentCourses';
 import { useAssignmentForms } from '@/components/assignment/useAssignmentForms';
 import { useAssignmentCandidates } from '@/components/assignment/useAssignmentCandidates';
 import { create as createAssignment } from '@/services/evaluatorAssignmentService';
 import type { AssignmentTargetType, CreateEvaluatorAssignmentInput } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
+import { SCORING_MODE_META } from '@/components/form-management/rubric/rubricConfig';
 
 interface Draft extends AssignmentSettingsValue {
   description: string;
@@ -87,6 +91,8 @@ interface Draft extends AssignmentSettingsValue {
   topicOwner: Record<string, string>;
   assignedDate: Date | null;
   dueDate: Date | null;
+  /** ชุดการประเมินหลายวงรอบที่งานนี้สังกัด */
+  series: SeriesLinkValue;
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -103,10 +109,13 @@ const EMPTY_DRAFT: Draft = {
   topicOwner: {},
   assignedDate: new Date(2026, 6, 18, 9, 0),
   dueDate: new Date(2026, 6, 25, 17, 0),
+  series: EMPTY_SERIES_LINK,
 };
 
 export default function AddAssignmentPage() {
   const router = useRouter();
+  // กลับมาจากการสร้างแบบฟอร์มใหม่ (?formId=) — เลือกแบบฟอร์มนั้นไว้ให้
+  const returnedFormId = useSearchParams().get('formId');
   const back = () => router.push('/evaluation/assignment');
 
   const leave = async () => {
@@ -148,6 +157,8 @@ export default function AddAssignmentPage() {
   const { forms, loading: formsLoading } = useAssignmentForms();
   const { candidates, loading: candidatesLoading } = useAssignmentCandidates(draft.course_id);
   const selectedCourse = courses.find((course) => course.id === draft.course_id);
+  const { series: courseSeries, loading: seriesLoading, reload: reloadSeries } = useCourseSeries(draft.course_id || null);
+  const selectedSeries = courseSeries.find((item) => item.id === draft.series.seriesId);
   const form = forms.find((f) => f.id === draft.formId);
   const rubricOptions = form?.rubrics ?? [];
   const rubric = rubricOptions.find((r) => r.id === draft.rubricId);
@@ -180,7 +191,7 @@ export default function AddAssignmentPage() {
     .filter((s) => s.topics.length > 0);
 
   const stepValid = [
-    Boolean(draft.formId && draft.rubricId && draft.title.trim() && selectedCourse && !coursesLoading && !coursesError),
+    Boolean(draft.formId && draft.rubricId && draft.title.trim() && selectedCourse && !coursesLoading && !coursesError) && validSeriesLink(draft.series, selectedSeries),
     draft.evaluators.length > 0 && draft.targets.length > 0,
     !draft.splitByTopic || allTopicsOwned,
     scheduleValid && validAssignmentSettings(draft),
@@ -188,13 +199,21 @@ export default function AddAssignmentPage() {
 
   // เมื่อเปลี่ยนรายวิชา รายชื่อผู้ประเมิน / ผู้ถูกประเมินเปลี่ยนตาม จึงล้างที่เลือกไว้
   const chooseCourse = (courseId: string) =>
-    setDraft((d) => ({ ...d, course_id: courseId, evaluators: [], targets: [], topicOwner: {} }));
+    setDraft((d) => ({ ...d, course_id: courseId, evaluators: [], targets: [], topicOwner: {}, series: EMPTY_SERIES_LINK }));
 
   // เมื่อเปลี่ยนแบบฟอร์ม ให้เลือกเกณฑ์แรกของแบบฟอร์มนั้นเป็นค่าเริ่มต้น และล้างการแบ่งหัวข้อเดิม
   const chooseForm = (formId: string) => {
     const rubrics = forms.find((f) => f.id === formId)?.rubrics ?? [];
     setDraft((d) => ({ ...d, formId, rubricId: rubrics[0]?.id ?? '', topicOwner: {} }));
   };
+
+  const pickedReturnedForm = React.useRef(false);
+  React.useEffect(() => {
+    if (pickedReturnedForm.current || !returnedFormId || !forms.some((f) => f.id === returnedFormId)) return;
+    pickedReturnedForm.current = true;
+    const rubrics = forms.find((f) => f.id === returnedFormId)?.rubrics ?? [];
+    setDraft((d) => ({ ...d, formId: returnedFormId, rubricId: rubrics[0]?.id ?? '', topicOwner: {} }));
+  }, [forms, returnedFormId]);
 
   // มอบหัวข้อให้ผู้ประเมินแบบวนรอบให้เท่า ๆ กัน
   const autoDistribute = () => {
@@ -242,6 +261,7 @@ export default function AddAssignmentPage() {
       rubric_id: rubric.id,
       evaluation_type: draft.type,
       course_id: selectedCourse.id,
+      ...seriesLinkPayload(draft.series),
       evaluator_user_ids: draft.evaluators,
       targets: draft.targets.map((key) => {
         const [type, id] = key.split(':');
@@ -286,7 +306,7 @@ export default function AddAssignmentPage() {
                   color: ACCENT.violet,
                   width: 44,
                   height: 44,
-                  borderRadius: 2,
+                  borderRadius: 2.25,
                   fontWeight: 700,
                 }}
               >
@@ -385,6 +405,14 @@ export default function AddAssignmentPage() {
                 onChange={(course) => chooseCourse(course?.id ?? '')}
                 onRetry={retryCourses}
               />
+              <SeriesPicker
+                courseId={draft.course_id || null}
+                value={draft.series}
+                onChange={(series) => set('series', series)}
+                series={courseSeries}
+                loading={seriesLoading}
+                onCreated={reloadSeries}
+              />
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <FormControl fullWidth required>
@@ -411,7 +439,11 @@ export default function AddAssignmentPage() {
                       ))}
                     </Select>
                     <FormHelperText sx={fieldHelperSx}>
-                      เลือกแบบฟอร์มที่ผู้ประเมินจะใช้กรอกคะแนน
+                      เลือกแบบฟอร์มที่ผู้ประเมินจะใช้กรอกคะแนน · ยังไม่มีแบบฟอร์มที่พร้อม?{' '}
+                      <Link href={`/form-management/builder/add?returnTo=${encodeURIComponent('/evaluation/assignment/add')}`}>
+                        สร้างแบบฟอร์มใหม่
+                      </Link>{' '}
+                      (เผยแพร่แล้วจะกลับมาหน้านี้ ข้อมูลที่กรอกไว้จะไม่ถูกเก็บ)
                     </FormHelperText>
                   </FormControl>
                 </Grid>
@@ -435,6 +467,14 @@ export default function AddAssignmentPage() {
                           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                             <RuleIcon sx={{ fontSize: 18, color: ACCENT.cyan }} />
                             <span>{r.name}</span>
+                            {r.scoring_mode && (
+                              <Chip
+                                size="sm"
+                                variant="soft"
+                                color={r.scoring_mode === 'FIELD' ? ACCENT.cyan : ACCENT.violet}
+                                label={SCORING_MODE_META[r.scoring_mode].short}
+                              />
+                            )}
                           </Stack>
                         </MenuItem>
                       ))}
@@ -521,10 +561,10 @@ export default function AddAssignmentPage() {
                   p: { xs: 1.75, sm: 2 },
                   border: '1px solid',
                   borderColor: draft.splitByTopic ? alpha(ACCENT.violet, 0.38) : 'divider',
-                  borderRadius: 2.25,
+                  borderRadius: 1.5,
                   cursor: 'pointer',
                   background: draft.splitByTopic
-                    ? `linear-gradient(135deg, ${alpha(ACCENT.violet, 0.09)}, ${alpha(ACCENT.blue, 0.045)})`
+                    ? alpha(ACCENT.violet, 0.07)
                     : 'transparent',
                   boxShadow: draft.splitByTopic
                     ? `0 12px 30px -24px ${alpha(ACCENT.violet, 0.85)}`
@@ -548,7 +588,7 @@ export default function AddAssignmentPage() {
                       height: 44,
                       bgcolor: alpha(ACCENT.violet, 0.13),
                       color: ACCENT.violet,
-                      borderRadius: 2,
+                      borderRadius: 2.25,
                     }}
                   >
                     <RuleIcon />
@@ -592,7 +632,7 @@ export default function AddAssignmentPage() {
                   <Box
                     sx={{
                       p: { xs: 1.5, sm: 2 },
-                      borderRadius: 2,
+                      borderRadius: 1.25,
                       bgcolor: alpha(ACCENT.violet, 0.045),
                       border: '1px solid',
                       borderColor: alpha(ACCENT.violet, 0.12),
@@ -633,7 +673,7 @@ export default function AddAssignmentPage() {
                             borderColor: draft.evaluators.includes(draft.topicOwner[c.label])
                               ? alpha(ACCENT.green, 0.24)
                               : 'divider',
-                            borderRadius: 2,
+                            borderRadius: 1.25,
                             bgcolor: draft.evaluators.includes(draft.topicOwner[c.label])
                               ? alpha(ACCENT.green, 0.025)
                               : 'background.paper',
@@ -726,7 +766,7 @@ export default function AddAssignmentPage() {
                               sx={{
                                 p: 1.5,
                                 height: '100%',
-                                borderRadius: 2,
+                                borderRadius: 1.25,
                                 bgcolor: alpha(ACCENT.violet, 0.05),
                                 border: '1px solid',
                                 borderColor: alpha(ACCENT.violet, 0.12),
@@ -881,7 +921,7 @@ export default function AddAssignmentPage() {
                   overflow: 'hidden',
                   border: '1px solid',
                   borderColor: alpha(ACCENT.violet, 0.14),
-                  borderRadius: 2.5,
+                  borderRadius: 1.5,
                   boxShadow: `0 18px 48px -34px ${alpha(ACCENT.violet, 0.8)}`,
                 }}
               >
@@ -889,7 +929,7 @@ export default function AddAssignmentPage() {
                   sx={{
                     px: { xs: 2, sm: 2.5 },
                     py: 2,
-                    background: `linear-gradient(120deg, ${ACCENT.violet}, ${ACCENT.blue})`,
+                    background: ACCENT.violet,
                   }}
                 >
                   <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
@@ -902,7 +942,7 @@ export default function AddAssignmentPage() {
                         color: '#fff',
                         border: '1px solid',
                         borderColor: alpha('#fff', 0.22),
-                        borderRadius: 2,
+                        borderRadius: 1.25,
                       }}
                     >
                       <FactCheckIcon sx={{ fontSize: 23 }} />
@@ -945,6 +985,7 @@ export default function AddAssignmentPage() {
                     <Typography variant="body2" sx={{ mb: 1 }}>ประเภท: {EVAL_TYPE_META[draft.type].label} · รายวิชา: {selectedCourse ? selectedCourse.course_code + ' — ' + selectedCourse.name : 'ยังไม่ได้เลือกรายวิชา'}</Typography>
                     {draft.description && <Typography variant="body2" sx={{ mb: 1, whiteSpace: 'pre-wrap' }}>{draft.description}</Typography>}
                     <AssignmentSettingsSummary value={draft} />
+                    <SeriesLinkSummary value={draft.series} series={selectedSeries} />
                   </Box>
                   <Stack spacing={2.25}>
                     <Box>
@@ -1001,7 +1042,8 @@ export default function AddAssignmentPage() {
                       </Typography>
                       <Grid container spacing={1.25}>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={GroupsIcon}
                             label="ผู้ประเมิน"
                             value={draft.evaluators.length}
@@ -1009,7 +1051,8 @@ export default function AddAssignmentPage() {
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={FlagIcon}
                             label="ผู้ถูกประเมิน"
                             value={draft.targets.length}
@@ -1017,7 +1060,8 @@ export default function AddAssignmentPage() {
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={PlaylistAddCheckIcon}
                             label="งานที่จะสร้าง"
                             value={generated}
@@ -1025,7 +1069,8 @@ export default function AddAssignmentPage() {
                           />
                         </Grid>
                         <Grid size={{ xs: 6, lg: 3 }}>
-                          <ReviewStatTile
+                          <KpiCard
+                            variant="compact"
                             icon={RuleIcon}
                             label="เกณฑ์ให้คะแนน"
                             value={mappedCriteria}
@@ -1041,7 +1086,7 @@ export default function AddAssignmentPage() {
                         <Box
                           sx={{
                             p: 1.75,
-                            borderRadius: 2,
+                            borderRadius: 1.25,
                             bgcolor: alpha(ACCENT.violet, 0.045),
                             border: '1px solid',
                             borderColor: alpha(ACCENT.violet, 0.12),

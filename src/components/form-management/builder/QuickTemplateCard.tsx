@@ -27,7 +27,7 @@ export default function QuickTemplateCard({
         display: "block",
         px: 1.25,
         py: 0.9,
-        borderRadius: 2,
+        borderRadius: 1.25,
         color: "text.primary",
         textAlign: "left",
         transition: "background-color .15s ease",
@@ -43,7 +43,7 @@ export default function QuickTemplateCard({
             flexShrink: 0,
             display: "grid",
             placeItems: "center",
-            borderRadius: 2,
+            borderRadius: 1.25,
             bgcolor: alpha(color, 0.12),
             color,
           }}
