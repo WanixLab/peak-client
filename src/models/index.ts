@@ -24,6 +24,7 @@ export type {
   AssignmentCriterionOptionDto,
   AssignmentEvaluatorCandidateDto,
   AssignmentFormOptionDto,
+  AssignmentResultRowDto,
   AssignmentRubricOptionDto,
   AssignmentTargetCandidateDto,
   AssignmentTargetType,
@@ -213,10 +214,12 @@ export type {
 export type {
   AuditCatalogDto,
   AuditEventDto,
+  AuditActorUserDto,
   AuditLogDetailDto,
   AuditLogDto,
   AuditLogListResult,
   AuditLogQuery,
+  AuditResult,
   AuditLogSummary,
 } from './auditLog.model';
 

@@ -1,9 +1,11 @@
 'use client';
 
-import { Box, Pagination, Stack, Typography } from '@mui/material';
+import { Box, IconButton, Pagination, Stack, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import FirstPageRoundedIcon from '@mui/icons-material/FirstPageRounded';
+import LastPageRoundedIcon from '@mui/icons-material/LastPageRounded';
 import Button from '@/components/common/Button';
 import { ACCENT } from '@/theme/accents';
 
@@ -30,6 +32,22 @@ export default function AppPagination({
   const currentPage = Math.min(Math.max(1, page), pageCount);
   const firstVisibleItem = (currentPage - 1) * pageSize + 1;
   const lastVisibleItem = Math.min(currentPage * pageSize, total);
+  // ปุ่มไปหน้าแรก/หน้าสุดท้าย — ไอคอนล้วนเพื่อไม่ให้แถวยาวเกินไป
+  const edgeButton = (label: string, target: number, disabled: boolean, Icon: typeof FirstPageRoundedIcon, mobileOnly = false) => (
+    <Tooltip title={label}>
+      <Box component="span" sx={mobileOnly ? { display: { xs: 'inline-flex', sm: 'none' } } : undefined}>
+        <IconButton
+          size="small"
+          aria-label={label}
+          disabled={disabled}
+          onClick={() => onPageChange(target)}
+          sx={(theme) => ({ width: 34, height: 34, color: 'primary.main', '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.1) }, '&.Mui-disabled': { color: alpha(theme.palette.primary.main, 0.3) } })}
+        >
+          <Icon fontSize="small" />
+        </IconButton>
+      </Box>
+    </Tooltip>
+  );
 
   return (
     <Box
@@ -40,7 +58,7 @@ export default function AppPagination({
         alignSelf: 'center',
         px: { xs: 1.25, sm: 2.25 },
         py: { xs: 1.25, sm: 1.5 },
-        borderRadius: 99,
+        borderRadius: { xs: 3, sm: 99 },
         bgcolor: 'background.paper',
         boxShadow: `0 14px 32px -24px ${alpha(theme.palette.primary.main, 0.65)}`,
       })}
@@ -56,16 +74,19 @@ export default function AppPagination({
       >
         <Box sx={{ display: { xs: 'none', sm: 'block' } }} />
 
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', justifyContent: 'center' }}>
-          <Button
-            variant="ghost"
-            size="sm"
-            startIcon={ChevronLeftIcon}
-            disabled={currentPage === 1}
-            onClick={() => onPageChange(currentPage - 1)}
-          >
-            ก่อนหน้า
-          </Button>
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', justifyContent: 'center' }}>
+          {edgeButton('หน้าแรก', 1, currentPage === 1, FirstPageRoundedIcon)}
+          {edgeButton('ก่อนหน้า', currentPage - 1, currentPage === 1, ChevronLeftIcon, true)}
+          <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+            <Button variant="ghost" size="sm" startIcon={ChevronLeftIcon} disabled={currentPage === 1} onClick={() => onPageChange(currentPage - 1)}>
+              ก่อนหน้า
+            </Button>
+          </Box>
+
+          {/* มือถือ: แสดงเป็น "หน้า x / n" แทนเลขหน้าเพื่อไม่ให้ล้นบรรทัด */}
+          <Typography variant="body2" sx={{ display: { xs: 'block', sm: 'none' }, px: 1.5, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+            หน้า {currentPage} / {pageCount}
+          </Typography>
 
           <Pagination
             page={currentPage}
@@ -73,12 +94,15 @@ export default function AppPagination({
             onChange={(_, nextPage) => onPageChange(nextPage)}
             hidePrevButton
             hideNextButton
-            siblingCount={1}
+            siblingCount={0}
             boundaryCount={1}
             sx={(theme) => ({
+              display: { xs: 'none', sm: 'block' },
+              '& .MuiPagination-ul': { flexWrap: 'nowrap' },
               '& .MuiPaginationItem-root': {
-                minWidth: 38,
-                height: 38,
+                minWidth: 34,
+                height: 34,
+                mx: 0.25,
                 borderRadius: '50%',
                 fontWeight: 700,
                 color: 'text.secondary',
@@ -103,15 +127,13 @@ export default function AppPagination({
             })}
           />
 
-          <Button
-            variant="ghost"
-            size="sm"
-            endIcon={ChevronRightIcon}
-            disabled={currentPage === pageCount}
-            onClick={() => onPageChange(currentPage + 1)}
-          >
-            ถัดไป
-          </Button>
+          <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+            <Button variant="ghost" size="sm" endIcon={ChevronRightIcon} disabled={currentPage === pageCount} onClick={() => onPageChange(currentPage + 1)}>
+              ถัดไป
+            </Button>
+          </Box>
+          {edgeButton('ถัดไป', currentPage + 1, currentPage === pageCount, ChevronRightIcon, true)}
+          {edgeButton('หน้าสุดท้าย', pageCount, currentPage === pageCount, LastPageRoundedIcon)}
         </Stack>
 
         <Typography

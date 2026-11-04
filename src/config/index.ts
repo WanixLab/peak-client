@@ -39,6 +39,7 @@ import appConfigJson from './app.config.json';
 import layoutConfigJson from './layout.config.json';
 import themeConfigJson from './theme.config.json';
 import componentsConfigJson from './components.config.json';
+import groupRolesConfigJson from './groupRoles.config.json';
 
 /**
  * Configuration loader.
@@ -179,6 +180,20 @@ export interface ComponentsConfig {
  * except `tooltip.radius` (px). Colours stay in `theme.config.json`.
  */
 export const componentsConfig = componentsConfigJson as ComponentsConfig;
+
+// --- Group roles config ---------------------------------------------------
+
+export type GroupRoleCode = 'ADVISOR' | 'LEADER' | 'MEMBER';
+
+/**
+ * ชื่อและสีของบทบาทในกลุ่ม (ที่ปรึกษา/หัวหน้า/สมาชิก) แก้ได้ที่
+ * `groupRoles.config.json` — ใช้ร่วมกันทั้งหน้ากลุ่ม และเมนูประเมิน
+ */
+export const groupRolesConfig = groupRolesConfigJson as Record<GroupRoleCode, { label: string; color: string }>;
+
+/** สีของบทบาท — code ที่ไม่รู้จักใช้สีของสมาชิก */
+export const groupRoleColor = (code: string | null | undefined): string =>
+  groupRolesConfig[code as GroupRoleCode]?.color ?? groupRolesConfig.MEMBER.color;
 
 // --- Menu config ----------------------------------------------------------
 

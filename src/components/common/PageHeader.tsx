@@ -126,18 +126,27 @@ export default function PageHeader({
       </Stack>
       {actions && (
         <Stack
-          direction="row"
+          direction={wrapActions ? 'row' : { xs: 'column', sm: 'row' }}
           spacing={1}
           useFlexGap={wrapActions}
           sx={{
             flexShrink: 0,
+            ...(!wrapActions && {
+              // มือถือ: ปุ่มเต็มแถว แถวละปุ่ม
+              '& > *, & .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
+              '& .MuiStack-root': {
+                flexDirection: { xs: 'column', sm: 'row' },
+                gap: 1,
+                '& > *': { m: '0 !important' },
+              },
+            }),
             alignSelf: { xs: wrapActions ? 'flex-end' : 'stretch', sm: 'center' },
             ...(wrapActions && {
               minWidth: 0,
-              alignSelf: { xs: 'flex-end', lg: 'center' },
+              alignSelf: { xs: 'stretch', sm: 'flex-end', lg: 'center' },
               display: { xs: 'grid', lg: 'flex' },
               gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' },
-              width: { xs: 240, sm: 480, lg: 'auto' },
+              width: { xs: '100%', sm: 480, lg: 'auto' },
               maxWidth: { xs: '100%', lg: '60%' },
               flexWrap: 'wrap',
               justifyContent: 'flex-end',

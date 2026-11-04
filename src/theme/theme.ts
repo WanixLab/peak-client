@@ -1,4 +1,6 @@
 import { createTheme } from '@mui/material/styles';
+import { thaiGridLocaleText } from './dataGrid';
+import type {} from '@mui/x-data-grid/themeAugmentation';
 import { componentsConfig, themeConfig } from '@/config';
 
 /**
@@ -72,6 +74,15 @@ export const theme = createTheme({
     button: { ...variants.button, textTransform: 'none' },
   },
   components: {
+    // DataGrid ทุกตัวในระบบ: ภาษาไทย + ปุ่มไปหน้าแรก/หน้าสุดท้ายใน pagination
+    MuiDataGrid: {
+      defaultProps: {
+        localeText: thaiGridLocaleText,
+        slotProps: {
+          basePagination: { material: { showFirstButton: true, showLastButton: true } },
+        },
+      },
+    },
     MuiButton: {
       defaultProps: { disableElevation: true },
     },

@@ -1,5 +1,6 @@
 'use client';
 
+import { thaiGridLocaleText } from '@/theme/dataGrid';
 import { DataGrid, type DataGridProps, type GridColDef, type GridValidRowModel } from '@mui/x-data-grid';
 import { alpha } from '@mui/material/styles';
 
@@ -27,6 +28,8 @@ export default function DataTable<R extends GridValidRowModel>({
   rowHeight = 72,
   pageSizeOptions = [10, 25, 50],
   initialState,
+  slotProps,
+  localeText,
   ...props
 }: DataTableProps<R>) {
   return (
@@ -39,7 +42,16 @@ export default function DataTable<R extends GridValidRowModel>({
         pagination: { paginationModel: { pageSize: 10, page: 0 } },
         ...initialState,
       }}
-      localeText={{ noRowsLabel }}
+      localeText={{ ...thaiGridLocaleText, noRowsLabel, paginationRowsPerPage: 'แถวต่อหน้า:', ...localeText }}
+      slotProps={{
+        ...slotProps,
+        pagination: {
+          showFirstButton: true,
+          showLastButton: true,
+          labelDisplayedRows: ({ from, to, count }: { from: number; to: number; count: number }) => `${from}–${to} จาก ${count === -1 ? `มากกว่า ${to}` : count}`,
+          ...slotProps?.pagination,
+        },
+      }}
       sx={[
         (theme) => ({
           border: 'none',
