@@ -105,7 +105,7 @@ export const FORMS: FormSummary[] = [
   },
   {
     // แบบประเมินความก้าวหน้าโครงงาน (Oral) — 8 หัวข้อคงที่ ให้คะแนน 5 ระดับ
-    // ใช้กับเคสทีม T5: อาจารย์ 3 ท่านแบ่งหัวข้อกันประเมินทุกวงรอบ (ดู /evaluation/team)
+    // ใช้กับเคสทีม T5: อาจารย์ 3 ท่านแบ่งหัวข้อกันประเมินทุกวงรอบ (ดูที่ evaluation/assignment)
     id: 'form-oral',
     name: 'แบบประเมินความก้าวหน้าโครงงาน (Oral)',
     category: 'Advisor Review',
@@ -427,7 +427,7 @@ export const ASSIGNMENTS: Assignment[] = [
   },
   {
     // เคสทีม T5 (TTT Brother) — วงรอบที่ 4 กำลังดำเนินการ
-    // อาจารย์ 3 ท่านแบ่งหัวข้อกันประเมิน ไม่ทับกัน (ดูรายละเอียดที่ /evaluation/team)
+    // อาจารย์ 3 ท่านแบ่งหัวข้อกันประเมิน ไม่ทับกัน (ดูรายละเอียดที่ evaluation/assignment)
     id: 'asg-oral',
     title: 'ประเมินความก้าวหน้าโครงงาน (Oral) — 3 ทีม · วงรอบที่ 4',
     formId: 'form-oral',

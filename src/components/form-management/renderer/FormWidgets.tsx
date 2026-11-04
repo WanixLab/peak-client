@@ -497,9 +497,22 @@ export function StarRatingWidget(props: WidgetProps) {
         icon={<StarRoundedIcon fontSize="inherit" sx={{ color: ACCENT.amber }} />}
         sx={{ fontSize: { xs: 36, sm: 42 } }}
       />
-      <Typography variant="body2" color={value === null ? 'text.disabled' : 'text.primary'} sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-        {value === null ? 'ยังไม่ให้ดาว' : `${value} / ${maximum}`}
-      </Typography>
+      {/* ช่องกรอกเหมือนสเกลตัวเลข — ใส่ 0 หรือค่าที่ต้องการได้ตรง ๆ (ปัดเป็นช่วงตาม step และจำกัด 0 ถึงจำนวนดาว) */}
+      <TextField
+        type="number"
+        value={value ?? ''}
+        placeholder="ระบุคะแนน"
+        disabled={disabled}
+        onChange={(event) => {
+          if (event.target.value === '') { props.onChange(undefined); return; }
+          const next = Number(event.target.value);
+          if (Number.isNaN(next)) return;
+          props.onChange(Math.min(maximum, Math.max(0, Math.round(next / step) * step)));
+        }}
+        slotProps={{ htmlInput: { min: 0, max: maximum, step, 'aria-label': 'คะแนนดาว' } }}
+        sx={{ width: 120, '& .MuiOutlinedInput-root': inputRootSx }}
+      />
+      <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>จาก {maximum}</Typography>
     </Stack>
   );
 }
