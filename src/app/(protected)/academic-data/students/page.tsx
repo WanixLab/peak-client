@@ -1,5 +1,6 @@
 "use client";
 
+import { toBeYear } from "@/components/validate/studentForm";
 import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
 import UploadIcon from '@mui/icons-material/UploadFileOutlined';
@@ -20,7 +21,6 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import {
-  DataGrid,
   type GridColDef,
   type GridRenderCellParams,
 } from "@mui/x-data-grid";
@@ -41,14 +41,12 @@ import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { dataGridSx } from "@/theme/dataGrid";
 import type { StudentDto } from "@/models";
-import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import {
-  deleteStudent,
-  fetchStudents,
-  selectStudentError,
-  selectStudents,
-  selectStudentsStatus,
-} from "@/redux/slices/studentSlice";
+import { useAppDispatch } from "@/redux/hooks";
+import { deleteStudent } from "@/redux/slices/studentSlice";
+import * as studentService from "@/services/studentService";
+import DataTable from "@/components/common/DataTable";
+import PageSkeleton from "@/components/common/PageSkeleton";
+import { useDebounced, useServerTable } from "@/components/common/useServerTable";
 
 const initials = (name: string) =>
   name
@@ -61,53 +59,30 @@ const initials = (name: string) =>
 
 export default function StudentsPage() {
   const dispatch = useAppDispatch();
-  const students = useAppSelector(selectStudents);
-  const loadStatus = useAppSelector(selectStudentsStatus);
-  const loadError = useAppSelector(selectStudentError);
   const router = useRouter();
-  React.useEffect(() => {
-    void dispatch(fetchStudents());
-  }, [dispatch]);
-  // ตัวเลือกสาขาในตัวกรอง — เอาเฉพาะสาขาที่มีนักศึกษาอยู่จริง
-  const DEPARTMENTS = React.useMemo(
-    () =>
-      Array.from(
-        new Map(students.map((s) => [s.department.id, s.department])).values(),
-      ).sort((a, b) => a.name.localeCompare(b.name, "th")),
-    [students],
-  );
-  const ENROLL_YEARS = Array.from(new Set(students.map((student) => String(student.admission_year)))).sort().reverse();
-  // กลุ่มมากับนักศึกษาจาก GET /students (แหล่งเดียวกับหน้า กลุ่ม / ทีม) — โหลดใหม่ทุกครั้งที่เปิดหน้านี้
   const groupsOfStudent = (student: StudentDto) => student.groups;
   const groupCountOf = (student: StudentDto) => new Set(student.groups.map((group) => group.id)).size;
   const [search, setSearch] = React.useState("");
   const [dept, setDept] = React.useState("all");
   const [year, setYear] = React.useState("all");
   const [importDialogOpen, setImportDialogOpen] = React.useState(false);
+  const keyword = useDebounced(search.trim());
 
-
-
-  const rows = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return students.filter(
-      (s) =>
-        (dept === "all" || s.department.id === dept) &&
-        (year === "all" || String(s.admission_year) === year) &&
-        (q === "" ||
-          s.student_code.toLowerCase().includes(q) ||
-          s.name.toLowerCase().includes(q)),
-    );
-  }, [students, search, dept, year]);
-
-  const summary = React.useMemo(() => {
-    const grouped = students.filter((s) => s.groups.length > 0).length;
-    return {
-      total: students.length,
-      departments: new Set(students.map((s) => s.department.id)).size,
-      grouped,
-      ungrouped: students.length - grouped,
-    };
-  }, [students]);
+  // ดึงเฉพาะหน้าที่แสดง — ค้นหา กรอง เรียง ทำที่ server
+  const table = useServerTable(
+    (query) =>
+      studentService.listPage({
+        ...query,
+        keyword: keyword || undefined,
+        department_id: dept === "all" ? undefined : dept,
+        admission_year: year === "all" ? undefined : Number(year),
+      }),
+    { keyword, dept, year },
+    { defaultSort: [{ field: "name", sort: "asc" }] },
+  );
+  const DEPARTMENTS = table.result?.filter_options.departments ?? [];
+  const ENROLL_YEARS = (table.result?.filter_options.admission_years ?? []).map(String);
+  const summary = table.result?.summary ?? { total: 0, departments: 0, grouped: 0, ungrouped: 0 };
 
   const openAdd = () => router.push('/academic-data/students/add');
   const openEdit = (item: StudentDto) => router.push(`/academic-data/students/edit/${encodeURIComponent(item.id)}`);
@@ -128,6 +103,7 @@ export default function StudentsPage() {
       return;
     try {
       await dispatch(deleteStudent(student.id)).unwrap();
+      table.reload();
     } catch (message) {
       await alert.error("ลบไม่สำเร็จ", String(message));
       return;
@@ -145,7 +121,7 @@ export default function StudentsPage() {
         align: "center",
         headerAlign: "center",
         // ลำดับนับ 1 ใหม่ทุกหน้า (index ของ DataGrid นับใหม่ตามหน้าที่แสดง)
-        renderCell: (params: GridRenderCellParams<StudentDto>) => params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
+        renderCell: (params: GridRenderCellParams<StudentDto>) => table.pagination.page * table.pagination.pageSize + params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
       },
       {
         field: "name",
@@ -214,8 +190,9 @@ export default function StudentsPage() {
       },
       {
         field: "admission_year",
-        headerName: "ปีที่เข้า (ค.ศ.)",
+        headerName: "ปีที่เข้า (พ.ศ.)",
         width: 140,
+        valueGetter: (_, row) => toBeYear(row.admission_year),
         align: "center",
         headerAlign: "center",
       },
@@ -223,7 +200,7 @@ export default function StudentsPage() {
         field: "groups",
         headerName: "สังกัดกลุ่ม",
         width: 150,
-        sortable: false,
+        valueGetter: (_, row: StudentDto) => groupsOfStudent(row).length,
         renderCell: (params: GridRenderCellParams<StudentDto>) => {
           const groups = groupsOfStudent(params.row);
           return groups.length === 0 ? (
@@ -316,9 +293,11 @@ export default function StudentsPage() {
     setSearch("");
   };
 
+  if (table.initialLoading) return <PageSkeleton variant="list" />;
+
   return (
     <>
-    <StudentImportDialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} onImported={resetFilters} />
+    <StudentImportDialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} onImported={() => { resetFilters(); table.reload(); }} />
     <Stack spacing={2.5}>
       <PageHeader
         eyebrow="ข้อมูลวิชาการ"
@@ -385,7 +364,7 @@ export default function StudentsPage() {
           }}
         >
           <Typography variant="subtitle2">
-            รายการนักศึกษา {rows.length} รายการ
+            รายการนักศึกษา {table.total} รายการ
           </Typography>
           <FilterBar
             align="right"
@@ -415,7 +394,7 @@ export default function StudentsPage() {
                 minWidth: 150,
                 options: [
                   { value: "all", label: "ทุกปี" },
-                  ...ENROLL_YEARS.map((y) => ({ value: y, label: y })),
+                  ...ENROLL_YEARS.map((y) => ({ value: y, label: `พ.ศ. ${toBeYear(Number(y))}` })),
                 ],
               },
             ]}
@@ -423,25 +402,17 @@ export default function StudentsPage() {
             active={filtersActive}
           />
         </Box>
-        {loadStatus === "failed" && (
-          <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
+        {table.error && (
+          <Alert severity="error" sx={{ mb: 2 }}>{table.error}</Alert>
         )}
-        <DataGrid<StudentDto>
-          rows={rows}
-          loading={loadStatus === "loading"}
+        <DataTable<StudentDto>
+          {...table.gridProps}
           columns={columns}
           getRowId={(row) => row.id}
-          disableRowSelectionOnClick
           columnHeaderHeight={64}
           rowHeight={64}
           pageSizeOptions={[10, 25, 50]}
-          localeText={{
-            noRowsLabel: filtersActive ? "ไม่พบนักศึกษาที่ตรงกับเงื่อนไขการค้นหา" : "ยังไม่มีข้อมูลนักศึกษา",
-          }}
-          initialState={{
-            pagination: { paginationModel: { pageSize: 10, page: 0 } },
-            sorting: { sortModel: [{ field: "name", sort: "asc" }] },
-          }}
+          noRowsLabel={filtersActive ? "ไม่พบนักศึกษาที่ตรงกับเงื่อนไขการค้นหา" : "ยังไม่มีข้อมูลนักศึกษา"}
           sx={dataGridSx}
         />
       </Card>

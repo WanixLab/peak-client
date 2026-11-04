@@ -7,12 +7,12 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import GroupsIcon from '@mui/icons-material/Groups';
 import Button from '@/components/common/Button';
 import PageHeader from '@/components/common/PageHeader';
-import type { Student } from '@/data/academicData';
-import type { GroupDto, GroupMemberInput, GroupMemberRoleCode, StudentDto } from '@/models';
+import type { GroupDto, GroupMemberInput, GroupMemberRoleCode, SystemUserDto } from '@/models';
 import { ApiError } from '@/services/apiClient';
 import * as groupService from '@/services/groupService';
-import * as studentService from '@/services/studentService';
+import * as userService from '@/services/userService';
 import GroupForm, { type GroupFormValues } from './GroupForm';
+import type { MemberCandidate } from './StudentMembersPicker';
 import { ALL_COURSES, useGroups } from './GroupsProvider';
 import { helperSx, labelSx } from './formKit';
 import { alert } from '@/components/alert/AlertProvider';
@@ -23,21 +23,18 @@ const ROLE_CODES: GroupMemberRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
 const toRoleCode = (code: string): GroupMemberRoleCode =>
   ROLE_CODES.find((role) => role === code) ?? 'MEMBER';
 
-/** นักศึกษาจาก API → รูปแบบที่ StudentMembersPicker ใช้ */
-const toPickerStudent = (student: StudentDto): Student => ({
-  id: student.id,
-  userId: student.user.id,
-  code: student.student_code,
-  name: student.name,
-  departmentId: student.department.id,
-  enrollYear: String(student.admission_year),
+/** ผู้ใช้จาก API → รูปแบบที่ StudentMembersPicker ใช้ */
+const toCandidate = (user: SystemUserDto): MemberCandidate => ({
+  id: user.id,
+  name: user.name,
+  code: user.username,
+  typeLabel: user.user_type.name,
+  typeCode: user.user_type.code ?? undefined,
 });
 
 /** ข้อความซ้ำจาก backend (409) → ภาษาไทย; ข้อความอื่นแสดงตามเดิม */
 const toThaiSaveError = (message: string) => {
   if (/Group name already exists/i.test(message)) return 'ชื่อกลุ่มนี้มีอยู่แล้วในรายวิชานี้';
-  const outsideDepartment = /Students not in the course department:\s*(.*)/i.exec(message);
-  if (outsideDepartment) return `นักศึกษาต่อไปนี้ไม่ได้อยู่ในสาขาของรายวิชา: ${outsideDepartment[1]}`;
   return message;
 };
 
@@ -55,22 +52,22 @@ export default function GroupEditorPage() {
   const [pickedCourseId, setPickedCourseId] = React.useState<string>();
   const courseId = groupId ? initialCourseId : pickedCourseId ?? initialCourseId;
   const subject = courses.find((item) => item.id === courseId);
-  const [students, setStudents] = React.useState<StudentDto[]>([]);
+  const [users, setUsers] = React.useState<SystemUserDto[]>([]);
   const [group, setGroup] = React.useState<GroupDto>();
   useBreadcrumbLabel(params.groupId, group?.name);
   useBreadcrumbLabel(params.subjectId, subject ? `${subject.course_code} ${subject.name}` : undefined);
   const [loadError, setLoadError] = React.useState<string>();
   const [loaded, setLoaded] = React.useState(false);
 
-  // นักศึกษาโหลดครั้งเดียว (กรองตามสาขาของรายวิชาที่เลือก) — แก้ไขกลุ่มโหลดกลุ่มเดิมด้วย
+  // ผู้ใช้ทุกประเภทโหลดครั้งเดียว — แก้ไขกลุ่มโหลดกลุ่มเดิมด้วย
   React.useEffect(() => {
     if (groupId && !initialCourseId) return;
     void Promise.all([
-      studentService.list(),
+      userService.listAll(),
       groupId ? groupService.listByCourse(initialCourseId) : Promise.resolve([]),
     ])
-      .then(([studentRows, groupRows]) => {
-        setStudents(studentRows);
+      .then(([userRows, groupRows]) => {
+        setUsers(userRows.filter((user) => user.is_active));
         setGroup(groupRows.find((row) => row.id === groupId));
       })
       .catch((err: unknown) => setLoadError(err instanceof ApiError || err instanceof Error ? err.message : 'โหลดข้อมูลไม่สำเร็จ'))
@@ -83,16 +80,18 @@ export default function GroupEditorPage() {
   };
   const leave = async () => { if (await confirmLeave()) back(); };
 
-  // สมาชิกที่ไม่ใช่นักศึกษา (เช่น อาจารย์ที่ปรึกษาที่ใส่ไว้ใน DB) เลือกในฟอร์มไม่ได้ — เก็บไว้ตามเดิมตอนบันทึก
-  const otherMembers: GroupMemberInput[] = (group?.members ?? [])
-    .filter((member) => !member.student)
-    .map((member) => ({ user_id: member.user.id, role_code: toRoleCode(member.role.code), position: member.position ?? '' }));
-
-  // เลือกได้เฉพาะนักศึกษาในสาขาของรายวิชา (backend ตรวจซ้ำ) — สมาชิกเดิมที่ย้ายสาขาไปแล้วยังแสดงไว้ให้นำออก
-  const memberStudentIds = new Set((group?.members ?? []).flatMap((member) => (member.student ? [member.student.id] : [])));
-  const inDepartment = (student: StudentDto) => student.department.id === subject?.department.id;
-  const pickerStudents = students.filter((student) => inDepartment(student) || memberStudentIds.has(student.id));
-  const ineligibleIds = new Set(pickerStudents.filter((student) => !inDepartment(student)).map((student) => student.id));
+  // เลือกได้ทุกผู้ใช้ — สมาชิกเดิมที่ไม่อยู่ในรายชื่อแล้ว (เช่น ถูกปิดบัญชี) ยังแสดงไว้ให้นำออกได้
+  const activeIds = new Set(users.map((user) => user.id));
+  const candidates: MemberCandidate[] = [
+    ...(group?.members ?? [])
+      .filter((member) => !activeIds.has(member.user.id))
+      .map((member) => ({
+        id: member.user.id,
+        name: member.student?.name ?? member.user.name,
+        code: member.student?.student_code ?? member.user.username,
+      })),
+    ...users.map(toCandidate),
+  ];
 
   const save = async (input: GroupFormValues) => {
     if (!subject) {
@@ -100,14 +99,11 @@ export default function GroupEditorPage() {
       return;
     }
     if (!(await alert.confirm('ยืนยันการบันทึก?', 'ต้องการบันทึกกลุ่มใช่หรือไม่', { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' }))) return;
-    const userIdOf = new Map(students.map((student) => [student.id, student.user.id]));
-    const members: GroupMemberInput[] = [
-      ...input.memberships.flatMap((member) => {
-        const userId = userIdOf.get(member.studentId);
-        return userId ? [{ user_id: userId, role_code: member.roleId, position: member.position.trim() }] : [];
-      }),
-      ...otherMembers,
-    ];
+    const members: GroupMemberInput[] = input.memberships.map((member) => ({
+      user_id: member.userId,
+      role_code: member.roleId,
+      position: member.position.trim(),
+    }));
     try {
       if (group) await groupService.update(group.id, { course_id: subject.id, name: input.name, members });
       else await groupService.create({ course_id: subject.id, name: input.name, members });
@@ -141,7 +137,7 @@ export default function GroupEditorPage() {
         closeText="ปิด"
         renderInput={(inputParams) => <TextField {...inputParams} placeholder="ค้นหาด้วยรหัสวิชาหรือชื่อรายวิชา" />}
       />
-      <FormHelperText sx={helperSx}>{subject ? `เลือกสมาชิกได้จากนักศึกษาสาขา ${subject.department.name}` : 'เลือกรายวิชาก่อน แล้วจึงเลือกสมาชิกได้'}</FormHelperText>
+      <FormHelperText sx={helperSx}>เลือกสมาชิกได้จากผู้ใช้ทุกคนในระบบ — 1 คนอยู่ได้หลายกลุ่ม</FormHelperText>
     </FormControl>
   );
   return (
@@ -156,15 +152,16 @@ export default function GroupEditorPage() {
         <GroupForm key={group?.id ?? subject?.id ?? 'new'}
           subject={subject ? { code: subject.course_code, name: subject.name } : null}
           courseField={coursePicker}
-          students={pickerStudents.map(toPickerStudent)}
-          ineligibleIds={ineligibleIds}
-          emptyStudentsText={subject ? `ยังไม่มีนักศึกษาในสาขา ${subject.department.name}` : 'เลือกรายวิชาก่อน'}
+          students={candidates}
+          emptyStudentsText="ยังไม่มีผู้ใช้ในระบบ"
           onClose={leave} onSubmit={save}
           initial={group ? {
             name: group.name,
-            memberships: group.members.flatMap((member) => member.student
-              ? [{ studentId: member.student.id, roleId: toRoleCode(member.role.code), position: member.position ?? '' }]
-              : []),
+            memberships: group.members.map((member) => ({
+              userId: member.user.id,
+              roleId: toRoleCode(member.role.code),
+              position: member.position ?? '',
+            })),
           } : undefined} />
       )}
     </Stack>

@@ -14,7 +14,6 @@ import {
   Typography,
 } from "@mui/material";
 import {
-  DataGrid,
   type GridColDef,
   type GridRenderCellParams,
 } from "@mui/x-data-grid";
@@ -37,66 +36,52 @@ import { softCard } from "@/theme/surfaces";
 import { dataGridSx } from "@/theme/dataGrid";
 import { EVAL_MODE_META, type EvaluationMode } from "@/data/academicData";
 import { DRAFT_STATUS_CODE, toCourseAssessmentType, type CourseDto } from "@/models";
-import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import {
-  deleteCourse,
-  fetchCourses,
-  selectCourseError,
-  selectCourses,
-  selectCoursesStatus,
-} from "@/redux/slices/courseSlice";
+import { useAppDispatch } from "@/redux/hooks";
+import { deleteCourse } from "@/redux/slices/courseSlice";
+import * as courseService from "@/services/courseService";
+import { listDepartments } from "@/services/organizationService";
+import DataTable from "@/components/common/DataTable";
+import PageSkeleton from "@/components/common/PageSkeleton";
+import { useDebounced, useServerTable } from "@/components/common/useServerTable";
 
 type Subject = CourseDto;
 const isDraft = (course: CourseDto) => course.status.code === DRAFT_STATUS_CODE;
 
 export default function CoursesPage() {
   const dispatch = useAppDispatch();
-  const subjects = useAppSelector(selectCourses);
-  const loadStatus = useAppSelector(selectCoursesStatus);
-  const loadError = useAppSelector(selectCourseError);
   const router = useRouter();
+  // ตัวเลือกสาขาในตัวกรอง — โหลดแยก เพราะตารางมีแค่หน้าที่แสดง
+  const [departments, setDepartments] = React.useState<{ id: string; name: string }[]>([]);
   React.useEffect(() => {
-    void dispatch(fetchCourses());
-  }, [dispatch]);
-  // ตัวเลือกสาขาในตัวกรอง — เอาเฉพาะสาขาที่มีรายวิชาอยู่จริง
-  const departments = React.useMemo(
-    () =>
-      Array.from(
-        new Map(subjects.map((s) => [s.department.id, s.department])).values(),
-      ).sort((a, b) => a.name.localeCompare(b.name, "th")),
-    [subjects],
-  );
+    void listDepartments()
+      .then((items) => setDepartments([...items].sort((a, b) => a.name.localeCompare(b.name, "th"))))
+      .catch(() => setDepartments([]));
+  }, []);
   const [search, setSearch] = React.useState("");
   const [dept, setDept] = React.useState("all");
   const [status, setStatus] = React.useState("all");
   const [mode, setMode] = React.useState("all");
+  const keyword = useDebounced(search.trim());
 
-
-
-  const rows = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return subjects.filter(
-      (s) =>
-        (dept === "all" || s.department.id === dept) &&
-        (status === "all" || (status === "draft") === isDraft(s)) &&
-        (mode === "all" || toCourseAssessmentType(s.assessment_type) === mode) &&
-        (q === "" ||
-          s.course_code.toLowerCase().includes(q) ||
-          s.name.toLowerCase().includes(q) ||
-          s.description?.toLowerCase().includes(q)),
-    );
-  }, [subjects, search, dept, status, mode]);
-
-  const summary = React.useMemo(
-    () => ({
-      total: subjects.length,
-      published: subjects.filter((s) => !isDraft(s)).length,
-      groupMode: subjects.filter((s) => toCourseAssessmentType(s.assessment_type) !== "individual")
-        .length,
-      drafts: subjects.filter(isDraft).length,
-    }),
-    [subjects],
+  // ดึงเฉพาะหน้าที่แสดง — ค้นหา กรอง เรียง ทำที่ server
+  const table = useServerTable(
+    (query) =>
+      courseService.listPage({
+        ...query,
+        keyword: keyword || undefined,
+        department_id: dept === "all" ? undefined : dept,
+        status_code: status === "all" ? undefined : status === "draft" ? DRAFT_STATUS_CODE : "ACTIVE",
+        assessment_type: mode === "all" ? undefined : mode,
+      }),
+    { keyword, dept, status, mode },
+    { defaultSort: [{ field: "course_code", sort: "asc" }] },
   );
+  const summary = {
+    total: table.result?.summary.total ?? 0,
+    published: table.result?.summary.published ?? 0,
+    groupMode: table.result?.summary.group_mode ?? 0,
+    drafts: table.result?.summary.drafts ?? 0,
+  };
 
   const openAdd = () => router.push('/academic-data/courses/add');
   const openEdit = (item: Subject) => router.push(`/academic-data/courses/edit/${encodeURIComponent(item.id)}`);
@@ -112,6 +97,7 @@ export default function CoursesPage() {
       return;
     try {
       await dispatch(deleteCourse(subject.id)).unwrap();
+      table.reload();
     } catch (message) {
       await alert.error("ลบไม่สำเร็จ", String(message));
       return;
@@ -129,7 +115,7 @@ export default function CoursesPage() {
         align: "center",
         headerAlign: "center",
         // ลำดับนับ 1 ใหม่ทุกหน้า (index ของ DataGrid นับใหม่ตามหน้าที่แสดง)
-        renderCell: (params: GridRenderCellParams<Subject>) => params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
+        renderCell: (params: GridRenderCellParams<Subject>) => table.pagination.page * table.pagination.pageSize + params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
       },
       {
         field: "course_code",
@@ -322,6 +308,8 @@ export default function CoursesPage() {
     setSearch("");
   };
 
+  if (table.initialLoading) return <PageSkeleton variant="list" />;
+
   return (
     <Stack spacing={2.5}>
       <PageHeader
@@ -385,7 +373,7 @@ export default function CoursesPage() {
           }}
         >
           <Typography variant="subtitle2">
-            รายการรายวิชา {rows.length} รายการ
+            รายการรายวิชา {table.total} รายการ
           </Typography>
           <FilterBar
             align="right"
@@ -437,23 +425,15 @@ export default function CoursesPage() {
             active={filtersActive}
           />
         </Box>
-        {loadStatus === "failed" && (
-          <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
+        {table.error && (
+          <Alert severity="error" sx={{ mb: 2 }}>{table.error}</Alert>
         )}
-        <DataGrid<Subject>
-          rows={rows}
-          loading={loadStatus === "loading"}
+        <DataTable<Subject>
+          {...table.gridProps}
           columns={columns}
           getRowId={(row) => row.id}
-          disableRowSelectionOnClick
           pageSizeOptions={[10, 25, 50]}
-          localeText={{
-            noRowsLabel: filtersActive ? "ไม่พบรายวิชาที่ตรงกับเงื่อนไขการค้นหา" : "ยังไม่มีข้อมูลรายวิชา",
-          }}
-          initialState={{
-            pagination: { paginationModel: { pageSize: 10, page: 0 } },
-            sorting: { sortModel: [{ field: "course_code", sort: "asc" }] },
-          }}
+          noRowsLabel={filtersActive ? "ไม่พบรายวิชาที่ตรงกับเงื่อนไขการค้นหา" : "ยังไม่มีข้อมูลรายวิชา"}
           columnHeaderHeight={64}
           rowHeight={64}
           sx={dataGridSx}

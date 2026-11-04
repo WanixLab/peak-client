@@ -91,7 +91,6 @@ export default function SemesterFormDialog({
             required
             type="date"
             errorMessage={errors.start?.message}
-            helperText="รูปแบบ YYYY-MM-DD"
           />
           <RHFText
             control={control}
@@ -100,7 +99,6 @@ export default function SemesterFormDialog({
             required
             type="date"
             errorMessage={errors.end?.message}
-            helperText="รูปแบบ YYYY-MM-DD"
           />
         </Stack>
       </Stack>

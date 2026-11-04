@@ -1,210 +1,131 @@
 'use client';
 
 import * as React from 'react';
-import {
-  Avatar,
-  AvatarGroup,
-  Box,
-  Card,
-  CardContent,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Avatar, AvatarGroup, Box, Card, Divider, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
-import GroupsIcon from '@mui/icons-material/Groups';
-import PeopleIcon from '@mui/icons-material/People';
-import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import { softCardHover } from '@/theme/surfaces';
+import { groupRoleColor, groupRolesConfig, type GroupRoleCode } from '@/config';
 import type { GroupDto } from '@/models';
-import { STUDENT_GROUP_ROLES } from '@/components/academic-data/StudentMembersPicker';
+
+type GroupMember = GroupDto['members'][number];
+
+const ROLE_ORDER: GroupRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
 
 const initials = (name: string) =>
-  name
-    .split(' ')
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  name.replace(/^(นาย|นางสาว|นาง)\s*/, '').split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 
-/** สมาชิกทุกคนใช้สีฟ้าเดียวกัน (สีของนักศึกษาในระบบ) */
-const MEMBER_AVATAR = { bg: '#dbeafe', color: ACCENT.blue };
+const memberName = (m: GroupMember) => m.student?.name ?? m.user.name;
+const memberCode = (m: GroupMember) => m.student?.student_code ?? m.user.username;
+const roleLabel = (code: string) => groupRolesConfig[code as GroupRoleCode]?.label ?? code;
 
-/** การ์ดสรุปหนึ่งกลุ่ม — แสดงสมาชิกและจำนวนตามบทบาท พร้อมปุ่มแก้ไข/ลบ */
-export default function GroupCard({
-  group,
-  canManage = true,
-  showCourse = false,
-  onEdit,
-  onDelete,
-}: {
+/** เรียงที่ปรึกษา หัวหน้า แล้วสมาชิก */
+const sortByRole = (members: GroupMember[]) =>
+  [...members].sort((a, b) => ROLE_ORDER.indexOf(a.role.code as GroupRoleCode) - ROLE_ORDER.indexOf(b.role.code as GroupRoleCode));
+
+/** อวาตาร์ซ้อน — ใช้รูปโปรไฟล์ ไม่มีรูปใช้อักษรย่อสีตามบทบาท */
+export function MemberAvatars({ members, max, size }: { members: GroupMember[]; max: number; size: number }) {
+  return (
+    <AvatarGroup
+      max={max}
+      sx={{
+        justifyContent: 'flex-start',
+        '& .MuiAvatar-root': { width: size, height: size, fontSize: size * 0.4, fontWeight: 600, border: '2px solid', borderColor: 'background.paper' },
+      }}
+    >
+      {sortByRole(members).map((m) => {
+        const color = groupRoleColor(m.role.code);
+        return (
+          <Tooltip key={m.id} title={`${memberName(m)} (${memberCode(m)}), ${roleLabel(m.role.code)}`}>
+            <Avatar src={m.user.profile_url || undefined} alt={memberName(m)} sx={{ bgcolor: alpha(color, 0.14), color }}>
+              {initials(memberName(m))}
+            </Avatar>
+          </Tooltip>
+        );
+      })}
+    </AvatarGroup>
+  );
+}
+
+/** จำนวนตามบทบาท แสดงเป็นจุดสีกับข้อความ */
+export function RoleSummary({ members }: { members: GroupMember[] }) {
+  const counts = members.reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.role.code]: (acc[m.role.code] ?? 0) + 1 }), {});
+  return (
+    <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, alignItems: 'center' }}>
+      {ROLE_ORDER.filter((code) => counts[code]).map((code) => (
+        <Stack key={code} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+          <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: groupRoleColor(code) }} />
+          <Typography variant="caption" color="text.secondary">
+            {roleLabel(code)} <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>{counts[code]}</Box>
+          </Typography>
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
+
+export function GroupActions({ group, onEdit, onDelete }: { group: GroupDto; onEdit: () => void; onDelete: () => void }) {
+  return (
+    <Stack direction="row" sx={{ flexShrink: 0, mr: -0.75 }}>
+      <Tooltip title="แก้ไข">
+        <IconButton size="small" aria-label={`แก้ไขกลุ่ม ${group.name}`} onClick={onEdit}
+          sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.1) } }}>
+          <EditIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      <Tooltip title="ลบ">
+        <IconButton size="small" aria-label={`ลบกลุ่ม ${group.name}`} onClick={onDelete}
+          sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) } }}>
+          <DeleteIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+    </Stack>
+  );
+}
+
+type Props = {
   group: GroupDto;
   canManage?: boolean;
-  /** แสดงรายวิชาใต้ชื่อกลุ่ม — ใช้ตอนหน้ารายการแสดงกลุ่มของทุกรายวิชา */
+  /** แสดงรายวิชาของกลุ่ม — ใช้ตอนหน้ารายการแสดงกลุ่มของทุกรายวิชา */
   showCourse?: boolean;
   onEdit: () => void;
   onDelete: () => void;
-}) {
+};
+
+/** การ์ดสรุปหนึ่งกลุ่ม — ชื่อกลุ่ม สมาชิก และจำนวนตามบทบาท */
+export default function GroupCard({ group, canManage = true, showCourse = false, onEdit, onDelete }: Props) {
   const members = group.members;
-  const roleCounts = members.reduce<Record<string, number>>(
-    (counts, member) => ({
-      ...counts,
-      [member.role.code]: (counts[member.role.code] ?? 0) + 1,
-    }),
-    {},
-  );
-
   return (
-    <Card
-      sx={[
-        softCardHover,
-        {
-          height: '100%',
-          position: 'relative',
-          overflow: 'hidden',
-
-
-        },
-      ]}
-    >
-      <CardContent sx={{ p: { xs: 2.25, sm: 2.5 }, height: '100%', display: 'flex', flexDirection: 'column', '&:last-child': { pb: { xs: 2.25, sm: 2.5 } } }}>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', mb: 2 }}>
-          <Avatar
-            variant="rounded"
-            sx={{
-              background: alpha(ACCENT.violet, 0.12),
-              color: ACCENT.violet,
-              width: 48,
-              height: 48,
-              borderRadius: 2.25,
-              boxShadow: `inset 0 0 0 1px ${alpha(ACCENT.violet, 0.15)}`,
-            }}
-          >
-            <GroupsIcon />
-          </Avatar>
-          <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-            <Typography
-              variant="subtitle1"
-              sx={{
-                fontWeight: 600,
-                lineHeight: 1.6, minHeight: '3.2em',
-                display: '-webkit-box',
-                WebkitBoxOrient: 'vertical',
-                WebkitLineClamp: 2,
-                overflow: 'hidden',
-              }}
-            >
-              {group.name}
+    <Card sx={[softCardHover, { height: '100%', display: 'flex', flexDirection: 'column' }]}>
+      <Stack direction="row" spacing={1} sx={{ px: 2.5, pt: 2.25, pb: 2, alignItems: 'flex-start' }}>
+        <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.4 }} noWrap title={group.name}>
+            {group.name}
+          </Typography>
+          {showCourse && (
+            <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+              {group.course.code} {group.course.name}
             </Typography>
-            {showCourse && (
-              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-                {group.course.code} — {group.course.name}
-              </Typography>
-            )}
-          </Box>
-          {canManage && <Stack direction="row" spacing={0.25}>
-            <Tooltip title="แก้ไข">
-              <IconButton
-                size="small"
-                aria-label={`แก้ไขกลุ่ม ${group.name}`}
-                onClick={onEdit}
-                sx={{
-                  color: 'text.secondary',
-                  '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) },
-                }}
-              >
-                <EditIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="ลบ">
-              <IconButton
-                size="small"
-                aria-label={`ลบกลุ่ม ${group.name}`}
-                onClick={onDelete}
-                sx={{
-                  color: 'text.secondary',
-                  '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) },
-                }}
-              >
-                <DeleteIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          </Stack>}
-        </Stack>
-
-        <Box
-          sx={{
-            p: 2, flexGrow: 1,
-            borderRadius: 1.5,
-            bgcolor: 'action.hover',
-          }}
-        >
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.25 }}
-          >
-            <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-              สมาชิกในทีม
-            </Typography>
-            <Chip
-              size="sm"
-              variant="plain"
-              icon={PeopleIcon}
-              color={ACCENT.violet}
-              label={`${members.length} คน`}
-            />
-          </Stack>
-          {members.length === 0 && <Typography color="text.secondary" sx={{ mb: 2 }}>ยังไม่มีสมาชิกในทีม</Typography>}
-          <AvatarGroup
-            max={5}
-            sx={{
-              justifyContent: 'flex-start',
-              mb: 1.5,
-              '& .MuiAvatar-root': {
-                width: 34,
-                height: 34,
-                fontSize: 12,
-                fontWeight: 700,
-                border: '3px solid',
-                borderColor: 'background.paper',
-                boxShadow: '0 0 0 1px rgba(109, 40, 217, 0.08)',
-                bgcolor: MEMBER_AVATAR.bg,
-                color: MEMBER_AVATAR.color,
-              },
-            }}
-          >
-            {members.map((member) => {
-              const color = MEMBER_AVATAR;
-              return (
-                <Tooltip key={member.id} title={`${member.student?.name ?? member.user.name} (${member.student?.student_code ?? member.user.username})`}>
-                  <Avatar sx={{ bgcolor: color.bg, color: color.color }}>
-                    {initials(member.student?.name ?? member.user.name)}
-                  </Avatar>
-                </Tooltip>
-              );
-            })}
-          </AvatarGroup>
-          <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75 }}>
-            {Object.entries(roleCounts).map(([role, count]) => {
-              const meta = STUDENT_GROUP_ROLES[role as keyof typeof STUDENT_GROUP_ROLES];
-              return meta ? (
-                <Chip
-                  key={role}
-                  size="sm"
-                  variant="plain"
-                  color={meta.color}
-                  label={`${meta.label} ${count}`}
-                />
-              ) : null;
-            })}
-          </Stack>
+          )}
         </Box>
-      </CardContent>
+        {canManage && <GroupActions group={group} onEdit={onEdit} onDelete={onDelete} />}
+      </Stack>
+      <Divider />
+      <Stack spacing={1.5} sx={{ px: 2.5, py: 2, flexGrow: 1 }}>
+        {members.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">ยังไม่มีสมาชิก</Typography>
+        ) : (
+          <>
+            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+              <MemberAvatars members={members} max={6} size={30} />
+              <Typography variant="body2" color="text.secondary">{members.length} คน</Typography>
+            </Stack>
+            <RoleSummary members={members} />
+          </>
+        )}
+      </Stack>
     </Card>
   );
 }

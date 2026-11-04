@@ -18,7 +18,7 @@ export interface GroupRefDto {
 
 export interface CourseGroupMemberDto {
   id: string;
-  user: { id: string; username: string; name: string; email: string };
+  user: { id: string; username: string; name: string; email: string; profile_url?: string | null };
   /** Student profile of the account — `null` when the account is not a student. */
   student: { id: string; student_code: string; name: string } | null;
   role: GroupRefDto;
