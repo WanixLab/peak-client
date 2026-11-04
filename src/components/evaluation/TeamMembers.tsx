@@ -4,6 +4,7 @@ import { Avatar, Box, Stack, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import type { MyEvaluationTargetMemberDto } from '@/models';
+import { RADIUS } from '@/theme/surfaces';
 import { ACCENT } from '@/theme/accents';
 
 const LEADER = 'LEADER';
@@ -36,7 +37,7 @@ export default function TeamMembers({ members, compact = false }: { members: MyE
         const leader = member.role === LEADER;
         const color = leader ? ACCENT.amber : ACCENT.violet;
         return (
-          <Stack key={member.user_id} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1, borderRadius: 2.25, border: '1px solid', borderColor: 'divider', minWidth: 0 }}>
+          <Stack key={member.user_id} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1, borderRadius: RADIUS.card, border: '1px solid', borderColor: 'divider', minWidth: 0 }}>
             <Avatar sx={{ width: 34, height: 34, fontSize: 14, fontWeight: 700, bgcolor: alpha(color, 0.14), color }}>{initial(member.name)}</Avatar>
             <Box sx={{ minWidth: 0 }}>
               <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>

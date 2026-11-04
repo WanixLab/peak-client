@@ -9,6 +9,15 @@ import { componentsConfig } from '@/config';
 export const SHADOW = componentsConfig.shadow;
 
 /**
+ * Shared corner radii (theme units) for content inside cards — tiles, panels,
+ * icon badges — and for small pill/badge labels. Use instead of ad-hoc values.
+ */
+export const RADIUS = {
+  card: componentsConfig.card.radius,
+  chip: componentsConfig.chip.sizes.sm.radius,
+} as const;
+
+/**
  * Borderless card with the shared soft shadow — the standard "home style"
  * surface. Pass directly as a `Card`'s `sx` (it's a theme callback):
  * `sx={softCard}`.

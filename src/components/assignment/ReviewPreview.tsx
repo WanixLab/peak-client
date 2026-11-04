@@ -2,6 +2,7 @@
 
 import { Avatar, Box, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import { RADIUS } from '@/theme/surfaces';
 import type { IconType } from './formKit';
 
 export function ReviewFlowNode({
@@ -23,7 +24,7 @@ export function ReviewFlowNode({
         p: 1.5,
         border: '1px solid',
         borderColor: alpha(color, 0.16),
-        borderRadius: 1.5,
+        borderRadius: RADIUS.card,
         background: alpha(color, 0.05),
       }}
     >

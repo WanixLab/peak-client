@@ -26,7 +26,7 @@ import { answerProgress, progressPercent, statusOf, scheduleOf, evaluationDate a
 import { useMyEvaluations } from './useMyEvaluations';
 import TeamMembers from './TeamMembers';
 import { ACCENT } from '@/theme/accents';
-import { softCard } from '@/theme/surfaces';
+import { softCard, RADIUS } from '@/theme/surfaces';
 
 const PAGE_SIZE = 6;
 const statusMeta = {
@@ -143,14 +143,14 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
             <CardContent sx={{ p: 2.5, height: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Avatar variant="rounded" sx={{ bgcolor: alpha(ACCENT.violet, 0.09), color: ACCENT.violet }}>{task.target.type === 'group' ? <GroupsOutlinedIcon /> : <PersonOutlineIcon />}</Avatar><Chip label={meta.label} color={meta.color} size="sm" /></Stack>
               <Chip label={task.category} color={task.color} size="sm" /><Box><Typography variant="caption" color="text.secondary">{task.assignment.course}</Typography><Typography variant="h6" sx={{ fontSize: 17, fontWeight: 700, mt: 0.5, lineHeight: 1.5 }}>{task.assignment.title}</Typography></Box>
-              <Box sx={{ px: 1.5, py: 1.25, borderRadius: 1.25, bgcolor: 'action.hover' }}>
+              <Box sx={{ px: 1.5, py: 1.25, borderRadius: RADIUS.card, bgcolor: 'action.hover' }}>
                 <Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'นักศึกษาที่รับการประเมิน'}</Typography>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>{task.target.code ? `${task.target.code} · ` : ''}{task.target.name}</Typography>
                 {task.target.type === 'group' && task.target.members && <Box sx={{ mt: 1 }}><TeamMembers members={task.target.members} compact /></Box>}
                 {!task.is_mine && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>ผู้ประเมิน · {task.evaluator_name}</Typography>}
               </Box>
               <Typography variant="body2" color="text.secondary">{task.assignment.form_version.name} · v{task.assignment.form_version.version_no}</Typography><Typography variant="caption" color="text.secondary">{task.assignment.form_version.draft.sections.length} ส่วน · {total} คำถาม · ประมาณ {task.minutes} นาที</Typography>
-              <Box sx={{ mt: 'auto' }}><Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.75 }}><Typography variant="caption" color="text.secondary">{answers.required && status !== 'submitted' ? `ข้อบังคับ ${answers.requiredAnswered}/${answers.required} · ตอบแล้ว ${rated}/${total} ข้อ` : `ตอบแล้ว ${rated}/${total} ข้อ`}</Typography><Typography variant="caption" sx={{ fontWeight: 700 }}>{progress}%</Typography></Stack><LinearProgress variant="determinate" value={progress} sx={{ height: 5, borderRadius: 1.5, bgcolor: alpha(meta.color, 0.1), '& .MuiLinearProgress-bar': { bgcolor: meta.color } }} /></Box>
+              <Box sx={{ mt: 'auto' }}><Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.75 }}><Typography variant="caption" color="text.secondary">{answers.required && status !== 'submitted' ? `ข้อบังคับ ${answers.requiredAnswered}/${answers.required} · ตอบแล้ว ${rated}/${total} ข้อ` : `ตอบแล้ว ${rated}/${total} ข้อ`}</Typography><Typography variant="caption" sx={{ fontWeight: 700 }}>{progress}%</Typography></Stack><LinearProgress variant="determinate" value={progress} sx={{ height: 5, borderRadius: RADIUS.card, bgcolor: alpha(meta.color, 0.1), '& .MuiLinearProgress-bar': { bgcolor: meta.color } }} /></Box>
               <Divider />
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: soon || (schedule === 'closed' && status !== 'submitted') ? 'warning.main' : 'text.secondary' }}><EventOutlinedIcon sx={{ fontSize: 17 }} /><Typography variant="caption">{schedule === 'upcoming' ? `เปิด ${formatDate(task.assignment.start_at)}` : `กำหนดส่ง ${formatDate(task.assignment.due_at)}`}{status !== 'submitted' && (schedule === 'closed' ? ' · ปิดรับแล้ว' : soon ? ' · ใกล้ครบกำหนด' : '')}</Typography></Stack>
               <Button fullWidth variant={editable ? 'solid' : 'outlined'} color={ACCENT.violet} endIcon={editable ? ArrowForwardIcon : VisibilityOutlinedIcon} onClick={() => router.push(`${detailPath}/${task.id}`)}>{editable ? status === 'draft' ? 'ประเมินต่อ' : 'เริ่มประเมิน' : status === 'submitted' ? 'ดูการประเมินที่ส่งแล้ว' : 'ดูรายละเอียด'}</Button>
