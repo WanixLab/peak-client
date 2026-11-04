@@ -34,6 +34,29 @@ export async function list(): Promise<CourseDto[]> {
   }
 }
 
+export interface CourseSummary {
+  total: number;
+  published: number;
+  group_mode: number;
+  drafts: number;
+}
+export interface CoursePageQuery {
+  page: number;
+  page_size: number;
+  keyword?: string;
+  department_id?: string;
+  status_code?: string;
+  assessment_type?: string;
+  sort_field?: string;
+  sort_dir?: 'asc' | 'desc';
+}
+
+/** GET /courses — one page only (the courses table); `summary` counts every active course. */
+export async function listPage(query: CoursePageQuery): Promise<PagedResult<CourseDto> & { summary: CourseSummary }> {
+  const response = await apiClient.get<ApiEnvelope<PagedResult<CourseDto> & { summary: CourseSummary }>>('/courses', { query: { ...query } });
+  return response.data;
+}
+
 /** GET /courses/:id */
 export async function get(id: string): Promise<CourseDto> {
   const res = await apiClient.get<ApiEnvelope<CourseDto>>(`/courses/${id}`);

@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { toBE } from '@/utils/buddhistYear';
 
 // --- ปีการศึกษา --------------------------------------------------------------
 
 /**
- * Validation ของฟอร์มปีการศึกษา — `year` จำเป็นและต้องไม่ซ้ำกับปีที่มีอยู่แล้ว
+ * Validation ของฟอร์มปีการศึกษา — ผู้ใช้กรอกเป็น พ.ศ. (`existingYears`/`initial` ต้องเป็น พ.ศ. ด้วย)
+ * แล้วค่อยแปลงเป็น ค.ศ. ตอนบันทึก — `year` จำเป็นและต้องไม่ซ้ำกับปีที่มีอยู่แล้ว
  * (ยกเว้นค่าเดิมของตัวเอง เพื่อให้แก้ไขในที่เดิมได้)
  */
 export const buildYearFormSchema = (existingYears: string[], initial?: string) =>
@@ -13,8 +15,8 @@ export const buildYearFormSchema = (existingYears: string[], initial?: string) =
       .trim()
       .min(1, 'กรุณากรอกปีการศึกษา')
       .refine(
-        (value) => /^\d{4}$/.test(value) && Number(value) >= 1900 && Number(value) <= 2300,
-        'กรุณากรอกปี ค.ศ. 4 หลัก (1900–2300)',
+        (value) => /^\d{4}$/.test(value) && Number(value) >= 2443 && Number(value) <= 2843,
+        'กรุณากรอกปี พ.ศ. 4 หลัก เช่น 2569',
       )
       .refine(
         (value) => value === initial || !existingYears.includes(value),
@@ -59,16 +61,16 @@ export const buildAcademicPeriodSchema = (existingYears: string[], initial?: str
         labels.add(semester.label);
       });
 
-      // ปีของวันเริ่ม/วันสิ้นสุดต้องตรงกับปีการศึกษา (ค.ศ.) — เช็คเมื่อกรอกปีครบ 4 หลักแล้วเท่านั้น
+      // ปีของวันเริ่ม/วันสิ้นสุด (ค.ศ. ในค่าวันที่) ต้องตรงกับปีการศึกษา (พ.ศ.) — เช็คเมื่อกรอกปีครบ 4 หลักแล้วเท่านั้น
       if (/^\d{4}$/.test(data.year)) {
         data.semesters.forEach((semester, index) => {
           (['start', 'end'] as const).forEach((field) => {
             const date = semester[field];
-            if (date && date.slice(0, 4) !== data.year) {
+            if (date && String(toBE(date.slice(0, 4))) !== data.year) {
               context.addIssue({
                 code: 'custom',
                 path: ['semesters', index, field],
-                message: `ปีต้องตรงกับปีการศึกษา ${data.year}`,
+                message: `ปีต้องตรงกับปีการศึกษา พ.ศ. ${data.year}`,
               });
             }
           });

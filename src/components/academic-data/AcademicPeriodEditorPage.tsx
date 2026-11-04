@@ -32,6 +32,7 @@ import {
 import { buildAcademicPeriodSchema, type AcademicPeriodFormValues } from '@/components/validate/academicTermForm';
 import { RHFSelect, RHFText } from './formKit';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
+import { toBE, toCE } from '@/utils/buddhistYear';
 
 const TERM_LABELS = ['ภาคเรียนที่ 1', 'ภาคเรียนที่ 2', 'ภาคฤดูร้อน'];
 const emptySemester = (label = TERM_LABELS[0]) => ({ id: '', label, start: '', end: '' });
@@ -47,8 +48,8 @@ export default function AcademicPeriodEditorPage({ mode, semester = false }: {
   const status = useAppSelector(selectAcademicTermsStatus);
   const error = useAppSelector(selectAcademicTermError);
   const yearOfId = years.find((item) => item.id === id || item.semesters.some((term) => term.id === id));
-  useBreadcrumbLabel(id, yearOfId ? `ปีการศึกษา ${yearOfId.year}` : undefined);
-  useBreadcrumbLabel(year, year ? `ปีการศึกษา ${year}` : undefined);
+  useBreadcrumbLabel(id, yearOfId ? `ปีการศึกษา ${toBE(yearOfId.year)}` : undefined);
+  useBreadcrumbLabel(year, year ? `ปีการศึกษา ${toBE(year)}` : undefined);
   // Refetch on open so the duplicate-year check sees the latest list; wait for
   // this fetch rather than rendering the form from a list loaded earlier.
   const [fetched, setFetched] = React.useState(false);
@@ -80,8 +81,8 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
   const router = useRouter();
   // route add/edit ถูกกันจากส่วนกลางแล้ว — เช็กซ้ำใน handler ก่อนยิง mutation อีกชั้น
   const { canManage } = usePagePermission();
-  const initialYear = initial ? String(initial.year) : undefined;
-  const schema = React.useMemo(() => buildAcademicPeriodSchema(years.map((item) => String(item.year)), initialYear), [years, initialYear]);
+  const initialYear = initial ? String(toBE(initial.year)) : undefined;
+  const schema = React.useMemo(() => buildAcademicPeriodSchema(years.map((item) => String(toBE(item.year))), initialYear), [years, initialYear]);
   const initialSemesters = (initial?.semesters ?? []).map((term) => ({ id: term.id, label: term.name, start: term.start_date, end: term.end_date }));
   // Keep names saved outside the standard labels selectable for their own row.
   const labelOptions = [...TERM_LABELS, ...initialSemesters.map((term) => term.label).filter((label) => !TERM_LABELS.includes(label))];
@@ -121,7 +122,7 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
     if (!canManage) return;
     if (!(await alert.confirm('ยืนยันการบันทึก?', `บันทึกปีการศึกษา ${input.year} พร้อมภาคเรียน ${input.semesters.length} รายการใช่หรือไม่`, { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' }))) return;
     const payload = {
-      year: Number(input.year),
+      year: toCE(input.year),
       semesters: input.semesters.map((term) => ({ ...(term.id ? { id: term.id } : {}), name: term.label, start_date: term.start, end_date: term.end })),
     };
     try {
@@ -131,7 +132,7 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
       await alert.error('บันทึกไม่สำเร็จ', String(message));
       return;
     }
-    await alert.success('บันทึกสำเร็จ', `บันทึกปีการศึกษา ${payload.year} และภาคเรียนเรียบร้อยแล้ว`);
+    await alert.success('บันทึกสำเร็จ', `บันทึกปีการศึกษา ${input.year} และภาคเรียนเรียบร้อยแล้ว`);
     back();
   });
 
@@ -149,17 +150,17 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
           <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
               <Box sx={{ flex: 1 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>01 · ข้อมูลปีการศึกษา</Typography>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>01 ข้อมูลปีการศึกษา</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>ภาคเรียนด้านล่างทั้งหมดจะอยู่ภายใต้ปีการศึกษานี้</Typography>
               </Box>
-              <RHFText control={control} name="year" label="ปีการศึกษา (ค.ศ.)" required placeholder="เช่น 2026" errorMessage={errors.year?.message} helperText="ระบุปีการศึกษาที่ต้องการจัดการ" sx={{ maxWidth: { md: 320 } }} />
+              <RHFText control={control} name="year" label="ปีการศึกษา (พ.ศ.)" required placeholder="เช่น 2569" errorMessage={errors.year?.message} helperText="กรอกเป็น พ.ศ. ระบบจะบันทึกเป็น ค.ศ. ให้อัตโนมัติ" sx={{ maxWidth: { md: 320 } }} />
             </Stack>
           </Card>
           <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 2.5 }}>
               <Box>
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>02 · ภาคเรียนในปีการศึกษา</Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>02 ภาคเรียนในปีการศึกษา</Typography>
                   <Chip size="sm" variant="plain" color={ACCENT.green} label={`${fields.length} รายการ`} />
                 </Stack>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>กำหนดภาคเรียนและช่วงวันที่ หรือเพิ่มภาคเรียนภายหลังได้</Typography>

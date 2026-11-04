@@ -38,11 +38,11 @@ export function ReviewFlowNode({
         <Box sx={{ minWidth: 0 }}>
           <Typography
             variant="caption"
-            sx={{ display: 'block', color, fontWeight: 700, lineHeight: 1.2, mb: 0.35 }}
+            sx={{ display: 'block', color, lineHeight: 1.2, mb: 0.35 }}
           >
             {label}
           </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap title={value}>
+          <Typography variant="body2"  noWrap title={value}>
             {value}
           </Typography>
         </Box>

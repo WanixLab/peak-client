@@ -34,6 +34,25 @@ export async function list(): Promise<StudentDto[]> {
   }
 }
 
+export interface StudentPageResult extends PagedResult<StudentDto> {
+  summary: { total: number; departments: number; grouped: number; ungrouped: number };
+  filter_options: { departments: { id: string; name: string }[]; admission_years: number[] };
+}
+
+/** GET /students — one page only (the students table). */
+export async function listPage(query: {
+  page: number;
+  page_size: number;
+  keyword?: string;
+  department_id?: string;
+  admission_year?: number;
+  sort_field?: string;
+  sort_dir?: 'asc' | 'desc';
+}): Promise<StudentPageResult> {
+  const response = await apiClient.get<ApiEnvelope<StudentPageResult>>('/students', { query: { ...query } });
+  return response.data;
+}
+
 /** GET /students/:id */
 export async function get(id: string): Promise<StudentDto> {
   const res = await apiClient.get<ApiEnvelope<StudentDto>>(`/students/${id}`);

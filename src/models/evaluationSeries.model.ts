@@ -9,7 +9,7 @@
 import type { RefDto } from './api.model';
 
 /** How the rounds are combined into one total. */
-export type SeriesScoreMethod = 'SUM' | 'AVERAGE' | 'WEIGHTED';
+export type SeriesScoreMethod = 'SUM' | 'AVERAGE' | 'WEIGHTED_SUM' | 'WEIGHTED';
 
 export interface EvaluationSeriesDto {
   id: string;

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Box, Card, Stack, Typography } from "@mui/material";
-import type { GridColDef, GridPaginationModel } from "@mui/x-data-grid";
+import type { GridColDef, GridPaginationModel, GridSortModel } from "@mui/x-data-grid";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
 import DataTable, { orderColumn } from "@/components/common/DataTable";
@@ -14,7 +14,9 @@ import { softCard } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
 
 /** Rows per page in list mode. */
-export const LIST_PAGE_SIZE = 25;
+export const LIST_PAGE_SIZE = 10;
+/** Page sizes offered in list mode. */
+export const LIST_PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
 /**
  * List (table) view of forms or templates, the alternative to the card grid.
@@ -30,6 +32,10 @@ export default function FormListTable({
   renderActions,
   actionsWidth = 120,
   noRowsLabel,
+  pageSize = LIST_PAGE_SIZE,
+  onPageSizeChange,
+  sortModel,
+  onSortModelChange,
 }: {
   rows: FormDto[];
   total: number;
@@ -40,8 +46,13 @@ export default function FormListTable({
   renderActions?: (row: FormDto) => React.ReactNode;
   actionsWidth?: number;
   noRowsLabel: string;
+  pageSize?: number;
+  onPageSizeChange?: (pageSize: number) => void;
+  /** การเรียงจากหัวคอลัมน์ (เรียงที่ server) — ไม่ส่ง = กดเรียงไม่ได้ */
+  sortModel?: GridSortModel;
+  onSortModelChange?: (model: GridSortModel) => void;
 }) {
-  const offset = (page - 1) * LIST_PAGE_SIZE;
+  const offset = (page - 1) * pageSize;
   const columns = React.useMemo<GridColDef<FormDto>[]>(() => {
     const base: GridColDef<FormDto>[] = [
       orderColumn<FormDto>(offset),
@@ -50,8 +61,7 @@ export default function FormListTable({
         headerName: "ชื่อแบบฟอร์ม",
         flex: 1.6,
         minWidth: 220,
-        sortable: false,
-        renderCell: ({ row }) => (
+                renderCell: ({ row }) => (
           <Stack sx={{ minWidth: 0, justifyContent: "center", gap: 0.25 }}>
             <Typography
               variant="body2"
@@ -75,8 +85,7 @@ export default function FormListTable({
         field: "status",
         headerName: "สถานะ",
         width: 150,
-        sortable: false,
-        renderCell: ({ row }) => <FormPublicationStatus form={row} />,
+                renderCell: ({ row }) => <FormPublicationStatus form={row} />,
       },
       {
         field: "version",
@@ -95,23 +104,20 @@ export default function FormListTable({
         headerName: "หมวด",
         flex: 0.8,
         minWidth: 130,
-        sortable: false,
-        valueGetter: (_, row) => row.form_categories?.name ?? "ไม่ระบุ",
+                valueGetter: (_, row) => row.form_categories?.name ?? "ไม่ระบุ",
       },
       {
         field: "department",
         headerName: "หน่วยงาน",
         flex: 0.8,
         minWidth: 130,
-        sortable: false,
-        valueGetter: (_, row) => row.departments?.name ?? "ทุกหน่วยงาน",
+                valueGetter: (_, row) => row.departments?.name ?? "ทุกหน่วยงาน",
       },
       {
         field: "visibility",
         headerName: "การมองเห็น",
         width: 150,
-        sortable: false,
-        renderCell: ({ row }) => (
+                renderCell: ({ row }) => (
           <Stack
             direction="row"
             spacing={0.5}
@@ -132,8 +138,7 @@ export default function FormListTable({
         field: "updated_at",
         headerName: "แก้ไขล่าสุด",
         width: 160,
-        sortable: false,
-        valueGetter: (_, row) =>
+                valueGetter: (_, row) =>
           formatIsoDateTime(row.updated_at ?? row.created_at),
       },
     ];
@@ -157,7 +162,7 @@ export default function FormListTable({
 
   const pagination: GridPaginationModel = {
     page: page - 1,
-    pageSize: LIST_PAGE_SIZE,
+    pageSize,
   };
 
   return (
@@ -170,8 +175,15 @@ export default function FormListTable({
         rowCount={total}
         paginationMode="server"
         paginationModel={pagination}
-        pageSizeOptions={[LIST_PAGE_SIZE]}
-        onPaginationModelChange={(model) => onPageChange(model.page + 1)}
+        sortingMode="server"
+        sortModel={sortModel ?? []}
+        disableColumnSorting={!onSortModelChange}
+        onSortModelChange={onSortModelChange}
+        pageSizeOptions={onPageSizeChange ? LIST_PAGE_SIZE_OPTIONS : [pageSize]}
+        onPaginationModelChange={(model) => {
+          if (model.pageSize !== pageSize) onPageSizeChange?.(model.pageSize);
+          else onPageChange(model.page + 1);
+        }}
         onRowClick={onRowClick ? ({ row }) => onRowClick(row) : undefined}
         noRowsLabel={noRowsLabel}
         sx={onRowClick ? { "& .MuiDataGrid-row": { cursor: "pointer" } } : undefined}

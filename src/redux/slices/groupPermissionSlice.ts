@@ -79,7 +79,7 @@ function messageOf(err: unknown): string {
 
 export const fetchGroupPermissions = createAsyncThunk<
   { items: GroupPermissionListItemDto[]; totalCount: number },
-  { page: number; pageSize: number; keyword?: string },
+  { page: number; pageSize: number; keyword?: string; sortField?: string; sortDir?: 'asc' | 'desc' },
   { rejectValue: string }
 >('groupPermission/fetch', async (arg, { rejectWithValue }) => {
   try {
@@ -87,6 +87,8 @@ export const fetchGroupPermissions = createAsyncThunk<
       page: arg.page,
       page_size: arg.pageSize,
       keyword: arg.keyword || undefined,
+      sort_field: arg.sortField,
+      sort_dir: arg.sortDir,
     });
     return { items: paged.items, totalCount: paged.total_count };
   } catch (err) {

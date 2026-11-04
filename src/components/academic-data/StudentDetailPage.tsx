@@ -1,5 +1,6 @@
 'use client';
 
+import { toBeYear } from '@/components/validate/studentForm';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Alert, Avatar, Box, Card, CircularProgress, Divider, Grid, Stack, Typography } from '@mui/material';
@@ -120,7 +121,7 @@ export default function StudentDetailPage() {
             <Typography color="text.secondary" variant="body2">รหัสนักศึกษา {student.student_code}</Typography>
             <Stack direction="row" spacing={0.75} useFlexGap sx={{ mt: 0.75, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
               <Chip size="sm" variant="plain" label="นักศึกษา" color={studentTypeColor} />
-              <Chip size="sm" variant="plain" label={`เข้าศึกษาปี ${student.admission_year}`} color={ACCENT.violet} />
+              <Chip size="sm" variant="plain" label={`เข้าศึกษาปี ${toBeYear(student.admission_year)}`} color={ACCENT.violet} />
               <Chip size="sm" variant="plain" label={student.status.name} color={studentActive ? ACCENT.green : ACCENT.gray} />
             </Stack>
           </Box>
@@ -140,7 +141,7 @@ export default function StudentDetailPage() {
             ['ชื่อ-นามสกุล', student.name],
             ['คณะ', department?.faculty.name],
             ['ภาควิชา / สาขา', student.department.name],
-            ['ปีที่เข้าศึกษา (ค.ศ.)', String(student.admission_year)],
+            ['ปีที่เข้าศึกษา (พ.ศ.)', String(toBeYear(student.admission_year))],
             ['สถานะนักศึกษา', student.status.name],
             ['เพิ่มโดย', student.created_by],
             ['เพิ่มเมื่อ', formatDateTime(student.created_at)],

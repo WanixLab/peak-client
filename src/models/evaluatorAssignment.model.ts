@@ -38,6 +38,10 @@ export interface AssignmentEvaluatorCandidateDto {
   /** `users.id` */
   id: string;
   name: string;
+  /** Profile picture URL; `null`/missing = show initials. */
+  profile_url?: string | null;
+  /** Tasks this evaluator already submitted (assignment detail only). */
+  submitted_count?: number;
 }
 
 export type AssignmentTargetType = 'student' | 'group';
@@ -49,6 +53,8 @@ export interface AssignmentTargetCandidateDto {
   name: string;
   /** Student code; `null` for groups. */
   code: string | null;
+  /** Tasks already submitted for this target (assignment detail only). */
+  submitted_count?: number;
 }
 
 export interface AssignmentCandidatesDto {
@@ -104,7 +110,17 @@ export interface EvaluatorAssignmentDto {
   can_resubmit: boolean;
   max_attempts: number;
   /** Series this assignment is a round of; `null` = standalone. */
-  series: { id: string; code: string; name: string } | null;
+  series: {
+    id: string;
+    code: string;
+    name: string;
+    /** Planned number of rounds; `null` = open-ended. */
+    total_rounds?: number | null;
+    /** Rounds created so far. */
+    round_count?: number;
+    /** Rounds that already have a score. */
+    scored_round_count?: number;
+  } | null;
   round_no: number | null;
   weight: number | null;
   course: { id: string; course_code: string; name: string };
@@ -117,4 +133,28 @@ export interface EvaluatorAssignmentDto {
   topic_split: { evaluator_user_id: string; evaluator_name: string; topics: string[] }[];
   task_count: number;
   submitted_count: number;
+  /** Targets that already have a score. */
+  scored_target_count?: number;
+}
+
+/** One target's row in `GET /evaluator-assignment/:id/results`. */
+export interface AssignmentResultRowDto {
+  target: AssignmentTargetCandidateDto;
+  task_count: number;
+  submitted_count: number;
+  result: {
+    final_score: number | null;
+    max_score: number | null;
+    score_percent: number | null;
+    is_passed: boolean | null;
+    evaluator_count: number;
+    calculated_at: string | null;
+    details: Array<{
+      rubric_criteria_id: string;
+      label: string;
+      score: number | null;
+      max_score: number | null;
+      weight: number | null;
+    }>;
+  } | null;
 }

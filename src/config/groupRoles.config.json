@@ -1,0 +1,5 @@
+{
+  "ADVISOR": { "label": "ที่ปรึกษากลุ่ม", "color": "#0F766E" },
+  "LEADER": { "label": "หัวหน้ากลุ่ม", "color": "#F59E0B" },
+  "MEMBER": { "label": "สมาชิก", "color": "#6D28D9" }
+}

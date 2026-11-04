@@ -4,6 +4,9 @@ import { useState } from "react";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import LightbulbOutlinedIcon from "@mui/icons-material/LightbulbOutlined";
+import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import { ACCENT } from "@/theme/accents";
 import { Box, ButtonBase, Card, Collapse, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 
@@ -104,48 +107,55 @@ export default function BuilderWorkflowGuide({
           })}
         </Box>
 
-        <Box
-          sx={(theme) => ({
-            borderRadius: 1.5,
-            bgcolor: alpha(theme.palette.primary.main, 0.06),
-            px: 2,
-            py: 1.5,
-          })}
-        >
-          <Stack direction="row" sx={{ alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+        {/* ขั้นต่อไป (ฟ้า) + ข้อควรรู้ (เหลืองอ่อน) แยกโทนกันชัดเจน */}
+        <Box sx={(theme) => ({ borderRadius: 1.5, border: "1px solid", borderColor: alpha(theme.palette.text.primary, 0.08), overflow: "hidden" })}>
+          <Stack direction="row" sx={{ alignItems: "center", gap: 1.75, px: 2, py: 1.5, flexWrap: "wrap" }}>
             {currentStep && (
-              <Box sx={{ flex: 1, minWidth: 220 }}>
-                <Typography variant="caption" sx={{ color: "primary.main", fontWeight: 600 }}>
-                  ขั้นต่อไป
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {currentStep.title}
-                  <Box component="span" sx={{ fontWeight: 400, color: "text.secondary" }}>
-                    {" — "}
-                    {currentStep.description}
-                  </Box>
-                </Typography>
-              </Box>
+              <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 220, alignItems: "center" }}>
+                <Box sx={{ width: 36, height: 36, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: 1.25, bgcolor: alpha(ACCENT.blue, 0.1), color: ACCENT.blue }}>
+                  <ArrowForwardRoundedIcon sx={{ fontSize: 20 }} />
+                </Box>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" sx={{ display: "block", color: ACCENT.blue, fontWeight: 600, lineHeight: 1.4 }}>
+                    ขั้นต่อไป: {currentStep.title}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">{currentStep.description}</Typography>
+                </Box>
+              </Stack>
             )}
             <ButtonBase
               onClick={() => setShowTips((open) => !open)}
               aria-expanded={showTips}
-              sx={{ gap: 0.5, px: 1, py: 0.5, borderRadius: 1.25, color: "text.secondary", typography: "body2" }}
+              sx={{
+                gap: 0.75, px: 1.25, py: 0.75, borderRadius: 1.25, typography: "body2", fontWeight: 600,
+                color: "#a16207", bgcolor: alpha(ACCENT.amber, showTips ? 0.16 : 0.1),
+                "&:hover": { bgcolor: alpha(ACCENT.amber, 0.18) },
+              }}
             >
-              <LightbulbOutlinedIcon sx={{ fontSize: 18, color: "warning.main" }} />
+              <LightbulbOutlinedIcon sx={{ fontSize: 18 }} />
               ข้อควรรู้
-              <ExpandMoreRoundedIcon
-                sx={{ fontSize: 18, transition: "transform .2s", transform: showTips ? "rotate(180deg)" : "none" }}
-              />
+              <ExpandMoreRoundedIcon sx={{ fontSize: 18, transition: "transform .2s", transform: showTips ? "rotate(180deg)" : "none" }} />
             </ButtonBase>
           </Stack>
 
           <Collapse in={showTips} unmountOnExit>
-            <Box component="ul" sx={{ m: 0, mt: 1.25, pl: 2.5, color: "text.secondary" }}>
+            <Box
+              sx={(theme) => ({
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" },
+                gap: 1,
+                px: 2,
+                py: 1.5,
+                borderTop: "1px solid",
+                borderColor: alpha(theme.palette.text.primary, 0.08),
+                bgcolor: alpha(ACCENT.amber, 0.04),
+              })}
+            >
               {TIPS.map((tip) => (
-                <Typography key={tip} component="li" variant="body2" sx={{ lineHeight: 1.8 }}>
-                  {tip}
-                </Typography>
+                <Stack key={tip} direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+                  <InfoOutlinedIcon sx={{ fontSize: 17, mt: "2px", color: ACCENT.amber, flexShrink: 0 }} />
+                  <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>{tip}</Typography>
+                </Stack>
               ))}
             </Box>
           </Collapse>

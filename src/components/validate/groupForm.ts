@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const membershipSchema = z.object({
-  studentId: z.string(),
+  userId: z.string(),
   roleId: z.enum(['ADVISOR', 'LEADER', 'MEMBER']),
   position: z.string(),
 });

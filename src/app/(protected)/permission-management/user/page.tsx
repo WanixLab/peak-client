@@ -4,12 +4,8 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Avatar, Box, Card, IconButton, Stack, Switch, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { type GridColDef, type GridPaginationModel, type GridRenderCellParams } from '@mui/x-data-grid';
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import { thTH } from '@mui/x-date-pickers/locales';
-import { th } from 'date-fns/locale';
+import { type GridColDef, type GridPaginationModel, type GridRenderCellParams, type GridSortModel } from '@mui/x-data-grid';
+import DatePickerField from '@/components/common/DatePickerField';
 import AddIcon from '@mui/icons-material/Add';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
@@ -83,31 +79,20 @@ function SuspensionUntilPicker({
       <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
         “{userName}” จะไม่สามารถเข้าสู่ระบบได้ในช่วงเวลาที่กำหนด
       </Typography>
-      <LocalizationProvider
-        dateAdapter={AdapterDateFns}
-        adapterLocale={th}
-        localeText={thTH.components.MuiLocalizationProvider.defaultProps.localeText}
-      >
-        <DateTimePicker
-          label="ระงับถึงวันและเวลา"
+      <Box>
+        <Typography variant="body2" sx={{ mb: 0.75 }}>ระงับถึงวันและเวลา</Typography>
+        <DatePickerField
+          withTime
+          inline
+          size="small"
           value={value}
+          minDate={minimumDateTime}
           onChange={(nextValue) => {
             setValue(nextValue);
             onChange(nextValue);
           }}
-          disablePast
-          minDateTime={minimumDateTime}
-          format="dd/MM/yyyy HH:mm"
-          ampm={false}
-          minutesStep={5}
-          slotProps={{
-            textField: { fullWidth: true, size: 'small' },
-            actionBar: { actions: ['clear', 'today', 'cancel', 'accept'] },
-            popper: { disablePortal: true, sx: { zIndex: 1600 } },
-          }}
-          sx={{ width: '100%' }}
         />
-      </LocalizationProvider>
+      </Box>
       <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
         ไม่กรอกวันเวลา = ระงับไปจนกว่าผู้ดูแลระบบจะปลดระงับ
       </Typography>
@@ -366,6 +351,8 @@ export default function UserPage() {
 
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
+  // เรียงที่ server ตามหัวคอลัมน์ที่กด
+  const [sortModel, setSortModel] = React.useState<GridSortModel>([]);
   const [totalCount, setTotalCount] = React.useState(0);
   const [reloadKey, setReloadKey] = React.useState(0);
   // The full-page overlay covers the first load only; later pages use the grid's own spinner.
@@ -420,6 +407,8 @@ export default function UserPage() {
         return userService.list({
           page: pagination.page,
           page_size: pagination.pageSize,
+          sort_field: sortModel[0]?.field,
+          sort_dir: sortModel[0]?.sort ?? undefined,
           keyword: debouncedSearch || undefined,
           user_type_id: userType === 'all' ? undefined : userType,
           status_code: status === 'all' ? undefined : status,
@@ -441,7 +430,7 @@ export default function UserPage() {
     return () => {
       current = false;
     };
-  }, [debouncedSearch, pagination, reloadKey, status, userType]);
+  }, [debouncedSearch, pagination, reloadKey, sortModel, status, userType]);
 
   const setBusy = React.useCallback((id: string, busy: boolean) => {
     setBusyIds((current) => {
@@ -873,21 +862,19 @@ export default function UserPage() {
         </Alert>
       )}
 
-      <Card sx={(theme) => ({ ...softCard(theme), minWidth: 0, overflow: 'hidden', p: { xs: 2, sm: 3 } })}>
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, alignItems: { xs: 'stretch', lg: 'center' }, justifyContent: 'space-between', gap: 1.5, mb: 2 }}>
-          <Typography variant="subtitle2">รายการผู้ใช้งาน {totalCount} รายการ</Typography>
-          <FilterBar
-            disableCard
-            filters={[
-              { key: 'userType', label: 'ประเภทผู้ใช้งาน', value: userType, onChange: (value) => { setUserType(value); resetPage(); }, minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, ...typeOptions.map((type) => ({ value: type.id, label: type.name }))] },
-              { key: 'status', label: 'สถานะ', value: status, onChange: (value) => { setStatus(value); resetPage(); }, minWidth: 140, options: [{ value: 'all', label: 'ทุกสถานะ' }, ...statusOptions.map((item) => ({ value: item.code, label: item.name })), { value: 'SUSPENDED', label: 'ถูกระงับ' }] },
-            ]}
-            search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อ อีเมล หรือชื่อผู้ใช้…', minWidth: 280 }}
-            active={search !== '' || userType !== 'all' || status !== 'all'}
-            onReset={() => { setSearch(''); setUserType('all'); setStatus('all'); resetPage(); }}
-          />
-        </Box>
+      <FilterBar
+        align="right"
+        leading={<Typography variant="subtitle2">รายการผู้ใช้งาน {totalCount} รายการ</Typography>}
+        filters={[
+          { key: 'userType', label: 'ประเภทผู้ใช้งาน', value: userType, onChange: (value) => { setUserType(value); resetPage(); }, minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, ...typeOptions.map((type) => ({ value: type.id, label: type.name }))] },
+          { key: 'status', label: 'สถานะ', value: status, onChange: (value) => { setStatus(value); resetPage(); }, minWidth: 140, options: [{ value: 'all', label: 'ทุกสถานะ' }, ...statusOptions.map((item) => ({ value: item.code, label: item.name })), { value: 'SUSPENDED', label: 'ถูกระงับ' }] },
+        ]}
+        search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อ อีเมล หรือชื่อผู้ใช้…', minWidth: 280 }}
+        active={search !== '' || userType !== 'all' || status !== 'all'}
+        onReset={() => { setSearch(''); setUserType('all'); setStatus('all'); resetPage(); }}
+      />
 
+      <Card sx={(theme) => ({ ...softCard(theme), minWidth: 0, overflow: 'hidden', p: { xs: 1, sm: 1.5 } })}>
         <Box sx={{ width: '100%', minWidth: 0 }}>
           <DataTable<SystemUserDto>
             rows={users}
@@ -896,6 +883,9 @@ export default function UserPage() {
             rowCount={totalCount}
             paginationMode="server"
             paginationModel={pagination}
+              sortingMode="server"
+              sortModel={sortModel}
+              onSortModelChange={(model) => { setSortModel(model); setPagination((current) => ({ ...current, page: 0 })); }}
             onPaginationModelChange={setPagination}
             getRowId={(row) => row.id}
             rowHeight={76}

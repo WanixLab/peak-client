@@ -28,6 +28,23 @@ export async function list(): Promise<AcademicTermDto[]> {
   }
 }
 
+export interface AcademicTermPageResult extends PagedResult<AcademicTermDto> {
+  summary: { years: number; semesters: number; empty_years: number; all_years: number[] };
+}
+
+/** GET /academic-terms — one page only (the academic-period table). */
+export async function listPage(query: {
+  page: number;
+  page_size: number;
+  keyword?: string;
+  year?: number;
+  sort_field?: string;
+  sort_dir?: 'asc' | 'desc';
+}): Promise<AcademicTermPageResult> {
+  const res = await apiClient.get<ApiEnvelope<AcademicTermPageResult>>('/academic-terms', { query: { ...query } });
+  return res.data;
+}
+
 /** GET /academic-terms/:id */
 export async function get(id: string): Promise<AcademicTermDto> {
   const res = await apiClient.get<ApiEnvelope<AcademicTermDto>>(`/academic-terms/${id}`);

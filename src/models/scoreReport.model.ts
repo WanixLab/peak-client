@@ -140,7 +140,7 @@ export interface ReportSeriesDto {
   id: string;
   code: string;
   name: string;
-  score_method: 'SUM' | 'AVERAGE' | 'WEIGHTED';
+  score_method: 'SUM' | 'AVERAGE' | 'WEIGHTED_SUM' | 'WEIGHTED';
   /** Planned rounds; null = open-ended. */
   total_rounds: number | null;
   round_no: number;

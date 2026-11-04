@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { GridSortModel } from "@mui/x-data-grid";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -711,9 +712,12 @@ export default function FormListPage() {
   const [visibility, setVisibility] = React.useState<Visibility>("all");
   const [categoryId, setCategoryId] = React.useState("all");
   const [sort, setSort] = React.useState<SortValue>("updated_desc");
+  // หัวคอลัมน์ในแบบรายการ — ถ้ากดเรียงจะใช้แทนตัวเลือก "เรียงตาม"
+  const [gridSort, setGridSort] = React.useState<GridSortModel>([]);
   const [page, setPage] = React.useState(1);
   const [viewMode, setViewMode] = React.useState<ViewMode>("card");
-  const pageSize = viewMode === "list" ? LIST_PAGE_SIZE : PAGE_SIZE;
+  const [listPageSize, setListPageSize] = React.useState(LIST_PAGE_SIZE);
+  const pageSize = viewMode === "list" ? listPageSize : PAGE_SIZE;
 
   React.useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -728,13 +732,15 @@ export default function FormListPage() {
       page: page - 1,
       page_size: pageSize,
       keyword: keyword || undefined,
-      ...SORT_QUERY[sort],
+      ...(viewMode === "list" && gridSort[0]?.sort
+        ? { sort_field: gridSort[0].field, sort_dir: gridSort[0].sort }
+        : SORT_QUERY[sort]),
       form_category_id: categoryId === "all" ? undefined : categoryId,
       is_template: false,
       is_private: visibilityQuery(visibility),
       archived: recordState === "archived",
     };
-  }, [categoryId, keyword, page, pageSize, recordState, sort, visibility]);
+  }, [categoryId, gridSort, keyword, page, pageSize, recordState, sort, viewMode, visibility]);
 
   React.useEffect(() => {
     void dispatch(fetchForms(query));
@@ -786,7 +792,11 @@ export default function FormListPage() {
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1}
-                sx={{ alignItems: "stretch" }}
+                sx={{
+                  alignItems: "stretch",
+                  width: { xs: "100%", sm: "auto" },
+                  "& > *, & button": { width: { xs: "100%", sm: "auto" } },
+                }}
               >
                 <TagManagementDialog color="#ffffff" onChanged={refresh} />
                 <Box sx={{ alignSelf: { xs: "stretch", sm: "center" } }}>
@@ -972,6 +982,16 @@ export default function FormListPage() {
             page={page}
             loading={loading}
             onPageChange={setPage}
+            pageSize={listPageSize}
+            onPageSizeChange={(size) => {
+              setListPageSize(size);
+              setPage(1);
+            }}
+            sortModel={gridSort}
+            onSortModelChange={(model) => {
+              setGridSort(model);
+              setPage(1);
+            }}
             onRowClick={(row) => router.push(`/form-management/forms/${row.id}`)}
             noRowsLabel={
               filtersActive
