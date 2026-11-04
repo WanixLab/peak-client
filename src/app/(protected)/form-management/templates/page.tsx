@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { GridSortModel } from "@mui/x-data-grid";
 import { z } from "zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -457,6 +458,9 @@ export default function TemplateLibraryPage() {
     if (lookupsStatus === "idle") void dispatch(fetchFormBuilderLookups());
   }, [dispatch, lookupsStatus]);
 
+  // หัวคอลัมน์ในแบบรายการ — ถ้ากดเรียงจะใช้แทนตัวเลือก "เรียงตาม"
+  const [gridSort, setGridSort] = React.useState<GridSortModel>([]);
+
   const query = React.useMemo<Omit<FormListQuery, "is_template">>(
     () => ({
       page: page - 1,
@@ -465,9 +469,11 @@ export default function TemplateLibraryPage() {
       form_category_id: categoryId === "all" ? undefined : categoryId,
       is_private: visibilityQuery(visibility),
       archived: recordState === "archived",
-      ...SORT_QUERY[sort],
+      ...(viewMode === "list" && gridSort[0]?.sort
+        ? { sort_field: gridSort[0].field, sort_dir: gridSort[0].sort }
+        : SORT_QUERY[sort]),
     }),
-    [categoryId, keyword, page, pageSize, recordState, sort, visibility],
+    [categoryId, gridSort, keyword, page, pageSize, recordState, sort, viewMode, visibility],
   );
 
   React.useEffect(() => {
@@ -800,6 +806,11 @@ export default function TemplateLibraryPage() {
             page={page}
             loading={loading}
             onPageChange={setPage}
+            sortModel={gridSort}
+            onSortModelChange={(model) => {
+              setGridSort(model);
+              setPage(1);
+            }}
             onRowClick={(row) =>
               router.push(`/form-management/forms/${row.id}`)
             }
