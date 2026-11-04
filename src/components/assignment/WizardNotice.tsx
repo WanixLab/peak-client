@@ -5,6 +5,7 @@ import { Avatar, Box, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
+import { RADIUS } from '@/theme/surfaces';
 import type { IconType } from './formKit';
 
 export type NoticeTone = 'info' | 'success' | 'warning';
@@ -38,7 +39,7 @@ export default function WizardNotice({
         pl: { xs: 1.75, sm: 2.25 },
         border: '1px solid',
         borderColor: alpha(meta.color, 0.2),
-        borderRadius: 1.5,
+        borderRadius: RADIUS.card,
         background: alpha(meta.color, 0.05),
         boxShadow: `0 10px 28px -22px ${alpha(meta.color, 0.8)}`,
         '&::before': {

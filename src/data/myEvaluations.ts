@@ -130,8 +130,6 @@ export function canResubmit(task: EvaluationTask, now: number): boolean {
 }
 
 export const EVALUATIONS_PATH = '/evaluation/my-evaluations';
-/** หน้าประเมินทีม — งานชุดเดียวกับ "งานประเมินของฉัน" แต่เฉพาะเป้าหมายที่เป็นกลุ่ม */
-export const TEAM_EVALUATIONS_PATH = '/evaluation/team';
 export const evaluationDate = (value: string) => new Intl.DateTimeFormat('th-TH', {
   day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok',
 }).format(new Date(value));

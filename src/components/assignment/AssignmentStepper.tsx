@@ -9,6 +9,7 @@ import DynamicFormIcon from '@mui/icons-material/DynamicForm';
 import GroupsIcon from '@mui/icons-material/Groups';
 import RuleIcon from '@mui/icons-material/Rule';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
+import { RADIUS } from '@/theme/surfaces';
 import { ACCENT } from '@/theme/accents';
 
 // --- ตัวช่วยสร้าง (Wizard) ---------------------------------------------------
@@ -62,14 +63,14 @@ export function AssignmentStepIcon({ active, completed, icon }: StepIconProps) {
 
   return (
     <Box
-      sx={{
+      sx={(theme) => ({
         position: 'relative',
         display: 'grid',
         placeItems: 'center',
         width: 46,
         height: 46,
-        borderRadius: 2.25,
-        color: completed || active ? '#fff' : alpha(ACCENT.violet, 0.78),
+        borderRadius: RADIUS.card,
+        color: completed || active ? theme.palette.common.white : alpha(ACCENT.violet, 0.78),
         background: completed
           ? ACCENT.green
           : active
@@ -85,15 +86,15 @@ export function AssignmentStepIcon({ active, completed, icon }: StepIconProps) {
           ? `0 8px 20px -6px ${alpha(ACCENT.violet, 0.65)}`
           : completed
             ? `0 6px 16px -8px ${alpha(ACCENT.green, 0.6)}`
-            : `inset 0 1px 0 ${alpha('#fff', 0.7)}, 0 6px 16px -10px ${alpha(ACCENT.violet, 0.45)}`,
+            : `inset 0 1px 0 ${alpha(theme.palette.common.white, 0.7)}, 0 6px 16px -10px ${alpha(ACCENT.violet, 0.45)}`,
         transform: active ? 'translateY(-2px)' : 'none',
         transition: 'all .25s ease',
-      }}
+      })}
     >
       <Icon sx={{ fontSize: 23 }} />
       {completed && (
         <Box
-          sx={{
+          sx={(theme) => ({
             position: 'absolute',
             right: -5,
             bottom: -5,
@@ -103,10 +104,10 @@ export function AssignmentStepIcon({ active, completed, icon }: StepIconProps) {
             height: 18,
             borderRadius: '50%',
             bgcolor: ACCENT.green,
-            color: '#fff',
+            color: theme.palette.common.white,
             border: '2px solid',
             borderColor: 'background.paper',
-          }}
+          })}
         >
           <CheckIcon sx={{ fontSize: 11 }} />
         </Box>

@@ -19,7 +19,6 @@ import {
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
-  DataGrid,
   type GridColDef,
   type GridPaginationModel,
   type GridRenderCellParams,
@@ -39,24 +38,28 @@ import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import ReplayOutlinedIcon from '@mui/icons-material/ReplayOutlined';
 import ChecklistOutlinedIcon from '@mui/icons-material/ChecklistOutlined';
 import PageHeader from '@/components/common/PageHeader';
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import KpiCard from '@/components/common/KpiCard';
 import FilterBar, { type DateRangeValue } from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
-import * as evaluationHistoryService from '@/services/evaluationHistoryService';
-import type { EvaluationHistoryItemDto, EvaluationHistorySummary } from '@/models';
+import DataTable, { orderColumn } from '@/components/common/DataTable';
+import type { EvaluationHistoryItemDto } from '@/models';
 import { EVAL_TYPE_META, type EvalType } from '@/data/formManagement';
 import { EVALUATIONS_PATH } from '@/data/myEvaluations';
 import { initials } from '@/components/assignment/formKit';
-import { useAppSelector } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  fetchEvaluationHistory,
+  selectEvaluationHistory,
+  selectEvaluationHistoryError,
+  selectEvaluationHistoryStatus,
+  selectEvaluationHistorySummary,
+  selectEvaluationHistoryTotal,
+} from '@/redux/slices/evaluationHistorySlice';
 import { ACCENT } from '@/theme/accents';
-import { dataGridSx } from '@/theme/dataGrid';
-import { softCard } from '@/theme/surfaces';
+import { softCard, RADIUS } from '@/theme/surfaces';
 import { formatIsoDateTime } from '@/utils/dateTime';
-import { errorMessage } from '@/utils/errorMessage';
-
-const EMPTY_SUMMARY: EvaluationHistorySummary = { total: 0, assignments: 0, targets: 0, evaluators: 0 };
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'ทุกประเภท' },
@@ -85,7 +88,7 @@ function TypeChip({ type }: { type: string }) {
 /** ป้ายข้อมูลย่อยในกล่องรายละเอียด: ไอคอน + หัวข้อ + ค่า */
 function InfoTile({ icon: Icon, label, children }: { icon: typeof HistoryIcon; label: string; children: React.ReactNode }) {
   return (
-    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', p: 1.5, borderRadius: 1.25, bgcolor: 'action.hover', height: '100%' }}>
+    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', p: 1.5, borderRadius: RADIUS.card, bgcolor: 'action.hover', height: '100%' }}>
       <Icon sx={{ fontSize: 20, color: 'text.secondary', mt: 0.25 }} />
       <Box sx={{ minWidth: 0 }}>
         <Typography variant="caption" color="text.secondary">{label}</Typography>
@@ -104,7 +107,7 @@ function PersonBlock({ label, avatar, name, caption, color }: {
   color: string;
 }) {
   return (
-    <Box sx={{ p: 1.75, borderRadius: 2.25, border: '1px solid', borderColor: 'divider', height: '100%' }}>
+    <Box sx={{ p: 1.75, borderRadius: RADIUS.card, border: '1px solid', borderColor: 'divider', height: '100%' }}>
       <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>{label}</Typography>
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mt: 1 }}>
         <Avatar sx={{ width: 40, height: 40, fontSize: 15, bgcolor: alpha(color, 0.12), color }}>{avatar}</Avatar>
@@ -138,7 +141,7 @@ function HistoryDetailDialog({
           {/* หัว: ประเภท + ชื่อการประเมิน + รายวิชา */}
           <DialogTitle component="div" sx={{ pr: 7, pb: 2 }}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Avatar variant="rounded" sx={{ width: 44, height: 44, borderRadius: 2.25, bgcolor: alpha(typeMeta.color, 0.12), color: typeMeta.color }}>
+              <Avatar variant="rounded" sx={{ width: 44, height: 44, borderRadius: RADIUS.card, bgcolor: alpha(typeMeta.color, 0.12), color: typeMeta.color }}>
                 <FactCheckOutlinedIcon />
               </Avatar>
               <Box sx={{ minWidth: 0 }}>
@@ -154,7 +157,7 @@ function HistoryDetailDialog({
           <DialogContent dividers sx={{ py: 2.5 }}>
             <Stack spacing={2.5}>
               {/* คะแนน */}
-              <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: alpha(color, 0.06), border: '1px solid', borderColor: alpha(color, 0.18) }}>
+              <Box sx={{ p: 2, borderRadius: RADIUS.card, bgcolor: alpha(color, 0.06), border: '1px solid', borderColor: alpha(color, 0.18) }}>
                 <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5 }}>
                   <Box>
                     <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>คะแนนที่ได้</Typography>
@@ -222,7 +225,7 @@ function HistoryDetailDialog({
           </DialogContent>
 
           <DialogActions sx={{ px: 3, py: 2 }}>
-            <Button variant="solid" color="#ffffff" style={{ border: '1px solid var(--mui-palette-divider)' }} onClick={onClose}>ปิด</Button>
+            <Button variant="solid" color={ACCENT.red} onClick={onClose}>ปิด</Button>
             <Button variant="solid" color={ACCENT.violet} startIcon={VisibilityOutlinedIcon} onClick={() => onOpenAnswers(record)}>
               ดูคำตอบที่ส่ง
             </Button>
@@ -237,51 +240,46 @@ export default function EvaluationHistoryPage() {
   const router = useRouter();
   const userType = useAppSelector((state) => state.auth.user?.userType?.code?.toUpperCase());
   const canViewAll = userType === 'ADMIN' || userType === 'SYSTEM_MANAGER';
-  const [rows, setRows] = React.useState<EvaluationHistoryItemDto[]>([]);
-  const [summary, setSummary] = React.useState<EvaluationHistorySummary>(EMPTY_SUMMARY);
-  const [loading, setLoading] = React.useState(true);
-  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const dispatch = useAppDispatch();
+  const rows = useAppSelector(selectEvaluationHistory);
+  const totalCount = useAppSelector(selectEvaluationHistoryTotal);
+  const summary = useAppSelector(selectEvaluationHistorySummary);
+  const status = useAppSelector(selectEvaluationHistoryStatus);
+  const loadError = useAppSelector(selectEvaluationHistoryError);
+  const loading = status === 'loading';
   const [search, setSearch] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [evaluationType, setEvaluationType] = React.useState('all');
   const [dateRange, setDateRange] = React.useState<DateRangeValue>({ from: '', to: '' });
   const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
   const [selected, setSelected] = React.useState<EvaluationHistoryItemDto | null>(null);
-  const [reloadKey, setReloadKey] = React.useState(0);
 
   React.useEffect(() => {
-    const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    // A new search starts again from the first page.
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
+    }, 350);
     return () => window.clearTimeout(timeout);
   }, [search]);
 
+  const reload = React.useCallback(() => {
+    void dispatch(fetchEvaluationHistory({
+      page: pagination.page,
+      page_size: pagination.pageSize,
+      keyword: debouncedSearch || undefined,
+      evaluation_type: evaluationType === 'all' ? undefined : evaluationType,
+      from: dateRange.from ? `${dateRange.from}T00:00:00+07:00` : undefined,
+      to: dateRange.to ? `${dateRange.to}T23:59:59+07:00` : undefined,
+    }));
+  }, [dateRange.from, dateRange.to, debouncedSearch, dispatch, evaluationType, pagination]);
+
   React.useEffect(() => {
-    let current = true;
-    void Promise.resolve()
-      .then(() => {
-        if (!current) return null;
-        setLoading(true);
-        setLoadError(null);
-        return evaluationHistoryService.list({
-          page: pagination.page,
-          page_size: pagination.pageSize,
-          keyword: debouncedSearch || undefined,
-          evaluation_type: evaluationType === 'all' ? undefined : evaluationType,
-          from: dateRange.from ? `${dateRange.from}T00:00:00+07:00` : undefined,
-          to: dateRange.to ? `${dateRange.to}T23:59:59+07:00` : undefined,
-        });
-      })
-      .then((result) => {
-        if (!current || !result) return;
-        setRows(result.items);
-        setSummary(result.summary);
-      })
-      .catch((error: unknown) => { if (current) setLoadError(errorMessage(error, 'โหลดประวัติการประเมินไม่สำเร็จ')); })
-      .finally(() => { if (current) setLoading(false); });
-    return () => { current = false; };
-  }, [dateRange.from, dateRange.to, debouncedSearch, evaluationType, pagination, reloadKey]);
+    reload();
+  }, [reload]);
 
   const resetPage = React.useCallback(() => {
-    setPagination((current) => ({ ...current, page: 0 }));
+    setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
   }, []);
 
   const resetFilters = React.useCallback(() => {
@@ -296,23 +294,7 @@ export default function EvaluationHistoryPage() {
   }, [router]);
 
   const columns = React.useMemo<GridColDef<EvaluationHistoryItemDto>[]>(() => [
-    {
-      field: 'sequence',
-      headerName: 'ลำดับ',
-      width: 76,
-      sortable: false,
-      filterable: false,
-      disableColumnMenu: true,
-      align: 'center',
-      headerAlign: 'center',
-      renderCell: (params: GridRenderCellParams<EvaluationHistoryItemDto>) => (
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-          {pagination.page * pagination.pageSize
-            + params.api.getRowIndexRelativeToVisibleRows(params.id)
-            + 1}
-        </Box>
-      ),
-    },
+    orderColumn<EvaluationHistoryItemDto>(pagination.page * pagination.pageSize),
     {
       field: 'submitted_at',
       headerName: 'วันที่ส่ง',
@@ -433,13 +415,10 @@ export default function EvaluationHistoryPage() {
 
   const filtersActive = Boolean(search.trim() || evaluationType !== 'all' || dateRange.from || dateRange.to);
 
+  if (status === 'idle' || (loading && rows.length === 0)) return <PageSkeleton variant="list" />;
+
   return (
     <Stack spacing={3}>
-      <PageLoadingOverlay
-        open={loading}
-        title="กำลังโหลดประวัติการประเมิน"
-        description="ระบบกำลังดึงการประเมินที่ส่งแล้วและสรุปผล"
-      />
       <PageHeader
         title="ประวัติการประเมิน"
         description={canViewAll
@@ -480,7 +459,7 @@ export default function EvaluationHistoryPage() {
                 variant="soft"
                 startIcon={RefreshOutlinedIcon}
                 loading={loading}
-                onClick={() => setReloadKey((current) => current + 1)}
+                onClick={reload}
               >
                 รีเฟรชข้อมูล
               </Button>
@@ -493,7 +472,7 @@ export default function EvaluationHistoryPage() {
             leading={<Typography variant="subtitle2">รายการประเมิน {summary.total.toLocaleString('th-TH')} รายการ</Typography>}
             search={{
               value: search,
-              onChange: (value) => { setSearch(value); resetPage(); },
+              onChange: setSearch,
               placeholder: 'ค้นหาการประเมิน รายวิชา ผู้ประเมิน หรือผู้รับการประเมิน…',
               minWidth: 330,
             }}
@@ -523,21 +502,18 @@ export default function EvaluationHistoryPage() {
 
           {/* ตารางกว้างเต็มการ์ด (ชดเชย padding ด้านข้างของการ์ด) */}
           <Box sx={{ position: 'relative', mx: { xs: -2, sm: -3 } }}>
-            <DataGrid<EvaluationHistoryItemDto>
+            <DataTable<EvaluationHistoryItemDto>
               rows={rows}
               columns={columns}
               getRowId={(row) => row.id}
               loading={loading}
-              rowCount={summary.total}
+              rowCount={totalCount}
               paginationMode="server"
               paginationModel={pagination}
               onPaginationModelChange={setPagination}
-              pageSizeOptions={[10, 25, 50]}
-              disableRowSelectionOnClick
               columnHeaderHeight={58}
               rowHeight={64}
-              localeText={{ noRowsLabel: 'ยังไม่มีการประเมินที่ส่งแล้ว' }}
-              sx={dataGridSx}
+              noRowsLabel="ยังไม่มีการประเมินที่ส่งแล้ว"
             />
           </Box>
         </Stack>

@@ -9,7 +9,7 @@ import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
 import PageHeader from '@/components/common/PageHeader';
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import KpiCard from '@/components/common/KpiCard';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
@@ -133,13 +133,10 @@ export default function AssignmentPage() {
     }
   };
 
+  if (loading && assignments.length === 0) return <PageSkeleton variant="list" />;
+
   return (
     <Stack spacing={3}>
-      <PageLoadingOverlay
-        open={loading}
-        title="กำลังโหลดการมอบหมาย"
-        description="ระบบกำลังดึงรายการการมอบหมายและความคืบหน้าของงานประเมิน"
-      />
       <PageHeader
         title="การมอบหมายงานประเมิน"
         description="มอบหมายแบบฟอร์มและเกณฑ์ให้ผู้ประเมิน สร้างงานประเมินอัตโนมัติ และติดตามความคืบหน้า"

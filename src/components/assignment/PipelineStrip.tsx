@@ -16,7 +16,7 @@ import GradeIcon from '@mui/icons-material/Grade';
 import LinkIcon from '@mui/icons-material/Link';
 import RuleIcon from '@mui/icons-material/Rule';
 import { ACCENT } from '@/theme/accents';
-import { softCard } from '@/theme/surfaces';
+import { softCard, RADIUS } from '@/theme/surfaces';
 import type { IconType } from './formKit';
 
 type PipelineStep = {
@@ -72,7 +72,7 @@ function PipelineNode({
         p: { xs: 1.5, sm: 1.75 },
         border: '1px solid',
         borderColor: alpha(color, 0.16),
-        borderRadius: 1.25,
+        borderRadius: RADIUS.card,
         bgcolor: alpha(theme.palette.background.paper, 0.76),
         boxShadow: `0 8px 22px -18px ${alpha(color, 0.48)}`,
         transition: 'transform .2s ease, border-color .2s ease, box-shadow .2s ease',
@@ -94,7 +94,7 @@ function PipelineNode({
           color,
           width: 46,
           height: 46,
-          borderRadius: 2.25,
+          borderRadius: RADIUS.card,
           boxShadow: `inset 0 0 0 1px ${alpha(color, 0.1)}`,
           flexShrink: 0,
           '& svg': { fontSize: 23 },
@@ -196,7 +196,7 @@ export default function PipelineStrip() {
               placeItems: 'center',
               width: 34,
               height: 34,
-              borderRadius: 2.25,
+              borderRadius: RADIUS.card,
               bgcolor: alpha(theme.palette.primary.main, 0.1),
               color: 'primary.main',
             })}

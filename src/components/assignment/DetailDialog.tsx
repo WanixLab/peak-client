@@ -30,6 +30,7 @@ import { ACCENT } from '@/theme/accents';
 import { EVAL_TYPE_META, FORMULA_META, type Formula } from '@/data/formManagement';
 import type { EvaluatorAssignmentDto } from '@/models';
 import { dateFmt, initials, serverDate } from './formKit';
+import { RADIUS } from '@/theme/surfaces';
 import { AssignmentSettingsSummary } from './AssignmentSettings';
 
 // --- กล่องรายละเอียด --------------------------------------------------------
@@ -53,7 +54,7 @@ export default function DetailDialog({ a, onClose, onViewSeries }: {
     <Dialog open={Boolean(a)} onClose={onClose} fullWidth maxWidth="sm" scroll="paper">
       <DialogTitle sx={{ pb: 1 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Avatar variant="rounded" sx={{ bgcolor: alpha(typeMeta.color, 0.14), color: typeMeta.color, borderRadius: 1.25 }}>
+          <Avatar variant="rounded" sx={{ bgcolor: alpha(typeMeta.color, 0.14), color: typeMeta.color, borderRadius: RADIUS.card }}>
             <AssignmentIndIcon />
           </Avatar>
           <Box sx={{ minWidth: 0 }}>

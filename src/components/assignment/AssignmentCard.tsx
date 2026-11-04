@@ -30,7 +30,7 @@ import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
-import { softCardHover } from '@/theme/surfaces';
+import { softCardHover, RADIUS } from '@/theme/surfaces';
 import { ASSIGNMENT_STATUS_META, EVAL_TYPE_META } from '@/data/formManagement';
 import type { EvaluatorAssignmentDto } from '@/models';
 import { dueInfo, initials } from './formKit';
@@ -92,7 +92,7 @@ export default function AssignmentCard({
               color: cardColor,
               width: 46,
               height: 46,
-              borderRadius: 2.25,
+              borderRadius: RADIUS.card,
               boxShadow: `inset 0 0 0 1px ${alpha(cardColor, 0.14)}`,
             }}
           >
@@ -188,7 +188,7 @@ export default function AssignmentCard({
                 sx={{
                   px: 1,
                   py: 0.875,
-                  borderRadius: 1.5,
+                  borderRadius: RADIUS.card,
                   bgcolor: alpha(cardColor, 0.05),
                   border: '1px solid',
                   borderColor: alpha(cardColor, 0.1),
