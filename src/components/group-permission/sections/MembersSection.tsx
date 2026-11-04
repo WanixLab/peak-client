@@ -1,5 +1,6 @@
 'use client';
 
+import { thaiGridLocaleText } from '@/theme/dataGrid';
 import * as React from 'react';
 import { Avatar, Box, Checkbox, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
@@ -213,7 +214,7 @@ function UsersGrid({
           columnHeaderHeight={64}
           rowHeight={72}
           hideFooter
-          localeText={{ noRowsLabel: 'ไม่พบผู้ใช้' }}
+          localeText={{ ...thaiGridLocaleText, noRowsLabel: 'ไม่พบผู้ใช้' }}
           getRowClassName={(p) => (userIds.includes(p.row.id) ? 'row-selected' : '')}
           sx={(theme) => ({
             // Cap the height so the row list scrolls instead of paginating.
