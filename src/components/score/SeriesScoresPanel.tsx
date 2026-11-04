@@ -48,7 +48,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
     let active = true;
     listSeries()
       .then((items) => { if (active) { setSeries(items); setSeriesError(''); } })
-      .catch((err: unknown) => { if (active) setSeriesError(errorMessage(err, 'โหลดชุดวงรอบไม่สำเร็จ')); });
+      .catch((err: unknown) => { if (active) setSeriesError(errorMessage(err, 'โหลดชุดการประเมินไม่สำเร็จ')); });
     return () => { active = false; };
   }, []);
 
@@ -65,7 +65,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
     let active = true;
     listScores(currentId)
       .then((items) => { if (active) { setScores((prev) => ({ ...prev, [currentId]: items })); setScoresError(''); } })
-      .catch((err: unknown) => { if (active) setScoresError(errorMessage(err, 'โหลดคะแนนรายวงรอบไม่สำเร็จ')); });
+      .catch((err: unknown) => { if (active) setScoresError(errorMessage(err, 'โหลดคะแนนรายครั้งไม่สำเร็จ')); });
     return () => { active = false; };
   }, [currentId, scores]);
 
@@ -122,7 +122,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
           </Stack>
         </Card>
       ) : (
-        <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, py: 6, textAlign: 'center' })}><Typography color="text.secondary">ยังไม่มีชุดวงรอบ · งานที่ไม่อยู่ในชุดดูได้ที่แท็บภาพรวมงานประเมิน</Typography></Card>
+        <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, py: 6, textAlign: 'center' })}><Typography color="text.secondary">ยังไม่มีชุดการประเมิน · งานที่ไม่อยู่ในชุดดูได้ที่แท็บภาพรวมงานประเมิน</Typography></Card>
       )}
 
       {current && (
@@ -231,7 +231,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
 const SERIES_COLUMNS: { value: SeriesExportColumn; label: string; hint: string }[] = [
   { value: 'target', label: 'ข้อมูลผู้ถูกประเมิน', hint: 'ประเภท · รหัส' },
   { value: 'rounds', label: 'คะแนนแต่ละรอบ', hint: 'รอบ 1, 2, 3 … (สีเขียว/แดงตามผลผ่าน)' },
-  { value: 'total', label: 'คะแนนรวม', hint: 'ตามวิธีคิดของชุดวงรอบ' },
+  { value: 'total', label: 'คะแนนรวม', hint: 'ตามวิธีคิดของชุดการประเมิน' },
   { value: 'progress', label: 'ความคืบหน้า', hint: 'ประเมินแล้วกี่รอบ' },
 ];
 
@@ -267,12 +267,12 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
 
   return (
     <Dialog open={open} onClose={exporting ? undefined : onClose} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
-      <DialogTitle sx={{ fontWeight: 700, pb: 0.5 }}>ส่งออกคะแนนรายวงรอบเป็น Excel</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700, pb: 0.5 }}>ส่งออกคะแนนรายครั้งเป็น Excel</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>เลือกได้ทั้งหมดในหน้าต่างนี้ · ชื่อผู้ถูกประเมินใส่ให้เสมอ</Typography>
 
         <Box sx={box}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>1. ชุดวงรอบ</Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>1. ชุดการประเมิน</Typography>
           <SeriesPicker groups={groups} value={chosenId} onChange={(id) => { setSeriesId(id); setPicked([]); setPickAll(true); setSearch(''); }} />
         </Box>
 
@@ -367,9 +367,9 @@ function SeriesPicker({ groups, value, onChange, sx }: { groups: EvaluationSerie
           </li>
         );
       }}
-      noOptionsText="ไม่พบชุดวงรอบ"
+      noOptionsText="ไม่พบชุดการประเมิน"
       disableClearable={Boolean(selected)}
-      renderInput={(params) => <TextField {...params} label="ชุดวงรอบ" placeholder="พิมพ์ชื่อชุด รหัสวิชา หรือชื่อวิชา…" />}
+      renderInput={(params) => <TextField {...params} label="ชุดการประเมิน" placeholder="พิมพ์ชื่อชุด รหัสวิชา หรือชื่อวิชา…" />}
       sx={{ minWidth: 280, ...sx }}
     />
   );

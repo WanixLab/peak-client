@@ -56,8 +56,8 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
     return (
       <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, px: 2, textAlign: 'center' })}>
         <TimelineOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} />
-        <Typography sx={{ mt: 1, fontWeight: 600 }}>{loading ? 'กำลังโหลดความคืบหน้ารายวงรอบ…' : 'ยังไม่มีงานประเมินแบบวงรอบ'}</Typography>
-        {!loading && <Typography variant="body2" color="text.secondary">เมื่อคุณหรือทีมของคุณอยู่ในชุดวงรอบ คะแนนแต่ละรอบและคะแนนสะสมจะแสดงที่นี่</Typography>}
+        <Typography sx={{ mt: 1, fontWeight: 600 }}>{loading ? 'กำลังโหลดความคืบหน้ารายครั้ง…' : 'ยังไม่มีงานประเมินแบบครั้ง'}</Typography>
+        {!loading && <Typography variant="body2" color="text.secondary">เมื่อคุณหรือทีมของคุณอยู่ในชุดการประเมิน คะแนนแต่ละรอบและคะแนนสะสมจะแสดงที่นี่</Typography>}
       </Card>
     );
   }
@@ -99,7 +99,7 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <TimelineOutlinedIcon sx={{ color: ACCENT.violet }} />
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 600, lineHeight: 1.3 }}>ความคืบหน้ารายวงรอบ</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 600, lineHeight: 1.3 }}>ความคืบหน้ารายครั้ง</Typography>
             <Typography variant="body2" color="text.secondary">คะแนนแต่ละรอบ และคะแนนสะสมถึงตอนนี้</Typography>
           </Box>
         </Stack>

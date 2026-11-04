@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient';
-import type { ApiEnvelope, EvaluationSeriesDto, PagedResult, ScoreExportDto, ViewScoreDetailDto, ViewScoreSummaryDto, ViewScoreSummaryQuery, ViewScoresDto } from '@/models';
+import type { ApiEnvelope, EvaluationSeriesDto, PagedResult, ScoreExportDto, ScoreReportDto, ViewScoreDetailDto, ViewScoreSummaryDto, ViewScoreSummaryQuery, ViewScoresDto } from '@/models';
 
 /** View-scores service — `/view-score`. */
 
@@ -12,6 +12,36 @@ export async function list(): Promise<ViewScoresDto> {
 /** GET /view-score/summary — KPIs and chart data for the filtered rows. */
 export async function getSummary(query: ViewScoreSummaryQuery): Promise<ViewScoreSummaryDto> {
   const response = await apiClient.get<ApiEnvelope<ViewScoreSummaryDto>>('/view-score/summary', { query: { ...query } });
+  return response.data;
+}
+
+export interface ViewScoreResultsQuery extends ViewScoreSummaryQuery {
+  page: number;
+  page_size: number;
+  sort_field?: string;
+  sort_dir?: 'asc' | 'desc';
+}
+
+/** One page of the results table: the report trimmed to this page's targets + their order. */
+export interface ViewScoreResultsDto extends ScoreReportDto {
+  rows: { assignment_id: string; target_id: string }[];
+  total_count: number;
+  filter_options: {
+    faculties: { id: string; name: string }[];
+    courses: { id: string; course_code: string; name: string }[];
+    evaluation_types: string[];
+  };
+}
+
+/** GET /view-score/results — the score/view-scores table, one page at a time (filtered / sorted on the server). */
+export async function listResults(query: ViewScoreResultsQuery): Promise<ViewScoreResultsDto> {
+  const response = await apiClient.get<ApiEnvelope<ViewScoreResultsDto>>('/view-score/results', { query: { ...query } });
+  return response.data;
+}
+
+/** GET /view-score/report/:targetId — the report trimmed to one target (result detail page). */
+export async function getReportOf(targetId: string): Promise<ScoreReportDto> {
+  const response = await apiClient.get<ApiEnvelope<ScoreReportDto>>(`/view-score/report/${targetId}`);
   return response.data;
 }
 
@@ -50,10 +80,15 @@ export interface ExportOptions {
   include_answers?: boolean;
 }
 
+/** Rows to export: explicit targets, or filters the server resolves (export dialog). */
+export type ExportScope =
+  | { target_ids: string[] }
+  | { course_id?: string; evaluation_type?: string; result_state?: string };
+
 /**
- * POST /view-score/export — Excel file (.xlsx) of the given targets (`assignment_targets.id`),
+ * POST /view-score/export — Excel file (.xlsx) of the chosen targets,
  * limited by the server to what the signed-in user may see.
  */
-export async function exportFile(targetIds: string[], options: ExportOptions = {}): Promise<Blob> {
-  return apiClient.postBlob('/view-score/export', { target_ids: targetIds, ...options });
+export async function exportFile(scope: ExportScope, options: ExportOptions = {}): Promise<Blob> {
+  return apiClient.postBlob('/view-score/export', { ...scope, ...options });
 }
