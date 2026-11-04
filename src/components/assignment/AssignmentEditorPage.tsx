@@ -4,8 +4,10 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  Alert,
   Avatar,
   Box,
+  ButtonBase,
   Card,
   CardContent,
   Divider,
@@ -16,33 +18,26 @@ import {
   MenuItem,
   OutlinedInput,
   Select,
-  Step,
-  StepLabel,
-  Stepper,
   Stack,
   Switch,
   Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import { thTH } from '@mui/x-date-pickers/locales';
-import { th } from 'date-fns/locale';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import DatePickerField from '@/components/common/DatePickerField';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
-import PendingActionsIcon from '@mui/icons-material/PendingActions';
 import DynamicFormIcon from '@mui/icons-material/DynamicForm';
 import RuleIcon from '@mui/icons-material/Rule';
-import GradeIcon from '@mui/icons-material/Grade';
 import GroupsIcon from '@mui/icons-material/Groups';
-import FlagIcon from '@mui/icons-material/Flag';
-import EventIcon from '@mui/icons-material/Event';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import LinkIcon from '@mui/icons-material/Link';
 import PageHeader from '@/components/common/PageHeader';
+import SectionHeader from '@/components/common/SectionHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { alert } from '@/components/alert/AlertProvider';
@@ -51,21 +46,19 @@ import { softCard, RADIUS } from '@/theme/surfaces';
 import {
   EVAL_TYPE_META,
   type EvalType,
-  FORMULA_META,
   type EvaluatorSplit,
-  type Formula,
 } from '@/data/formManagement';
-import { fieldHelperSx, fieldLabelSx, initials, serverDate } from '@/components/assignment/formKit';
-import { AssignmentStepConnector, AssignmentStepIcon, STEP_META } from '@/components/assignment/AssignmentStepper';
+import { fieldHelperSx, fieldLabelSx, formulaLabelOf, initials, serverDate, thaiLongDate } from '@/components/assignment/formKit';
+import { EditorStepNav, EditorSummary } from '@/components/assignment/EditorSideNav';
+import { TYPE_ICON } from '@/components/assignment/AssignmentCard';
+import { STEP_META } from '@/components/assignment/AssignmentStepper';
 import WizardNotice from '@/components/assignment/WizardNotice';
 import CandidateMultiSelect from '@/components/assignment/CandidateMultiSelect';
-import { ReviewFlowNode } from '@/components/assignment/ReviewPreview';
-import KpiCard from '@/components/common/KpiCard';
 
-import AssignmentSettings, { DEFAULT_ASSIGNMENT_SETTINGS, AssignmentSettingsSummary, validAssignmentSettings, type AssignmentSettingsValue } from '@/components/assignment/AssignmentSettings';
+import AssignmentSettings, { DEFAULT_ASSIGNMENT_SETTINGS, validAssignmentSettings, type AssignmentSettingsValue } from '@/components/assignment/AssignmentSettings';
 
 import CoursePicker from '@/components/assignment/CoursePicker';
-import SeriesPicker, { EMPTY_SERIES_LINK, SeriesLinkSummary, seriesLinkFromAssignment, seriesLinkPayload, useCourseSeries, validSeriesLink, type SeriesLinkValue } from '@/components/assignment/SeriesPicker';
+import SeriesPicker, { EMPTY_SERIES_LINK, seriesLinkFromAssignment, seriesLinkPayload, useCourseSeries, validSeriesLink, type SeriesLinkValue } from '@/components/assignment/SeriesPicker';
 import { useAssignmentCourses } from '@/components/assignment/useAssignmentCourses';
 import { useAssignmentForms } from '@/components/assignment/useAssignmentForms';
 import { useAssignmentCandidates } from '@/components/assignment/useAssignmentCandidates';
@@ -91,7 +84,7 @@ export interface AssignmentDraft extends AssignmentSettingsValue {
   topicOwner: Record<string, string>;
   assignedDate: Date | null;
   dueDate: Date | null;
-  /** ชุดการประเมินหลายวงรอบที่งานนี้สังกัด */
+  /** ชุดการประเมินหลายครั้งที่งานนี้สังกัด */
   series: SeriesLinkValue;
 }
 
@@ -108,8 +101,8 @@ export const EMPTY_ASSIGNMENT_DRAFT: AssignmentDraft = {
   targets: [],
   splitByTopic: false,
   topicOwner: {},
-  assignedDate: new Date(2026, 6, 18, 9, 0),
-  dueDate: new Date(2026, 6, 25, 17, 0),
+  assignedDate: null,
+  dueDate: null,
   series: EMPTY_SERIES_LINK,
 };
 
@@ -166,8 +159,10 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
     const confirmed = assignment
       ? await alert.confirm(
         'ยืนยันการแก้ไข?',
-        `บันทึกการเปลี่ยนแปลงของ “${input.title}” ใช่หรือไม่`,
-        { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' },
+        assignment.submitted_count > 0
+          ? `มีผู้ประเมินส่งแล้ว ${assignment.submitted_count} งาน ระบบจะคิดผลคะแนนใหม่ตามผู้ประเมิน ผู้ถูกประเมิน และหัวข้อที่แก้ไข คะแนนของผู้ที่ถูกนำออกหรือหัวข้อที่ย้ายออกจะไม่ถูกนับ บันทึก “${input.title}” ใช่หรือไม่`
+          : `บันทึกการเปลี่ยนแปลงของ “${input.title}” ใช่หรือไม่`,
+        { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: assignment.submitted_count > 0 ? 'warning' : 'success' },
       )
       : await alert.confirm(
         'ยืนยันการมอบหมาย?',
@@ -176,26 +171,67 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
       );
     if (!confirmed) return;
 
+    // ล็อกหน้าจอระหว่างส่งข้อมูล แล้วปิดก่อนแสดงผลลัพธ์ เพื่อไม่ให้ overlay บังกล่องแจ้งผล
     setSaving(true);
+    let failure: unknown = null;
     try {
-      if (assignment) {
-        await updateAssignment(assignment.id, input);
-        await alert.success('แก้ไขสำเร็จ', `บันทึกการเปลี่ยนแปลง “${input.title}” เรียบร้อยแล้ว`);
-      } else {
-        await createAssignment(input);
-        await alert.success('สร้างการมอบหมายสำเร็จ', `เพิ่ม “${input.title}” เรียบร้อยแล้ว`);
-      }
-      back();
+      if (assignment) await updateAssignment(assignment.id, input);
+      else await createAssignment(input);
     } catch (error) {
-      if (assignment) await alert.error('แก้ไขไม่สำเร็จ', errorMessage(error, 'แก้ไขการมอบหมายไม่สำเร็จ'));
-      else await alert.error('สร้างการมอบหมายไม่สำเร็จ', errorMessage(error, 'สร้างการมอบหมายไม่สำเร็จ'));
+      failure = error;
     } finally {
       setSaving(false);
     }
+
+    if (failure) {
+      if (assignment) await alert.error('แก้ไขไม่สำเร็จ', errorMessage(failure, 'แก้ไขการมอบหมายไม่สำเร็จ'));
+      else await alert.error('สร้างการมอบหมายไม่สำเร็จ', errorMessage(failure, 'สร้างการมอบหมายไม่สำเร็จ'));
+      return;
+    }
+    if (assignment) await alert.success('แก้ไขสำเร็จ', `บันทึกการเปลี่ยนแปลง “${input.title}” เรียบร้อยแล้ว`);
+    else await alert.success('สร้างการมอบหมายสำเร็จ', `เพิ่ม “${input.title}” เรียบร้อยแล้ว`);
+    back();
   };
 
-  const [step, setStep] = React.useState(0);
+  const [step, setStepState] = React.useState(0);
+  // ขั้นที่เคยเปิดแล้ว — ขั้นที่ยังไม่เคยเปิดจะไม่ขึ้นว่ากรอกครบ แม้ค่าเริ่มต้นจะผ่านเงื่อนไข (หน้าแก้ไขถือว่าเปิดครบแล้ว)
+  const [visited, setVisited] = React.useState<number[]>(() => (props.mode === 'edit' ? [0, 1, 2, 3] : [0]));
+  const setStep = (next: number | ((current: number) => number)) => {
+    const value = typeof next === 'function' ? next(step) : next;
+    setStepState(value);
+    setVisited((list) => (list.includes(value) ? list : [...list, value]));
+  };
   const [saving, setSaving] = React.useState(false);
+
+  // กติกาการแก้ไขหลังปล่อยงาน (ตรงกับที่ server ตรวจใน update)
+  const [openedAt] = React.useState(() => Date.now());
+  const startedAlready = Boolean(assignment && serverDate(assignment.start_at).getTime() <= openedAt);
+  const lockStructure = Boolean(assignment && assignment.submitted_count > 0);
+  const LOCK_HINT = 'แก้ไขไม่ได้ เพราะมีผู้ประเมินส่งงานแล้ว';
+  const submittedOf = (kind: 'evaluators' | 'targets', key: string) =>
+    kind === 'evaluators'
+      ? assignment?.evaluators.find((e) => e.id === key)?.submitted_count ?? 0
+      : assignment?.targets.find((t) => `${t.type}:${t.id}` === key)?.submitted_count ?? 0;
+
+  // เอาคนที่ส่งงานแล้วออก -> ยืนยันก่อน เพราะคะแนนของคนนั้นจะไม่ถูกนับ
+  const changePeople = async (kind: 'evaluators' | 'targets', next: string[]) => {
+    const removed = draft[kind].filter((key) => !next.includes(key) && submittedOf(kind, key) > 0);
+    if (removed.length) {
+      const ok = await alert.confirm(
+        kind === 'evaluators' ? 'นำผู้ประเมินที่ส่งงานแล้วออก?' : 'นำผู้ถูกประเมินที่มีผลแล้วออก?',
+        kind === 'evaluators'
+          ? 'ผู้ประเมินคนนี้ส่งงานแล้ว เมื่อบันทึก คะแนนที่ให้ไว้จะไม่ถูกนับในผลรวม'
+          : 'ผู้ถูกประเมินนี้มีงานที่ส่งแล้ว เมื่อบันทึก ผลคะแนนของรายนี้จะถูกปิด',
+        { confirmText: 'นำออก', cancelText: 'ยกเลิก', danger: true, icon: 'warning' },
+      );
+      if (!ok) return;
+    }
+    set(kind, next);
+  };
+  const submittedNames = (kind: 'evaluators' | 'targets') =>
+    (kind === 'evaluators' ? assignment?.evaluators : assignment?.targets)
+      ?.filter((p) => (p.submitted_count ?? 0) > 0)
+      .map((p) => p.name) ?? [];
   const [draft, setDraft] = React.useState<AssignmentDraft>(initialDraft);
   const initialSeries = React.useMemo(() => (assignment ? seriesLinkFromAssignment(assignment) : undefined), [assignment]);
 
@@ -213,7 +249,8 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
   const mappedCriteria = rubric ? rubric.criteria.filter((c) => c.field_id).length : 0;
   const generated = draft.evaluators.length * draft.targets.length;
   const activeStepMeta = STEP_META[step];
-  const ActiveStepIcon = activeStepMeta.icon;
+  // แสดงข้อผิดพลาดเฉพาะเมื่อกรอกครบทั้งสองช่องแล้วแต่ลำดับผิด ช่องว่างรอให้ผู้ใช้กรอกเอง
+  const orderInvalid = Boolean(draft.assignedDate && draft.dueDate && draft.dueDate.getTime() <= draft.assignedDate.getTime());
   const scheduleValid =
     draft.assignedDate != null &&
     draft.dueDate != null &&
@@ -241,7 +278,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
   const stepValid = [
     Boolean(draft.formId && draft.rubricId && draft.title.trim() && selectedCourse && !coursesLoading && !coursesError) && validSeriesLink(draft.series, selectedSeries),
     draft.evaluators.length > 0 && draft.targets.length > 0,
-    !draft.splitByTopic || allTopicsOwned,
+    lockStructure || !draft.splitByTopic || allTopicsOwned,
     scheduleValid && validAssignmentSettings(draft),
   ];
 
@@ -278,7 +315,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
 
   // ขั้นแบ่งหัวข้อ: ผู้ประเมินที่ไม่ได้รับหัวข้อจะให้คะแนนได้ทุกหัวข้อ — เตือนก่อน แต่ไปต่อได้
   const goNext = async () => {
-    if (step === 2 && draft.splitByTopic) {
+    if (step === 2 && draft.splitByTopic && !lockStructure) {
       const unassigned = draft.evaluators.filter((ev) => !splitPreview.some((s) => s.evaluator === ev));
       if (unassigned.length > 0) {
         const names = unassigned.map(evaluatorName).join(', ');
@@ -328,90 +365,71 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
 
   if ((coursesLoading || formsLoading) && courses.length === 0) return <PageSkeleton variant="form" />;
 
+  const summaryRows = [
+    { label: 'ชื่อการมอบหมาย', value: draft.title.trim() || 'ยังไม่ได้ตั้งชื่อ', muted: !draft.title.trim() },
+    { label: 'รายวิชา', value: selectedCourse ? `${selectedCourse.course_code} ${selectedCourse.name}` : 'ยังไม่ได้เลือก', muted: !selectedCourse },
+    { label: 'แบบฟอร์ม', value: form?.name ?? 'ยังไม่ได้เลือก', muted: !form },
+    { label: 'เกณฑ์ให้คะแนน', value: rubric?.name ?? 'ยังไม่ได้เลือก', muted: !rubric },
+    { label: 'ผู้ประเมิน / ผู้ถูกประเมิน', value: `${draft.evaluators.length} คน / ${draft.targets.length} ราย` },
+    {
+      label: 'ช่วงเวลา',
+      value: draft.assignedDate && draft.dueDate
+        ? `${thaiLongDate(draft.assignedDate)} ถึง ${thaiLongDate(draft.dueDate)}`
+        : 'ยังไม่ได้กำหนด',
+      muted: !(draft.assignedDate && draft.dueDate),
+    },
+  ];
+
   return (
     <Stack spacing={3}>
+      <PageLoadingOverlay
+        open={saving}
+        title={mode === 'edit' ? 'กำลังบันทึกการแก้ไข' : 'กำลังสร้างการมอบหมาย'}
+        description="กรุณารอสักครู่ และอย่าปิดหรือออกจากหน้านี้"
+      />
       <PageHeader
         title={mode === 'edit' ? 'แก้ไขการมอบหมายงานประเมิน' : 'มอบหมายงานประเมินใหม่'}
         description={assignment
           ? `แก้ไขข้อมูลของ “${assignment.title}”`
           : 'จับคู่แบบฟอร์มและเกณฑ์ กำหนดผู้ประเมิน ผู้ถูกประเมิน และระยะเวลาดำเนินการ'}
         actions={
-          <Button variant="ghost" color={ACCENT.violet} startIcon={ArrowBackIcon} disabled={saving} onClick={leave}>
-            กลับ
+          <Button variant="soft" color="#ffffff" startIcon={ArrowBackRoundedIcon} disabled={saving} onClick={() => void leave()}>
+            กลับหน้ารายการมอบหมาย
           </Button>
         }
       />
 
-      <Stack spacing={2.5}>
-        <Card sx={softCard}>
-          <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Avatar
-                variant="rounded"
-                sx={{
-                  bgcolor: alpha(ACCENT.violet, 0.14),
-                  color: ACCENT.violet,
-                  width: 44,
-                  height: 44,
-                  borderRadius: RADIUS.card,
-                  fontWeight: 700,
-                }}
-              >
-                <ActiveStepIcon />
-              </Avatar>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="h6" sx={{ fontWeight: 500, lineHeight: 1.25 }}>
-                  {activeStepMeta.label}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  ขั้นตอนที่ {step + 1} จาก {STEP_META.length} · {activeStepMeta.description}
-                </Typography>
-              </Box>
-            </Stack>
-            <Box
-              sx={{
-                mt: 1.5,
-                mx: -0.75,
-                px: 0.75,
-                pt: 1.75,
-                pb: 1.5,
-                overflowX: 'auto',
-              }}
-            >
-              <Stepper
-                alternativeLabel
-                activeStep={step}
-                connector={<AssignmentStepConnector />}
-                sx={{
-                  minWidth: { xs: 680, md: 0 },
-                  '& .MuiStepLabel-label': {
-                    mt: 1,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: 'text.secondary',
-                    transition: 'color .2s ease',
-                  },
-                  '& .MuiStepLabel-label.Mui-active': {
-                    color: ACCENT.violet,
-                    fontWeight: 700,
-                  },
-                  '& .MuiStepLabel-label.Mui-completed': {
-                    color: ACCENT.green,
-                    fontWeight: 700,
-                  },
-                }}
-              >
-                {STEP_META.map(({ label }) => (
-                  <Step key={label}>
-                    <StepLabel slots={{ stepIcon: AssignmentStepIcon }}>{label}</StepLabel>
-                  </Step>
-                ))}
-              </Stepper>
-            </Box>
-          </CardContent>
-        </Card>
+      <Grid container spacing={2.5} sx={{ alignItems: 'flex-start' }}>
+        {/* ซ้าย: ขั้นตอน + สรุป (ติดอยู่ขณะเลื่อน) */}
+        <Grid size={{ xs: 12, md: 4, lg: 3 }}>
+          <Stack spacing={2} sx={{ position: { md: 'sticky' }, top: { md: 88 } }}>
+            <EditorStepNav step={step} stepValid={stepValid} visited={visited} onSelect={setStep} />
+            <EditorSummary
+              rows={summaryRows}
+              footer={
+                <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
+                  <Typography variant="body2" color="text.secondary">งานที่จะสร้าง</Typography>
+                  <Typography variant="h6" sx={{ color: generated ? ACCENT.violet : 'text.disabled' }}>
+                    {generated} งาน
+                  </Typography>
+                </Stack>
+              }
+            />
+          </Stack>
+        </Grid>
 
+        {/* ขวา: เนื้อหาของขั้นตอน */}
+        <Grid size={{ xs: 12, md: 8, lg: 9 }}>
         <Card sx={softCard}>
+          <Box sx={{ px: { xs: 2, sm: 3 }, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+            <SectionHeader
+              title={activeStepMeta.label}
+              meta={`ขั้นตอนที่ ${step + 1} จาก ${STEP_META.length}`}
+            />
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+              {activeStepMeta.description}
+            </Typography>
+          </Box>
           <CardContent
             sx={{
               p: { xs: 2, sm: 3 },
@@ -419,9 +437,17 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
               '&:last-child': { pb: { xs: 2, sm: 3 } },
             }}
           >
+          {(lockStructure || startedAlready) && (
+            <Alert severity={lockStructure ? 'warning' : 'info'} sx={{ mb: 2.5 }}>
+              {lockStructure
+                ? `มีผู้ประเมินส่งงานแล้ว ${assignment?.submitted_count} จาก ${assignment?.task_count} งาน จึงแก้ไขรายวิชา ประเภท แบบฟอร์ม เกณฑ์ และการแบ่งหัวข้อไม่ได้ ส่วนชื่อ วันครบกำหนด ผู้ประเมิน ผู้ถูกประเมิน และเงื่อนไขการส่ง ยังแก้ไขได้`
+                : 'การประเมินเริ่มแล้ว จึงเปลี่ยนวันเริ่มไม่ได้ ส่วนอื่นยังแก้ไขได้'}
+            </Alert>
+          )}
           {/* ขั้นที่ 1 — แบบฟอร์ม & เกณฑ์ */}
           {step === 0 && (
-            <Stack spacing={2}>
+            <Stack spacing={2.5}>
+              <Typography variant="subtitle2">ข้อมูลการมอบหมาย</Typography>
               <FormControl fullWidth required>
                 <FormLabel sx={fieldLabelSx}>ชื่อการมอบหมาย</FormLabel>
                 <OutlinedInput
@@ -440,11 +466,49 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
               </FormControl>
               <FormControl fullWidth>
                 <FormLabel sx={fieldLabelSx} id="evaluation-type-label">ประเภทการประเมิน</FormLabel>
-                <Select labelId="evaluation-type-label" value={draft.type} onChange={(e) => set('type', e.target.value as EvalType)}>
-                  {Object.entries(EVAL_TYPE_META).map(([value, meta]) => <MenuItem key={value} value={value}>{meta.label}</MenuItem>)}
-                </Select>
+                <Box
+                  role="radiogroup"
+                  aria-labelledby="evaluation-type-label"
+                  sx={{ display: 'grid', gap: 1, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' } }}
+                >
+                  {(Object.entries(EVAL_TYPE_META) as Array<[EvalType, { label: string }]>).map(([value, meta]) => {
+                    const selected = draft.type === value;
+                    const Icon = TYPE_ICON[value];
+                    return (
+                      <ButtonBase
+                        key={value}
+                        role="radio"
+                        aria-checked={selected}
+                        disabled={lockStructure && !selected}
+                        onClick={() => set('type', value)}
+                        sx={{
+                          flexDirection: 'column',
+                          gap: 0.75,
+                          py: 1.5,
+                          px: 1,
+                          borderRadius: 1.25,
+                          border: '1px solid',
+                          borderColor: selected ? ACCENT.violet : 'divider',
+                          bgcolor: selected ? alpha(ACCENT.violet, 0.06) : 'background.paper',
+                          color: selected ? ACCENT.violet : 'text.secondary',
+                          transition: 'border-color .15s ease, background-color .15s ease',
+                          '&:hover': { borderColor: alpha(ACCENT.violet, 0.5) },
+                        }}
+                      >
+                        {Icon && <Icon />}
+                        <Typography variant={selected ? 'subtitle2' : 'body2'} sx={{ color: selected ? ACCENT.violet : 'text.primary' }}>
+                          {meta.label}
+                        </Typography>
+                      </ButtonBase>
+                    );
+                  })}
+                </Box>
               </FormControl>
+              <Divider />
+              <Typography variant="subtitle2">รายวิชาและชุดการประเมิน</Typography>
               <CoursePicker
+                disabled={lockStructure}
+                lockedHint={LOCK_HINT}
                 courses={courses}
                 value={selectedCourse ?? null}
                 loading={coursesLoading}
@@ -461,12 +525,15 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                 loading={seriesLoading}
                 onCreated={reloadSeries}
               />
+              <Divider />
+              <Typography variant="subtitle2">แบบฟอร์มและเกณฑ์ให้คะแนน</Typography>
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <FormControl fullWidth required>
                     <FormLabel sx={fieldLabelSx}>แบบฟอร์มประเมิน</FormLabel>
                     <Select
                       value={draft.formId}
+                      disabled={lockStructure}
                       onChange={(e) => chooseForm(e.target.value)}
                       displayEmpty
                       renderValue={(value) =>
@@ -480,7 +547,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                       {forms.map((f) => (
                         <MenuItem key={f.id} value={f.id}>
                           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                            <DynamicFormIcon sx={{ fontSize: 18, color: ACCENT.blue }} />
+                            <DynamicFormIcon sx={{ fontSize: 18, color: ACCENT.violet }} />
                             <span>{f.name}</span>
                           </Stack>
                         </MenuItem>
@@ -490,7 +557,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                       เลือกแบบฟอร์มที่ผู้ประเมินจะใช้กรอกคะแนน
                       {mode === 'add' && (
                         <>
-                          {' '}· ยังไม่มีแบบฟอร์มที่พร้อม?{' '}
+                          {' '}ยังไม่มีแบบฟอร์มที่พร้อม?{' '}
                           <Link href={`/form-management/builder/add?returnTo=${encodeURIComponent('/evaluation/assignment/add')}`}>
                             สร้างแบบฟอร์มใหม่
                           </Link>{' '}
@@ -501,7 +568,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                   </FormControl>
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
-                  <FormControl fullWidth required disabled={!draft.formId}>
+                  <FormControl fullWidth required disabled={!draft.formId || lockStructure}>
                     <FormLabel sx={fieldLabelSx}>เกณฑ์ให้คะแนน</FormLabel>
                     <Select
                       value={draft.rubricId}
@@ -518,13 +585,13 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                       {rubricOptions.map((r) => (
                         <MenuItem key={r.id} value={r.id}>
                           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                            <RuleIcon sx={{ fontSize: 18, color: ACCENT.cyan }} />
+                            <RuleIcon sx={{ fontSize: 18, color: ACCENT.violet }} />
                             <span>{r.name}</span>
                             {r.scoring_mode && (
                               <Chip
                                 size="sm"
-                                variant="soft"
-                                color={r.scoring_mode === 'FIELD' ? ACCENT.cyan : ACCENT.violet}
+                                variant="plain"
+                                color={r.scoring_mode === 'FIELD' ? ACCENT.violet : ACCENT.violet}
                                 label={SCORING_MODE_META[r.scoring_mode].short}
                               />
                             )}
@@ -549,7 +616,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                 >
                   <strong>{rubric.name}</strong> ผูก <strong>{mappedCriteria}</strong> จาก{' '}
                   {form.scorable_field_count} ช่องที่ให้คะแนนได้บน <strong>{form.name}</strong> คำนวณด้วย{' '}
-                  <strong>{(FORMULA_META[rubric.formula_type as Formula]?.label ?? rubric.formula_type)}</strong> ผ่านที่ ≥ {rubric.pass_threshold}%
+                  <strong>{formulaLabelOf(rubric.formula_type)}</strong> ผ่านที่ ≥ {rubric.pass_threshold}%
                 </WizardNotice>
               )}
             </Stack>
@@ -568,8 +635,13 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                     loading={candidatesLoading}
                     value={draft.evaluators}
                     color={ACCENT.violet}
-                    onChange={(value) => set('evaluators', value)}
+                    onChange={(value) => void changePeople('evaluators', value)}
                   />
+                  {submittedNames('evaluators').length > 0 && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+                      ผู้ประเมินที่ส่งงานแล้ว: {submittedNames('evaluators').join(', ')}
+                    </Typography>
+                  )}
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <CandidateMultiSelect
@@ -579,9 +651,14 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                     options={targetOptions}
                     loading={candidatesLoading}
                     value={draft.targets}
-                    color={ACCENT.cyan}
-                    onChange={(value) => set('targets', value)}
+                    color={ACCENT.violet}
+                    onChange={(value) => void changePeople('targets', value)}
                   />
+                  {submittedNames('targets').length > 0 && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+                      ผู้ถูกประเมินที่มีงานส่งแล้ว: {submittedNames('targets').join(', ')}
+                    </Typography>
+                  )}
                 </Grid>
               </Grid>
 
@@ -598,7 +675,25 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
           )}
 
           {/* ขั้นที่ 3 — แบ่งหัวข้อการให้คะแนน */}
-          {step === 2 && (
+          {step === 2 && lockStructure && (
+            <Stack spacing={1.5}>
+              <Typography variant="subtitle2">การแบ่งหัวข้อปัจจุบัน</Typography>
+              {assignment && assignment.topic_split.length > 0 ? (
+                assignment.topic_split.map((s) => (
+                  <Stack key={s.evaluator_user_id} direction="row" spacing={2} sx={{ py: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="body2" sx={{ width: '40%', flexShrink: 0 }}>{s.evaluator_name}</Typography>
+                    <Typography variant="body2" color="text.secondary">{s.topics.join(', ')}</Typography>
+                  </Stack>
+                ))
+              ) : (
+                <Typography variant="body2" color="text.secondary">ไม่แบ่งหัวข้อ ผู้ประเมินทุกคนให้คะแนนครบทุกหัวข้อ</Typography>
+              )}
+              <Typography variant="caption" color="text.secondary">
+                ผู้ประเมินที่เพิ่มเข้ามาใหม่จะให้คะแนนได้ทุกหัวข้อ หากต้องการแบ่งหัวข้อใหม่ ให้สร้างการมอบหมายใหม่
+              </Typography>
+            </Stack>
+          )}
+          {step === 2 && !lockStructure && (
             <Stack spacing={2}>
               <Box
                 role="button"
@@ -648,13 +743,13 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                   </Avatar>
                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.25 }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                      <Typography variant="subtitle2" >
                         แบ่งหัวข้อระหว่างผู้ประเมิน
                       </Typography>
                       <Chip
                         label={draft.splitByTopic ? 'เปิดใช้งาน' : 'ไม่แบ่งหัวข้อ'}
                         color={draft.splitByTopic ? ACCENT.violet : ACCENT.slate}
-                        variant="soft"
+                        variant="plain"
                         size="sm"
                       />
                     </Stack>
@@ -697,7 +792,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                       sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between' }}
                     >
                       <Box>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                        <Typography variant="subtitle2" >
                           กำหนดผู้รับผิดชอบ {criteria.length} หัวข้อ
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
@@ -741,15 +836,15 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                                 height: 30,
                                 flexShrink: 0,
                                 fontSize: 12,
-                                fontWeight: 700,
-                                bgcolor: alpha(ACCENT.cyan, 0.14),
-                                color: ACCENT.cyan,
+                                
+                                bgcolor: alpha(ACCENT.violet, 0.14),
+                                color: ACCENT.violet,
                                 borderRadius: RADIUS.card,
                               }}
                             >
                               {i + 1}
                             </Avatar>
-                            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.45 }}>
+                            <Typography variant="body2" sx={{ lineHeight: 1.45 }}>
                               {c.label}
                             </Typography>
                           </Stack>
@@ -809,7 +904,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
 
                   {splitPreview.length > 0 && (
                     <Box>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.25 }}>
+                      <Typography variant="subtitle2" sx={{ mb: 1.25 }}>
                         สรุปการแบ่งหัวข้อ
                       </Typography>
                       <Grid container spacing={1.25}>
@@ -838,7 +933,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                                   {initials(evaluatorName(s.evaluator))}
                                 </Avatar>
                                 <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                                  <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
+                                  <Typography variant="body2"  noWrap>
                                     {evaluatorName(s.evaluator)}
                                   </Typography>
                                   <Typography variant="caption" color="text.secondary">
@@ -848,7 +943,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                                 <Chip
                                   label={s.topics.length}
                                   color={ACCENT.violet}
-                                  variant="soft"
+                                  variant="plain"
                                   size="sm"
                                 />
                               </Stack>
@@ -862,7 +957,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                                   WebkitLineClamp: 2,
                                 }}
                               >
-                                {s.topics.join(' · ')}
+                                {s.topics.join(', ')}
                               </Typography>
                             </Box>
                           </Grid>
@@ -887,39 +982,20 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
 
           {/* ขั้นที่ 4 — กำหนดการ & ตรวจสอบ */}
           {step === 3 && (
-            <Stack spacing={2}>
-              <LocalizationProvider
-                dateAdapter={AdapterDateFns}
-                adapterLocale={th}
-                localeText={thTH.components.MuiLocalizationProvider.defaultProps.localeText}
-              >
+            <Stack spacing={3}>
+              <Box>
+              <Typography variant="subtitle2" sx={{ mb: 1.5 }}>ระยะเวลาการประเมิน</Typography>
                 <Grid container spacing={2}>
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 }, height: '100%' })}>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
-                        <Avatar
-                          variant="rounded"
-                          sx={{ width: 34, height: 34, bgcolor: alpha(ACCENT.blue, 0.12), color: ACCENT.blue }}
-                        >
-                          <EventIcon sx={{ fontSize: 19 }} />
-                        </Avatar>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                          เริ่มการประเมิน
-                        </Typography>
-                      </Stack>
-                      <FormControl fullWidth required error={!draft.assignedDate}>
+                    <Box>
+                      <FormControl fullWidth required>
                         <FormLabel sx={fieldLabelSx}>วันที่และเวลาเริ่มต้น</FormLabel>
-                        <DateTimePicker
+                        <DatePickerField
+                          withTime
                           value={draft.assignedDate}
+                          disabled={startedAlready}
                           onChange={(value) => set('assignedDate', value)}
-                          format="dd/MM/yyyy HH:mm"
-                          ampm={false}
-                          minutesStep={5}
-                          slotProps={{
-                            textField: { fullWidth: true, error: !draft.assignedDate },
-                            actionBar: { actions: ['clear', 'today', 'cancel', 'accept'] },
-                          }}
-                          sx={{ width: '100%' }}
+                          placeholder="เลือกวันและเวลาเริ่มต้น"
                         />
                         <FormHelperText sx={fieldHelperSx}>
                           ระบบจะเปิดงานให้ผู้ประเมินตามเวลานี้
@@ -929,35 +1005,19 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                   </Grid>
 
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 }, height: '100%' })}>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
-                        <Avatar
-                          variant="rounded"
-                          sx={{ width: 34, height: 34, bgcolor: alpha(ACCENT.amber, 0.13), color: ACCENT.amber }}
-                        >
-                          <PendingActionsIcon sx={{ fontSize: 19 }} />
-                        </Avatar>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                          สิ้นสุดการประเมิน
-                        </Typography>
-                      </Stack>
-                      <FormControl fullWidth required error={!scheduleValid}>
+                    <Box>
+                      <FormControl fullWidth required error={orderInvalid}>
                         <FormLabel sx={fieldLabelSx}>วันที่และเวลาครบกำหนด</FormLabel>
-                        <DateTimePicker
+                        <DatePickerField
+                          withTime
                           value={draft.dueDate}
                           onChange={(value) => set('dueDate', value)}
-                          minDateTime={draft.assignedDate ?? undefined}
-                          format="dd/MM/yyyy HH:mm"
-                          ampm={false}
-                          minutesStep={5}
-                          slotProps={{
-                            textField: { fullWidth: true, error: !scheduleValid },
-                            actionBar: { actions: ['clear', 'today', 'cancel', 'accept'] },
-                          }}
-                          sx={{ width: '100%' }}
+                          minDate={draft.assignedDate}
+                          error={orderInvalid}
+                          placeholder="เลือกวันและเวลาครบกำหนด"
                         />
                         <FormHelperText sx={fieldHelperSx}>
-                          {scheduleValid
+                          {!orderInvalid
                             ? 'หลังเวลานี้งานจะถือว่าครบกำหนด'
                             : 'วันครบกำหนดต้องอยู่หลังวันเริ่มต้น'}
                         </FormHelperText>
@@ -965,284 +1025,68 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                     </Box>
                   </Grid>
                 </Grid>
-              </LocalizationProvider>
+              </Box>
+
+              <Divider />
 
               <AssignmentSettings value={draft} onChange={(settings) => setDraft((previous) => ({ ...previous, ...settings }))} />
 
-              <Card
-                sx={{
-                  overflow: 'hidden',
-                  border: '1px solid',
-                  borderColor: alpha(ACCENT.violet, 0.14),
-                  borderRadius: RADIUS.card,
-                  boxShadow: `0 18px 48px -34px ${alpha(ACCENT.violet, 0.8)}`,
-                }}
+              <Divider />
+
+              <WizardNotice
+                tone={stepValid.every(Boolean) && generated > 0 ? 'success' : 'warning'}
+                icon={FactCheckIcon}
+                title={stepValid.every(Boolean) && generated > 0 ? 'พร้อมบันทึก' : 'ข้อมูลยังไม่ครบ'}
               >
-                <Box
-                  sx={{
-                    px: { xs: 2, sm: 2.5 },
-                    py: 2,
-                    background: ACCENT.violet,
-                  }}
-                >
-                  <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-                    <Avatar
-                      variant="rounded"
-                      sx={(theme) => ({
-                        width: 42,
-                        height: 42,
-                        bgcolor: alpha(theme.palette.common.white, 0.16),
-                        color: theme.palette.common.white,
-                        border: '1px solid',
-                        borderColor: alpha(theme.palette.common.white, 0.22),
-                        borderRadius: RADIUS.card,
-                      })}
-                    >
-                      <FactCheckIcon sx={{ fontSize: 23 }} />
-                    </Avatar>
-                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                      <Typography variant="subtitle1" sx={(theme) => ({ fontWeight: 700, color: theme.palette.common.white, lineHeight: 1.25 })}>
-                        ตรวจสอบก่อนสร้างงาน
-                      </Typography>
-                      <Typography variant="caption" sx={(theme) => ({ color: alpha(theme.palette.common.white, 0.78) })}>
-                        ตรวจสอบความเชื่อมโยงและจำนวนงานทั้งหมดอีกครั้ง
-                      </Typography>
-                    </Box>
-                    <Box
-                      sx={(theme) => ({
-                        px: 1.25,
-                        py: 0.5,
-                        borderRadius: RADIUS.chip,
-                        bgcolor: alpha(theme.palette.common.white, 0.15),
-                        border: '1px solid',
-                        borderColor: alpha(theme.palette.common.white, 0.2),
-                        color: theme.palette.common.white,
-                        fontSize: 12,
-                        fontWeight: 700,
-                        whiteSpace: 'nowrap',
-                      })}
-                    >
-                      {stepValid.every(Boolean) ? 'พร้อมบันทึก' : 'ตรวจสอบข้อมูล'}
-                    </Box>
-                  </Stack>
-                </Box>
-
-                <CardContent
-                  sx={{
-                    p: { xs: 2, sm: 2.5 },
-                    bgcolor: 'background.paper',
-                    '&:last-child': { pb: { xs: 2, sm: 2.5 } },
-                  }}
-                >
-                  <Box sx={{ mb: 2.5 }}>
-                    <Typography variant="body2" sx={{ mb: 1 }}>ประเภท: {EVAL_TYPE_META[draft.type].label} · รายวิชา: {selectedCourse ? selectedCourse.course_code + ' — ' + selectedCourse.name : 'ยังไม่ได้เลือกรายวิชา'}</Typography>
-                    {draft.description && <Typography variant="body2" sx={{ mb: 1, whiteSpace: 'pre-wrap' }}>{draft.description}</Typography>}
-                    <AssignmentSettingsSummary value={draft} />
-                    <SeriesLinkSummary value={draft.series} series={selectedSeries} />
-                  </Box>
-                  <Stack spacing={2.25}>
-                    <Box>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.25 }}>
-                        ลำดับการประเมิน
-                      </Typography>
-                      <Stack
-                        direction={{ xs: 'column', md: 'row' }}
-                        spacing={1}
-                        sx={{ alignItems: { xs: 'stretch', md: 'center' } }}
-                      >
-                        <ReviewFlowNode
-                          icon={DynamicFormIcon}
-                          label="แบบฟอร์ม"
-                          value={form?.name ?? '—'}
-                          color={ACCENT.blue}
-                        />
-                        <ArrowForwardIcon
-                          sx={{
-                            flexShrink: 0,
-                            color: alpha(ACCENT.violet, 0.35),
-                            transform: { xs: 'rotate(90deg)', md: 'none' },
-                            alignSelf: 'center',
-                          }}
-                        />
-                        <ReviewFlowNode
-                          icon={RuleIcon}
-                          label="เกณฑ์ให้คะแนน"
-                          value={rubric?.name ?? '—'}
-                          color={ACCENT.cyan}
-                        />
-                        <ArrowForwardIcon
-                          sx={{
-                            flexShrink: 0,
-                            color: alpha(ACCENT.violet, 0.35),
-                            transform: { xs: 'rotate(90deg)', md: 'none' },
-                            alignSelf: 'center',
-                          }}
-                        />
-                        <ReviewFlowNode
-                          icon={GradeIcon}
-                          label="ผลลัพธ์"
-                          value={rubric ? (FORMULA_META[rubric.formula_type as Formula]?.label ?? rubric.formula_type) : '—'}
-                          color={ACCENT.green}
-                        />
-                      </Stack>
-                    </Box>
-
-                    <Divider />
-
-                    <Box>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.25 }}>
-                        ภาพรวมงานที่จะสร้าง
-                      </Typography>
-                      <Grid container spacing={1.25}>
-                        <Grid size={{ xs: 6, lg: 3 }}>
-                          <KpiCard
-                            variant="compact"
-                            icon={GroupsIcon}
-                            label="ผู้ประเมิน"
-                            value={draft.evaluators.length}
-                            color={ACCENT.violet}
-                          />
-                        </Grid>
-                        <Grid size={{ xs: 6, lg: 3 }}>
-                          <KpiCard
-                            variant="compact"
-                            icon={FlagIcon}
-                            label="ผู้ถูกประเมิน"
-                            value={draft.targets.length}
-                            color={ACCENT.cyan}
-                          />
-                        </Grid>
-                        <Grid size={{ xs: 6, lg: 3 }}>
-                          <KpiCard
-                            variant="compact"
-                            icon={PlaylistAddCheckIcon}
-                            label="งานที่จะสร้าง"
-                            value={generated}
-                            color={ACCENT.green}
-                          />
-                        </Grid>
-                        <Grid size={{ xs: 6, lg: 3 }}>
-                          <KpiCard
-                            variant="compact"
-                            icon={RuleIcon}
-                            label="เกณฑ์ให้คะแนน"
-                            value={mappedCriteria}
-                            color={ACCENT.blue}
-                          />
-                        </Grid>
-                      </Grid>
-                    </Box>
-
-                    {draft.splitByTopic && splitPreview.length > 0 && (
-                      <>
-                        <Divider />
-                        <Box
-                          sx={{
-                            p: 1.75,
-                            borderRadius: RADIUS.card,
-                            bgcolor: alpha(ACCENT.violet, 0.045),
-                            border: '1px solid',
-                            borderColor: alpha(ACCENT.violet, 0.12),
-                          }}
-                        >
-                          <Stack
-                            direction={{ xs: 'column', sm: 'row' }}
-                            spacing={1}
-                            sx={{ justifyContent: 'space-between', mb: 1.25 }}
-                          >
-                            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                              <RuleIcon sx={{ fontSize: 18, color: ACCENT.violet }} />
-                              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                                แบ่งหัวข้อระหว่างผู้ประเมิน
-                              </Typography>
-                            </Stack>
-                            <Typography variant="caption" color="text.secondary">
-                              {criteria.length} หัวข้อ · ไม่ทับกัน
-                            </Typography>
-                          </Stack>
-                          <Grid container spacing={1}>
-                            {splitPreview.map((s) => (
-                              <Grid key={s.evaluator} size={{ xs: 12, sm: 6, lg: 4 }}>
-                                <Stack
-                                  direction="row"
-                                  spacing={1}
-                                  sx={{
-                                    alignItems: 'center',
-                                    p: 1,
-                                    borderRadius: RADIUS.card,
-                                    bgcolor: 'background.paper',
-                                  }}
-                                >
-                                  <Avatar
-                                    sx={{
-                                      width: 28,
-                                      height: 28,
-                                      fontSize: 10,
-                                      bgcolor: alpha(ACCENT.violet, 0.13),
-                                      color: ACCENT.violet,
-                                    }}
-                                  >
-                                    {initials(evaluatorName(s.evaluator))}
-                                  </Avatar>
-                                  <Typography variant="body2" sx={{ flexGrow: 1, fontWeight: 600 }} noWrap>
-                                    {evaluatorName(s.evaluator)}
-                                  </Typography>
-                                  <Chip
-                                    label={`${s.topics.length} หัวข้อ`}
-                                    color={ACCENT.violet}
-                                    variant="soft"
-                                    size="sm"
-                                  />
-                                </Stack>
-                              </Grid>
-                            ))}
-                          </Grid>
-                        </Box>
-                      </>
-                    )}
-                  </Stack>
-                </CardContent>
-              </Card>
+                {stepValid.every(Boolean) && generated > 0
+                  ? <>จะสร้างงานประเมิน <strong>{generated}</strong> งาน ({draft.evaluators.length} ผู้ประเมิน × {draft.targets.length} ผู้ถูกประเมิน) ตรวจสอบสรุปด้านซ้ายก่อนกดบันทึก</>
+                  : 'กลับไปกรอกขั้นตอนที่ยังไม่มีเครื่องหมายถูกให้ครบ'}
+              </WizardNotice>
             </Stack>
           )}
           </CardContent>
-        </Card>
 
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1 }}
-        >
-          <Button variant="solid" color={ACCENT.red} disabled={saving} onClick={leave}>
-            ยกเลิก
-          </Button>
-          {step > 0 && (
-            <Button variant="solid" color={ACCENT.amber} disabled={saving} onClick={() => setStep((s) => s - 1)}>
-              ย้อนกลับ
+          {/* ปุ่มของขั้นตอน — แบบเดียวกับหน้าจัดการสิทธิ์ */}
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ px: { xs: 2, sm: 3 }, py: 2, borderTop: '1px solid', borderColor: 'divider', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
+          >
+            <Button variant="solid" color={ACCENT.red} startIcon={CloseRoundedIcon} disabled={saving} onClick={() => void leave()}>
+              ยกเลิก
             </Button>
-          )}
-          {step < STEP_META.length - 1 ? (
-            <Button
-              variant="solid"
-              color={ACCENT.green}
-              disabled={!stepValid[step]}
-              onClick={goNext}
-            >
-              ถัดไป
-            </Button>
-          ) : (
-            <Button
-              variant="solid"
-              color={ACCENT.green}
-              disabled={!stepValid.every(Boolean) || generated === 0}
-              loading={saving}
-              onClick={handleSave}
-            >
-              {mode === 'edit' ? 'บันทึกการแก้ไข' : 'สร้างการมอบหมาย'}
-            </Button>
-          )}
-        </Stack>
-      </Stack>
+            <Box sx={{ flex: 1 }} />
+            {step > 0 && (
+              <Button variant="soft" color={ACCENT.slate} startIcon={ArrowBackRoundedIcon} disabled={saving} onClick={() => setStep((s) => s - 1)}>
+                ย้อนกลับ
+              </Button>
+            )}
+            {step < STEP_META.length - 1 ? (
+              <Button
+                variant="solid"
+                color={ACCENT.green}
+                endIcon={ArrowForwardRoundedIcon}
+                disabled={!stepValid[step]}
+                onClick={() => void goNext()}
+              >
+                ถัดไป
+              </Button>
+            ) : (
+              <Button
+                variant="solid"
+                color={ACCENT.green}
+                startIcon={SaveOutlinedIcon}
+                disabled={!stepValid.every(Boolean) || generated === 0}
+                loading={saving}
+                onClick={() => void handleSave()}
+              >
+                {mode === 'edit' ? 'บันทึกการแก้ไข' : 'บันทึก'}
+              </Button>
+            )}
+          </Stack>
+        </Card>
+        </Grid>
+      </Grid>
     </Stack>
   );
 }

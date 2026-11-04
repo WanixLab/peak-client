@@ -1,7 +1,6 @@
 'use client';
 
 import { Box, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
-import { softCard } from '@/theme/surfaces';
 
 export interface AssignmentSettingsValue {
   is_anonymous: boolean;
@@ -35,15 +34,15 @@ export default function AssignmentSettings({ value, onChange }: {
 }) {
   const valid = validAssignmentSettings(value);
   return (
-    <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 2.5 } })}>
-      <Stack spacing={2.5}>
-        <Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>การเปิดเผยผู้ประเมิน</Typography>
+    <Box>
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="subtitle2">การเปิดเผยผู้ประเมิน</Typography>
           <FormControlLabel control={<Switch checked={value.is_anonymous} onChange={(_, checked) => onChange({ ...value, is_anonymous: checked })} />} label="ไม่เปิดเผยชื่อผู้ประเมิน" />
           <Typography variant="body2" color="text.secondary">ซ่อนชื่อผู้ประเมินในผลคะแนน โดยผู้จัดการมอบหมายยังดูรายชื่อเพื่อจัดการงานได้</Typography>
         </Box>
-        <Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>การส่งคำตอบ</Typography>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="subtitle2">การส่งคำตอบ</Typography>
           <FormControlLabel control={<Switch checked={value.can_resubmit} onChange={(_, checked) => onChange({ ...value, can_resubmit: checked, max_attempts: checked ? 2 : 1 })} />} label="อนุญาตให้ส่งคำตอบใหม่" />
           {value.can_resubmit ? (
             <TextField
