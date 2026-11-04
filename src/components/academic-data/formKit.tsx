@@ -4,6 +4,7 @@ import * as React from 'react';
 import { usePathname } from 'next/navigation';
 import PageHeader from '@/components/common/PageHeader';
 import Button from '@/components/common/Button';
+import DatePickerField from '@/components/common/DatePickerField';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import { confirmLeave } from '@/utils/confirmLeave';
 import { Card } from '@mui/material';
@@ -110,7 +111,13 @@ export function RHFText<T extends FieldValues>({
       <Controller
         control={control}
         name={name}
-        render={({ field: { ref, value, ...field } }) => (
+        render={({ field: { ref, value, ...field } }) => type === 'date' ? (
+          <DatePickerField
+            value={value ? new Date(`${value}T00:00:00`) : null}
+            error={Boolean(errorMessage)}
+            onChange={(d) => field.onChange(d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '')}
+          />
+        ) : (
           <OutlinedInput
             {...field}
             inputRef={ref}

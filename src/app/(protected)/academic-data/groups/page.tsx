@@ -21,14 +21,16 @@ import BarChartIcon from "@mui/icons-material/BarChart";
 import PageHeader from "@/components/common/PageHeader";
 import KpiCard from "@/components/common/KpiCard";
 import Button from "@/components/common/Button";
-import Chip from "@/components/common/Chip";
 import AppPagination from "@/components/common/AppPagination";
+import ViewModeToggle, { type ViewMode } from "@/components/common/ViewModeToggle";
 import GroupCard from "@/components/academic-data/GroupCard";
+import GroupListTable, { GROUP_LIST_PAGE_SIZE } from "@/components/academic-data/GroupListTable";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import type { GroupDto } from "@/models";
 import { ApiError } from "@/services/apiClient";
 import * as groupService from "@/services/groupService";
+import { useDebounced } from "@/components/common/useServerTable";
 
 // groups ไม่ผูก course โดยตรง; ความสัมพันธ์อยู่ใน group_members.course_id
 // ค่าเริ่มต้นแสดงกลุ่มของทุกรายวิชา แล้วกรองทีละรายวิชาได้ — เพิ่มกลุ่มเลือกรายวิชาในหน้าเพิ่มกลุ่ม
@@ -38,60 +40,53 @@ export default function GroupsPage() {
   const router = useRouter();
   const { canManage } = usePagePermission();
   const { courses, coursesLoaded, coursesError, subjectId, setSubjectId } = useGroups();
-  // ผลโหลดผูกกับรายวิชาที่โหลด — วิชาไม่ตรงกับที่เลือกอยู่ = กำลังโหลด
-  const [loadedGroups, setLoadedGroups] = React.useState<{ courseId: string; rows: GroupDto[]; error?: string }>({ courseId: "", rows: [] });
   const [page, setPage] = React.useState(1);
+  const [viewMode, setViewMode] = React.useState<ViewMode>("card");
+  const [listPageSize, setListPageSize] = React.useState(GROUP_LIST_PAGE_SIZE);
+  const pageSize = viewMode === "list" ? listPageSize : GROUPS_PER_PAGE;
+  const changeView = (mode: ViewMode) => { setViewMode(mode); setPage(1); };
   const [search, setSearch] = React.useState("");
+  const keyword = useDebounced(search.trim());
   const allCourses = subjectId === ALL_COURSES;
   const subject = courses.find((s) => s.id === subjectId) ?? null;
-  const groupsLoading = Boolean(subjectId) && loadedGroups.courseId !== subjectId;
-  const groups = React.useMemo(() => (groupsLoading ? [] : loadedGroups.rows), [groupsLoading, loadedGroups.rows]);
-  const groupsError = groupsLoading ? undefined : loadedGroups.error;
-  const setGroups = (update: (rows: GroupDto[]) => GroupDto[]) =>
-    setLoadedGroups((current) => ({ ...current, rows: update(current.rows) }));
+  const [reloadKey, setReloadKey] = React.useState(0);
+  // ผลโหลดผูกกับคำขอ — คำขอไม่ตรงกับที่แสดงอยู่ = กำลังโหลด (ดึงเฉพาะหน้าที่แสดง)
+  const requestKey = JSON.stringify([subjectId, keyword, page, pageSize, reloadKey]);
+  const [loaded, setLoaded] = React.useState<{ key: string; data?: groupService.CourseGroupsPage; error?: string }>({ key: "" });
 
   React.useEffect(() => {
-    if (!subjectId || (subjectId === ALL_COURSES && !coursesLoaded)) return;
+    if (!subjectId) return;
     let cancelled = false;
-    // ทุกรายวิชา = รวมผลของ GET /groups/by-course ทุกวิชาที่ใช้กลุ่มได้
-    const load = subjectId === ALL_COURSES
-      ? Promise.all(courses.map((course) => groupService.listByCourse(course.id))).then((lists) => lists.flat())
-      : groupService.listByCourse(subjectId);
-    void load
-      .then((rows) => { if (!cancelled) setLoadedGroups({ courseId: subjectId, rows }); })
+    void groupService
+      .listCourseGroups({
+        page: page - 1,
+        page_size: pageSize,
+        course_id: subjectId === ALL_COURSES ? undefined : subjectId,
+        keyword: keyword || undefined,
+      })
+      .then((data) => { if (!cancelled) setLoaded({ key: requestKey, data }); })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setLoadedGroups({ courseId: subjectId, rows: [], error: err instanceof ApiError || err instanceof Error ? err.message : "โหลดกลุ่มไม่สำเร็จ" });
+        setLoaded((current) => ({ key: requestKey, data: current.data, error: err instanceof ApiError || err instanceof Error ? err.message : "โหลดกลุ่มไม่สำเร็จ" }));
       });
     return () => { cancelled = true; };
-  }, [subjectId, courses, coursesLoaded]);
+    // requestKey covers every input of the request
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestKey]);
 
-  const subjectGroups = React.useMemo(
-    () => groups.filter((g) => g.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())),
-    [groups, search],
-  );
-  const pageCount = Math.max(1, Math.ceil(subjectGroups.length / GROUPS_PER_PAGE));
-  const currentPage = Math.min(page, pageCount);
-  const paginatedGroups = subjectGroups.slice(
-    (currentPage - 1) * GROUPS_PER_PAGE,
-    currentPage * GROUPS_PER_PAGE,
-  );
+  const groupsLoading = Boolean(subjectId) && loaded.key !== requestKey;
+  const groupsError = groupsLoading ? undefined : loaded.error;
+  const paginatedGroups = loaded.data?.items ?? [];
+  const totalGroups = loaded.data?.total_count ?? 0;
+  const currentPage = page;
 
-  // ตัวเลขสรุปเป็นของรายวิชาที่เลือกอยู่ (หรือทุกรายวิชา)
-  const summary = React.useMemo(() => {
-    const groupedStudentIds = new Set(groups.flatMap((g) => g.members.map((member) => member.user.id)));
-    const sizes = groups.map((g) => g.members.length);
-    return {
-      totalGroups: groups.length,
-      groupableSubjects: courses.length,
-      studentsGrouped: groupedStudentIds.size,
-      avgSize:
-        sizes.length === 0
-          ? 0
-          : Math.round((sizes.reduce((a, b) => a + b, 0) / sizes.length) * 10) /
-            10,
-    };
-  }, [groups, courses]);
+  // ตัวเลขสรุปเป็นของรายวิชาที่เลือกอยู่ (หรือทุกรายวิชา) — server นับให้
+  const summary = {
+    totalGroups: loaded.data?.summary.total_groups ?? 0,
+    groupableSubjects: courses.length,
+    membersGrouped: loaded.data?.summary.members_grouped ?? 0,
+    avgSize: loaded.data?.summary.avg_size ?? 0,
+  };
 
   // เพิ่มได้เสมอ — กรองรายวิชาไว้จะเลือกรายวิชานั้นให้ก่อน เปลี่ยนได้ในหน้าเพิ่มกลุ่ม
   const openAdd = () => router.push(subject ? `/academic-data/groups/add/${encodeURIComponent(subject.id)}` : '/academic-data/groups/add');
@@ -118,7 +113,7 @@ export default function GroupsPage() {
       await alert.error("ลบไม่สำเร็จ", err instanceof Error ? err.message : String(err));
       return;
     }
-    setGroups((previous) => previous.filter((item) => !(item.id === group.id && item.course.id === group.course.id)));
+    setReloadKey((key) => key + 1);
     await alert.success("ลบแล้ว", `ลบกลุ่ม “${group.name}” เรียบร้อย`);
   };
 
@@ -154,8 +149,8 @@ export default function GroupsPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
-            label="นักศึกษาที่อยู่ในกลุ่ม"
-            value={summary.studentsGrouped}
+            label="สมาชิกที่อยู่ในกลุ่ม"
+            value={summary.membersGrouped}
             icon={PeopleIcon}
             color={ACCENT.green}
           />
@@ -173,7 +168,7 @@ export default function GroupsPage() {
 
       <FilterBar
         align="right"
-        leading={<Typography variant="subtitle2">รายการกลุ่ม {subjectGroups.length} รายการ</Typography>}
+        leading={<Typography variant="subtitle2">รายการกลุ่ม {totalGroups} รายการ</Typography>}
         search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: 'ค้นหาชื่อกลุ่ม…' }}
         filters={[{ key: 'subject', label: 'รายวิชา', value: subjectId,
           onChange: (value) => { setSubjectId(value); setPage(1); },
@@ -181,6 +176,7 @@ export default function GroupsPage() {
             { value: ALL_COURSES, label: 'ทุกรายวิชา' },
             ...courses.map((item) => ({ value: item.id, label: `${item.course_code} — ${item.name}` })),
           ], minWidth: 280 }]}
+        actions={<ViewModeToggle value={viewMode} onChange={changeView} />}
         active={Boolean(search) || !allCourses}
         onReset={() => { setSearch(''); setSubjectId(ALL_COURSES); setPage(1); }}
       />
@@ -193,46 +189,52 @@ export default function GroupsPage() {
 
       {(subject || (allCourses && courses.length > 0)) && (
         <>
-          <Stack
-            direction="row"
-            spacing={1.5}
-            sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}
-          >
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-              {subject ? `${subject.course_code} — ${subject.name}` : 'ทุกรายวิชา'}
-            </Typography>
-            <Box sx={{ flexGrow: 1 }} />
-            <Chip label={`${subjectGroups.length} กลุ่ม`} color={ACCENT.violet} variant="soft" size="sm" />
-          </Stack>
-
-          {groupsLoading ? (
+          {groupsLoading && viewMode === "card" ? (
             <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}><CircularProgress /></Box>
-          ) : subjectGroups.length === 0 ? (
+          ) : totalGroups === 0 && !groupsLoading ? (
             <Alert severity="info" icon={<GroupsIcon fontSize="inherit" />}>
               {search ? "ไม่พบกลุ่มที่ค้นหา ลองเปลี่ยนคำค้นหา" : allCourses ? "ยังไม่มีกลุ่มในรายวิชาใด กดเพิ่มกลุ่มใหม่เพื่อเริ่มจัดทีม" : "ยังไม่มีกลุ่มในวิชานี้ กดเพิ่มกลุ่มเพื่อเริ่มจัดทีมของคุณ"}
             </Alert>
           ) : (
             <Stack spacing={2.5}>
-              <Grid container spacing={2}>
-                {paginatedGroups.map((g) => (
-                  <Grid key={`${g.course.id}-${g.id}`} size={{ xs: 12, sm: 6, lg: 4 }}>
-                    <GroupCard
-                      group={g}
-                      showCourse={allCourses}
-                      canManage={canManage}
-                      onEdit={() => openEdit(g)}
-                      onDelete={() => handleDelete(g)}
-                    />
-                  </Grid>
-                ))}
-              </Grid>
+              {viewMode === "list" ? (
+                <GroupListTable
+                  rows={paginatedGroups}
+                  total={totalGroups}
+                  loading={groupsLoading}
+                  page={currentPage}
+                  pageSize={listPageSize}
+                  onPageChange={setPage}
+                  onPageSizeChange={(size) => { setListPageSize(size); setPage(1); }}
+                  showCourse={allCourses}
+                  canManage={canManage}
+                  onEdit={openEdit}
+                  onDelete={handleDelete}
+                />
+              ) : (
+                <Grid container spacing={2}>
+                  {paginatedGroups.map((g) => (
+                    <Grid key={`${g.course.id}-${g.id}`} size={{ xs: 12, sm: 6, lg: 4 }}>
+                      <GroupCard
+                        group={g}
+                        showCourse={allCourses}
+                        canManage={canManage}
+                        onEdit={() => openEdit(g)}
+                        onDelete={() => handleDelete(g)}
+                      />
+                    </Grid>
+                  ))}
+                </Grid>
+              )}
 
-              <AppPagination
-                page={currentPage}
-                pageSize={GROUPS_PER_PAGE}
-                total={subjectGroups.length}
-                onPageChange={setPage}
-              />
+              {viewMode === "card" && (
+                <AppPagination
+                  page={currentPage}
+                  pageSize={GROUPS_PER_PAGE}
+                  total={totalGroups}
+                  onPageChange={setPage}
+                />
+              )}
             </Stack>
           )}
         </>

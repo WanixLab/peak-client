@@ -12,6 +12,18 @@ export async function listByCourse(courseId: string): Promise<GroupDto[]> {
   return res.data;
 }
 
+export interface CourseGroupsPage {
+  items: GroupDto[];
+  total_count: number;
+  summary: { total_groups: number; members_grouped: number; avg_size: number };
+}
+
+/** GET /groups/course-groups — one page of the groups page (no course_id = every groupable course). */
+export async function listCourseGroups(query: { page: number; page_size: number; course_id?: string; keyword?: string }): Promise<CourseGroupsPage> {
+  const res = await apiClient.get<ApiEnvelope<CourseGroupsPage>>('/groups/course-groups', { query: { ...query } });
+  return res.data;
+}
+
 /** POST /groups — 409 when the name already exists in the course. */
 export async function create(input: CreateGroupInput): Promise<GroupDto> {
   const res = await apiClient.post<ApiEnvelope<GroupDto>>('/groups', input);

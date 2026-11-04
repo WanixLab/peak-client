@@ -14,6 +14,8 @@ const BE_OFFSET = 543;
 
 /** ปีที่เป็น พ.ศ. (ข้อมูลเก่า) → ค.ศ.; ปี ค.ศ. คืนค่าเดิม */
 export const toCeYear = (year: number) => (year > ADMISSION_YEAR_MAX ? year - BE_OFFSET : year);
+/** ปีที่เก็บ (ค.ศ. หรือ พ.ศ. ของข้อมูลเก่า) → พ.ศ. สำหรับแสดงผล */
+export const toBeYear = (year: number) => toCeYear(year) + BE_OFFSET;
 
 /** Validation ของฟอร์มนักศึกษา — ช่องบัญชีที่ต้องกรอกขึ้นกับ `accountMode` */
 export const studentFormSchema = z

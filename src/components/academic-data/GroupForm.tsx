@@ -11,8 +11,8 @@ import Button from '@/components/common/Button';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
-import type { Student } from '@/data/academicData';
 import StudentMembersPicker, {
+  type MemberCandidate,
   type StudentGroupMembership,
 } from '@/components/academic-data/StudentMembersPicker';
 import {
@@ -27,7 +27,6 @@ export type { GroupFormValues };
 export default function GroupForm({
   subject,
   students,
-  ineligibleIds,
   emptyStudentsText,
   initial,
   onClose,
@@ -37,10 +36,8 @@ export default function GroupForm({
   subject: { code: string; name: string } | null;
   /** ช่องเลือกรายวิชา (หน้าเพิ่มกลุ่ม) — แสดงแทนชื่อรายวิชา */
   courseField?: React.ReactNode;
-  /** นักศึกษาที่เลือกเป็นสมาชิกได้ (รวมสมาชิกเดิมที่อยู่ใน ineligibleIds) */
-  students: Student[];
-  /** สมาชิกเดิมที่ไม่อยู่ในสาขาของรายวิชาแล้ว */
-  ineligibleIds?: ReadonlySet<string>;
+  /** ผู้ใช้ที่เลือกเป็นสมาชิกได้ (ทุกประเภทผู้ใช้) */
+  students: MemberCandidate[];
   emptyStudentsText?: string;
   initial?: GroupFormValues;
   onClose: () => void;
@@ -85,13 +82,12 @@ export default function GroupForm({
             color="text.secondary"
             sx={{ display: 'block', mb: 1.25 }}
           >
-            เลือกนักศึกษา กำหนดบทบาท และระบุตำแหน่งหน้าที่ของแต่ละคน
+            เลือกผู้ใช้ (นักศึกษา อาจารย์ หรือบุคลากร) กำหนดบทบาท และระบุตำแหน่งหน้าที่ของแต่ละคน
           </Typography>
           <StudentMembersPicker
             students={students}
             memberships={memberships}
             onChange={setMemberships}
-            ineligibleIds={ineligibleIds}
             emptyText={emptyStudentsText}
           />
           {errors.memberships?.message && (

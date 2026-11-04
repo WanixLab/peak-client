@@ -4,36 +4,54 @@ import * as React from "react";
 import {
   Avatar,
   Box,
+  ButtonBase,
   Checkbox,
+  IconButton,
   MenuItem,
   Select,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import PeopleIcon from "@mui/icons-material/People";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import FilterBar from "@/components/common/FilterBar";
-import Chip from "@/components/common/Chip";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
-import type { Student } from "@/data/academicData";
+import { userTypeColor } from "@/theme/userTypeColors";
+import { groupRolesConfig } from "@/config";
 
 export type GroupMemberRole = "ADVISOR" | "LEADER" | "MEMBER";
 export interface StudentGroupMembership {
-  studentId: string;
+  userId: string;
   roleId: GroupMemberRole;
   position: string;
 }
 
+/** ชื่อ/สีบทบาทมาจาก src/config/groupRoles.config.json */
 export const STUDENT_GROUP_ROLES: Record<
   GroupMemberRole,
   { label: string; color: string }
-> = {
-  ADVISOR: { label: "ที่ปรึกษากลุ่ม", color: ACCENT.amber },
-  LEADER: { label: "หัวหน้ากลุ่ม", color: ACCENT.violet },
-  MEMBER: { label: "สมาชิก", color: ACCENT.blue },
-};
+> = groupRolesConfig;
+
+/** ผู้ใช้ที่เลือกเป็นสมาชิกกลุ่มได้ (ทุกประเภทผู้ใช้) */
+export interface MemberCandidate {
+  /** users.id */
+  id: string;
+  name: string;
+  /** รหัสนิสิตหรือ username */
+  code: string;
+  /** ประเภทผู้ใช้ เช่น นักศึกษา / อาจารย์ */
+  typeLabel?: string;
+  /** user_types.code — ใช้เลือกสีประจำประเภท */
+  typeCode?: string;
+}
+
+const ALL = "__all__";
+const SELECTED = "__selected__";
+const OTHER_TYPE = "ไม่ระบุประเภท";
 
 const initials = (name: string) =>
   name
@@ -44,62 +62,125 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
+const typeKey = (person: MemberCandidate) => person.typeLabel ?? OTHER_TYPE;
+const colorOf = (person?: MemberCandidate) =>
+  userTypeColor(person?.typeCode ?? person?.typeLabel);
+
+/** ปุ่มกรองแบบชิป — สีตามประเภทผู้ใช้ */
+function FilterPill({
+  label,
+  count,
+  color,
+  active,
+  onClick,
+}: {
+  label: string;
+  count: number;
+  color: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <ButtonBase
+      onClick={onClick}
+      aria-pressed={active}
+      sx={{
+        gap: 0.75,
+        px: 1.25,
+        py: 0.5,
+        borderRadius: 999,
+        fontSize: 13,
+        fontWeight: 600,
+        border: "1px solid",
+        borderColor: active ? color : alpha(color, 0.3),
+        bgcolor: active ? color : alpha(color, 0.06),
+        color: active ? "#fff" : color,
+        transition: "all .15s",
+        "&:hover": { bgcolor: active ? color : alpha(color, 0.14) },
+      }}
+    >
+      {label}
+      <Box
+        component="span"
+        sx={{
+          px: 0.75,
+          borderRadius: 999,
+          fontSize: 11,
+          bgcolor: active ? alpha("#fff", 0.25) : alpha(color, 0.14),
+        }}
+      >
+        {count}
+      </Box>
+    </ButtonBase>
+  );
+}
+
 export default function StudentMembersPicker({
   students,
   memberships,
   onChange,
-  ineligibleIds,
-  emptyText = "ยังไม่มีนักศึกษาให้เลือก",
+  emptyText = "ยังไม่มีผู้ใช้ให้เลือก",
 }: {
-  students: Student[];
+  students: MemberCandidate[];
   memberships: StudentGroupMembership[];
   onChange: (memberships: StudentGroupMembership[]) => void;
-  /** สมาชิกเดิมที่ไม่อยู่ในสาขาของรายวิชาแล้ว — แสดงไว้ให้นำออก แต่เลือกกลับเข้าไม่ได้ */
-  ineligibleIds?: ReadonlySet<string>;
-  /** ข้อความเมื่อไม่มีนักศึกษาให้เลือกเลย */
+  /** ข้อความเมื่อไม่มีผู้ใช้ให้เลือกเลย */
   emptyText?: string;
 }) {
   const [search, setSearch] = React.useState("");
-  const selected = new Map(
-    memberships.map((member) => [member.studentId, member]),
-  );
-  const rows = students.filter((student) => {
-    const query = search.trim().toLowerCase();
-    return (
-      !query ||
-      student.name.toLowerCase().includes(query) ||
-      student.code.toLowerCase().includes(query)
-    );
-  });
-  const toggle = (studentId: string) =>
+  const [filter, setFilter] = React.useState<string>(ALL);
+  const selected = new Map(memberships.map((member) => [member.userId, member]));
+  const byId = new Map(students.map((person) => [person.id, person]));
+
+  // ประเภทผู้ใช้ที่มีจริง + จำนวน (มากไปน้อย)
+  const types = React.useMemo(() => {
+    const map = new Map<string, { label: string; count: number; color: string }>();
+    for (const person of students) {
+      const key = typeKey(person);
+      const entry = map.get(key) ?? { label: key, count: 0, color: colorOf(person) };
+      entry.count += 1;
+      map.set(key, entry);
+    }
+    return [...map.values()].sort((a, b) => b.count - a.count);
+  }, [students]);
+
+  const query = search.trim().toLowerCase();
+  const rows = students
+    .filter((person) =>
+      filter === ALL
+        ? true
+        : filter === SELECTED
+          ? selected.has(person.id)
+          : typeKey(person) === filter,
+    )
+    .filter(
+      (person) =>
+        !query ||
+        person.name.toLowerCase().includes(query) ||
+        person.code.toLowerCase().includes(query),
+    )
+    // คนที่เลือกแล้วขึ้นก่อน
+    .sort((a, b) => Number(selected.has(b.id)) - Number(selected.has(a.id)));
+
+  const toggle = (userId: string) =>
     onChange(
-      selected.has(studentId)
-        ? memberships.filter((member) => member.studentId !== studentId)
-        : [...memberships, { studentId, roleId: "MEMBER", position: "" }],
+      selected.has(userId)
+        ? memberships.filter((member) => member.userId !== userId)
+        : [...memberships, { userId, roleId: "MEMBER", position: "" }],
     );
-  const update = (studentId: string, patch: Partial<StudentGroupMembership>) =>
+  const update = (userId: string, patch: Partial<StudentGroupMembership>) =>
     onChange(
       memberships.map((member) =>
-        member.studentId === studentId ? { ...member, ...patch } : member,
+        member.userId === userId ? { ...member, ...patch } : member,
       ),
     );
 
   return (
-    <Box
-      sx={(theme) => ({
-        ...softCard(theme),
-        p: { xs: 1.5, sm: 2 },
-        minWidth: 0,
-      })}
-    >
+    <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 }, minWidth: 0 })}>
       <Stack
         direction={{ xs: "column", sm: "row" }}
         spacing={1.5}
-        sx={{
-          alignItems: { sm: "center" },
-          justifyContent: "space-between",
-          mb: 2,
-        }}
+        sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", mb: 1.5 }}
       >
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <Avatar
@@ -116,10 +197,10 @@ export default function StudentMembersPicker({
           </Avatar>
           <Box>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-              เลือกนักศึกษา
+              เลือกสมาชิก
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {memberships.length} คนในกลุ่มนี้
+              เลือกแล้ว {memberships.length} คน จาก {students.length} คน
             </Typography>
           </Box>
         </Stack>
@@ -131,71 +212,148 @@ export default function StudentMembersPicker({
             placeholder: "ค้นหาชื่อหรือรหัส…",
             minWidth: 220,
           }}
-          active={Boolean(search)}
-          onReset={() => setSearch("")}
+          active={Boolean(search) || filter !== ALL}
+          onReset={() => {
+            setSearch("");
+            setFilter(ALL);
+          }}
         />
       </Stack>
-      <Stack spacing={1} sx={{ maxHeight: 360, overflowY: "auto", pr: 0.5 }}>
-        {students.length === 0 && (
+
+      {/* สมาชิกที่เลือกแล้ว — กดกากบาทเพื่อนำออกได้ทันที */}
+      {memberships.length > 0 && (
+        <Box
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 0.75,
+            p: 1.25,
+            mb: 1.5,
+            borderRadius: 1.5,
+            bgcolor: alpha(ACCENT.violet, 0.04),
+            border: "1px dashed",
+            borderColor: alpha(ACCENT.violet, 0.3),
+          }}
+        >
+          {memberships.map((member) => {
+            const person = byId.get(member.userId);
+            const color = colorOf(person);
+            const role = STUDENT_GROUP_ROLES[member.roleId];
+            return (
+              <Box
+                key={member.userId}
+                sx={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 0.75,
+                  pl: 0.5,
+                  pr: 0.25,
+                  py: 0.25,
+                  borderRadius: 999,
+                  bgcolor: "background.paper",
+                  border: "1px solid",
+                  borderColor: alpha(color, 0.4),
+                }}
+              >
+                <Avatar sx={{ width: 22, height: 22, fontSize: 10, bgcolor: alpha(color, 0.16), color }}>
+                  {initials(person?.name ?? "?")}
+                </Avatar>
+                <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                  {person?.name ?? member.userId}
+                </Typography>
+                <Box component="span" sx={{ fontSize: 11, fontWeight: 600, color: role.color }}>
+                  · {role.label}
+                </Box>
+                <Tooltip title="นำออก">
+                  <IconButton size="small" onClick={() => toggle(member.userId)} sx={{ p: 0.25 }}>
+                    <CloseRoundedIcon sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+            );
+          })}
+        </Box>
+      )}
+
+      {/* กรองตามประเภทผู้ใช้ */}
+      {students.length > 0 && (
+        <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75, mb: 1.5 }}>
+          <FilterPill
+            label="ทั้งหมด"
+            count={students.length}
+            color={ACCENT.gray}
+            active={filter === ALL}
+            onClick={() => setFilter(ALL)}
+          />
+          {types.map((type) => (
+            <FilterPill
+              key={type.label}
+              label={type.label}
+              count={type.count}
+              color={type.color}
+              active={filter === type.label}
+              onClick={() => setFilter(type.label)}
+            />
+          ))}
+          <FilterPill
+            label="เลือกแล้ว"
+            count={memberships.length}
+            color={ACCENT.green}
+            active={filter === SELECTED}
+            onClick={() => setFilter(SELECTED)}
+          />
+        </Stack>
+      )}
+
+      <Stack spacing={0.75} sx={{ maxHeight: 420, overflowY: "auto", pr: 0.5 }}>
+        {(students.length === 0 || rows.length === 0) && (
           <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-            {emptyText}
+            {students.length === 0 ? emptyText : "ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข"}
           </Typography>
         )}
-        {rows.map((student) => {
-          const member = selected.get(student.id);
-          const ineligible = ineligibleIds?.has(student.id) ?? false;
-          const selectable = !member && !ineligible;
+        {rows.map((person) => {
+          const member = selected.get(person.id);
+          const color = colorOf(person);
           return (
             <Box
-              key={student.id}
-              onClick={() => selectable && toggle(student.id)}
+              key={person.id}
+              onClick={() => !member && toggle(person.id)}
               sx={{
                 display: "flex",
                 alignItems: { xs: "flex-start", sm: "center" },
                 gap: 1.25,
-                p: 1.25,
+                p: 1,
+                pl: 1.25,
                 borderRadius: 1.25,
                 border: "1px solid",
-                cursor: selectable ? "pointer" : "default",
-                opacity: ineligible && !member ? 0.55 : 1,
-                borderColor: ineligible ? alpha(ACCENT.red, 0.45) : member ? alpha(ACCENT.violet, 0.45) : "divider",
-                bgcolor: ineligible ? alpha(ACCENT.red, 0.04) : member ? alpha(ACCENT.violet, 0.045) : "transparent",
+                borderColor: member ? alpha(color, 0.5) : "divider",
+                cursor: member ? "default" : "pointer",
+                bgcolor: member ? alpha(color, 0.06) : "transparent",
+                transition: "background-color .15s",
+                "&:hover": { bgcolor: alpha(color, member ? 0.08 : 0.04) },
               }}
             >
               <Checkbox
                 size="small"
                 checked={Boolean(member)}
-                disabled={ineligible && !member}
                 onClick={(event) => event.stopPropagation()}
-                onChange={() => toggle(student.id)}
-                sx={{ p: 0.25, mt: { xs: 0.25, sm: 0 } }}
+                onChange={() => toggle(person.id)}
+                sx={{ p: 0.25, mt: { xs: 0.25, sm: 0 }, color, "&.Mui-checked": { color } }}
               />
               <Avatar
-                sx={{
-                  width: 34,
-                  height: 34,
-                  fontSize: 12,
-                  flexShrink: 0,
-                  bgcolor: alpha(ACCENT.blue, 0.14),
-                  color: ACCENT.blue,
-                }}
+                sx={{ width: 34, height: 34, fontSize: 12, flexShrink: 0, bgcolor: alpha(color, 0.14), color }}
               >
-                {initials(student.name)}
+                {initials(person.name)}
               </Avatar>
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
-                  {student.name}
+                  {person.name}
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {student.code}
+                <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
+                  {person.code}
                 </Typography>
-                {ineligible && (
-                  <Typography variant="caption" color="error.main" sx={{ display: "block" }}>
-                    ไม่ได้อยู่ในสาขาของรายวิชาแล้ว — กรุณานำออกก่อนบันทึก
-                  </Typography>
-                )}
               </Box>
-              {member ? (
+              {member && (
                 <Stack
                   direction={{ xs: "column", sm: "row" }}
                   spacing={1}
@@ -206,15 +364,11 @@ export default function StudentMembersPicker({
                     size="small"
                     value={member.roleId}
                     onChange={(event) =>
-                      update(student.id, {
-                        roleId: event.target.value as GroupMemberRole,
-                      })
+                      update(person.id, { roleId: event.target.value as GroupMemberRole })
                     }
-                    sx={{ minWidth: 145 }}
+                    sx={{ minWidth: 145, fontWeight: 600, color: STUDENT_GROUP_ROLES[member.roleId].color }}
                   >
-                    {(
-                      Object.keys(STUDENT_GROUP_ROLES) as GroupMemberRole[]
-                    ).map((role) => (
+                    {(Object.keys(STUDENT_GROUP_ROLES) as GroupMemberRole[]).map((role) => (
                       <MenuItem key={role} value={role}>
                         {STUDENT_GROUP_ROLES[role].label}
                       </MenuItem>
@@ -223,19 +377,10 @@ export default function StudentMembersPicker({
                   <TextField
                     size="small"
                     value={member.position}
-                    onChange={(event) =>
-                      update(student.id, { position: event.target.value })
-                    }
-                    placeholder="เช่น Developer"
+                    onChange={(event) => update(person.id, { position: event.target.value })}
+                    placeholder="ตำแหน่ง เช่น Developer"
                   />
                 </Stack>
-              ) : (
-                <Chip
-                  size="sm"
-                  variant="plain"
-                  color={ACCENT.gray}
-                  label="ยังไม่เลือก"
-                />
               )}
             </Box>
           );
