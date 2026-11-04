@@ -14,7 +14,7 @@ export interface EvaluationHistoryItemDto {
   assignment_id: string;
   assignment_title: string;
   evaluation_type: string;
-  /** `CODE · name` */
+  /** `CODE name` */
   course: string;
   form_name: string;
   form_version_no: number;
@@ -47,4 +47,6 @@ export interface EvaluationHistoryQuery {
   /** ISO 8601 */
   from?: string;
   to?: string;
+  sort_by?: 'submitted_at' | 'assignment_title' | 'evaluator' | 'evaluation_type';
+  sort_order?: 'asc' | 'desc';
 }

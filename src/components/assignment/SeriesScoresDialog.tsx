@@ -29,7 +29,7 @@ import { SCORE_METHOD_LABEL } from './SeriesPicker';
 const fmt = (value: number | null, digits = 2) =>
   value == null ? '—' : value.toLocaleString('th-TH', { maximumFractionDigits: digits });
 
-/** คะแนนรายวงรอบ + คะแนนรวมของผู้ถูกประเมินทุกคนในชุดการประเมิน */
+/** คะแนนรายครั้ง + คะแนนรวมของผู้ถูกประเมินทุกคนในชุดการประเมิน */
 export default function SeriesScoresDialog({ seriesId, onClose }: { seriesId: string | null; onClose: () => void }) {
   const [loaded, setLoaded] = React.useState<{
     id: string;
@@ -61,9 +61,9 @@ export default function SeriesScoresDialog({ seriesId, onClose }: { seriesId: st
         </Typography>
         {series && (
           <Stack direction="row" spacing={0.75} sx={{ mt: 0.75, flexWrap: 'wrap', gap: 0.75 }}>
-            <Chip label={`${series.course.code} · ${series.course.name}`} color={ACCENT.blue} variant="soft" size="sm" />
-            <Chip label={`${series.round_count}${series.total_rounds ? `/${series.total_rounds}` : ''} วงรอบ`} color={ACCENT.violet} variant="soft" size="sm" />
-            <Chip label={SCORE_METHOD_LABEL[series.score_method]} color={ACCENT.cyan} variant="outlined" size="sm" />
+            <Chip label={`${series.course.code} ${series.course.name}`} color={ACCENT.blue} variant="plain" size="sm" />
+            <Chip label={`${series.round_count}${series.total_rounds ? `/${series.total_rounds}` : ''} ครั้ง`} color={ACCENT.violet} variant="plain" size="sm" />
+            <Chip label={SCORE_METHOD_LABEL[series.score_method]} color={ACCENT.cyan} variant="plain" size="sm" />
           </Stack>
         )}
       </DialogTitle>
@@ -134,7 +134,7 @@ export default function SeriesScoresDialog({ seriesId, onClose }: { seriesId: st
           </TableContainer>
         )}
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-          คะแนนรวมคิดจากรอบที่มีผลแล้วเท่านั้น · รอบที่ขึ้น “—” ยังไม่มีผลคะแนน
+          คะแนนรวมคิดจากรอบที่มีผลแล้วเท่านั้น, รอบที่ขึ้น “—” ยังไม่มีผลคะแนน
         </Typography>
       </DialogContent>
       <DialogActions>

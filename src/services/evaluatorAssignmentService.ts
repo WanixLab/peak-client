@@ -3,6 +3,7 @@ import type {
   ApiEnvelope,
   AssignmentCandidatesDto,
   AssignmentFormOptionDto,
+  AssignmentResultRowDto,
   CreatedEvaluatorAssignmentDto,
   CreateEvaluatorAssignmentInput,
   EvaluatorAssignmentDto,
@@ -26,9 +27,33 @@ export async function list(): Promise<EvaluatorAssignmentDto[]> {
   }
 }
 
+export interface AssignmentPageResult extends PagedResult<EvaluatorAssignmentDto> {
+  summary: { total: number; active: number; total_tasks: number; submitted: number };
+}
+
+/** GET /evaluator-assignment — one page only (the assignment page). */
+export async function listPage(query: {
+  page: number;
+  page_size: number;
+  keyword?: string;
+  evaluation_type?: string;
+  status?: string;
+  sort_field?: string;
+  sort_dir?: 'asc' | 'desc';
+}): Promise<AssignmentPageResult> {
+  const response = await apiClient.get<ApiEnvelope<AssignmentPageResult>>('/evaluator-assignment', { query: { ...query } });
+  return response.data;
+}
+
 /** GET /evaluator-assignment/:id */
 export async function get(id: string): Promise<EvaluatorAssignmentDto> {
   const res = await apiClient.get<ApiEnvelope<EvaluatorAssignmentDto>>(`/evaluator-assignment/${id}`);
+  return res.data;
+}
+
+/** GET /evaluator-assignment/:id/results — score of every target of one assignment. */
+export async function getResults(id: string): Promise<AssignmentResultRowDto[]> {
+  const res = await apiClient.get<ApiEnvelope<AssignmentResultRowDto[]>>(`/evaluator-assignment/${id}/results`);
   return res.data;
 }
 

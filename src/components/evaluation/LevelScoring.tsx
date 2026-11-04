@@ -25,7 +25,7 @@ export default function LevelScoring({ criteria, value, onChange, readOnly, colo
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mb: 0.5 }}>
           <LeaderboardOutlinedIcon sx={{ color }} />
-          <Typography variant="h6" sx={{ fontWeight: 700, flexGrow: 1 }}>ให้คะแนนตามเกณฑ์</Typography>
+          <Typography variant="h6" sx={{ flexGrow: 1 }}>ให้คะแนนตามเกณฑ์</Typography>
           <Typography variant="body2" color="text.secondary">{done}/{criteria.length}</Typography>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -36,7 +36,7 @@ export default function LevelScoring({ criteria, value, onChange, readOnly, colo
             const missing = showErrors && !value[criterion.id];
             return (
               <Box key={criterion.id} role="radiogroup" aria-label={criterion.label}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                <Typography variant="subtitle1" >
                   {index + 1}. {criterion.label} <Box component="span" sx={{ color: 'error.main' }}>*</Box>
                 </Typography>
                 {criterion.description && <Typography variant="body2" color="text.secondary">{criterion.description}</Typography>}
@@ -58,8 +58,8 @@ export default function LevelScoring({ criteria, value, onChange, readOnly, colo
                           opacity: readOnly && !selected ? 0.6 : 1,
                         }}
                       >
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{level.label}</Typography>
-                        <Typography variant="caption" sx={{ color: selected ? color : 'text.secondary', fontWeight: 600 }}>{level.score} คะแนน</Typography>
+                        <Typography variant="body2" >{level.label}</Typography>
+                        <Typography variant="caption" sx={{ color: selected ? color : 'text.secondary' }}>{level.score} คะแนน</Typography>
                         {level.description && <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>{level.description}</Typography>}
                       </ButtonBase>
                     );

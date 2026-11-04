@@ -104,12 +104,12 @@ export default function CandidateMultiSelect({
               bgcolor: alpha(color, 0.1),
               color,
               border: `1px solid ${alpha(color, 0.18)}`,
-              fontWeight: 600,
+              
             },
           }}
         />
         <FormHelperText sx={fieldHelperSx}>
-          {value.length > 0 ? `เลือกแล้ว ${value.length} รายการ · ${helperText}` : helperText}
+          {value.length > 0 ? `เลือกแล้ว ${value.length} รายการ, ${helperText}` : helperText}
         </FormHelperText>
       </FormControl>
     </Box>

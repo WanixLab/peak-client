@@ -94,7 +94,7 @@ export default function PeopleMultiSelect({
           }}
         />
         <FormHelperText sx={fieldHelperSx}>
-          {value.length > 0 ? `เลือกแล้ว ${value.length} รายการ · ${helperText}` : helperText}
+          {value.length > 0 ? `เลือกแล้ว ${value.length} รายการ, ${helperText}` : helperText}
         </FormHelperText>
       </FormControl>
     </Box>

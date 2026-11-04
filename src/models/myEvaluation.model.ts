@@ -43,7 +43,7 @@ export interface MyEvaluationTaskDto {
     id: string;
     title: string;
     evaluation_type: string;
-    /** `CODE · name` */
+    /** `CODE name` */
     course: string;
     /** Thai wall-clock time sent as ISO with `Z`. */
     start_at: string;
