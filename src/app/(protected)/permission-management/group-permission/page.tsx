@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Box,
   Card,
   CircularProgress,
   Dialog,
@@ -16,7 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { type GridColDef, type GridPaginationModel, type GridRenderCellParams } from '@mui/x-data-grid';
+import { type GridColDef, type GridPaginationModel, type GridRenderCellParams, type GridSortModel } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import DraftsOutlinedIcon from '@mui/icons-material/DraftsOutlined';
@@ -85,6 +84,8 @@ export default function GroupPermissionPage() {
   const [search, setSearch] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
+  // เรียงที่ server ตามหัวคอลัมน์ที่กด
+  const [sortModel, setSortModel] = React.useState<GridSortModel>([]);
 
   React.useEffect(() => {
     // A new search starts again from the first page.
@@ -101,8 +102,10 @@ export default function GroupPermissionPage() {
       page: pagination.page,
       pageSize: pagination.pageSize,
       keyword: debouncedSearch,
+      sortField: sortModel[0]?.field,
+      sortDir: sortModel[0]?.sort ?? undefined,
     }));
-  }, [debouncedSearch, dispatch, pagination]);
+  }, [debouncedSearch, dispatch, pagination, sortModel]);
 
   React.useEffect(() => {
     reload();
@@ -210,7 +213,6 @@ export default function GroupPermissionPage() {
         headerName: 'รายละเอียด',
         flex: 1.8,
         minWidth: 220,
-        sortable: false,
         renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center' }}>
             <Typography variant="body2" color="text.secondary" noWrap>
@@ -255,7 +257,6 @@ export default function GroupPermissionPage() {
         width: 130,
         align: 'center',
         headerAlign: 'center',
-        sortable: false,
         valueGetter: (_value, row) => row.status.name,
         renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
@@ -335,28 +336,15 @@ export default function GroupPermissionPage() {
           ) : undefined}
         />
 
-      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: { xs: 'column', sm: 'row' },
-            alignItems: { xs: 'stretch', sm: 'center' },
-            justifyContent: 'space-between',
-            gap: 1.5,
-            mb: 2,
-          }}
-        >
-          <Typography variant="subtitle2">
-            รายการกลุ่มสิทธิ์ {totalCount} รายการ
-          </Typography>
-          <FilterBar
-            disableCard
-            search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อกลุ่มสิทธิ์…' }}
-            active={search.trim() !== ''}
-            onReset={() => setSearch('')}
-          />
-        </Box>
+      <FilterBar
+        align="right"
+        leading={<Typography variant="subtitle2">รายการกลุ่มสิทธิ์ {totalCount} รายการ</Typography>}
+        search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อกลุ่มสิทธิ์…' }}
+        active={search.trim() !== ''}
+        onReset={() => setSearch('')}
+      />
 
+      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 1, sm: 1.5 } })}>
         <DataTable<GroupPermissionListItemDto>
           rows={groups}
           columns={columns}
@@ -365,6 +353,9 @@ export default function GroupPermissionPage() {
           rowCount={totalCount}
           paginationMode="server"
           paginationModel={pagination}
+              sortingMode="server"
+              sortModel={sortModel}
+              onSortModelChange={(model) => { setSortModel(model); setPagination((current) => ({ ...current, page: 0 })); }}
           onPaginationModelChange={setPagination}
           columnHeaderHeight={64}
           noRowsLabel="ไม่พบกลุ่มสิทธิ์"
