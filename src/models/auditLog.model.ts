@@ -7,6 +7,16 @@ export interface AuditLogDetailDto {
   new_value: string | null;
 }
 
+/** ผลลัพธ์ของเหตุการณ์: สำเร็จ / เตือน (ถูกปฏิเสธจากข้อมูลหรือสิทธิ์ของผู้ใช้) / ล้มเหลว (ระบบผิดพลาด) */
+export type AuditResult = 'SUCCESS' | 'WARNING' | 'FAILED';
+
+export interface AuditActorUserDto {
+  profile_url: string | null;
+  email: string | null;
+  user_type_code: string | null;
+  user_type_name: string | null;
+}
+
 export interface AuditLogDto {
   id: string;
   event_code: string;
@@ -22,6 +32,9 @@ export interface AuditLogDto {
   actor_name: string | null;
   source_type: string;
   status: boolean;
+  /** server เก่าไม่มี → อนุมานจาก status */
+  result?: AuditResult;
+  actor_user?: AuditActorUserDto | null;
   created_at: string;
   details?: AuditLogDetailDto[];
 }
@@ -29,8 +42,8 @@ export interface AuditLogDto {
 export interface AuditLogSummary {
   total: number;
   success: number;
+  warning?: number;
   failed: number;
-  module_count: number;
 }
 
 export interface AuditLogListResult extends PagedResult<AuditLogDto> {
@@ -54,11 +67,14 @@ export interface AuditCatalogDto {
 export interface AuditLogQuery {
   page?: number;
   page_size?: number;
+  sort_field?: string;
+  sort_dir?: "asc" | "desc";
   search?: string;
   module_code?: string;
   event_code?: string;
   action_type?: string;
   status?: boolean;
+  result?: AuditResult;
   from?: string;
   to?: string;
 }
