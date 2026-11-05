@@ -1,8 +1,9 @@
 "use client";
+import PageSkeleton from '@/components/common/PageSkeleton';
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Box, Card, CircularProgress, Divider, Stack, Typography } from '@mui/material';
+import { Alert, Box, Card, Divider, Stack, Typography } from '@mui/material';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import AddIcon from '@mui/icons-material/AddRounded';
@@ -30,7 +31,7 @@ import {
   updateAcademicTerm,
 } from '@/redux/slices/academicTermSlice';
 import { buildAcademicPeriodSchema, type AcademicPeriodFormValues } from '@/components/validate/academicTermForm';
-import { RHFSelect, RHFText } from './formKit';
+import { FormTestIdProvider, RHFSelect, RHFText } from './formKit';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 import { toBE, toCE } from '@/utils/buddhistYear';
 
@@ -56,11 +57,11 @@ export default function AcademicPeriodEditorPage({ mode, semester = false }: {
   React.useEffect(() => {
     void dispatch(fetchAcademicTerms()).finally(() => setFetched(true));
   }, [dispatch]);
-  if (!fetched) return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
+  if (!fetched) return <PageSkeleton variant="form" />;
   if (status === 'failed') {
     return <Stack spacing={2}>
       <Alert severity="error">{error}</Alert>
-      <Button onClick={() => router.push('/academic-data/academic-period')}>กลับหน้ารายการ</Button>
+      <Button data-testid="academic-period-form-back-button" onClick={() => router.push('/academic-data/academic-period')}>กลับหน้ารายการ</Button>
     </Stack>;
   }
   // Old semester links open the same complete year editor.
@@ -70,7 +71,7 @@ export default function AcademicPeriodEditorPage({ mode, semester = false }: {
   if ((mode === 'edit' || semester) && !initial) {
     return <Stack spacing={2}>
       <Alert severity="warning">ไม่พบปีการศึกษาที่ต้องการ</Alert>
-      <Button onClick={() => router.push('/academic-data/academic-period')}>กลับหน้ารายการ</Button>
+      <Button data-testid="academic-period-form-back-button" onClick={() => router.push('/academic-data/academic-period')}>กลับหน้ารายการ</Button>
     </Stack>;
   }
   return <AcademicPeriodForm key={`${initial?.id ?? 'new'}-${semester}-${mode}`} years={years} initial={initial} appendSemester={semester && mode === 'add'} />;
@@ -137,12 +138,13 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
   });
 
   return (
-    <Stack spacing={3}>
+    <FormTestIdProvider value="academic-period-form">
+    <Stack spacing={3} data-testid="academic-period-form">
       <PageHeader
         title={initial ? 'แก้ไขปีการศึกษา / ภาคเรียน' : 'เพิ่มปีการศึกษา / ภาคเรียน'}
         description="จัดการปีการศึกษาและภาคเรียนทั้งหมดในหน้าเดียว แล้วบันทึกพร้อมกัน"
         icon={SchoolIcon}
-        actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave}>กลับหน้ารายการ</Button>}
+        actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave} data-testid="academic-period-form-back-button">กลับหน้ารายการ</Button>}
       />
       <Box component="form" onSubmit={save}>
       <Box component="fieldset" disabled={isSubmitting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
@@ -172,6 +174,7 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
                     startIcon={AddIcon}
                     fullWidth
                     disabled={isSubmitting}
+                    data-testid="academic-period-form-add-semester-button"
                     onClick={() => append(emptySemester(nextLabel))}
                   >
                     เพิ่มภาคเรียน
@@ -185,10 +188,10 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
             <Stack spacing={2}>
               {fields.length === 0 && <Alert severity="info">ยังไม่มีภาคเรียน สามารถบันทึกปีการศึกษาไว้ก่อน แล้วกลับมาเพิ่มภาคเรียนภายหลัง</Alert>}
               {fields.map((field, index) => (
-                <Box key={field.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.25, p: { xs: 2, sm: 2.5 } }}>
+                <Box key={field.id} data-testid={`academic-period-form-semesters-${index}`} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.25, p: { xs: 2, sm: 2.5 } }}>
                   <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 2 }}>
                     <Typography variant="subtitle2">ภาคเรียนลำดับที่ {index + 1}</Typography>
-                    <Button size="sm" variant="ghost" color={ACCENT.red} startIcon={DeleteIcon} disabled={isSubmitting} onClick={() => void removeSemester(index)}>นำออก</Button>
+                    <Button size="sm" variant="ghost" color={ACCENT.red} startIcon={DeleteIcon} disabled={isSubmitting} data-testid={`academic-period-form-semesters-${index}-remove-button`} onClick={() => void removeSemester(index)}>นำออก</Button>
                   </Stack>
                   <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
                     <RHFSelect control={control} name={`semesters.${index}.label`} label="ภาคเรียน" required options={labelOptions.map((label) => ({ value: label, label, disabled: values.semesters?.some((term, other) => other !== index && term.label === label) }))} errorMessage={errors.semesters?.[index]?.label?.message} />
@@ -205,10 +208,11 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
         <Typography variant="body2" color="text.secondary">บันทึกปีการศึกษาและภาคเรียน {fields.length} รายการพร้อมกัน</Typography>
         <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
-          <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={isSubmitting} onClick={leave}>ยกเลิก</Button>
-          <Button variant="solid" color={ACCENT.green} startIcon={SaveIcon} loading={isSubmitting} onClick={() => void save()}>บันทึกทั้งหมด</Button>
+          <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={isSubmitting} onClick={leave} data-testid="academic-period-form-cancel-button">ยกเลิก</Button>
+          <Button variant="solid" color={ACCENT.green} startIcon={SaveIcon} loading={isSubmitting} onClick={() => void save()} data-testid="academic-period-form-save-button">บันทึกทั้งหมด</Button>
         </Stack>
       </Stack>
     </Stack>
+    </FormTestIdProvider>
   );
 }

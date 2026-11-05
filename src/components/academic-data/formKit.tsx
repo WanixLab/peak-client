@@ -51,6 +51,47 @@ function OptionalTag() {
   );
 }
 
+// --- Playwright test ids -----------------------------------------------------
+
+/**
+ * `data-testid` prefix of the form being rendered (e.g. `course-form`).
+ * `FormDialogShell` provides it from its `testId`; fields below read it and
+ * name themselves `<prefix>-<field-name>-input` / `-select`, so a form gets
+ * stable ids without wiring each field by hand.
+ */
+const FormTestIdContext = React.createContext<string | undefined>(undefined);
+
+/** Provide a form test-id prefix to fields outside `FormDialogShell`. */
+export const FormTestIdProvider = FormTestIdContext.Provider;
+
+/** `course_code` / `departmentId` / `members.0.userId` → `course-code` / `department-id` / `members-0-user-id`. */
+export const toTestIdPart = (name: string) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/[._\s]+/g, '-')
+    .toLowerCase();
+
+/**
+ * Build a test id under the current form prefix: `useFormTestId()('save-button')`
+ * → `course-form-save-button`. Returns `undefined` when no prefix is set.
+ */
+export function useFormTestId() {
+  const prefix = React.useContext(FormTestIdContext);
+  return React.useCallback(
+    (suffix: string) => (prefix ? `${prefix}-${suffix}` : undefined),
+    [prefix],
+  );
+}
+
+/**
+ * Put a `data-testid` on an Autocomplete's `<input>` (so Playwright can
+ * `fill` it): `<TextField {...withInputTestId(params, id)} />`.
+ */
+export function withInputTestId<P extends { slotProps: { htmlInput: object } }>(params: P, testId?: string): P {
+  if (!testId) return params;
+  return { ...params, slotProps: { ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'data-testid': testId } } };
+}
+
 // --- Discard confirmation ----------------------------------------------------
 
 /**
@@ -77,6 +118,8 @@ interface FieldBaseProps<T extends FieldValues> {
   errorMessage?: string;
   required?: boolean;
   sx?: React.ComponentProps<typeof FormControl>['sx'];
+  /** Override the generated test-id base (`<form prefix>-<name>`). */
+  testId?: string;
 }
 
 /** Controlled text input wired to react-hook-form (FormControl + Controller). */
@@ -94,6 +137,7 @@ export function RHFText<T extends FieldValues>({
   minRows,
   type,
   sx,
+  testId,
 }: FieldBaseProps<T> & {
   optional?: boolean;
   placeholder?: string;
@@ -102,6 +146,8 @@ export function RHFText<T extends FieldValues>({
   minRows?: number;
   type?: string;
 }) {
+  const tid = useFormTestId()(toTestIdPart(name));
+  const base = testId ?? tid;
   return (
     <FormControl fullWidth required={required} error={Boolean(errorMessage)} sx={sx}>
       <FormLabel sx={labelSx}>
@@ -115,6 +161,7 @@ export function RHFText<T extends FieldValues>({
           <DatePickerField
             value={value ? new Date(`${value}T00:00:00`) : null}
             error={Boolean(errorMessage)}
+            testId={base}
             onChange={(d) => field.onChange(d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '')}
           />
         ) : (
@@ -127,6 +174,7 @@ export function RHFText<T extends FieldValues>({
             multiline={multiline}
             minRows={minRows}
             type={type}
+            inputProps={base ? { 'data-testid': `${base}-input` } : undefined}
           />
         )}
       />
@@ -152,11 +200,14 @@ export function RHFSelect<T extends FieldValues>({
   required,
   onValueChange,
   sx,
+  testId,
 }: FieldBaseProps<T> & {
   options: SelectOption[];
   /** Extra side-effect when the value changes (e.g. reset a dependent field). */
   onValueChange?: (value: string) => void;
 }) {
+  const tid = useFormTestId()(toTestIdPart(name));
+  const base = testId ?? tid;
   return (
     <FormControl fullWidth required={required} error={Boolean(errorMessage)} sx={sx}>
       <FormLabel sx={labelSx}>{label}</FormLabel>
@@ -168,6 +219,7 @@ export function RHFSelect<T extends FieldValues>({
             {...field}
             inputRef={ref}
             input={<OutlinedInput />}
+            SelectDisplayProps={base ? ({ 'data-testid': `${base}-select` } as React.HTMLAttributes<HTMLDivElement>) : undefined}
             onChange={(event) => {
               field.onChange(event);
               onValueChange?.(event.target.value as string);
@@ -204,6 +256,7 @@ export function FormDialogShell({
   maxWidth = 'sm',
   children,
   actions,
+  testId,
 }: {
   open: boolean;
   isDirty: boolean;
@@ -215,6 +268,12 @@ export function FormDialogShell({
   maxWidth?: Breakpoint;
   children: React.ReactNode;
   actions: (close: () => void) => React.ReactNode;
+  /**
+   * Test-id prefix of this form (e.g. `course-form`). Fields inside name
+   * themselves from it; the shell adds `<prefix>-back-button` (page mode)
+   * and `<prefix>-dialog` (dialog mode).
+   */
+  testId?: string;
 }) {
   const pathname = usePathname();
   const isPage = /\/(add|edit)(\/|$)/.test(pathname);
@@ -222,17 +281,21 @@ export function FormDialogShell({
     if (await (isPage ? confirmLeave(isDirty) : confirmDiscard(isDirty))) onClose();
   };
   if (isPage) return (
-    <Stack spacing={3}>
-      <PageHeader title={String(title)} description={typeof subtitle === 'string' ? subtitle : undefined} actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={close}>กลับหน้ารายการ</Button>} />
-      <Card sx={{ p: { xs: 2, sm: 3 } }}>{children}</Card>
-      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>{actions(close)}</Stack>
-    </Stack>
+    <FormTestIdProvider value={testId}>
+      <Stack spacing={3} data-testid={testId}>
+        <PageHeader title={String(title)} description={typeof subtitle === 'string' ? subtitle : undefined} actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} data-testid={testId ? `${testId}-back-button` : undefined} onClick={close}>กลับหน้ารายการ</Button>} />
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>{children}</Card>
+        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>{actions(close)}</Stack>
+      </Stack>
+    </FormTestIdProvider>
   );
 
   return (
+    <FormTestIdProvider value={testId}>
     <Dialog
       open={open}
       onClose={close}
+      data-testid={testId ? `${testId}-dialog` : undefined}
       fullWidth
       maxWidth={maxWidth}
       sx={{ '& .MuiDialog-paper': { borderRadius: 1.5 } }}
@@ -268,5 +331,6 @@ export function FormDialogShell({
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2.25 }}>{actions(close)}</DialogActions>
     </Dialog>
+    </FormTestIdProvider>
   );
 }

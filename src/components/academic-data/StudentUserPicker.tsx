@@ -6,7 +6,7 @@ import { Controller, type Control } from 'react-hook-form';
 import type { StudentUserRefDto } from '@/models';
 import * as studentService from '@/services/studentService';
 import type { StudentFormValues } from '@/components/validate/studentForm';
-import { helperSx, labelSx } from './formKit';
+import { helperSx, labelSx, useFormTestId, withInputTestId } from './formKit';
 
 /** รอให้หยุดพิมพ์ก่อนค้นหา จะได้ไม่ยิง API ทุกตัวอักษร */
 const SEARCH_DELAY_MS = 300;
@@ -27,6 +27,7 @@ export default function StudentUserPicker({
   /** เรียกเมื่อเลือก/ล้างบัญชี — ใช้เติมชื่อนักศึกษาให้อัตโนมัติ */
   onUserChange?: (user: StudentUserRefDto | null) => void;
 }) {
+  const testId = useFormTestId();
   const [selected, setSelected] = React.useState<StudentUserRefDto | null>(null);
   const [keyword, setKeyword] = React.useState('');
   const [options, setOptions] = React.useState<StudentUserRefDto[]>([]);
@@ -90,7 +91,7 @@ export default function StudentUserPicker({
             openText="เปิดรายการ"
             closeText="ปิด"
             renderInput={(params) => (
-              <TextField {...params} inputRef={field.ref} placeholder="ค้นหาด้วยชื่อผู้ใช้ ชื่อ หรืออีเมล" error={Boolean(errorMessage)} />
+              <TextField {...withInputTestId(params, testId('user-id-input'))} inputRef={field.ref} placeholder="ค้นหาด้วยชื่อผู้ใช้ ชื่อ หรืออีเมล" error={Boolean(errorMessage)} />
             )}
           />
         )}

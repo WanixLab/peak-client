@@ -1,10 +1,5 @@
-import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
+import PageSkeleton from '@/components/common/PageSkeleton';
 
 export default function Loading() {
-  return (
-    <PageLoadingOverlay
-      title="กำลังเปิดหน้ารายวิชา"
-      description="กรุณารอสักครู่ ระบบกำลังเตรียมหน้าและข้อมูลที่จำเป็น"
-    />
-  );
+  return <PageSkeleton variant="list" />;
 }

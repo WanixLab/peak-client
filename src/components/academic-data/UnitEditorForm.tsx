@@ -19,7 +19,7 @@ import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import type { DepartmentDto, FacultyDto } from '@/models';
 import { buildUnitFormSchema, type UnitDraft } from '@/components/validate/orgUnitForm';
-import { RHFSelect, RHFText } from './formKit';
+import { FormTestIdProvider, RHFSelect, RHFText } from './formKit';
 
 export type { UnitDraft };
 
@@ -54,11 +54,12 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
   });
 
   return (
-    <Stack component="form" onSubmit={submit} spacing={2.5}>
+    <FormTestIdProvider value="organization-form">
+    <Stack component="form" onSubmit={submit} spacing={2.5} data-testid="organization-form">
       <PageHeader eyebrow="ข้อมูลวิชาการ" icon={AccountTreeIcon} gradientTo={ACCENT.violet}
         title={mode === 'add' ? 'เพิ่มหน่วยงาน' : 'แก้ไขหน่วยงาน'}
         description={mode === 'add' ? 'กำหนดประเภท ชื่อ และสังกัด เพื่อจัดโครงสร้างคณะและสาขา' : 'ปรับปรุงชื่อหน่วยงานและเลือกคณะต้นสังกัดของภาควิชา / สาขา'}
-        actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave}>กลับหน้ารายการ</Button>} />
+        actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave} data-testid="organization-form-back-button">กลับหน้ารายการ</Button>} />
           <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
             <Box component="fieldset" disabled={isSubmitting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
               <Stack spacing={3}>
@@ -76,6 +77,7 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
                         { value: 'faculty', title: 'คณะ', detail: 'หน่วยงานหลัก รองรับภาควิชาและสาขา', icon: BusinessIcon, color: ACCENT.violet },
                         { value: 'department', title: 'ภาควิชา / สาขา', detail: 'หน่วยงานย่อยภายใต้คณะที่เลือก', icon: AccountTreeIcon, color: ACCENT.cyan },
                       ] as const).map((option) => <FormControlLabel key={option.value} value={option.value}
+                        data-testid={`organization-form-kind-${option.value}-radio`}
                         disabled={isSubmitting || (option.value === 'department' && faculties.length === 0)}
                         control={<Radio size="small" sx={{ '&.Mui-checked': { color: option.color } }} />}
                         sx={{ m: 0, p: 1.5, border: 1, borderRadius: 1.25, alignItems: 'flex-start', borderColor: kind === option.value ? option.color : 'divider', bgcolor: kind === option.value ? alpha(option.color, 0.06) : 'transparent', '& .MuiFormControlLabel-label': { flex: 1 }, '&:focus-within': { outline: `2px solid ${option.color}`, outlineOffset: 2 } }}
@@ -98,9 +100,10 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
           </Card>
 
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-        <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={isSubmitting} onClick={leave}>ยกเลิก</Button>
-        <Button type="submit" variant="solid" color={ACCENT.green} startIcon={SaveIcon} loading={isSubmitting}>บันทึก</Button>
+        <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={isSubmitting} onClick={leave} data-testid="organization-form-cancel-button">ยกเลิก</Button>
+        <Button type="submit" variant="solid" color={ACCENT.green} startIcon={SaveIcon} loading={isSubmitting} data-testid="organization-form-save-button">บันทึก</Button>
       </Stack>
     </Stack>
+    </FormTestIdProvider>
   );
 }

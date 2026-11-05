@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Box, Card, Grid, IconButton, Stack, Tooltip, Typography } from '@mui/material';
-import { type GridColDef } from '@mui/x-data-grid';
+import { type GridColDef, type GridPaginationModel, type GridSortModel } from '@mui/x-data-grid';
 import { alpha } from '@mui/material/styles';
 import DataTable from '@/components/common/DataTable';
 import AddIcon from '@mui/icons-material/AddRounded';
@@ -19,11 +19,17 @@ import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { usePagePermission } from '@/components/layout/PagePermission';
 import type { AcademicTermDto } from '@/models';
-import { useAppDispatch } from '@/redux/hooks';
-import { deleteAcademicTerm } from '@/redux/slices/academicTermSlice';
-import * as academicTermService from '@/services/academicTermService';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  deleteAcademicTerm,
+  fetchAcademicTermPage,
+  selectAcademicTermPage,
+  selectAcademicTermPageError,
+  selectAcademicTermPageStatus,
+  selectAcademicTermPageSummary,
+  selectAcademicTermPageTotal,
+} from '@/redux/slices/academicTermSlice';
 import PageSkeleton from '@/components/common/PageSkeleton';
-import { useDebounced, useServerTable } from '@/components/common/useServerTable';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { formatThaiDate, toBE, toCE } from '@/utils/buddhistYear';
@@ -36,31 +42,57 @@ export default function AcademicTermPage() {
   const { canManage } = usePagePermission();
   const [yearFilter, setYearFilter] = React.useState('all');
   const [search, setSearch] = React.useState('');
-  const keyword = useDebounced(search.trim());
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(new Date());
+  const terms = useAppSelector(selectAcademicTermPage);
+  const totalCount = useAppSelector(selectAcademicTermPageTotal);
+  const pageSummary = useAppSelector(selectAcademicTermPageSummary);
+  const loadStatus = useAppSelector(selectAcademicTermPageStatus);
+  const loadError = useAppSelector(selectAcademicTermPageError);
+  const loading = loadStatus === 'loading';
+  const [debouncedSearch, setDebouncedSearch] = React.useState('');
+  // หน้า/ขนาดหน้าคุมจาก state นี้ แล้วส่งไป server — ไม่พึ่ง initialState ของ DataGrid
+  const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
+  // เรียงที่ server ตามหัวคอลัมน์ที่กด
+  const [sortModel, setSortModel] = React.useState<GridSortModel>([{ field: 'year', sort: 'desc' }]);
+  const firstPage = () => setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
+
+  React.useEffect(() => {
+    // A new search starts again from the first page.
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
+
   // ดึงเฉพาะหน้าที่แสดง — ค้นหา กรอง เรียง ทำที่ server
-  const table = useServerTable(
-    (query) => academicTermService.listPage({
-      ...query,
-      // ผู้ใช้ค้นด้วย พ.ศ. แต่ server เก็บ ค.ศ. — แปลงเมื่อพิมพ์ปีครบ 4 หลักแบบ พ.ศ.
-      keyword: (/^\d{4}$/.test(keyword) && Number(keyword) >= 2400 ? String(toCE(keyword)) : keyword) || undefined,
-      year: yearFilter === 'all' ? undefined : Number(yearFilter),
-    }),
-    { keyword, yearFilter },
-    { defaultSort: [{ field: 'year', sort: 'desc' }] },
-  );
-  const loading = table.loading;
-  const loadError = table.error || null;
-  const allYears = table.result?.summary.all_years ?? [];
+  const reload = React.useCallback(() => dispatch(fetchAcademicTermPage({
+    page: pagination.page,
+    page_size: pagination.pageSize,
+    // ผู้ใช้ค้นด้วย พ.ศ. แต่ server เก็บ ค.ศ. — แปลงเมื่อพิมพ์ปีครบ 4 หลักแบบ พ.ศ.
+    keyword: (/^\d{4}$/.test(debouncedSearch) && Number(debouncedSearch) >= 2400 ? String(toCE(debouncedSearch)) : debouncedSearch) || undefined,
+    year: yearFilter === 'all' ? undefined : Number(yearFilter),
+    sort_field: sortModel[0]?.field,
+    sort_dir: sortModel[0]?.sort ?? undefined,
+  })), [debouncedSearch, dispatch, pagination, sortModel, yearFilter]);
+
+  React.useEffect(() => {
+    // Drop the result of a superseded request (fast paging / typing).
+    const request = reload();
+    return () => request.abort();
+  }, [reload]);
+
+  const changeYearFilter = (value: string) => { setYearFilter(value); firstPage(); };
+  const allYears = pageSummary.all_years;
   const latestYear = allYears.length ? String(allYears[0]) : undefined;
   const latestYearBE = latestYear ? String(toBE(latestYear)) : undefined;
   const defaultYear = yearFilter === 'all' ? latestYear : yearFilter;
   const summary = {
-    years: table.result?.summary.years ?? 0,
-    semesters: table.result?.summary.semesters ?? 0,
-    emptyYears: table.result?.summary.empty_years ?? 0,
+    years: pageSummary.years,
+    semesters: pageSummary.semesters,
+    emptyYears: pageSummary.empty_years,
   };
   const edit = (id: string) => router.push(`/academic-data/academic-period/edit/${encodeURIComponent(id)}`);
   const deleteYear = async (item: AcademicTermDto) => {
@@ -69,12 +101,12 @@ export default function AcademicTermPage() {
     if (!(await alert.confirm('ลบปีการศึกษา?', `ลบปีการศึกษา ${toBE(item.year)} พร้อมภาคเรียน ${item.semesters.length} รายการใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`, { confirmText: 'ลบ', cancelText: 'ยกเลิก', danger: true }))) return;
     try {
       await dispatch(deleteAcademicTerm(item.id)).unwrap();
-      table.reload();
+      void reload();
     } catch (message) {
       await alert.error('ลบไม่สำเร็จ', String(message));
       return;
     }
-    if (yearFilter === String(item.year)) setYearFilter('all');
+    if (yearFilter === String(item.year)) changeYearFilter('all');
     await alert.success('ลบแล้ว', `ลบปีการศึกษา ${toBE(item.year)} และภาคเรียนเรียบร้อยแล้ว`);
   };
   const semesterColumns: GridColDef<AcademicTermDto>[] = TERM_LABELS.map((label, index) => ({
@@ -104,14 +136,14 @@ export default function AcademicTermPage() {
     field: 'actions', headerName: 'จัดการ', width: 120, align: 'center', headerAlign: 'center', sortable: false, filterable: false, disableColumnMenu: true,
     renderCell: ({ row }) => <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', justifyContent: 'center', height: '100%', width: '100%' }}>
       <Tooltip title="แก้ไข">
-        <IconButton size="small" aria-label={`แก้ไขปีการศึกษา ${toBE(row.year)}`} onClick={() => edit(row.id)}
+        <IconButton size="small" aria-label={`แก้ไขปีการศึกษา ${toBE(row.year)}`} data-testid="academic-period-row-edit-button" onClick={() => edit(row.id)}
           sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.08) } }}>
           <EditIcon fontSize="small" />
         </IconButton>
       </Tooltip>
       <Tooltip title="ลบ">
-        <IconButton size="small" aria-label={`ลบปีการศึกษา ${toBE(row.year)}`} onClick={() => void deleteYear(row)}
-          sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha('#ef4444', 0.08) } }}>
+        <IconButton size="small" aria-label={`ลบปีการศึกษา ${toBE(row.year)}`} data-testid="academic-period-row-delete-button" onClick={() => void deleteYear(row)}
+          sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) } }}>
           <DeleteIcon fontSize="small" />
         </IconButton>
       </Tooltip>
@@ -131,7 +163,7 @@ export default function AcademicTermPage() {
     ...(canManage ? [actionColumn] : []),
   ];
 
-  if (table.initialLoading) return <PageSkeleton variant="list" />;
+  if (loadStatus === 'idle' || (loading && terms.length === 0)) return <PageSkeleton variant="list" />;
 
   return (
     <Stack spacing={2.5}>
@@ -142,12 +174,12 @@ export default function AcademicTermPage() {
         title="ปีการศึกษา / ภาคเรียน"
         description="จัดการปีการศึกษาและภาคเรียนเป็นชุดเดียว พร้อมกำหนดช่วงเวลาของแต่ละภาคเรียน"
         actions={canManage ? <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={() => router.push('/academic-data/academic-period/add')}>เพิ่มปีการศึกษา / ภาคเรียน</Button>
-          <Button variant="solid" color="#ffffff" startIcon={AddIcon} disabled={loading || !defaultYear} onClick={() => defaultYear && router.push(`/academic-data/academic-period/add/semester/${encodeURIComponent(defaultYear)}`)}>เพิ่มภาคเรียน{defaultYear ? ` ปี ${toBE(defaultYear)}` : ''}</Button>
+          <Button variant="solid" color="#ffffff" startIcon={AddIcon} data-testid="academic-period-add-year-button" onClick={() => router.push('/academic-data/academic-period/add')}>เพิ่มปีการศึกษา / ภาคเรียน</Button>
+          <Button variant="solid" color="#ffffff" startIcon={AddIcon} data-testid="academic-period-add-semester-button" disabled={loading || !defaultYear} onClick={() => defaultYear && router.push(`/academic-data/academic-period/add/semester/${encodeURIComponent(defaultYear)}`)}>เพิ่มภาคเรียน{defaultYear ? ` ปี ${toBE(defaultYear)}` : ''}</Button>
         </Stack> : undefined}
       />
       {loadError && (
-        <Alert severity="error" action={<Button variant="ghost" size="sm" onClick={table.reload}>ลองใหม่</Button>}>
+        <Alert severity="error" action={<Button variant="ghost" size="sm" data-testid="academic-period-retry-button" onClick={() => void reload()}>ลองใหม่</Button>}>
           {loadError}
         </Alert>
       )}
@@ -158,22 +190,36 @@ export default function AcademicTermPage() {
         <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ปีการศึกษาล่าสุด" value={latestYearBE ?? '—'} icon={SchoolIcon} color={ACCENT.blue} /></Grid>
       </Grid>
       <FilterBar
+        testId="academic-period"
         align="right"
         leading={<Box>
-          <Typography variant="subtitle2">รายการปีการศึกษา {table.total} รายการ</Typography>
+          <Typography variant="subtitle2">รายการปีการศึกษา {totalCount} รายการ</Typography>
           {canManage && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>กดแก้ไขข้อมูลเพื่อจัดการปีการศึกษาและภาคเรียนทั้งหมด</Typography>}
         </Box>}
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาปีการศึกษา (พ.ศ.)…', minWidth: 260 }}
         filters={[{
-          key: 'year', label: 'ปีการศึกษา', value: yearFilter, onChange: setYearFilter, minWidth: 180,
+          key: 'year', label: 'ปีการศึกษา', value: yearFilter, onChange: changeYearFilter, minWidth: 180,
           options: [{ value: 'all', label: 'ทุกปีการศึกษา' }, ...allYears.map((year) => ({ value: String(year), label: `พ.ศ. ${toBE(year)}` }))],
         }]}
         active={search !== '' || yearFilter !== 'all'}
-        onReset={() => { setSearch(''); setYearFilter('all'); }}
+        onReset={() => { setSearch(''); changeYearFilter('all'); }}
       />
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
-        <DataTable<AcademicTermDto> {...table.gridProps} columns={columns} getRowId={(row) => row.id} rowHeight={64}
-          columnHeaderHeight={52} pageSizeOptions={[10, 25, 50]}
+        <DataTable<AcademicTermDto>
+          testId="academic-period-table"
+          rows={terms}
+          columns={columns}
+          getRowId={(row) => row.id}
+          loading={loading}
+          rowCount={totalCount}
+          paginationMode="server"
+          paginationModel={pagination}
+          onPaginationModelChange={setPagination}
+          sortingMode="server"
+          sortModel={sortModel}
+          onSortModelChange={(model) => { setSortModel(model); firstPage(); }}
+          rowHeight={64}
+          columnHeaderHeight={52}
           noRowsLabel="ไม่พบปีการศึกษา" />
       </Card>
     </Stack>

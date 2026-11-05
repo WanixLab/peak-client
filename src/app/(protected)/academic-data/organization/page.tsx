@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Box, Card, CardContent, CircularProgress, Grid, Stack, Typography } from "@mui/material";
+import { Alert, Card, CardContent, Grid, Stack, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import BusinessIcon from "@mui/icons-material/Business";
 import PeopleIcon from "@mui/icons-material/People";
@@ -10,6 +10,7 @@ import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PageHeader from "@/components/common/PageHeader";
 import KpiCard from "@/components/common/KpiCard";
+import PageSkeleton from "@/components/common/PageSkeleton";
 import Button from "@/components/common/Button";
 import OrgTree from "@/components/academic-data/OrgTree";
 import { alert } from "@/components/alert/AlertProvider";
@@ -17,19 +18,19 @@ import { usePagePermission } from "@/components/layout/PagePermission";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import type { OrgUnit } from "@/data/academicData";
-import type { OrganizationSummaryDto } from "@/models";
-import * as organizationService from "@/services/organizationService";
-import { errorMessage } from "@/utils/errorMessage";
 import { buildOrgTree } from "@/components/academic-data/orgMutations";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
   deleteDepartment,
   deleteFaculty,
   fetchFacultiesWithDepartments,
+  fetchOrganizationSummary,
   selectDepartments,
   selectFaculties,
   selectOrganizationError,
   selectOrganizationStatus,
+  selectOrganizationSummary,
+  selectOrganizationSummaryError,
 } from "@/redux/slices/organizationSlice";
 
 export default function OrganizationPage() {
@@ -41,21 +42,14 @@ export default function OrganizationPage() {
   const error = useAppSelector(selectOrganizationError);
   const { canManage } = usePagePermission();
   // ยอดนักศึกษา/รายวิชาจริงจาก DB — นับตามภาควิชาที่นักศึกษา/รายวิชาสังกัด
-  const [counts, setCounts] = React.useState<OrganizationSummaryDto | null>(null);
-  const [countsError, setCountsError] = React.useState<string | null>(null);
+  const counts = useAppSelector(selectOrganizationSummary);
+  const countsError = useAppSelector(selectOrganizationSummaryError);
+  // หน้านี้เรียก 2 เส้นผ่าน redux: รายการคณะพร้อมภาควิชา + summary — โหลดใหม่ทุกครั้งที่เปิดหน้า
+  // (แก้ไข/ย้ายภาควิชาทำในหน้าอื่น กลับมาหน้านี้ก็ได้ยอดล่าสุด) และ summary โหลดซ้ำหลังลบสำเร็จ
   React.useEffect(() => {
     void dispatch(fetchFacultiesWithDepartments());
+    void dispatch(fetchOrganizationSummary());
   }, [dispatch]);
-  // หน้านี้เรียก 2 เส้น: รายการคณะพร้อมภาควิชา + summary — summary โหลดตอนเปิดหน้าและหลังลบสำเร็จ
-  // (แก้ไข/ย้ายภาควิชาทำในหน้าอื่น กลับมาหน้านี้ก็โหลดใหม่เอง)
-  const [countsVersion, setCountsVersion] = React.useState(0);
-  React.useEffect(() => {
-    let current = true;
-    organizationService.summary()
-      .then((data) => { if (current) { setCounts(data); setCountsError(null); } })
-      .catch((error: unknown) => { if (current) setCountsError(errorMessage(error)); });
-    return () => { current = false; };
-  }, [countsVersion]);
   const departmentCounts = React.useMemo(
     () => new Map((counts?.departments ?? []).map((row) => [row.department_id, row])),
     [counts],
@@ -106,9 +100,11 @@ export default function OrganizationPage() {
       await alert.error("ลบไม่สำเร็จ", typeof reason === "string" ? reason : "ลบหน่วยงานไม่สำเร็จ");
       return;
     }
-    setCountsVersion((n) => n + 1);
+    void dispatch(fetchOrganizationSummary());
     await alert.success("ลบแล้ว", `ลบ “${unit.name}” เรียบร้อย`);
   };
+
+  if (status === "idle" || (status === "loading" && organization.length === 0)) return <PageSkeleton variant="list" />;
 
   return (
     <Stack spacing={2.5}>
@@ -119,7 +115,7 @@ export default function OrganizationPage() {
         title="โครงสร้างองค์กร"
         description="ข้อมูลจาก faculties และ departments — ภาควิชาต้องสังกัดคณะ และใช้เป็นฐานอ้างอิงของรายวิชาและนักศึกษา"
         actions={canManage ? (
-          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd}>
+          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="organization-add-button">
             เพิ่มหน่วยงาน
           </Button>
         ) : undefined}
@@ -165,11 +161,9 @@ export default function OrganizationPage() {
       <Card sx={softCard}>
         <CardContent>
           {status === "failed" ? (
-            <Alert severity="error" action={<Button variant="ghost" size="sm" onClick={() => void dispatch(fetchFacultiesWithDepartments())}>ลองใหม่</Button>}>
+            <Alert severity="error" action={<Button variant="ghost" size="sm" data-testid="organization-retry-button" onClick={() => void dispatch(fetchFacultiesWithDepartments())}>ลองใหม่</Button>}>
               {error}
             </Alert>
-          ) : status !== "succeeded" ? (
-            <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}><CircularProgress /></Box>
           ) : organization.length > 0 ? (
             <OrgTree
               units={organization}

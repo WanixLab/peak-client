@@ -66,17 +66,18 @@ export function RoleSummary({ members }: { members: GroupMember[] }) {
   );
 }
 
-export function GroupActions({ group, onEdit, onDelete }: { group: GroupDto; onEdit: () => void; onDelete: () => void }) {
+/** `testId` prefix → `<testId>-edit-button` / `<testId>-delete-button`. */
+export function GroupActions({ group, onEdit, onDelete, testId }: { group: GroupDto; onEdit: () => void; onDelete: () => void; testId?: string }) {
   return (
     <Stack direction="row" sx={{ flexShrink: 0, mr: -0.75 }}>
       <Tooltip title="แก้ไข">
-        <IconButton size="small" aria-label={`แก้ไขกลุ่ม ${group.name}`} onClick={onEdit}
+        <IconButton size="small" aria-label={`แก้ไขกลุ่ม ${group.name}`} data-testid={testId ? `${testId}-edit-button` : undefined} onClick={onEdit}
           sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.1) } }}>
           <EditIcon fontSize="small" />
         </IconButton>
       </Tooltip>
       <Tooltip title="ลบ">
-        <IconButton size="small" aria-label={`ลบกลุ่ม ${group.name}`} onClick={onDelete}
+        <IconButton size="small" aria-label={`ลบกลุ่ม ${group.name}`} data-testid={testId ? `${testId}-delete-button` : undefined} onClick={onDelete}
           sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) } }}>
           <DeleteIcon fontSize="small" />
         </IconButton>
