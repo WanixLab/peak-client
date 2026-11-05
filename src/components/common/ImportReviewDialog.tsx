@@ -30,6 +30,13 @@ export interface ImportReviewDialogProps<T> {
   footer?: React.ReactNode;
   onConfirm: (selectedRows: T[]) => Promise<void>;
   onClose: () => void;
+  /**
+   * `data-testid` prefix for Playwright (e.g. `students-import`): `-dialog`,
+   * `-file-input` (use `setInputFiles`), `-choose-file-button`,
+   * `-select-all-checkbox`, `-row`, `-row-checkbox`, `-change-file-button`,
+   * `-cancel-button`, `-confirm-button`.
+   */
+  testId?: string;
 }
 
 export default function ImportReviewDialog<T>({
@@ -44,7 +51,9 @@ export default function ImportReviewDialog<T>({
   footer,
   onConfirm,
   onClose,
+  testId,
 }: ImportReviewDialogProps<T>) {
+  const tid = (suffix: string) => (testId ? `${testId}-${suffix}` : undefined);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [rows, setRows] = React.useState<T[]>([]);
   const [selected, setSelected] = React.useState<Set<string>>(() => new Set());
@@ -140,6 +149,7 @@ export default function ImportReviewDialog<T>({
       fullWidth
       maxWidth="md"
       aria-labelledby="import-review-title"
+      data-testid={tid("dialog")}
     >
       <DialogTitle id="import-review-title">{title}</DialogTitle>
       <DialogContent>
@@ -152,6 +162,7 @@ export default function ImportReviewDialog<T>({
             hidden
             type="file"
             accept={accept}
+            data-testid={tid("file-input")}
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
@@ -181,6 +192,7 @@ export default function ImportReviewDialog<T>({
               <Button
                 startIcon={UploadFileOutlinedIcon}
                 loading={busy}
+                data-testid={tid("choose-file-button")}
                 onClick={() => inputRef.current?.click()}
               >
                 {fileName ? "เลือกไฟล์ใหม่" : "เลือกไฟล์"}
@@ -206,6 +218,7 @@ export default function ImportReviewDialog<T>({
                     checked={allSelected}
                     indeterminate={selectedRows.length > 0 && !allSelected}
                     disabled={!eligibleRows.length || busy}
+                    slotProps={{ input: { "data-testid": tid("select-all-checkbox") } as React.InputHTMLAttributes<HTMLInputElement> }}
                     onChange={(event) =>
                       setSelected(
                         event.target.checked
@@ -222,6 +235,7 @@ export default function ImportReviewDialog<T>({
                   variant="ghost"
                   size="sm"
                   disabled={busy}
+                  data-testid={tid("change-file-button")}
                   onClick={() => void close()}
                 >
                   เลือกไฟล์อื่น
@@ -241,6 +255,7 @@ export default function ImportReviewDialog<T>({
                   return (
                     <Stack
                       key={key}
+                      data-testid={tid("row")}
                       direction="row"
                       spacing={1}
                       sx={{
@@ -254,6 +269,7 @@ export default function ImportReviewDialog<T>({
                       <Checkbox
                         disabled={!selectable || busy}
                         checked={selectable && selected.has(key)}
+                        slotProps={{ input: { "data-testid": tid("row-checkbox") } as React.InputHTMLAttributes<HTMLInputElement> }}
                         onChange={(event) =>
                           setSelected((current) => {
                             const next = new Set(current);
@@ -283,6 +299,7 @@ export default function ImportReviewDialog<T>({
           variant="solid"
           color={ACCENT.red}
           disabled={busy}
+          data-testid={tid("cancel-button")}
           onClick={() => void close()}
         >
           ยกเลิก
@@ -292,6 +309,7 @@ export default function ImportReviewDialog<T>({
             color={ACCENT.green}
             disabled={!selectedRows.length}
             loading={busy}
+            data-testid={tid("confirm-button")}
             onClick={() => void confirm()}
           >
             ยืนยันเพิ่ม {selectedRows.length} รายการ

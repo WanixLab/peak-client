@@ -14,6 +14,13 @@ export interface AppPaginationProps {
   pageSize: number;
   total: number;
   onPageChange: (page: number) => void;
+  /**
+   * `data-testid` prefix for Playwright: the bar gets `<testId>`, buttons
+   * `-first-button`, `-prev-button`, `-next-button`, `-last-button` (the
+   * mobile icon versions `-prev-icon-button` / `-next-icon-button`) and the
+   * page numbers sit in `-pages` (pick one with `getByRole('button', { name: 'page 2' })`).
+   */
+  testId?: string;
 }
 
 /**
@@ -25,7 +32,9 @@ export default function AppPagination({
   pageSize,
   total,
   onPageChange,
+  testId,
 }: AppPaginationProps) {
+  const tid = (suffix: string) => (testId ? `${testId}-${suffix}` : undefined);
   if (total <= 0) return null;
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -33,13 +42,14 @@ export default function AppPagination({
   const firstVisibleItem = (currentPage - 1) * pageSize + 1;
   const lastVisibleItem = Math.min(currentPage * pageSize, total);
   // ปุ่มไปหน้าแรก/หน้าสุดท้าย — ไอคอนล้วนเพื่อไม่ให้แถวยาวเกินไป
-  const edgeButton = (label: string, target: number, disabled: boolean, Icon: typeof FirstPageRoundedIcon, mobileOnly = false) => (
+  const edgeButton = (label: string, target: number, disabled: boolean, Icon: typeof FirstPageRoundedIcon, mobileOnly = false, testIdSuffix?: string) => (
     <Tooltip title={label}>
       <Box component="span" sx={mobileOnly ? { display: { xs: 'inline-flex', sm: 'none' } } : undefined}>
         <IconButton
           size="small"
           aria-label={label}
           disabled={disabled}
+          data-testid={testIdSuffix ? tid(testIdSuffix) : undefined}
           onClick={() => onPageChange(target)}
           sx={(theme) => ({ width: 34, height: 34, color: 'primary.main', '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.1) }, '&.Mui-disabled': { color: alpha(theme.palette.primary.main, 0.3) } })}
         >
@@ -51,6 +61,7 @@ export default function AppPagination({
 
   return (
     <Box
+      data-testid={testId}
       sx={(theme) => ({
         width: '100%',
         maxWidth: 920,
@@ -75,10 +86,10 @@ export default function AppPagination({
         <Box sx={{ display: { xs: 'none', sm: 'block' } }} />
 
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', justifyContent: 'center' }}>
-          {edgeButton('หน้าแรก', 1, currentPage === 1, FirstPageRoundedIcon)}
-          {edgeButton('ก่อนหน้า', currentPage - 1, currentPage === 1, ChevronLeftIcon, true)}
+          {edgeButton('หน้าแรก', 1, currentPage === 1, FirstPageRoundedIcon, false, 'first-button')}
+          {edgeButton('ก่อนหน้า', currentPage - 1, currentPage === 1, ChevronLeftIcon, true, 'prev-icon-button')}
           <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-            <Button variant="ghost" size="sm" startIcon={ChevronLeftIcon} disabled={currentPage === 1} onClick={() => onPageChange(currentPage - 1)}>
+            <Button variant="ghost" size="sm" startIcon={ChevronLeftIcon} disabled={currentPage === 1} data-testid={tid('prev-button')} onClick={() => onPageChange(currentPage - 1)}>
               ก่อนหน้า
             </Button>
           </Box>
@@ -92,6 +103,7 @@ export default function AppPagination({
             page={currentPage}
             count={pageCount}
             onChange={(_, nextPage) => onPageChange(nextPage)}
+            data-testid={tid('pages')}
             hidePrevButton
             hideNextButton
             siblingCount={0}
@@ -128,12 +140,12 @@ export default function AppPagination({
           />
 
           <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-            <Button variant="ghost" size="sm" endIcon={ChevronRightIcon} disabled={currentPage === pageCount} onClick={() => onPageChange(currentPage + 1)}>
+            <Button variant="ghost" size="sm" endIcon={ChevronRightIcon} disabled={currentPage === pageCount} data-testid={tid('next-button')} onClick={() => onPageChange(currentPage + 1)}>
               ถัดไป
             </Button>
           </Box>
-          {edgeButton('ถัดไป', currentPage + 1, currentPage === pageCount, ChevronRightIcon, true)}
-          {edgeButton('หน้าสุดท้าย', pageCount, currentPage === pageCount, LastPageRoundedIcon)}
+          {edgeButton('ถัดไป', currentPage + 1, currentPage === pageCount, ChevronRightIcon, true, 'next-icon-button')}
+          {edgeButton('หน้าสุดท้าย', pageCount, currentPage === pageCount, LastPageRoundedIcon, false, 'last-button')}
         </Stack>
 
         <Typography
