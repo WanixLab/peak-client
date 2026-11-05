@@ -15,6 +15,11 @@ export interface SearchFieldProps
   /** Fires when the clear (×) button is pressed. Defaults to `onChange('')`. */
   onClear?: () => void;
   size?: 'sm' | 'md';
+  /**
+   * `data-testid` prefix for Playwright — the input gets `<testId>-input`,
+   * the clear button `<testId>-clear-button`.
+   */
+  testId?: string;
 }
 
 const SIZE_MAP = { sm: 'small', md: 'medium' } as const;
@@ -31,6 +36,7 @@ export default function SearchField({
   onClear,
   size = 'sm',
   placeholder = 'Search…',
+  testId,
   ...rest
 }: SearchFieldProps) {
   const clear = onClear ?? (() => onChange(''));
@@ -42,6 +48,7 @@ export default function SearchField({
       placeholder={placeholder}
       size={SIZE_MAP[size]}
       slotProps={{
+        htmlInput: testId ? { 'data-testid': `${testId}-input` } : undefined,
         input: {
           startAdornment: (
             <InputAdornment position="start">
@@ -52,6 +59,7 @@ export default function SearchField({
             <InputAdornment position="end">
               <IconButton
                 aria-label="Clear search"
+                data-testid={testId ? `${testId}-clear-button` : undefined}
                 size="small"
                 edge="end"
                 onClick={clear}

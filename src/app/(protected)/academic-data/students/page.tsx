@@ -23,6 +23,8 @@ import { alpha } from "@mui/material/styles";
 import {
   type GridColDef,
   type GridRenderCellParams,
+  type GridPaginationModel,
+  type GridSortModel,
 } from "@mui/x-data-grid";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/EditOutlined";
@@ -39,14 +41,20 @@ import Chip from "@/components/common/Chip";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
-import { dataGridSx } from "@/theme/dataGrid";
 import type { StudentDto } from "@/models";
-import { useAppDispatch } from "@/redux/hooks";
-import { deleteStudent } from "@/redux/slices/studentSlice";
-import * as studentService from "@/services/studentService";
-import DataTable from "@/components/common/DataTable";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import {
+  deleteStudent,
+  fetchStudents,
+  selectStudentError,
+  selectStudentFilterOptions,
+  selectStudents,
+  selectStudentsStatus,
+  selectStudentsSummary,
+  selectStudentsTotal,
+} from "@/redux/slices/studentSlice";
+import DataTable, { orderColumn } from "@/components/common/DataTable";
 import PageSkeleton from "@/components/common/PageSkeleton";
-import { useDebounced, useServerTable } from "@/components/common/useServerTable";
 
 const initials = (name: string) =>
   name
@@ -66,23 +74,48 @@ export default function StudentsPage() {
   const [dept, setDept] = React.useState("all");
   const [year, setYear] = React.useState("all");
   const [importDialogOpen, setImportDialogOpen] = React.useState(false);
-  const keyword = useDebounced(search.trim());
+  const students = useAppSelector(selectStudents);
+  const totalCount = useAppSelector(selectStudentsTotal);
+  const summary = useAppSelector(selectStudentsSummary);
+  const filterOptions = useAppSelector(selectStudentFilterOptions);
+  const loadStatus = useAppSelector(selectStudentsStatus);
+  const loadError = useAppSelector(selectStudentError);
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
+  // เรียงที่ server ตามหัวคอลัมน์ที่กด
+  const [sortModel, setSortModel] = React.useState<GridSortModel>([{ field: "name", sort: "asc" }]);
+  const firstPage = () => setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
+  /** Change a filter and start again from the first page. */
+  const withFirstPage = (set: (value: string) => void) => (value: string) => { set(value); firstPage(); };
+
+  React.useEffect(() => {
+    // A new search starts again from the first page.
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   // ดึงเฉพาะหน้าที่แสดง — ค้นหา กรอง เรียง ทำที่ server
-  const table = useServerTable(
-    (query) =>
-      studentService.listPage({
-        ...query,
-        keyword: keyword || undefined,
-        department_id: dept === "all" ? undefined : dept,
-        admission_year: year === "all" ? undefined : Number(year),
-      }),
-    { keyword, dept, year },
-    { defaultSort: [{ field: "name", sort: "asc" }] },
-  );
-  const DEPARTMENTS = table.result?.filter_options.departments ?? [];
-  const ENROLL_YEARS = (table.result?.filter_options.admission_years ?? []).map(String);
-  const summary = table.result?.summary ?? { total: 0, departments: 0, grouped: 0, ungrouped: 0 };
+  const reload = React.useCallback(() => dispatch(fetchStudents({
+    page: pagination.page,
+    page_size: pagination.pageSize,
+    keyword: debouncedSearch || undefined,
+    department_id: dept === "all" ? undefined : dept,
+    admission_year: year === "all" ? undefined : Number(year),
+    sort_field: sortModel[0]?.field,
+    sort_dir: sortModel[0]?.sort ?? undefined,
+  })), [debouncedSearch, dept, dispatch, pagination, sortModel, year]);
+
+  React.useEffect(() => {
+    // Drop the result of a superseded request (fast paging / typing).
+    const request = reload();
+    return () => request.abort();
+  }, [reload]);
+
+  const DEPARTMENTS = filterOptions.departments;
+  const ENROLL_YEARS = filterOptions.admission_years.map(String);
 
   const openAdd = () => router.push('/academic-data/students/add');
   const openEdit = (item: StudentDto) => router.push(`/academic-data/students/edit/${encodeURIComponent(item.id)}`);
@@ -103,7 +136,7 @@ export default function StudentsPage() {
       return;
     try {
       await dispatch(deleteStudent(student.id)).unwrap();
-      table.reload();
+      void reload();
     } catch (message) {
       await alert.error("ลบไม่สำเร็จ", String(message));
       return;
@@ -112,17 +145,7 @@ export default function StudentsPage() {
   };
 
   const columns: GridColDef<StudentDto>[] = [
-      {
-        field: "sequence",
-        headerName: "ลำดับ",
-        width: 76,
-        sortable: false,
-        filterable: false,
-        align: "center",
-        headerAlign: "center",
-        // ลำดับนับ 1 ใหม่ทุกหน้า (index ของ DataGrid นับใหม่ตามหน้าที่แสดง)
-        renderCell: (params: GridRenderCellParams<StudentDto>) => table.pagination.page * table.pagination.pageSize + params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
-      },
+      orderColumn<StudentDto>(pagination.page * pagination.pageSize),
       {
         field: "name",
         headerName: "นักศึกษา",
@@ -248,12 +271,13 @@ export default function StudentsPage() {
             }}
           >
             <Tooltip title="ดูรายละเอียด / โปรไฟล์">
-              <IconButton size="small" aria-label="ดูรายละเอียดนักศึกษา" onClick={() => router.push(`/academic-data/students/view/${encodeURIComponent(params.row.id)}`)} sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}><VisibilityIcon fontSize="small" /></IconButton>
+              <IconButton size="small" aria-label="ดูรายละเอียดนักศึกษา" data-testid="students-row-view-button" onClick={() => router.push(`/academic-data/students/view/${encodeURIComponent(params.row.id)}`)} sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}><VisibilityIcon fontSize="small" /></IconButton>
             </Tooltip>
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
                 onClick={() => openEdit(params.row)}
+                data-testid="students-row-edit-button"
                 sx={{
                   color: "text.secondary",
                   "&:hover": {
@@ -269,6 +293,7 @@ export default function StudentsPage() {
               <IconButton
                 size="small"
                 onClick={() => handleDelete(params.row)}
+                data-testid="students-row-delete-button"
                 sx={{
                   color: "text.secondary",
                   "&:hover": {
@@ -291,13 +316,14 @@ export default function StudentsPage() {
     setDept("all");
     setYear("all");
     setSearch("");
+    firstPage();
   };
 
-  if (table.initialLoading) return <PageSkeleton variant="list" />;
+  if (loadStatus === "idle" || (loadStatus === "loading" && students.length === 0)) return <PageSkeleton variant="list" />;
 
   return (
     <>
-    <StudentImportDialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} onImported={() => { resetFilters(); table.reload(); }} />
+    <StudentImportDialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} onImported={() => { resetFilters(); void reload(); }} />
     <Stack spacing={2.5}>
       <PageHeader
         eyebrow="ข้อมูลวิชาการ"
@@ -308,9 +334,9 @@ export default function StudentsPage() {
         wrapActions
         actions={
           <>
-          <Button variant="soft" color="#ffffff" startIcon={DownloadIcon} onClick={() => downloadStudentTemplate().catch((cause: unknown) => alert.error('ดาวน์โหลดเทมเพลตไม่สำเร็จ', cause instanceof Error ? cause.message : String(cause)))}>โหลดเทมเพลต</Button>
-          <Button variant="soft" color="#ffffff" startIcon={UploadIcon} onClick={() => setImportDialogOpen(true)}>นำเข้านักศึกษา</Button>
-          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd}>
+          <Button variant="soft" color="#ffffff" startIcon={DownloadIcon} data-testid="students-download-template-button" onClick={() => downloadStudentTemplate().catch((cause: unknown) => alert.error('ดาวน์โหลดเทมเพลตไม่สำเร็จ', cause instanceof Error ? cause.message : String(cause)))}>โหลดเทมเพลต</Button>
+          <Button variant="soft" color="#ffffff" startIcon={UploadIcon} data-testid="students-import-button" onClick={() => setImportDialogOpen(true)}>นำเข้านักศึกษา</Button>
+          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="students-add-button">
             เพิ่มนักศึกษา
           </Button>
           </>
@@ -364,9 +390,10 @@ export default function StudentsPage() {
           }}
         >
           <Typography variant="subtitle2">
-            รายการนักศึกษา {table.total} รายการ
+            รายการนักศึกษา {totalCount} รายการ
           </Typography>
           <FilterBar
+            testId="students"
             align="right"
             disableCard
             search={{
@@ -379,7 +406,7 @@ export default function StudentsPage() {
                 key: "dept",
                 label: "สาขา",
                 value: dept,
-                onChange: setDept,
+                onChange: withFirstPage(setDept),
                 minWidth: 190,
                 options: [
                   { value: "all", label: "ทุกสาขา" },
@@ -390,7 +417,7 @@ export default function StudentsPage() {
                 key: "year",
                 label: "ปีที่เข้าศึกษา",
                 value: year,
-                onChange: setYear,
+                onChange: withFirstPage(setYear),
                 minWidth: 150,
                 options: [
                   { value: "all", label: "ทุกปี" },
@@ -402,18 +429,25 @@ export default function StudentsPage() {
             active={filtersActive}
           />
         </Box>
-        {table.error && (
-          <Alert severity="error" sx={{ mb: 2 }}>{table.error}</Alert>
+        {loadError && (
+          <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
         )}
         <DataTable<StudentDto>
-          {...table.gridProps}
+          testId="students-table"
+          rows={students}
           columns={columns}
           getRowId={(row) => row.id}
+          loading={loadStatus === "loading"}
+          rowCount={totalCount}
+          paginationMode="server"
+          paginationModel={pagination}
+          onPaginationModelChange={setPagination}
+          sortingMode="server"
+          sortModel={sortModel}
+          onSortModelChange={(model) => { setSortModel(model); firstPage(); }}
           columnHeaderHeight={64}
           rowHeight={64}
-          pageSizeOptions={[10, 25, 50]}
           noRowsLabel={filtersActive ? "ไม่พบนักศึกษาที่ตรงกับเงื่อนไขการค้นหา" : "ยังไม่มีข้อมูลนักศึกษา"}
-          sx={dataGridSx}
         />
       </Card>
 

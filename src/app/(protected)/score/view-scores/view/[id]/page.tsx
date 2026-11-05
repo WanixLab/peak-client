@@ -5,11 +5,14 @@ import { useParams, useRouter } from 'next/navigation';
 import { Alert, Avatar, Box, ButtonBase, Card, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Grid, LinearProgress, Stack, TextField, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import Button from '@/components/common/Button';
+import PageHeader from '@/components/common/PageHeader';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import Chip from '@/components/common/Chip';
 import FilterBar from '@/components/common/FilterBar';
 import AnswerResults from '@/components/score/AnswerResults';
@@ -50,15 +53,29 @@ export default function ScoreResultDetailPage() {
   const row = React.useMemo(() => toRows(assignments).find((item) => item.target.id === targetId), [assignments, targetId]);
 
   const back = () => router.push('/score/view-scores');
+  // same header as the other detail pages — title, then "กลับหน้ารายการ" on the right
+  const header = (
+    <PageHeader
+      eyebrow="วิเคราะห์คะแนน"
+      title="รายละเอียดผลการประเมิน"
+      description="คะแนน ความคืบหน้าผู้ประเมิน และคำตอบรายข้อของผู้ถูกประเมินในงานนี้"
+      icon={AnalyticsOutlinedIcon}
+      gradientTo={ACCENT.violet}
+      actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackRoundedIcon} onClick={back} data-testid="view-score-detail-back-button">กลับหน้ารายการ</Button>}
+    />
+  );
+
+  // first load: page skeleton, like the other pages
+  if (loading && !row) return <PageSkeleton variant="detail" />;
 
   if (!row) {
     return (
-      <Stack spacing={2}>
-        <Box><Button variant="ghost" startIcon={ArrowBackRoundedIcon} onClick={back}>กลับไปหน้าผลการประเมิน</Button></Box>
+      <Stack spacing={2.5}>
+        {header}
         {error && <Alert severity="error">{error}</Alert>}
         <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
-          <Typography sx={{ fontWeight: 600 }}>{loading ? 'กำลังโหลดผลการประเมิน…' : 'ไม่พบผลการประเมินนี้'}</Typography>
-          {!loading && <Typography variant="body2" color="text.secondary">อาจถูกลบไปแล้ว ลองกลับไปเลือกจากตารางอีกครั้ง</Typography>}
+          <Typography sx={{ fontWeight: 600 }}>ไม่พบผลการประเมินนี้</Typography>
+          <Typography variant="body2" color="text.secondary">อาจถูกลบไปแล้ว ลองกลับไปเลือกจากตารางอีกครั้ง</Typography>
         </Card>
       </Stack>
     );
@@ -84,7 +101,7 @@ export default function ScoreResultDetailPage() {
 
   return (
     <Stack spacing={2.5}>
-      <Box><Button variant="ghost" startIcon={ArrowBackRoundedIcon} onClick={back}>กลับไปหน้าผลการประเมิน</Button></Box>
+      {header}
 
       {/* who and what */}
       <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 } })}>
@@ -136,6 +153,7 @@ export default function ScoreResultDetailPage() {
 
       {/* filters for the evaluators and answers below */}
       <FilterBar
+        testId="view-score-detail"
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาคำถามหรือคำตอบ…' }}
         filters={[
           { key: 'evaluator', label: 'ผู้ประเมิน', value: evaluatorId, onChange: setEvaluatorId, minWidth: 200, options: [{ value: 'all', label: 'ผู้ประเมินทั้งหมด' }, ...matches.map((match, index) => ({ value: match.id, label: evaluatorName(assignment, match, index) }))] },
@@ -153,9 +171,9 @@ export default function ScoreResultDetailPage() {
             const response = match.task.latest_response;
             const submitted = isSubmitted(response);
             const hasScore = submitted && response.score_percent != null;
-            const tone = submitted ? '#15803D' : '#B45309';
+            const tone = submitted ? ACCENT.green : ACCENT.amber;
             return (
-              <Stack key={match.id} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.25, borderRadius: 1.75, border: '1px solid', borderColor: 'divider' }}>
+              <Stack key={match.id} data-testid="view-score-detail-evaluator-row" direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.25, borderRadius: 1.75, border: '1px solid', borderColor: 'divider' }}>
                 <Box sx={{ width: 32, height: 32, flexShrink: 0, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: alpha(tone, 0.11), color: tone }}>{submitted ? <CheckCircleOutlineIcon sx={{ fontSize: 18 }} /> : <HourglassBottomOutlinedIcon sx={{ fontSize: 18 }} />}</Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{evaluatorName(assignment, match, index)}</Typography><Typography variant="caption" color="text.secondary">{response?.submitted_at ? `ส่ง ${dateTimeFormat.format(new Date(response.submitted_at))}${response.attempt_no > 1 ? ` · ส่งครั้งที่ ${response.attempt_no}` : ''}` : match.task.status.name}</Typography></Box>
                 <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: hasScore ? 'text.primary' : 'text.disabled' }}>{hasScore ? `${response.score_percent?.toFixed(1)}%` : submitted ? 'ส่งแล้ว' : 'ยังไม่ส่ง'}</Typography>
@@ -168,7 +186,7 @@ export default function ScoreResultDetailPage() {
 
       <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: 2.5, pt: 0.5 })}>
         {shownFields.length
-          ? <AnswerResults assignment={{ ...assignment, fields: shownFields }} matches={shownMatches} />
+          ? <AnswerResults assignment={{ ...assignment, fields: shownFields }} matches={shownMatches} testId="view-score-detail-answers" />
           : <Typography color="text.secondary" sx={{ pt: 2 }}>ไม่พบคำถามหรือคำตอบที่ตรงกับ “{search}”</Typography>}
       </Card>
     </Stack>
@@ -182,7 +200,7 @@ const isLeader = (member: TeamMember) => Boolean(member.role && /หัวหน
 
 function MemberRow({ member }: { member: TeamMember }) {
   return (
-    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.25, borderRadius: 2, border: '1px solid', borderColor: 'divider', height: '100%', minWidth: 0 }}>
+    <Stack data-testid="view-score-detail-member-row" direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.25, borderRadius: 2, border: '1px solid', borderColor: 'divider', height: '100%', minWidth: 0 }}>
       <Avatar sx={{ width: 34, height: 34, fontSize: 14, bgcolor: alpha(ACCENT.blue, 0.12), color: ACCENT.blue }}>{member.name.charAt(0)}</Avatar>
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
@@ -219,21 +237,21 @@ function TeamMembersCard({ members, teamName }: { members: TeamMember[]; teamNam
         <Typography variant="body2" color="text.secondary">ยังไม่มีข้อมูลสมาชิก</Typography>
       )}
       {more > 0 && (
-        <ButtonBase onClick={() => setOpen(true)} sx={{ mt: 1.25, width: '100%', justifyContent: 'center', borderRadius: 2, color: ACCENT.violet, fontWeight: 600, fontSize: 13.5, py: 0.9, bgcolor: alpha(ACCENT.violet, 0.06), '&:hover': { bgcolor: alpha(ACCENT.violet, 0.11) } }}>
+        <ButtonBase onClick={() => setOpen(true)} data-testid="view-score-detail-members-show-all-button" sx={{ mt: 1.25, width: '100%', justifyContent: 'center', borderRadius: 2, color: ACCENT.violet, fontWeight: 600, fontSize: 13.5, py: 0.9, bgcolor: alpha(ACCENT.violet, 0.06), '&:hover': { bgcolor: alpha(ACCENT.violet, 0.11) } }}>
           ดูสมาชิกทั้งหมด
         </ButtonBase>
       )}
 
-      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
+      <Dialog open={open} onClose={() => setOpen(false)} data-testid="view-score-detail-members-dialog" maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
         <DialogTitle sx={{ fontWeight: 700, pb: 0.5 }}>สมาชิกทีม {teamName} <Typography component="span" color="text.secondary">· {members.length} คน</Typography></DialogTitle>
         <DialogContent>
-          <TextField fullWidth size="small" autoFocus placeholder="ค้นหาชื่อ รหัสนักศึกษา หรือตำแหน่ง…" value={query} onChange={(event) => setQuery(event.target.value)} sx={{ mt: 1, mb: 1.5 }} />
+          <TextField fullWidth size="small" autoFocus placeholder="ค้นหาชื่อ รหัสนักศึกษา หรือตำแหน่ง…" value={query} onChange={(event) => setQuery(event.target.value)} slotProps={{ htmlInput: { 'data-testid': 'view-score-detail-members-search-input' } }} sx={{ mt: 1, mb: 1.5 }} />
           <Stack spacing={1} sx={{ maxHeight: 420, overflowY: 'auto', pr: 0.5 }}>
             {found.map((member) => <MemberRow key={member.user_id} member={member} />)}
             {!found.length && <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>ไม่พบสมาชิกที่ค้นหา</Typography>}
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}><Button variant="ghost" onClick={() => setOpen(false)}>ปิด</Button></DialogActions>
+        <DialogActions sx={{ px: 3, pb: 2 }}><Button variant="solid" color={ACCENT.red} onClick={() => setOpen(false)} data-testid="view-score-detail-members-close-button">ปิด</Button></DialogActions>
       </Dialog>
     </Card>
   );

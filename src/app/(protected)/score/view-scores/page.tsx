@@ -32,12 +32,14 @@ import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import FilterBar from '@/components/common/FilterBar';
 import KpiCard from '@/components/common/KpiCard';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import { CourseAverageRankChart, ScoreDistributionAreaChart } from '@/components/charts/ScoreReportApexCharts';
 import { fromReportAssignment } from '@/models/scoreReport.model';
 import ExportScoresDialog, { type ExportFilters } from '@/components/score/ExportScoresDialog';
 import SeriesScoresPanel from '@/components/score/SeriesScoresPanel';
+import KeepMountedTabPanels from '@/components/common/KeepMountedTabPanels';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
@@ -45,6 +47,8 @@ import { RESULT_STATE_META as stateMeta, resultDetailHref, toRows, type ScoreRes
 import { useRouter } from 'next/navigation';
 import * as viewScoreService from '@/services/viewScoreService';
 import type { ViewScoreSummaryDto, ViewScoreSummaryQuery } from '@/models';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { cacheResults, cacheSummary, selectViewScorePageCache } from '@/redux/slices/viewScoreSlice';
 import { ACCENT } from '@/theme/accents';
 import { dataGridSx } from '@/theme/dataGrid';
 import { softCard } from '@/theme/surfaces';
@@ -108,6 +112,9 @@ export default function ViewScoresPage() {
   const [tab, setTab] = React.useState<'overview' | 'series'>('overview');
   const [seriesExportOpen, setSeriesExportOpen] = React.useState(false);
   const [exportError, setExportError] = React.useState<string | null>(null);
+  // last responses kept in redux — coming back to this page shows them at once, then refreshes
+  const dispatch = useAppDispatch();
+  const pageCache = useAppSelector(selectViewScorePageCache);
 
   // KPIs and charts are computed by the server (GET /view-score/summary) with the same filters as the table
   const keyword = useDebounced(search.trim());
@@ -125,19 +132,26 @@ export default function ViewScoresPage() {
   React.useEffect(() => {
     let active = true;
     viewScoreService.getSummary(JSON.parse(summaryKey) as ViewScoreSummaryQuery)
-      .then((data) => { if (active) setServerSummary({ key: summaryKey, data }); })
+      .then((data) => { if (active) { setServerSummary({ key: summaryKey, data }); dispatch(cacheSummary({ key: summaryKey, data })); } })
       .catch(() => { if (active) setServerSummary({ key: summaryKey }); });
     return () => { active = false; };
-  }, [summaryKey]);
-  const remote = serverSummary.key === summaryKey ? serverSummary.data : undefined;
-  const summaryLoading = serverSummary.key !== summaryKey;
+  }, [dispatch, summaryKey]);
+  const cachedSummary = pageCache.summaries[summaryKey];
+  const remote = (serverSummary.key === summaryKey ? serverSummary.data : undefined) ?? cachedSummary;
+  const summaryLoading = serverSummary.key !== summaryKey && !cachedSummary;
 
   // ตาราง — ดึงเฉพาะหน้าที่แสดง กรองและเรียงที่ server (GET /view-score/results)
   const table = useServerTable(
     // items = ลำดับแถวของหน้านี้ (ตารางแสดง rows ที่สร้างจากรายงานด้านล่าง)
     (query) => viewScoreService.listResults({ ...summaryQuery, ...query }).then((data) => ({ ...data, items: data.rows })),
     summaryQuery,
-    { defaultSort: [{ field: 'score', sort: 'desc' }] },
+    {
+      defaultSort: [{ field: 'score', sort: 'desc' }],
+      cache: {
+        read: (key) => { const data = pageCache.results[key]; return data && { ...data, items: data.rows }; },
+        write: (key, data) => { dispatch(cacheResults({ key, data })); },
+      },
+    },
   );
   const loading = table.initialLoading;
   const loadError = table.error;
@@ -201,7 +215,7 @@ export default function ViewScoresPage() {
     },
     {
       field: 'actions', headerName: '', width: 58, sortable: false, filterable: false, align: 'center',
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <IconButton size="small" aria-label="ดูรายละเอียด" onClick={(event) => { event.stopPropagation(); router.push(resultDetailHref(row)); }}><OpenInNewOutlinedIcon sx={{ fontSize: 19 }} /></IconButton>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <IconButton size="small" aria-label="ดูรายละเอียด" data-testid="view-scores-row-view-button" onClick={(event) => { event.stopPropagation(); router.push(resultDetailHref(row)); }}><OpenInNewOutlinedIcon sx={{ fontSize: 19 }} /></IconButton>,
     },
   ], [router]);
 
@@ -224,28 +238,34 @@ export default function ViewScoresPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="วิเคราะห์คะแนน" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} color="#312E81" gradientTo="#7C3AED" actions={<Button variant="soft" color="#FFFFFF" startIcon={FileDownloadOutlinedIcon} disabled={tab === 'overview' && !(remote?.total ?? table.total)} onClick={() => (tab === 'series' ? setSeriesExportOpen(true) : setExportOpen(true))}>ส่งออก Excel</Button>} />
+      <PageHeader eyebrow="วิเคราะห์คะแนน" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} gradientTo={ACCENT.violet} actions={<Button variant="solid" color="#ffffff" startIcon={FileDownloadOutlinedIcon} data-testid="view-scores-export-button" disabled={tab === 'overview' && !(remote?.total ?? table.total)} onClick={() => (tab === 'series' ? setSeriesExportOpen(true) : setExportOpen(true))}>ส่งออก Excel</Button>} />
 
       {loadError && <Alert severity="error">{loadError}</Alert>}
       {exportError && <Alert severity="error" onClose={() => setExportError(null)}>{exportError}</Alert>}
 
       {/* overview of single assignments | series (groups of rounds, e.g. 1 series = 4 rounds) */}
       <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
-        <Tab value="overview" icon={<AnalyticsOutlinedIcon fontSize="small" />} iconPosition="start" label="ภาพรวมงานประเมิน" />
-        <Tab value="series" icon={<TimelineOutlinedIcon fontSize="small" />} iconPosition="start" label="ชุดการประเมิน" />
+        <Tab value="overview" icon={<AnalyticsOutlinedIcon fontSize="small" />} iconPosition="start" label="ภาพรวมงานประเมิน" data-testid="view-scores-overview-tab" />
+        <Tab value="series" icon={<TimelineOutlinedIcon fontSize="small" />} iconPosition="start" label="ชุดการประเมิน" data-testid="view-scores-series-tab" />
       </Tabs>
 
-      {tab === 'series' ? <SeriesScoresPanel exportOpen={seriesExportOpen} onExportClose={() => setSeriesExportOpen(false)} /> : (
-        <>
+      {/* both tabs stay mounted — switching shows the data at once, and the series tab
+          loads in the background while the overview is open */}
+      <KeepMountedTabPanels value={tab} testIdPrefix="view-scores" panels={[
+        { value: 'series', content: <SeriesScoresPanel exportOpen={seriesExportOpen} onExportClose={() => setSeriesExportOpen(false)} /> },
+        // first load of this tab: skeleton (status loading and no rows yet), like the other pages
+        { value: 'overview', content: loading && rows.length === 0 ? <PageSkeleton variant="dashboard" header={false} label="กำลังโหลดภาพรวมงานประเมิน" /> : (
+      <Stack spacing={3}>
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ผลลัพธ์ทั้งหมด" value={kpiLoading ? '—' : summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="คะแนนเฉลี่ย" value={!kpiLoading && summary.scored ? summary.average.toFixed(1) : '—'} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="อัตราผ่าน" value={kpiLoading || summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color="#15803D" caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="รอผล" value={kpiLoading ? '—' : summary.pending} icon={HourglassBottomOutlinedIcon} color="#B45309" caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="อัตราผ่าน" value={kpiLoading || summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="รอผล" value={kpiLoading ? '—' : summary.pending} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
         </Grid>
         <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: 2.5, '& [data-filter-bar] > .MuiBox-root, & [data-filter-bar] .MuiFormControl-root': { flex: { md: '1 1 0' }, minWidth: { md: 0 } }, '& [data-filter-bar] .MuiFormControl-root:first-of-type': { flexGrow: { md: 1.6 } }, '& [data-filter-bar] > .MuiBox-root > .MuiButton-root:last-child': { mr: { md: -1.5 } } })}>
           <FilterBar
             disableCard
+            testId="view-scores"
             search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาผู้ถูกประเมิน วิชา หรืองานประเมิน…' }}
             filters={[
               { key: 'faculty', label: 'คณะ', value: facultyId, onChange: setFacultyId, minWidth: 175, options: [{ value: 'all', label: 'ทุกคณะ' }, ...faculties.map((faculty) => ({ value: faculty.id, label: faculty.name }))] },
@@ -286,7 +306,7 @@ export default function ViewScoresPage() {
           <Typography variant="body2" color="text.secondary">แต่ละแถวคือผลของผู้ถูกประเมินหนึ่งคน (หรือหนึ่งกลุ่ม) ในงานประเมินหนึ่งงาน</Typography>
         </Box>
         <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 1, sm: 1.5 } })}>
-          <DataTable<ScoreResultRow> {...table.gridProps} rows={rows} columns={columns} getRowId={(row) => row.id} onRowClick={({ row }) => router.push(resultDetailHref(row))} rowHeight={76} pageSizeOptions={[10, 25, 50]} noRowsLabel={filtersActive ? 'ไม่พบผลการประเมินที่ตรงกับเงื่อนไขการค้นหา' : 'ยังไม่มีผลการประเมิน'} sx={(theme) => ({
+          <DataTable<ScoreResultRow> {...table.gridProps} testId="view-scores-table" rows={rows} columns={columns} getRowId={(row) => row.id} onRowClick={({ row }) => router.push(resultDetailHref(row))} rowHeight={76} pageSizeOptions={[10, 25, 50]} noRowsLabel={filtersActive ? 'ไม่พบผลการประเมินที่ตรงกับเงื่อนไขการค้นหา' : 'ยังไม่มีผลการประเมิน'} sx={(theme) => ({
             ...dataGridSx(theme),
             minHeight: 475,
             '& .MuiDataGrid-columnHeaderTitle': { color: theme.palette.primary.main, fontWeight: 600 },
@@ -299,8 +319,9 @@ export default function ViewScoresPage() {
             '& .MuiDataGrid-footerContainer': { borderTop: '1px solid', borderColor: 'divider', px: 1 },
           })} />
         </Card>
-        </>
-      )}
+      </Stack>
+        ) },
+      ]} />
 
       <ExportScoresDialog
         open={exportOpen}

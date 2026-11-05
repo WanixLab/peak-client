@@ -4,6 +4,7 @@ import authReducer from './slices/authSlice';
 import courseReducer from './slices/courseSlice';
 import evaluationHistoryReducer from './slices/evaluationHistorySlice';
 import formManagementReducer from './slices/formManagementSlice';
+import groupReducer from './slices/groupSlice';
 import groupPermissionReducer from './slices/groupPermissionSlice';
 import myScoreReducer from './slices/myScoreSlice';
 import organizationReducer from './slices/organizationSlice';
@@ -26,6 +27,7 @@ export const rootReducer = combineReducers({
   course: courseReducer,
   evaluationHistory: evaluationHistoryReducer,
   formManagement: formManagementReducer,
+  group: groupReducer,
   groupPermission: groupPermissionReducer,
   myScore: myScoreReducer,
   organization: organizationReducer,

@@ -2,23 +2,37 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import type { RootState } from '../store';
 import { ApiError } from '@/services/apiClient';
 import * as studentService from '@/services/studentService';
+import type { StudentPageResult } from '@/services/studentService';
 import type { StudentDto, CreateStudentInput, CreateStudentWithAccountInput, UpdateStudentInput } from '@/models';
 
 /**
  * Student CRUD slice.
  *
- * `status` tracks the list load; writes are awaited with `.unwrap()` by the
- * page, which shows the backend's message on failure.
+ * `items` is one server page of `GET /students` — search, filters, sorting and
+ * paging all run on the server (`fetchStudents(query)`). The response also
+ * carries `summary` (counts over every active student) and `filterOptions`
+ * (departments / admission years for the filter selects). Writes are awaited
+ * with `.unwrap()` by the page, which refetches the page afterwards.
  */
+
+export type StudentSummary = StudentPageResult['summary'];
+export type StudentFilterOptions = StudentPageResult['filter_options'];
+export type StudentPageQuery = Parameters<typeof studentService.listPage>[0];
 
 export interface StudentState {
   items: StudentDto[];
+  totalCount: number;
+  summary: StudentSummary;
+  filterOptions: StudentFilterOptions;
   status: 'idle' | 'loading' | 'succeeded' | 'failed';
   error: string | null;
 }
 
 const initialState: StudentState = {
   items: [],
+  totalCount: 0,
+  summary: { total: 0, departments: 0, grouped: 0, ungrouped: 0 },
+  filterOptions: { departments: [], admission_years: [] },
   status: 'idle',
   error: null,
 };
@@ -31,12 +45,12 @@ function messageOf(err: unknown): string {
 
 // --- Thunks -----------------------------------------------------------------
 
-/** Every active student — the list page filters and paginates client-side. */
-export const fetchStudents = createAsyncThunk<StudentDto[], void, { rejectValue: string }>(
+/** One page of students — `page` is zero-based; filters are optional. */
+export const fetchStudents = createAsyncThunk<StudentPageResult, StudentPageQuery, { rejectValue: string }>(
   'student/fetch',
-  async (_, { rejectWithValue }) => {
+  async (query, { rejectWithValue }) => {
     try {
-      return await studentService.list();
+      return await studentService.listPage(query);
     } catch (err) {
       return rejectWithValue(messageOf(err));
     }
@@ -104,23 +118,23 @@ const studentSlice = createSlice({
       })
       .addCase(fetchStudents.fulfilled, (state, action) => {
         state.status = 'succeeded';
-        state.items = action.payload;
+        state.items = action.payload.items;
+        state.totalCount = action.payload.total_count;
+        state.summary = action.payload.summary;
+        state.filterOptions = action.payload.filter_options;
       })
       .addCase(fetchStudents.rejected, (state, action) => {
+        // A newer request superseded this one — its own result will land.
+        if (action.meta.aborted) return;
         state.status = 'failed';
         state.error = action.payload ?? 'โหลดรายการนักศึกษาไม่สำเร็จ';
-      })
-      .addCase(createStudent.fulfilled, (state, action) => {
-        state.items = [action.payload, ...state.items];
-      })
-      .addCase(createStudentWithAccount.fulfilled, (state, action) => {
-        state.items = [action.payload, ...state.items];
       })
       .addCase(updateStudent.fulfilled, (state, action) => {
         state.items = state.items.map((item) => (item.id === action.payload.id ? action.payload : item));
       })
       .addCase(deleteStudent.fulfilled, (state, action) => {
         state.items = state.items.filter((item) => item.id !== action.payload);
+        state.totalCount = Math.max(0, state.totalCount - 1);
       });
   },
 });
@@ -128,6 +142,9 @@ const studentSlice = createSlice({
 // --- Selectors --------------------------------------------------------------
 
 export const selectStudents = (state: RootState) => state.student.items;
+export const selectStudentsTotal = (state: RootState) => state.student.totalCount;
+export const selectStudentsSummary = (state: RootState) => state.student.summary;
+export const selectStudentFilterOptions = (state: RootState) => state.student.filterOptions;
 export const selectStudentsStatus = (state: RootState) => state.student.status;
 export const selectStudentError = (state: RootState) => state.student.error;
 

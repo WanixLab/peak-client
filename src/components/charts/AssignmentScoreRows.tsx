@@ -52,7 +52,8 @@ const tone = (meta: { color: string; dark: string }) => (theme: Theme) => ({ col
  * (green = passed, red = failed, amber = waiting for the final result).
  * `pageSize` rows per page (5 by default).
  */
-export default function AssignmentScoreRows({ rows, pageSize = 5 }: { rows: AssignmentScoreRow[]; pageSize?: number }) {
+/** `testId` → the page-number control gets `<testId>-pagination`. */
+export default function AssignmentScoreRows({ rows, pageSize = 5, testId }: { rows: AssignmentScoreRow[]; pageSize?: number; testId?: string }) {
   const [page, setPage] = React.useState(1);
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const current = Math.min(page, pageCount);
@@ -132,7 +133,7 @@ export default function AssignmentScoreRows({ rows, pageSize = 5 }: { rows: Assi
           <Typography variant="caption" color="text.secondary">
             แสดง {(current - 1) * pageSize + 1}–{Math.min(current * pageSize, rows.length)} จาก {rows.length} งาน
           </Typography>
-          <Pagination size="small" shape="rounded" color="primary" count={pageCount} page={current} onChange={(_, value) => setPage(value)} />
+          <Pagination size="small" shape="rounded" color="primary" count={pageCount} page={current} onChange={(_, value) => setPage(value)} data-testid={testId ? `${testId}-pagination` : undefined} />
         </Stack>
       )}
     </Box>

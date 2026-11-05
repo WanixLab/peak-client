@@ -146,6 +146,7 @@ export default function StudentFormDialog({
       isDirty={isDirty}
       onClose={onClose}
       icon={PeopleIcon}
+      testId="student-form"
       title={initial ? 'แก้ไขนักศึกษา' : 'เพิ่มนักศึกษา'}
       subtitle={
         initial
@@ -154,10 +155,10 @@ export default function StudentFormDialog({
       }
       actions={(close) => (
         <>
-          <Button variant="solid" color={ACCENT.red} disabled={isSubmitting} onClick={close} startIcon={CloseRoundedIcon}>
+          <Button variant="solid" color={ACCENT.red} disabled={isSubmitting} onClick={close} startIcon={CloseRoundedIcon} data-testid="student-form-cancel-button">
             ยกเลิก
           </Button>
-          <Button variant="solid" color={ACCENT.green} loading={isSubmitting} onClick={submit} startIcon={SaveOutlinedIcon}>
+          <Button variant="solid" color={ACCENT.green} loading={isSubmitting} onClick={submit} startIcon={SaveOutlinedIcon} data-testid="student-form-save-button">
             บันทึก
           </Button>
         </>
@@ -180,8 +181,8 @@ export default function StudentFormDialog({
               '& .MuiTab-root': { minHeight: 36, minWidth: 0, px: 1.5, py: 0.75, fontSize: 14 },
             }}
           >
-            <Tab value="existing" label="เลือกบัญชีที่มีอยู่" />
-            <Tab value="new" label="สร้างบัญชีใหม่" />
+            <Tab value="existing" label="เลือกบัญชีที่มีอยู่" data-testid="student-form-account-existing-tab" />
+            <Tab value="new" label="สร้างบัญชีใหม่" data-testid="student-form-account-new-tab" />
           </Tabs>
           {accountMode === 'existing' ? (
             <Stack spacing={2}>

@@ -10,17 +10,18 @@ import { cumulativeOf } from '@/components/score/SeriesRoundsCard';
 import type { SeriesTargetScoreDto } from '@/models';
 import type { AssignmentTargetReport, EvaluationAssignmentReport, EvaluationResultReport } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import { softCard } from '@/theme/surfaces';
 
-const PASS = '#15803D';
-const FAIL = '#B91C1C';
+const PASS = ACCENT.green;
+const FAIL = ACCENT.red;
 const SERIES_PER_PAGE = 5;
 
 /** Solid green / red for pass / fail, soft violet when the form has no pass mark, dashed when not yet scored. */
 function roundTone(percent: number | null, passed: boolean | null) {
   if (percent == null) return { color: 'text.secondary', bgcolor: 'transparent', border: '1.5px dashed', borderColor: 'text.disabled' };
-  if (passed === true) return { color: '#FFFFFF', bgcolor: PASS, border: '1.5px solid', borderColor: PASS };
-  if (passed === false) return { color: '#FFFFFF', bgcolor: FAIL, border: '1.5px solid', borderColor: FAIL };
+  if (passed === true) return { color: 'common.white', bgcolor: PASS, border: '1.5px solid', borderColor: PASS };
+  if (passed === false) return { color: 'common.white', bgcolor: FAIL, border: '1.5px solid', borderColor: FAIL };
   return { color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.12), border: '1.5px solid', borderColor: alpha(ACCENT.violet, 0.45) };
 }
 
@@ -52,6 +53,8 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
     const key = `${series.id}|${view.target.entity_id}`;
     groups.set(key, [...(groups.get(key) ?? []), view]);
   }
+  // first load of this tab: skeleton, like a page load
+  if (!groups.size && loading) return <PageSkeleton variant="list" header={false} label="กำลังโหลดความคืบหน้ารายครั้ง" />;
   if (!groups.size) {
     return (
       <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, px: 2, textAlign: 'center' })}>
@@ -104,7 +107,7 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
           </Box>
         </Stack>
         {courses.length > 1 && (
-          <TextField select size="small" label="วิชา" value={courseId} onChange={(event) => setCourseId(event.target.value)} sx={{ minWidth: 220 }}>
+          <TextField select size="small" label="วิชา" value={courseId} onChange={(event) => setCourseId(event.target.value)} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'my-scores-series-course-select' } as React.HTMLAttributes<HTMLDivElement> } }} sx={{ minWidth: 220 }}>
             <MenuItem value="all">ทุกวิชา</MenuItem>
             {courses.map((course) => <MenuItem key={course.id} value={course.id}>{course.course_code} — {course.name}</MenuItem>)}
           </TextField>

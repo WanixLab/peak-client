@@ -156,6 +156,12 @@ export interface FilterBarProps {
   disableBorder?: boolean;
   /** Horizontal alignment of the toolbar controls on md+ screens. */
   align?: 'left' | 'right';
+  /**
+   * `data-testid` prefix for Playwright. Controls get `<testId>-search-input`,
+   * `<testId>-search-clear-button`, `<testId>-filter-<key>-select` (date
+   * filters: `-button`) and `<testId>-reset-button`.
+   */
+  testId?: string;
 }
 
 /**
@@ -246,7 +252,8 @@ const menuPropsMulti = {
   },
 } as const;
 
-function SelectFilterField({ f }: { f: SelectFilter }) {
+function SelectFilterField({ f, testId }: { f: SelectFilter; testId?: string }) {
+  const tid = testId ? `${testId}-filter-${f.key}-select` : undefined;
   return (
     <TextField
       select
@@ -255,7 +262,7 @@ function SelectFilterField({ f }: { f: SelectFilter }) {
       value={f.value}
       onChange={(e) => f.onChange(e.target.value)}
       sx={{ ...fieldSx, minWidth: f.minWidth ?? 160, width: { xs: '100%', md: 'auto' } }}
-      slotProps={{ select: { MenuProps: menuProps } }}
+      slotProps={{ select: { MenuProps: menuProps, SelectDisplayProps: tid ? ({ 'data-testid': tid } as React.HTMLAttributes<HTMLDivElement>) : undefined } }}
     >
       {f.options.map((o) => (
         <MenuItem key={o.value} value={o.value}>
@@ -266,7 +273,8 @@ function SelectFilterField({ f }: { f: SelectFilter }) {
   );
 }
 
-function MultiSelectFilterField({ f }: { f: MultiSelectFilter }) {
+function MultiSelectFilterField({ f, testId }: { f: MultiSelectFilter; testId?: string }) {
+  const tid = testId ? `${testId}-filter-${f.key}-select` : undefined;
   const labelFor = (v: string) => f.options.find((o) => o.value === v)?.label ?? v;
   return (
     <TextField
@@ -283,6 +291,7 @@ function MultiSelectFilterField({ f }: { f: MultiSelectFilter }) {
         select: {
           multiple: true,
           displayEmpty: true,
+          SelectDisplayProps: tid ? ({ 'data-testid': tid } as React.HTMLAttributes<HTMLDivElement>) : undefined,
           MenuProps: menuPropsMulti,
           renderValue: (selected) => {
             const arr = (selected as string[]) ?? [];
@@ -305,7 +314,8 @@ function MultiSelectFilterField({ f }: { f: MultiSelectFilter }) {
   );
 }
 
-function DateFilterField({ f }: { f: DateFilter }) {
+function DateFilterField({ f, testId }: { f: DateFilter; testId?: string }) {
+  const tid = testId ? `${testId}-filter-${f.key}-button` : undefined;
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const selected = parseIso(f.value);
   const summary = f.value || f.label;
@@ -313,6 +323,7 @@ function DateFilterField({ f }: { f: DateFilter }) {
   return (
     <>
       <Button
+        data-testid={tid}
         onClick={(e) => setAnchor(e.currentTarget)}
         startIcon={<CalendarTodayIcon fontSize="small" />}
         sx={{
@@ -362,7 +373,8 @@ function DateFilterField({ f }: { f: DateFilter }) {
   );
 }
 
-function DateRangeFilterField({ f }: { f: DateRangeFilter }) {
+function DateRangeFilterField({ f, testId }: { f: DateRangeFilter; testId?: string }) {
+  const tid = testId ? `${testId}-filter-${f.key}-button` : undefined;
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const { from, to } = f.value;
   const hasValue = Boolean(from || to);
@@ -376,6 +388,7 @@ function DateRangeFilterField({ f }: { f: DateRangeFilter }) {
   return (
     <>
       <Button
+        data-testid={tid}
         onClick={(e) => setAnchor(e.currentTarget)}
         startIcon={<DateRangeIcon fontSize="small" />}
         sx={{
@@ -432,16 +445,16 @@ function DateRangeFilterField({ f }: { f: DateRangeFilter }) {
 }
 
 /** Dispatches a single filter spec to the field that renders its kind. */
-function FilterField({ f }: { f: FilterSpec }) {
+function FilterField({ f, testId }: { f: FilterSpec; testId?: string }) {
   switch (f.type) {
     case 'multiselect':
-      return <MultiSelectFilterField f={f} />;
+      return <MultiSelectFilterField f={f} testId={testId} />;
     case 'date':
-      return <DateFilterField f={f} />;
+      return <DateFilterField f={f} testId={testId} />;
     case 'daterange':
-      return <DateRangeFilterField f={f} />;
+      return <DateRangeFilterField f={f} testId={testId} />;
     default:
-      return <SelectFilterField f={f} />;
+      return <SelectFilterField f={f} testId={testId} />;
   }
 }
 
@@ -464,6 +477,7 @@ export default function FilterBar({
   disableCard = false,
   disableBorder = false,
   align = 'left',
+  testId,
 }: FilterBarProps) {
   const inner = (
     <Box
@@ -499,12 +513,13 @@ export default function FilterBar({
             value={search.value}
             onChange={search.onChange}
             placeholder={search.placeholder}
+            testId={testId ? `${testId}-search` : undefined}
             sx={{ ...fieldSx, width: { xs: '100%', md: search.minWidth ?? 320 }, flexShrink: 0 }}
           />
         )}
 
         {filters.map((f) => (
-          <FilterField key={f.key} f={f} />
+          <FilterField key={f.key} f={f} testId={testId} />
         ))}
 
         {onReset && (
@@ -512,6 +527,7 @@ export default function FilterBar({
             size="small"
             color="inherit"
             startIcon={<RestartAltIcon />}
+            data-testid={testId ? `${testId}-reset-button` : undefined}
             onClick={onReset}
             disabled={!active}
             sx={{

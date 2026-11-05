@@ -16,8 +16,6 @@ import type {
   StudentImportTeamDto,
 } from '@/models/studentImport.model';
 import * as studentService from '@/services/studentService';
-import { useAppDispatch } from '@/redux/hooks';
-import { fetchStudents } from '@/redux/slices/studentSlice';
 
 interface StudentImportDialogProps {
   open: boolean;
@@ -39,7 +37,6 @@ const rowKey = (row: StudentImportRow) => `${row.rowNumber}-${row.code}`;
 const messagesOf = (result?: StudentImportResultRowDto) => result?.errors.map((error) => error.message) ?? [];
 
 export default function StudentImportDialog({ open, onClose, onImported }: StudentImportDialogProps) {
-  const dispatch = useAppDispatch();
   const parsedRowsRef = React.useRef<StudentImportReviewRow[]>([]);
 
   // ให้ server อ่านไฟล์ (รองรับไฟล์ที่ผ่าน Google Sheets/Numbers/LibreOffice) แล้วตรวจ (dry run)
@@ -79,8 +76,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
     } catch (cause) {
       throw new Error(errorMessage(cause));
     }
-    // โหลดรายการนักศึกษาใหม่ให้เสร็จก่อนแจ้งผล — ตารางและตัวเลขสรุปจะมีนักศึกษาที่นำเข้าแล้ว
-    await dispatch(fetchStudents());
+    // หน้ารายการโหลดหน้าปัจจุบันใหม่เอง (onImported) — ตารางและตัวเลขสรุปจะมีนักศึกษาที่นำเข้าแล้ว
     if (imported.succeeded) onImported?.();
 
     const resultByRow = new Map(imported.rows.map((result) => [result.row_number, result]));
@@ -119,11 +115,12 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
     if (imported.failed) await alert.warning('นำเข้าข้อมูลเสร็จ (มีบางรายการไม่สำเร็จ)', summary + passwordNote);
     else await alert.success('นำเข้าข้อมูลสำเร็จ', summary + passwordNote);
     parsedRowsRef.current = [];
-  }, [dispatch, onImported]);
+  }, [onImported]);
 
   return (
     <ImportReviewDialog<StudentImportReviewRow>
       open={open}
+      testId="students-import"
       title="นำเข้านักศึกษา"
       description="เลือกไฟล์ Excel ระบบจะตรวจข้อมูลกับฐานข้อมูล แล้วเลือกนักศึกษาที่ต้องการเพิ่ม — แต่ละคนจะได้บัญชีผู้ใช้ประเภทนักศึกษาใหม่พร้อมรหัสผ่านชั่วคราว และเข้าทีมตามที่ระบุในไฟล์ (ทีมที่ยังไม่มีจะถูกสร้างใหม่)"
       parseFile={parseFile}

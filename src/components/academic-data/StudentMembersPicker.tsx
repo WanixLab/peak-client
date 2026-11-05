@@ -18,6 +18,7 @@ import { alpha } from "@mui/material/styles";
 import PeopleIcon from "@mui/icons-material/People";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import FilterBar from "@/components/common/FilterBar";
+import { useFormTestId } from "./formKit";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { userTypeColor } from "@/theme/userTypeColors";
@@ -73,16 +74,19 @@ function FilterPill({
   color,
   active,
   onClick,
+  testId,
 }: {
   label: string;
   count: number;
   color: string;
   active: boolean;
   onClick: () => void;
+  testId?: string;
 }) {
   return (
     <ButtonBase
       onClick={onClick}
+      data-testid={testId}
       aria-pressed={active}
       sx={{
         gap: 0.75,
@@ -127,6 +131,8 @@ export default function StudentMembersPicker({
   /** ข้อความเมื่อไม่มีผู้ใช้ให้เลือกเลย */
   emptyText?: string;
 }) {
+  // test-id prefix: `<form prefix>-members` (e.g. group-form-members), or `members` outside a form
+  const tid = useFormTestId()("members") ?? "members";
   const [search, setSearch] = React.useState("");
   const [filter, setFilter] = React.useState<string>(ALL);
   const selected = new Map(memberships.map((member) => [member.userId, member]));
@@ -206,6 +212,7 @@ export default function StudentMembersPicker({
         </Stack>
         <FilterBar
           disableCard
+          testId={tid}
           search={{
             value: search,
             onChange: setSearch,
@@ -242,6 +249,7 @@ export default function StudentMembersPicker({
             return (
               <Box
                 key={member.userId}
+                data-testid={`${tid}-selected-chip`}
                 sx={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -265,7 +273,7 @@ export default function StudentMembersPicker({
                   · {role.label}
                 </Box>
                 <Tooltip title="นำออก">
-                  <IconButton size="small" onClick={() => toggle(member.userId)} sx={{ p: 0.25 }}>
+                  <IconButton size="small" aria-label={`นำ ${person?.name ?? member.userId} ออก`} data-testid={`${tid}-selected-remove-button`} onClick={() => toggle(member.userId)} sx={{ p: 0.25 }}>
                     <CloseRoundedIcon sx={{ fontSize: 14 }} />
                   </IconButton>
                 </Tooltip>
@@ -283,6 +291,7 @@ export default function StudentMembersPicker({
             count={students.length}
             color={ACCENT.gray}
             active={filter === ALL}
+            testId={`${tid}-filter-all-button`}
             onClick={() => setFilter(ALL)}
           />
           {types.map((type) => (
@@ -292,6 +301,7 @@ export default function StudentMembersPicker({
               count={type.count}
               color={type.color}
               active={filter === type.label}
+              testId={`${tid}-filter-type-button`}
               onClick={() => setFilter(type.label)}
             />
           ))}
@@ -300,6 +310,7 @@ export default function StudentMembersPicker({
             count={memberships.length}
             color={ACCENT.green}
             active={filter === SELECTED}
+            testId={`${tid}-filter-selected-button`}
             onClick={() => setFilter(SELECTED)}
           />
         </Stack>
@@ -317,6 +328,8 @@ export default function StudentMembersPicker({
           return (
             <Box
               key={person.id}
+              // หาแถวด้วยชื่อหรือรหัส: getByTestId('…-option-row').filter({ hasText })
+              data-testid={`${tid}-option-row`}
               onClick={() => !member && toggle(person.id)}
               sx={{
                 display: "flex",
@@ -338,6 +351,7 @@ export default function StudentMembersPicker({
                 checked={Boolean(member)}
                 onClick={(event) => event.stopPropagation()}
                 onChange={() => toggle(person.id)}
+                slotProps={{ input: { 'data-testid': `${tid}-option-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }}
                 sx={{ p: 0.25, mt: { xs: 0.25, sm: 0 }, color, "&.Mui-checked": { color } }}
               />
               <Avatar
@@ -363,6 +377,7 @@ export default function StudentMembersPicker({
                   <Select
                     size="small"
                     value={member.roleId}
+                    SelectDisplayProps={{ 'data-testid': `${tid}-option-role-select` } as React.HTMLAttributes<HTMLDivElement>}
                     onChange={(event) =>
                       update(person.id, { roleId: event.target.value as GroupMemberRole })
                     }
@@ -378,6 +393,7 @@ export default function StudentMembersPicker({
                     size="small"
                     value={member.position}
                     onChange={(event) => update(person.id, { position: event.target.value })}
+                    slotProps={{ htmlInput: { 'data-testid': `${tid}-option-position-input` } }}
                     placeholder="ตำแหน่ง เช่น Developer"
                   />
                 </Stack>

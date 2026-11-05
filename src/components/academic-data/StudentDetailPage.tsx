@@ -1,9 +1,10 @@
 'use client';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 import { toBeYear } from '@/components/validate/studentForm';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Avatar, Box, Card, CircularProgress, Divider, Grid, Stack, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Card, Divider, Grid, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import BackIcon from '@mui/icons-material/ArrowBackRounded';
 import EditIcon from '@mui/icons-material/EditOutlined';
@@ -86,9 +87,9 @@ export default function StudentDetailPage() {
 
   const back = () => router.push(LIST_PATH);
 
-  if (!loaded) return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
+  if (!loaded) return <PageSkeleton variant="detail" />;
   if (loadError || !student) {
-    return <Stack spacing={2}><Alert severity="warning">{loadError ?? 'ไม่พบนักศึกษา'}</Alert><Button onClick={back}>กลับหน้ารายการ</Button></Stack>;
+    return <Stack spacing={2}><Alert severity="warning">{loadError ?? 'ไม่พบนักศึกษา'}</Alert><Button onClick={back} data-testid="student-detail-back-button">กลับหน้ารายการ</Button></Stack>;
   }
 
   const studentTypeColor = userTypeColor('STUDENT');
@@ -96,7 +97,7 @@ export default function StudentDetailPage() {
 
   return <Stack spacing={2.5}>
     <PageHeader title="รายละเอียดนักศึกษา" eyebrow="ข้อมูลวิชาการ" icon={PersonIcon} description="ข้อมูลนักศึกษา"
-      actions={<Stack direction="row" spacing={1}><Button variant="soft" color="#ffffff" startIcon={BackIcon} onClick={back}>กลับหน้ารายการ</Button>{canManage && <Button color="#ffffff" startIcon={EditIcon} onClick={() => router.push(`/academic-data/students/edit/${encodeURIComponent(student.id)}`)}>แก้ไขนักศึกษา</Button>}</Stack>} />
+      actions={<Stack direction="row" spacing={1}><Button variant="soft" color="#ffffff" startIcon={BackIcon} onClick={back} data-testid="student-detail-back-button">กลับหน้ารายการ</Button>{canManage && <Button color="#ffffff" startIcon={EditIcon} data-testid="student-detail-edit-button" onClick={() => router.push(`/academic-data/students/edit/${encodeURIComponent(student.id)}`)}>แก้ไขนักศึกษา</Button>}</Stack>} />
     <Grid container spacing={2.5}>
       <Grid size={{ xs: 12, lg: 4 }}><Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
         <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>

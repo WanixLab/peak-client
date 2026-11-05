@@ -55,6 +55,9 @@ function OrgTreeNode({
         direction="row"
         spacing={1.5}
         onClick={hasChildren ? () => onToggle(unit.id) : undefined}
+        // หาแถวด้วยชื่อหน่วยงาน: getByTestId('organization-faculty-row').filter({ hasText })
+        data-testid={isFaculty ? 'organization-faculty-row' : 'organization-department-row'}
+        aria-expanded={hasChildren ? isOpen : undefined}
         sx={{
           alignItems: 'center',
           py: 1,
@@ -113,6 +116,7 @@ function OrgTreeNode({
           <Tooltip title="แก้ไข">
             <IconButton
               size="small"
+              data-testid="organization-unit-edit-button"
               onClick={(event) => {
                 event.stopPropagation();
                 onEdit(unit);
@@ -130,6 +134,7 @@ function OrgTreeNode({
           <Tooltip title="ลบ">
             <IconButton
               size="small"
+              data-testid="organization-unit-delete-button"
               onClick={(event) => {
                 event.stopPropagation();
                 onDelete(unit);

@@ -1,8 +1,9 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { RootState } from '../store';
 import { ApiError } from '@/services/apiClient';
 import * as viewScoreService from '@/services/viewScoreService';
-import type { ScoreExportDto, ViewScoreDetailDto, ViewScoreSummaryDto, ViewScoreSummaryQuery, ViewScoresDto } from '@/models';
+import type { ViewScoreResultsDto } from '@/services/viewScoreService';
+import type { EvaluationSeriesDto, ScoreExportDto, SeriesTargetScoreDto, ViewScoreDetailDto, ViewScoreSummaryDto, ViewScoreSummaryQuery, ViewScoresDto } from '@/models';
 
 /**
  * View-scores slice — every evaluated target, plus per-question answers
@@ -25,6 +26,17 @@ export interface ViewScoreState {
   summaryError: string | null;
   /** Latest summary request — older responses are ignored when filters change quickly. */
   summaryRequestId: string | null;
+  /**
+   * Last responses of the score/view-scores page, kept while the app stays open —
+   * coming back to the page shows them at once, then refreshes in the background.
+   * Keyed by the request (filters / page / sort).
+   */
+  pageCache: {
+    summaries: Record<string, ViewScoreSummaryDto>;
+    results: Record<string, ViewScoreResultsDto>;
+    series: EvaluationSeriesDto[] | null;
+    seriesScores: Record<string, SeriesTargetScoreDto[]>;
+  };
 }
 
 const initialState: ViewScoreState = {
@@ -41,6 +53,7 @@ const initialState: ViewScoreState = {
   summaryStatus: 'idle',
   summaryError: null,
   summaryRequestId: null,
+  pageCache: { summaries: {}, results: {}, series: null, seriesScores: {} },
 };
 
 function messageOf(err: unknown): string {
@@ -104,10 +117,27 @@ export const fetchScoreExport = createAsyncThunk<ScoreExportDto, void, { rejectV
 
 // --- Slice ------------------------------------------------------------------
 
+/** `state.pageCache`, created first if the state predates it (store kept across a Fast Refresh). */
+const pageCacheOf = (state: ViewScoreState) =>
+  (state.pageCache ??= { summaries: {}, results: {}, series: null, seriesScores: {} });
+
 const viewScoreSlice = createSlice({
   name: 'viewScore',
   initialState,
-  reducers: {},
+  reducers: {
+    cacheSummary(state, action: PayloadAction<{ key: string; data: ViewScoreSummaryDto }>) {
+      pageCacheOf(state).summaries[action.payload.key] = action.payload.data;
+    },
+    cacheResults(state, action: PayloadAction<{ key: string; data: ViewScoreResultsDto }>) {
+      pageCacheOf(state).results[action.payload.key] = action.payload.data;
+    },
+    cacheSeries(state, action: PayloadAction<EvaluationSeriesDto[]>) {
+      pageCacheOf(state).series = action.payload;
+    },
+    cacheSeriesScores(state, action: PayloadAction<{ id: string; items: SeriesTargetScoreDto[] }>) {
+      pageCacheOf(state).seriesScores[action.payload.id] = action.payload.items;
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchViewScores.pending, (state) => {
@@ -179,5 +209,14 @@ export const selectViewScoreSummaryError = (state: RootState) => state.viewScore
 export const selectScoreExport = (state: RootState) => state.viewScore.exportItems;
 export const selectScoreExportStatus = (state: RootState) => state.viewScore.exportStatus;
 export const selectScoreExportError = (state: RootState) => state.viewScore.exportError;
+
+const EMPTY_PAGE_CACHE: ViewScoreState['pageCache'] = { summaries: {}, results: {}, series: null, seriesScores: {} };
+/**
+ * Falls back to an empty cache when the store predates `pageCache` (a store
+ * kept across a Fast Refresh in dev) — the page must not crash on it.
+ */
+export const selectViewScorePageCache = (state: RootState) => state.viewScore.pageCache ?? EMPTY_PAGE_CACHE;
+
+export const { cacheSummary, cacheResults, cacheSeries, cacheSeriesScores } = viewScoreSlice.actions;
 
 export default viewScoreSlice.reducer;

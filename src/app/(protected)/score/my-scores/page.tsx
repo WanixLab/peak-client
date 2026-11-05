@@ -10,9 +10,11 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
 import PageHeader from '@/components/common/PageHeader';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import FilterBar from '@/components/common/FilterBar';
 import AssignmentScoreRows from '@/components/charts/AssignmentScoreRows';
 import SeriesProgressCard from '@/components/score/SeriesProgressCard';
+import KeepMountedTabPanels from '@/components/common/KeepMountedTabPanels';
 import AppPagination from '@/components/common/AppPagination';
 import { ResultCard, mean, dateFormat, resultKey, type TargetResultView } from '@/components/score/MyResultCard';
 import { useScoreReport } from '@/components/score/useScoreReport';
@@ -126,20 +128,26 @@ export default function MyScoresPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="ผลการประเมิน" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} gradientTo="#8B5CF6" />
+      <PageHeader eyebrow="ผลการประเมิน" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} gradientTo={ACCENT.violet} />
 
       {loadError && <Alert severity="error">{loadError}</Alert>}
 
       {/* results | rounds of the evaluation series the user is in (real data from GET /view-score/my) */}
       <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
-        <Tab value="results" icon={<AssessmentOutlinedIcon fontSize="small" />} iconPosition="start" label="ผลประเมินทั้งหมด" />
-        <Tab value="series" icon={<TimelineOutlinedIcon fontSize="small" />} iconPosition="start" label="ความคืบหน้ารายครั้ง" />
+        <Tab value="results" icon={<AssessmentOutlinedIcon fontSize="small" />} iconPosition="start" label="ผลประเมินทั้งหมด" data-testid="my-scores-results-tab" />
+        <Tab value="series" icon={<TimelineOutlinedIcon fontSize="small" />} iconPosition="start" label="ความคืบหน้ารายครั้ง" data-testid="my-scores-series-tab" />
       </Tabs>
 
-      {tab === 'series' ? <SeriesProgressCard views={seriesViews} loading={loading} /> : (<>
+      {/* both tabs stay mounted — switching tabs shows the data at once */}
+      <KeepMountedTabPanels value={tab} testIdPrefix="my-scores" panels={[
+        { value: 'series', content: <SeriesProgressCard views={seriesViews} loading={loading} /> },
+        // first load of this tab: skeleton (loading and no results yet), like the other pages
+        { value: 'results', content: loading && reportAssignments.length === 0 ? <PageSkeleton variant="dashboard" header={false} label="กำลังโหลดผลประเมิน" /> : (
+      <Stack spacing={3}>
       <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: 2.5, '& [data-filter-bar] > .MuiBox-root, & [data-filter-bar] .MuiFormControl-root': { flex: { md: '1 1 0' }, minWidth: { md: 0 } }, '& [data-filter-bar] .MuiFormControl-root:first-of-type': { flexGrow: { md: 1.6 } }, '& [data-filter-bar] > .MuiBox-root > .MuiButton-root:last-child': { mr: { md: -1.5 } } })}>
         <FilterBar
           disableCard
+          testId="my-scores"
           search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่องาน รหัสวิชา หรือชื่อวิชา…' }}
           filters={[
             { key: 'course', label: 'วิชา', value: courseId, onChange: setCourseId, minWidth: 200, options: [{ value: 'all', label: 'ทุกวิชา' }, ...courses.map((course) => ({ value: course.id, label: `${course.course_code} — ${course.name}` }))] },
@@ -157,7 +165,7 @@ export default function MyScoresPage() {
           <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%' })}>
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}><Box><Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนแต่ละงาน</Typography><Typography variant="body2" color="text.secondary">เรียงจากงานล่าสุด · ขีดตั้งคือเกณฑ์ผ่านของแต่ละงาน</Typography></Box><QueryStatsOutlinedIcon sx={{ color: ACCENT.violet }} /></Stack>
             {trend.length
-                ? <AssignmentScoreRows pageSize={3} key={`${courseId}|${mode}|${evaluationType}|${status}|${search}`} rows={[...trend].reverse().map(({ date, courseName, ...row }) => ({ ...row, detail: `${row.course} ${courseName} · ${dateFormat.format(new Date(date))}` }))} />
+                ? <AssignmentScoreRows pageSize={3} testId="my-scores-trend" key={`${courseId}|${mode}|${evaluationType}|${status}|${search}`} rows={[...trend].reverse().map(({ date, courseName, ...row }) => ({ ...row, detail: `${row.course} ${courseName} · ${dateFormat.format(new Date(date))}` }))} />
               : <Box sx={{ height: 220, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">ยังไม่มีคะแนนที่ประกาศแล้ว</Typography></Box>}
           </Card>
         </Grid>
@@ -180,10 +188,10 @@ export default function MyScoresPage() {
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' } }}>
         <Box>
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>รายการผลประเมิน <Typography component="span" color="text.secondary" sx={{ fontWeight: 500 }}>({filteredViews.length})</Typography></Typography>
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>รายการผลประเมิน</Typography>
           <Typography variant="body2" color="text.secondary">ตามตัวกรองด้านบน · กด “ดูรายละเอียด” เพื่อดูที่มาของคะแนน</Typography>
         </Box>
-        <TextField select size="small" label="เรียงตาม" value={sortBy} onChange={(event) => { setSortBy(event.target.value as typeof sortBy); setPageState({ key: filterKey, page: 0 }); }} sx={{ minWidth: 190 }}>
+        <TextField select size="small" label="เรียงตาม" value={sortBy} onChange={(event) => { setSortBy(event.target.value as typeof sortBy); setPageState({ key: filterKey, page: 0 }); }} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'my-scores-sort-select' } as React.HTMLAttributes<HTMLDivElement> } }} sx={{ minWidth: 190 }}>
           <MenuItem value="latest">กำหนดส่งล่าสุดก่อน</MenuItem>
           <MenuItem value="high">คะแนนมาก → น้อย</MenuItem>
           <MenuItem value="low">คะแนนน้อย → มาก</MenuItem>
@@ -193,11 +201,12 @@ export default function MyScoresPage() {
       <Stack spacing={1.5}>
         {pagedViews.map((view) => <ResultCard key={resultKey(view)} view={view} href={`/score/my-scores/view/${encodeURIComponent(resultKey(view))}`} />)}
         {/* same pagination as the other card lists (groups, assignments, forms) */}
-        <AppPagination page={page + 1} pageSize={RESULTS_PER_PAGE} total={filteredViews.length} onPageChange={(next) => { setPageState({ key: filterKey, page: next - 1 }); }} />
-        {loading && <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}><Typography color="text.secondary">กำลังโหลดผลการประเมิน…</Typography></Card>}
+        <AppPagination testId="my-scores-pagination" page={page + 1} pageSize={RESULTS_PER_PAGE} total={filteredViews.length} onPageChange={(next) => { setPageState({ key: filterKey, page: next - 1 }); }} />
         {!loading && !filteredViews.length && <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}><AssessmentOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} /><Typography sx={{ mt: 1, fontWeight: 600 }}>ไม่พบผลประเมิน</Typography><Typography variant="body2" color="text.secondary">{filtersActive ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'ยังไม่มีงานประเมินของคุณหรือกลุ่มของคุณ'}</Typography></Card>}
       </Stack>
-      </>)}
+      </Stack>
+        ) },
+      ]} />
     </Stack>
   );
 }

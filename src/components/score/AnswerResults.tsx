@@ -4,7 +4,8 @@ import { Accordion, AccordionDetails, AccordionSummary, Box, Stack, Typography }
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { answerText, evaluatorName, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport } from '@/models/scoreReport.model';
 
-export default function AnswerResults({ assignment, matches }: { assignment: EvaluationAssignmentReport; matches: AssignmentMatchReport[] }) {
+/** `testId` prefix → each response is `<testId>-item`, its header `<testId>-item-toggle`. */
+export default function AnswerResults({ assignment, matches, testId }: { assignment: EvaluationAssignmentReport; matches: AssignmentMatchReport[]; testId?: string }) {
   const responses = matches.flatMap((match, index) => {
     const response = match.task.latest_response;
     return isSubmitted(response) ? [{ response, name: evaluatorName(assignment, match, index) }] : [];
@@ -36,8 +37,8 @@ export default function AnswerResults({ assignment, matches }: { assignment: Eva
         );
       })}
       {responses.length > 0 && <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>รายละเอียดคำตอบที่ส่งล่าสุด</Typography>}
-      {responses.map(({ response, name }) => <Accordion key={response.id} disableGutters>
-        <AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography>{name} · ครั้งที่ {response.attempt_no}{response.submitted_at ? ` · ${new Date(response.submitted_at).toLocaleString('th-TH')}` : ''}</Typography></AccordionSummary>
+      {responses.map(({ response, name }) => <Accordion key={response.id} disableGutters data-testid={testId ? `${testId}-item` : undefined}>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />} data-testid={testId ? `${testId}-item-toggle` : undefined}><Typography>{name} · ครั้งที่ {response.attempt_no}{response.submitted_at ? ` · ${new Date(response.submitted_at).toLocaleString('th-TH')}` : ''}</Typography></AccordionSummary>
         <AccordionDetails><Stack spacing={1.5}>{assignment.fields.map((field, index) => <Box key={field.id}><Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{index + 1}. {field.label}</Typography><Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{answerText(field, response.answers.find((answer) => answer.field_id === field.id)?.value ?? null)}</Typography></Box>)}</Stack></AccordionDetails>
       </Accordion>)}
     </Stack>

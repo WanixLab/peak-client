@@ -53,9 +53,9 @@ export function deadlineText(assignment: EvaluationAssignmentReport) {
 
 
 /** Status shades shared with the other score pages. */
-const PASS = '#15803D';
-const FAIL = '#B91C1C';
-const WAIT = '#B45309';
+const PASS = ACCENT.green;
+const FAIL = ACCENT.red;
+const WAIT = ACCENT.amber;
 
 /**
  * Every time an evaluator re-sent the form, on one line under their name:
@@ -112,7 +112,8 @@ export function ResultCard({ view, href, detail = false }: { view: TargetResultV
   const resent = matches.some((match) => (match.task.attempts?.length ?? match.task.latest_response?.attempt_no ?? 1) > 1);
 
   return (
-    <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, overflow: 'hidden' })}>
+    // หาการ์ดด้วยชื่องาน: getByTestId('my-result-card').filter({ hasText })
+    <Card data-testid="my-result-card" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, overflow: 'hidden' })}>
       <Box sx={{ display: 'flex' }}>
         <Box sx={{ width: 5, flexShrink: 0, bgcolor: resultColor }} />
         <Box sx={{ p: { xs: 2, sm: 2.5 }, width: '100%', minWidth: 0 }}>
@@ -161,7 +162,7 @@ export function ResultCard({ view, href, detail = false }: { view: TargetResultV
           </Stack>
 
           {href && !detail && (
-            <ButtonBase component={Link} href={href} sx={(theme) => ({ mt: 2, width: '100%', justifyContent: 'center', borderRadius: 2, color: ACCENT.violet, fontWeight: 600, fontSize: 13.5, py: 1, bgcolor: alpha(ACCENT.violet, 0.06), '&:hover': { bgcolor: alpha(ACCENT.violet, 0.11) }, '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 2 } })}>
+            <ButtonBase component={Link} href={href} data-testid="my-result-card-view-button" sx={(theme) => ({ mt: 2, width: '100%', justifyContent: 'center', borderRadius: 2, color: ACCENT.violet, fontWeight: 600, fontSize: 13.5, py: 1, bgcolor: alpha(ACCENT.violet, 0.06), '&:hover': { bgcolor: alpha(ACCENT.violet, 0.11) }, '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 2 } })}>
               ดูรายละเอียด · ผู้ประเมิน {matches.length} คน{assignment.fields.length ? ` · ${assignment.fields.length} ข้อ` : ''}
               <ChevronRightRoundedIcon sx={{ ml: 0.5, fontSize: 19 }} />
             </ButtonBase>
@@ -209,7 +210,7 @@ export function ResultCard({ view, href, detail = false }: { view: TargetResultV
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
               ได้รับคำตอบที่ส่งแล้ว {submitted.length} คน · ส่งใหม่ได้ {assignment.can_resubmit ? `ไม่เกิน ${assignment.max_attempts} ครั้ง` : 'ไม่ได้'}
             </Typography>
-            {assignment.fields.length > 0 && <AnswerResults assignment={assignment} matches={matches} />}
+            {assignment.fields.length > 0 && <AnswerResults assignment={assignment} matches={matches} testId="my-score-detail-answers" />}
           </>)}
         </Box>
       </Box>

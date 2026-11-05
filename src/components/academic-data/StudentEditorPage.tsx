@@ -1,8 +1,9 @@
 "use client";
+import PageSkeleton from '@/components/common/PageSkeleton';
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Box, CircularProgress, Stack } from '@mui/material';
+import { Alert, Stack } from '@mui/material';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { usePagePermission } from '@/components/layout/PagePermission';
@@ -78,11 +79,11 @@ export default function StudentEditorPage({ mode }: { mode: 'add' | 'edit' }) {
 
   const back = () => router.push(LIST_PATH);
 
-  if (!loaded) return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
+  if (!loaded) return <PageSkeleton variant="form" />;
   if (loadError) {
     return <Stack spacing={2}>
       <Alert severity="error">{loadError}</Alert>
-      <Button onClick={back}>กลับหน้ารายการ</Button>
+      <Button onClick={back} data-testid="student-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }
 

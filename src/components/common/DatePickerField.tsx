@@ -41,6 +41,11 @@ export interface DatePickerFieldProps {
    * ที่ล็อกการคลิกนอกหน้าต่าง
    */
   inline?: boolean;
+  /**
+   * `data-testid` prefix for Playwright — the field gets `<testId>-input`,
+   * the panel buttons `<testId>-clear-button` / `<testId>-done-button`.
+   */
+  testId?: string;
 }
 
 /**
@@ -60,6 +65,7 @@ export default function DatePickerField({
   size = 'medium',
   fullWidth = true,
   inline = false,
+  testId,
 }: DatePickerFieldProps) {
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const [draft, setDraft] = React.useState<Date | null>(value);
@@ -149,11 +155,11 @@ export default function DatePickerField({
         )}
         <Divider />
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', p: 1.5 }}>
-          <Button size="small" color="inherit" onClick={() => commit(null)} disabled={!value && !draft} sx={{ color: 'text.secondary' }}>
+          <Button size="small" color="inherit" data-testid={testId ? `${testId}-clear-button` : undefined} onClick={() => commit(null)} disabled={!value && !draft} sx={{ color: 'text.secondary' }}>
             Clear
           </Button>
           {withTime && (
-            <Button size="small" variant="contained" disabled={!draft} onClick={() => commit(draft)}>
+            <Button size="small" variant="contained" data-testid={testId ? `${testId}-done-button` : undefined} disabled={!draft} onClick={() => commit(draft)}>
               Done
             </Button>
           )}
@@ -170,6 +176,7 @@ export default function DatePickerField({
         disabled={disabled}
         error={error}
         value={value ? display(value, withTime) : ''}
+        inputProps={testId ? { 'data-testid': `${testId}-input` } : undefined}
         placeholder={placeholder ?? (withTime ? 'เลือกวันและเวลา' : 'เลือกวันที่')}
         onClick={(e) => open(e.currentTarget)}
         onKeyDown={(e) => {
