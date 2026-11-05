@@ -11,16 +11,19 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import ApexChart from '@/components/charts/ApexChart';
 import { SCORE_METHOD_LABEL } from '@/components/assignment/SeriesPicker';
 import AppPagination from '@/components/common/AppPagination';
+import PageSkeleton from '@/components/common/PageSkeleton';
 import type { EvaluationSeriesDto, SeriesTargetScoreDto } from '@/models';
 import { listScores } from '@/services/evaluationSeriesService';
 import { exportSeries, listSeries, type SeriesExportColumn } from '@/services/viewScoreService';
 import { saveBlob } from '@/utils/studentImport';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { cacheSeries, cacheSeriesScores, selectViewScorePageCache } from '@/redux/slices/viewScoreSlice';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { errorMessage } from '@/utils/errorMessage';
 
-const PASS = '#15803D';
-const FAIL = '#B91C1C';
+const PASS = ACCENT.green;
+const FAIL = ACCENT.red;
 
 const ROWS_PER_PAGE = 10;
 const average = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
@@ -34,10 +37,13 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
   const theme = useTheme();
   const { mode, systemMode } = useColorScheme();
   const dark = (mode === 'system' ? systemMode : mode) === 'dark';
-  const [series, setSeries] = React.useState<EvaluationSeriesDto[]>([]);
+  // series list and per-series scores live in redux — coming back to the page shows them at once
+  const dispatch = useAppDispatch();
+  const { series: cachedSeries, seriesScores: scores } = useAppSelector(selectViewScorePageCache);
+  const series = cachedSeries ?? [];
   const [seriesError, setSeriesError] = React.useState('');
   const [selectedId, setSelectedId] = React.useState('');
-  const [scores, setScores] = React.useState<Record<string, SeriesTargetScoreDto[]>>({});
+  const fetchedScores = React.useRef(new Set<string>());
   const [scoresError, setScoresError] = React.useState('');
   const [exporting, setExporting] = React.useState(false);
   const [exportError, setExportError] = React.useState('');
@@ -47,10 +53,10 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
   React.useEffect(() => {
     let active = true;
     listSeries()
-      .then((items) => { if (active) { setSeries(items); setSeriesError(''); } })
+      .then((items) => { if (active) { dispatch(cacheSeries(items)); setSeriesError(''); } })
       .catch((err: unknown) => { if (active) setSeriesError(errorMessage(err, 'โหลดชุดการประเมินไม่สำเร็จ')); });
     return () => { active = false; };
-  }, []);
+  }, [dispatch]);
 
   const list = series;
   // one picker, its options grouped by course (a course may have several series)
@@ -58,25 +64,26 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
     .sort((a, b) => (a[0].course.code ?? '').localeCompare(b[0].course.code ?? ''));
   const current = list.find((s) => s.id === selectedId) ?? byCourse[0]?.[0];
 
-  // real data: per-round scores of the selected series (GET /evaluation-series/:id/scores), loaded once per series
+  // real data: per-round scores of the selected series (GET /evaluation-series/:id/scores) —
+  // fetched once per visit of the page; a cached copy shows meanwhile
   const currentId = current?.id;
   React.useEffect(() => {
-    if (!currentId || scores[currentId]) return;
-    let active = true;
+    if (!currentId || fetchedScores.current.has(currentId)) return;
+    fetchedScores.current.add(currentId);
     listScores(currentId)
-      .then((items) => { if (active) { setScores((prev) => ({ ...prev, [currentId]: items })); setScoresError(''); } })
-      .catch((err: unknown) => { if (active) setScoresError(errorMessage(err, 'โหลดคะแนนรายครั้งไม่สำเร็จ')); });
-    return () => { active = false; };
-  }, [currentId, scores]);
+      .then((items) => { dispatch(cacheSeriesScores({ id: currentId, items })); setScoresError(''); })
+      .catch((err: unknown) => { fetchedScores.current.delete(currentId); setScoresError(errorMessage(err, 'โหลดคะแนนรายครั้งไม่สำเร็จ')); });
+  }, [currentId, dispatch]);
 
   const targets = current ? scores[current.id] : undefined;
   // targets of any series, for the export dialog (cache, or GET /evaluation-series/:id/scores)
   const loadTargets = React.useCallback(async (id: string): Promise<SeriesTargetScoreDto[]> => {
     if (scores[id]) return scores[id];
     const items = await listScores(id);
-    setScores((prev) => ({ ...prev, [id]: items }));
+    fetchedScores.current.add(id);
+    dispatch(cacheSeriesScores({ id, items }));
     return items;
-  }, [scores]);
+  }, [dispatch, scores]);
   const sortedTargets = [...(targets ?? [])].sort((a, b) => (b.total_percent ?? -1) - (a.total_percent ?? -1));
   const tableKey = currentId ?? '';
   const tablePage = pageState.key === tableKey ? Math.min(pageState.page, Math.max(0, Math.ceil(sortedTargets.length / ROWS_PER_PAGE) - 1)) : 0;
@@ -98,15 +105,18 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
     theme: { mode: dark ? 'dark' : 'light' },
   }), [dark, roundAverages, theme.typography.fontFamily]);
 
-
+  // first load of this tab (series list, then the first series' scores): skeleton, like a page load
+  const firstLoad = (cachedSeries === null && !seriesError)
+    || (Boolean(current) && !targets && !scoresError && Object.keys(scores).length === 0);
   return (
     <Stack spacing={2.5}>
+      {firstLoad ? <PageSkeleton variant="dashboard" header={false} label="กำลังโหลดชุดการประเมิน" /> : (<>
       {seriesError && <Alert severity="error">{seriesError}</Alert>}
 
       {list.length ? (
         <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: { xs: 2, sm: 2.5 } })}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
-            <SeriesPicker groups={byCourse} value={current?.id ?? ''} onChange={(id) => { setSelectedId(id); }} sx={{ minWidth: { md: 380 } }} />
+            <SeriesPicker groups={byCourse} value={current?.id ?? ''} onChange={(id) => { setSelectedId(id); }} sx={{ minWidth: { md: 380 } }} testId="series-scores-series-input" />
             {current && (
               <Stack direction="row" spacing={2.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
                 <Box>
@@ -156,7 +166,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
             ) : (
               <>
                 <Box sx={{ overflowX: 'auto' }}>
-                  <Table size="small" sx={{ minWidth: 520 + roundCount * 80, '& th, & td': { borderColor: 'divider' } }}>
+                  <Table size="small" data-testid="series-scores-table" sx={{ minWidth: 520 + roundCount * 80, '& th, & td': { borderColor: 'divider' } }}>
                     <TableHead>
                       <TableRow sx={(t) => ({ '& th': { bgcolor: alpha(t.palette.primary.main, 0.06), color: t.palette.primary.main, fontWeight: 600, py: 1.25 } })}>
                         <TableCell sx={{ pl: 2, borderTopLeftRadius: 8 }}>ผู้ถูกประเมิน</TableCell>
@@ -169,7 +179,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
                       {pagedTargets.map((row) => {
                         const tone = row.target_type === 'group' ? ACCENT.violet : ACCENT.blue;
                         return (
-                          <TableRow key={row.target_id} hover sx={{ '& td': { py: 1.5 } }}>
+                          <TableRow key={row.target_id} hover data-testid="series-scores-row" sx={{ '& td': { py: 1.5 } }}>
                             <TableCell sx={{ pl: 2 }}>
                               <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
                                 <Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 1.5, display: 'grid', placeItems: 'center', bgcolor: alpha(tone, 0.1), color: tone }}>{row.target_type === 'group' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box>
@@ -201,6 +211,8 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
           </Card>
         </>
       )}
+
+      </>)}
 
       <SeriesExportDialog
         open={exportOpen}
@@ -266,33 +278,33 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
   const box = { mb: 2, p: 1.75, borderRadius: 2, bgcolor: alpha(ACCENT.violet, 0.04), border: '1px solid', borderColor: alpha(ACCENT.violet, 0.12) };
 
   return (
-    <Dialog open={open} onClose={exporting ? undefined : onClose} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
+    <Dialog open={open} onClose={exporting ? undefined : onClose} data-testid="series-export-dialog" maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
       <DialogTitle sx={{ fontWeight: 700, pb: 0.5 }}>ส่งออกคะแนนรายครั้งเป็น Excel</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>เลือกได้ทั้งหมดในหน้าต่างนี้ · ชื่อผู้ถูกประเมินใส่ให้เสมอ</Typography>
 
         <Box sx={box}>
           <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>1. ชุดการประเมิน</Typography>
-          <SeriesPicker groups={groups} value={chosenId} onChange={(id) => { setSeriesId(id); setPicked([]); setPickAll(true); setSearch(''); }} />
+          <SeriesPicker groups={groups} value={chosenId} onChange={(id) => { setSeriesId(id); setPicked([]); setPickAll(true); setSearch(''); }} testId="series-export-series-input" />
         </Box>
 
         <Box sx={box}>
           <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>2. ผู้ถูกประเมิน</Typography>
           <RadioGroup value={pickAll ? 'all' : 'pick'} onChange={(event) => setPickAll(event.target.value === 'all')}>
-            <FormControlLabel value="all" control={<Radio size="small" />} label={`ทุกคนในชุด${list ? ` (${list.length})` : ''}`} />
-            <FormControlLabel value="pick" control={<Radio size="small" />} label="เลือกเอง" />
+            <FormControlLabel value="all" data-testid="series-export-targets-all-radio" control={<Radio size="small" />} label={`ทุกคนในชุด${list ? ` (${list.length})` : ''}`} />
+            <FormControlLabel value="pick" data-testid="series-export-targets-pick-radio" control={<Radio size="small" />} label="เลือกเอง" />
           </RadioGroup>
           {!pickAll && (
             <Box sx={{ mt: 1 }}>
-              <TextField fullWidth size="small" placeholder="ค้นหาชื่อหรือรหัส…" value={search} onChange={(event) => setSearch(event.target.value)} />
+              <TextField fullWidth size="small" placeholder="ค้นหาชื่อหรือรหัส…" value={search} onChange={(event) => setSearch(event.target.value)} slotProps={{ htmlInput: { 'data-testid': 'series-export-targets-search-input' } }} />
               <Stack direction="row" spacing={1} sx={{ my: 0.75 }}>
-                <Button size="sm" variant="ghost" onClick={() => setPicked(Array.from(new Set([...picked, ...visible.map((t) => t.target_id)])))}>เลือกทั้งหมดที่แสดง</Button>
-                <Button size="sm" variant="ghost" onClick={() => setPicked([])}>ล้าง</Button>
+                <Button size="sm" variant="ghost" data-testid="series-export-targets-select-visible-button" onClick={() => setPicked(Array.from(new Set([...picked, ...visible.map((t) => t.target_id)])))}>เลือกทั้งหมดที่แสดง</Button>
+                <Button size="sm" variant="ghost" data-testid="series-export-targets-clear-button" onClick={() => setPicked([])}>ล้าง</Button>
               </Stack>
               <Box sx={{ maxHeight: 200, overflowY: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1.5, px: 1 }}>
                 {!list ? <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>กำลังโหลด…</Typography>
                   : visible.map((t) => (
-                    <FormControlLabel key={t.target_id} sx={{ display: 'flex' }} control={<Checkbox size="small" checked={picked.includes(t.target_id)} onChange={() => setPicked((current) => (current.includes(t.target_id) ? current.filter((id) => id !== t.target_id) : [...current, t.target_id]))} />}
+                    <FormControlLabel key={t.target_id} sx={{ display: 'flex' }} data-testid="series-export-target-option" control={<Checkbox size="small" checked={picked.includes(t.target_id)} onChange={() => setPicked((current) => (current.includes(t.target_id) ? current.filter((id) => id !== t.target_id) : [...current, t.target_id]))} slotProps={{ input: { 'data-testid': 'series-export-target-checkbox' } as React.InputHTMLAttributes<HTMLInputElement> }} />}
                       label={<Typography variant="body2">{t.target_name ?? '—'}{t.target_code ? <Typography component="span" variant="caption" color="text.secondary"> · {t.target_code}</Typography> : null}</Typography>} />
                   ))}
               </Box>
@@ -303,7 +315,7 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
         <Box sx={{ ...box, mb: 0 }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>3. ข้อมูลในแต่ละแถว</Typography>
           {SERIES_COLUMNS.map((column) => (
-            <FormControlLabel key={column.value} sx={{ display: 'flex' }} control={<Checkbox size="small" checked={columns.includes(column.value)} onChange={() => setColumns((current) => (current.includes(column.value) ? current.filter((c) => c !== column.value) : [...current, column.value]))} />}
+            <FormControlLabel key={column.value} sx={{ display: 'flex' }} control={<Checkbox size="small" checked={columns.includes(column.value)} onChange={() => setColumns((current) => (current.includes(column.value) ? current.filter((c) => c !== column.value) : [...current, column.value]))} slotProps={{ input: { 'data-testid': `series-export-column-${column.value}-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }} />}
               label={<Box sx={{ py: 0.25 }}><Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.3 }}>{column.label}</Typography><Typography variant="caption" color="text.secondary">{column.hint}</Typography></Box>} />
           ))}
         </Box>
@@ -312,8 +324,8 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>{count} รายการ</Typography>
-        <Button variant="ghost" onClick={onClose} disabled={exporting}>ยกเลิก</Button>
-        <Button startIcon={FileDownloadOutlinedIcon} loading={exporting} disabled={Boolean(disabledReason) || !series || count === 0} onClick={() => series && onExport(series, pickAll ? undefined : picked, columns)}>ส่งออก</Button>
+        <Button variant="solid" color={ACCENT.red} onClick={onClose} disabled={exporting} data-testid="series-export-cancel-button">ยกเลิก</Button>
+        <Button variant="solid" color={ACCENT.green} startIcon={FileDownloadOutlinedIcon} loading={exporting} disabled={Boolean(disabledReason) || !series || count === 0} data-testid="series-export-confirm-button" onClick={() => series && onExport(series, pickAll ? undefined : picked, columns)}>ส่งออก</Button>
       </DialogActions>
     </Dialog>
   );
@@ -340,7 +352,7 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 }
 
 /** Searchable series picker — options grouped by course; type a series name, course code or course name. */
-function SeriesPicker({ groups, value, onChange, sx }: { groups: EvaluationSeriesDto[][]; value: string; onChange: (id: string) => void; sx?: object }) {
+function SeriesPicker({ groups, value, onChange, sx, testId }: { groups: EvaluationSeriesDto[][]; value: string; onChange: (id: string) => void; sx?: object; testId?: string }) {
   const options = groups.flat();
   const selected = options.find((s) => s.id === value) ?? null;
   return (
@@ -369,7 +381,7 @@ function SeriesPicker({ groups, value, onChange, sx }: { groups: EvaluationSerie
       }}
       noOptionsText="ไม่พบชุดการประเมิน"
       disableClearable={Boolean(selected)}
-      renderInput={(params) => <TextField {...params} label="ชุดการประเมิน" placeholder="พิมพ์ชื่อชุด รหัสวิชา หรือชื่อวิชา…" />}
+      renderInput={(params) => <TextField {...params} slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'data-testid': testId } }} label="ชุดการประเมิน" placeholder="พิมพ์ชื่อชุด รหัสวิชา หรือชื่อวิชา…" />}
       sx={{ minWidth: 280, ...sx }}
     />
   );

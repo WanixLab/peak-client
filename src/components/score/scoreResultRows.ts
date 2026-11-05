@@ -41,11 +41,11 @@ export const toRows = (assignments: EvaluationAssignmentReport[]): ScoreResultRo
 
 /** One violet tone for data; green / red / amber only where the state means pass / fail / waiting. */
 export const RESULT_STATE_META = {
-  PASSED: { label: 'ผ่านเกณฑ์', color: '#15803D' },
-  FAILED: { label: 'ไม่ผ่านเกณฑ์', color: '#B91C1C' },
+  PASSED: { label: 'ผ่านเกณฑ์', color: ACCENT.green },
+  FAILED: { label: 'ไม่ผ่านเกณฑ์', color: ACCENT.red },
   COMPLETED: { label: 'ประเมินครบแล้ว', color: ACCENT.violet },
   PARTIAL: { label: 'ได้รับผลบางส่วน', color: ACCENT.slate },
-  PENDING: { label: 'รอผล', color: '#B45309' },
+  PENDING: { label: 'รอผล', color: ACCENT.amber },
 };
 
 /** Link to the detail page of a row (the target id is unique across assignments). */
