@@ -1,5 +1,6 @@
 'use client';
 
+import { usePagePermission } from '@/components/layout/PagePermission';
 import * as React from 'react';
 import {
   Avatar,
@@ -71,10 +72,13 @@ export const typeMetaOf = (a: EvaluatorAssignmentDto) =>
 
 /** Edit / delete icon buttons — shared by the card and the table row. */
 export function AssignmentMenu({ a, busy, onEdit, onDelete }: { a: EvaluatorAssignmentDto; busy: boolean } & Omit<AssignmentActions, 'onView'>) {
+  // แก้ไข/ลบ ต้องมีสิทธิ์ MANAGE ของเมนูมอบหมายการประเมิน
+  const { canManage } = usePagePermission('/evaluation/assignment');
   const stop = (event: React.MouseEvent) => {
     event.stopPropagation();
     event.preventDefault();
   };
+  if (!canManage) return null;
   return (
     <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0 }}>
       <Tooltip title="แก้ไขการมอบหมาย">

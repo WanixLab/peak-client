@@ -26,6 +26,8 @@ import AssignmentListTable, { ASSIGNMENT_LIST_PAGE_SIZE } from '@/components/ass
 import DetailDialog from '@/components/assignment/DetailDialog';
 import SeriesScoresDialog from '@/components/assignment/SeriesScoresDialog';
 import AssignmentResultsDialog from '@/components/assignment/AssignmentResultsDialog';
+import AssignmentLifecycleDialog from '@/components/assignment/AssignmentLifecycleDialog';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import { listPage, type AssignmentPageResult } from '@/services/evaluatorAssignmentService';
 import { useDebounced } from '@/components/common/useServerTable';
 import type { GridSortModel } from '@mui/x-data-grid';
@@ -74,6 +76,9 @@ export default function AssignmentPage() {
   const [detail, setDetail] = React.useState<EvaluatorAssignmentDto | null>(null);
   const [seriesId, setSeriesId] = React.useState<string | null>(null);
   const [resultsOf, setResultsOf] = React.useState<EvaluatorAssignmentDto | null>(null);
+  const [manageOf, setManageOf] = React.useState<EvaluatorAssignmentDto | null>(null);
+  // VIEW อย่างเดียว = ดูรายการ/ความคืบหน้าได้ แต่สร้าง แก้ ลบ ปิดงวด ประกาศผลไม่ได้
+  const { canManage } = usePagePermission('/evaluation/assignment');
   const [page, setPage] = React.useState(1);
   // การมอบหมายที่กำลังลบอยู่ — ปิดปุ่มของรายการนั้นระหว่างรอ
   const [busyIds, setBusyIds] = React.useState<Set<string>>(() => new Set());
@@ -235,9 +240,11 @@ export default function AssignmentPage() {
         title="การมอบหมายงานประเมิน"
         description="มอบหมายแบบฟอร์มและเกณฑ์ให้ผู้ประเมิน สร้างงานประเมินอัตโนมัติ และติดตามความคืบหน้า"
         actions={
-          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={() => router.push('/evaluation/assignment/add')}>
-            มอบหมายใหม่
-          </Button>
+          canManage ? (
+            <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={() => router.push('/evaluation/assignment/add')}>
+              มอบหมายใหม่
+            </Button>
+          ) : undefined
         }
       />
 
@@ -318,11 +325,11 @@ export default function AssignmentPage() {
                 <Button variant="soft" color={ACCENT.violet} onClick={resetFilters}>
                   ล้างตัวกรอง
                 </Button>
-              ) : (
+              ) : canManage ? (
                 <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} onClick={() => router.push('/evaluation/assignment/add')}>
                   มอบหมายใหม่
                 </Button>
-              )}
+              ) : null}
             </Stack>
           </CardContent>
         </Card>
@@ -369,8 +376,9 @@ export default function AssignmentPage() {
         </Stack>
       )}
 
-      <DetailDialog a={detail} onClose={() => setDetail(null)} onViewSeries={setSeriesId} onViewResults={setResultsOf} />
+      <DetailDialog a={detail} onClose={() => setDetail(null)} onViewSeries={setSeriesId} onViewResults={setResultsOf} onManage={setManageOf} />
       <AssignmentResultsDialog a={resultsOf} onClose={() => setResultsOf(null)} />
+      <AssignmentLifecycleDialog a={manageOf} canManage={canManage} onClose={() => setManageOf(null)} />
       <SeriesScoresDialog seriesId={seriesId} onClose={() => setSeriesId(null)} />
     </Stack>
   );
