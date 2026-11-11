@@ -10,6 +10,7 @@ import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import { ACCENT } from '@/theme/accents';
 import { ResultCard, resultKey, type TargetResultView } from '@/components/score/MyResultCard';
+import ScoreAppealPanel from '@/components/score/ScoreAppealPanel';
 import { useScoreReport } from '@/components/score/useScoreReport';
 import { fromReportAssignment, targetInAssignment, type EvaluationAssignmentReport } from '@/models/scoreReport.model';
 import { softCard } from '@/theme/surfaces';
@@ -40,7 +41,12 @@ export default function MyScoreDetailPage() {
         gradientTo={ACCENT.violet}
         actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackRoundedIcon} data-testid="my-score-detail-back-button" onClick={() => router.push('/score/my-scores')}>กลับหน้ารายการ</Button>}
       />
-      {view ? <ResultCard view={view} detail /> : (
+      {view ? (
+        <>
+          <ResultCard view={view} detail />
+          <ScoreAppealPanel assignmentTargetId={view.target.id} released={view.assignment.results_released_at != null} />
+        </>
+      ) : (
         <>
           {error && <Alert severity="error">{error}</Alert>}
           <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>

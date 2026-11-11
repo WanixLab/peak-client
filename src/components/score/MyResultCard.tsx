@@ -132,7 +132,7 @@ export function ResultCard({ view, href, detail = false }: { view: TargetResultV
             </Box>
             <Box sx={{ textAlign: { sm: 'right' }, minWidth: 112 }}>
               {score == null ? (
-                <><Typography variant="h5" sx={{ fontWeight: 600, color: 'text.disabled' }}>{submitted.length === matches.length && matches.length > 0 ? 'ประเมินครบแล้ว' : submitted.length ? 'ได้รับผลบางส่วน' : 'รอผล'}</Typography><Typography variant="caption" color="text.secondary">{assignment.has_scoring ? 'รอคำนวณคะแนน' : 'แบบประเมินไม่มีคะแนน'}</Typography></>
+                <><Typography variant="h5" sx={{ fontWeight: 600, color: 'text.disabled' }}>{submitted.length === matches.length && matches.length > 0 ? 'ประเมินครบแล้ว' : submitted.length ? 'ได้รับผลบางส่วน' : 'รอผล'}</Typography><Typography variant="caption" color="text.secondary">{assignment.results_released_at === null ? 'ยังไม่ประกาศผล' : assignment.has_scoring ? 'รอคำนวณคะแนน' : 'แบบประเมินไม่มีคะแนน'}</Typography></>
               ) : (
                 <>
                   <Stack direction="row" spacing={0.5} sx={{ justifyContent: { sm: 'flex-end' }, alignItems: 'baseline' }}>

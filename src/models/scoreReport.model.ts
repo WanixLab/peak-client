@@ -173,6 +173,9 @@ export interface ReportAssignmentDto {
   is_anonymous: boolean;
   can_resubmit: boolean;
   max_attempts: number;
+  /** null = ยังไม่ประกาศผล (ไม่มีคะแนน), undefined = server เก่า */
+  results_released_at?: string | null;
+  closed_at?: string | null;
   /**
    * Semester of the assignment's start date. When no semester covers that date
    * the nearest one is used and `is_estimated` is true; null when there are no semesters.
@@ -375,6 +378,9 @@ export interface EvaluationAssignmentReport {
   is_anonymous: boolean;
   can_resubmit: boolean;
   max_attempts: number;
+  /** null = ยังไม่ประกาศผล (ไม่มีคะแนน), undefined = server เก่า */
+  results_released_at?: string | null;
+  closed_at?: string | null;
   course: CourseRef;
   targets: AssignmentTargetReport[];
   matches: AssignmentMatchReport[];
