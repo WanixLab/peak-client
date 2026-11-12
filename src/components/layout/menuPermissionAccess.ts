@@ -22,6 +22,52 @@ const RENAMED_ROUTE_PREFIXES = new Map([
   ['/form-management/builder', '/form-management/forms'],
 ]);
 
+export const SYSTEM_MANAGER_USER_TYPE = 'SYSTEM_MANAGER';
+
+/** SYSTEM_MANAGER ทำได้ทุกอย่าง ไม่ขึ้นกับกลุ่มสิทธิ์ */
+export function isSystemManager(
+  permission: Pick<UserPermissionDto, 'is_system_manager' | 'user_type'> | null | undefined,
+): boolean {
+  return Boolean(
+    permission?.is_system_manager ||
+      permission?.user_type?.toUpperCase() === SYSTEM_MANAGER_USER_TYPE,
+  );
+}
+
+/**
+ * ขอบเขตข้อมูลวิชาการ (คณะ/สาขา) ตาม group permission
+ * `all` = เห็นทุกคณะ/สาขา (SYSTEM_MANAGER หรือกลุ่ม full access)
+ */
+export interface DataScopeAccess {
+  all: boolean;
+  departmentIds: string[];
+  facultyIds: string[];
+  /** สาขานี้อยู่ในขอบเขตหรือไม่ */
+  hasDepartment: (departmentId: string | null | undefined) => boolean;
+  /** คณะนี้มีสาขาในขอบเขตหรือไม่ */
+  hasFaculty: (facultyId: string | null | undefined) => boolean;
+  /** กรองรายการตามสาขา — `departmentOf` คืน id สาขาของแต่ละแถว */
+  filterByDepartment: <T>(items: T[], departmentOf: (item: T) => string | null | undefined) => T[];
+}
+
+export function resolveDataScope(permission: UserPermissionDto | null | undefined): DataScopeAccess {
+  const all = isSystemManager(permission) || Boolean(permission?.data_scope?.all);
+  const departmentIds = permission?.data_scope?.department_ids ?? [];
+  const facultyIds = permission?.data_scope?.faculty_ids ?? [];
+  const departments = new Set(departmentIds);
+  const faculties = new Set(facultyIds);
+  const hasDepartment = (id: string | null | undefined) => all || (!!id && departments.has(id));
+  return {
+    all,
+    departmentIds,
+    facultyIds,
+    hasDepartment,
+    hasFaculty: (id) => all || (!!id && faculties.has(id)),
+    filterByDepartment: (items, departmentOf) =>
+      all ? items : items.filter((item) => hasDepartment(departmentOf(item))),
+  };
+}
+
 export interface PagePermissionAccess {
   menuId: string | null;
   name: string | null;
@@ -32,6 +78,10 @@ export interface PagePermissionAccess {
   isViewOnly: boolean;
   /** Whether the requested URL itself is allowed, including add/edit routes. */
   canAccess: boolean;
+  /** SYSTEM_MANAGER — ข้ามกลุ่มสิทธิ์ทั้งหมด */
+  isSystemManager: boolean;
+  /** ขอบเขตข้อมูลวิชาการที่ผู้ใช้เห็นได้ */
+  scope: DataScopeAccess;
 }
 
 export function normalizeMenuPath(path: string | null | undefined): string | null {
@@ -83,6 +133,25 @@ export function resolvePagePermission(
   path: string | null | undefined,
 ): PagePermissionAccess {
   const requestedPath = normalizeMenuPath(path);
+  const scope = resolveDataScope(permission);
+
+  // SYSTEM_MANAGER เห็นได้ทุกอย่าง ทำได้ทุกอย่าง ไม่พึ่ง group permission
+  if (isSystemManager(permission)) {
+    const match = requestedPath ? findPermissionEntry(permission, requestedPath) : null;
+    return {
+      menuId: match?.entry.menu_id ?? null,
+      name: match?.entry.name ?? null,
+      menuPath: match?.menuPath ?? requestedPath,
+      actions: [VIEW_ACTION, MANAGE_ACTION],
+      canView: true,
+      canManage: true,
+      isViewOnly: false,
+      canAccess: true,
+      isSystemManager: true,
+      scope,
+    };
+  }
+
   const match = requestedPath ? findPermissionEntry(permission, requestedPath) : null;
 
   if (!match) {
@@ -95,6 +164,8 @@ export function resolvePagePermission(
       canManage: false,
       isViewOnly: false,
       canAccess: false,
+      isSystemManager: false,
+      scope,
     };
   }
 
@@ -111,6 +182,8 @@ export function resolvePagePermission(
     canManage,
     isViewOnly: canView && !canManage,
     canAccess: canView && (!match.isOperationRoute || canManage),
+    isSystemManager: false,
+    scope,
   };
 }
 

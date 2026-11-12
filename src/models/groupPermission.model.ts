@@ -128,6 +128,19 @@ export interface UserPermissionDto {
   groups: UserPermissionGroupDto[];
   menus: UserMenuNodeDto[];
   permissions: UserPermissionEntryDto[];
+  /** รหัสชนิดผู้ใช้ (เช่น SYSTEM_MANAGER) — server เก่าอาจไม่ส่งมา */
+  user_type?: string;
+  /** SYSTEM_MANAGER — เห็น/ทำได้ทุกอย่าง ไม่ขึ้นกับกลุ่มสิทธิ์ */
+  is_system_manager?: boolean;
+  /** ขอบเขตข้อมูลวิชาการจาก group_permission_scopes */
+  data_scope?: UserDataScopeDto;
+}
+
+/** ขอบเขตข้อมูลวิชาการของผู้ใช้ — `all` = ทุกคณะ/สาขา */
+export interface UserDataScopeDto {
+  all: boolean;
+  department_ids: string[];
+  faculty_ids: string[];
 }
 
 /** One menu + the actions granted on it. */

@@ -4,7 +4,9 @@ import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useMenuPermission } from './MenuPermission';
 import {
+  resolveDataScope,
   resolvePagePermission,
+  type DataScopeAccess,
   type PagePermissionAccess,
 } from './menuPermissionAccess';
 
@@ -28,11 +30,23 @@ export default function PagePermission({ menuPath, children }: PagePermissionPro
   return <>{children(resolvePagePermission(permission, menuPath ?? pathname))}</>;
 }
 
-/** Hook alternative for pages that need the booleans in several places. */
+/**
+ * Hook alternative for pages that need the booleans in several places.
+ *
+ * `scope` = คณะ/สาขาที่กลุ่มสิทธิ์ให้เห็น ใช้กรองข้อมูลวิชาการ เช่น
+ * `scope.filterByDepartment(rows, (row) => row.department.id)`
+ * SYSTEM_MANAGER ได้ `canManage` และ `scope.all` เสมอ
+ */
 export function usePagePermission(menuPath?: string): PagePermissionAccess {
   const pathname = usePathname();
   const { permission } = useMenuPermission();
   return resolvePagePermission(permission, menuPath ?? pathname);
 }
 
-export type { PagePermissionAccess } from './menuPermissionAccess';
+/** ขอบเขตข้อมูลวิชาการอย่างเดียว — ใช้ในคอมโพเนนต์ที่ไม่ได้ผูกกับเมนูใด */
+export function useDataScope(): DataScopeAccess {
+  const { permission } = useMenuPermission();
+  return resolveDataScope(permission);
+}
+
+export type { DataScopeAccess, PagePermissionAccess } from './menuPermissionAccess';
