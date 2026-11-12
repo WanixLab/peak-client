@@ -13,7 +13,7 @@ import { componentsConfig, themeConfig } from '@/config';
  *
  * All the tunable tokens (brand colors, palette per scheme, radius, and the
  * font size/weight of every typography variant) live in
- * `src/config/theme.config.json`. Edit that file to reskin the whole app —
+ * `src/config/theme/theme.config.json`. Edit that file to reskin the whole app —
  * this module just maps it onto MUI's theme shape.
  */
 const { colors, shape, typography } = themeConfig;

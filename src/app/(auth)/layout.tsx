@@ -14,7 +14,7 @@ import ThemeToggle from '@/components/layout/ThemeToggle';
  * Every colour is published as a CSS variable on the root element, with the
  * dark scheme overriding it through `theme.applyStyles('dark', …)`. The layers
  * themselves just read `var(--auth-*)`, so light and dark share one DOM.
- * Palette is derived from `src/config/theme.config.json` (primary #6D28D9 /
+ * Palette is derived from `src/config/theme/theme.config.json` (primary #6D28D9 /
  * secondary #8B5CF6).
  *
  * All motion uses only `transform` / `opacity` so it stays on the compositor,

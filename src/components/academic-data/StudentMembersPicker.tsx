@@ -31,7 +31,7 @@ export interface StudentGroupMembership {
   position: string;
 }
 
-/** ชื่อ/สีบทบาทมาจาก src/config/groupRoles.config.json */
+/** ชื่อ/สีบทบาทมาจาก src/config/domain/groupRoles.config.json */
 export const STUDENT_GROUP_ROLES: Record<
   GroupMemberRole,
   { label: string; color: string }

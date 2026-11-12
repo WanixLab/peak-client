@@ -35,12 +35,12 @@ import AssignmentIcon from '@mui/icons-material/AssignmentOutlined';
 import SchoolIcon from '@mui/icons-material/SchoolOutlined';
 import LabelIcon from '@mui/icons-material/LabelOutlined';
 
-import appConfigJson from './app.config.json';
-import layoutConfigJson from './layout.config.json';
-import themeConfigJson from './theme.config.json';
-import componentsConfigJson from './components.config.json';
-import groupRolesConfigJson from './groupRoles.config.json';
-import evaluationTypesConfigJson from './evaluationTypes.config.json';
+import appConfigJson from './app/app.config.json';
+import layoutConfigJson from './layout/layout.config.json';
+import themeConfigJson from './theme/theme.config.json';
+import componentsConfigJson from './components/components.config.json';
+import groupRolesConfigJson from './domain/groupRoles.config.json';
+import evaluationTypesConfigJson from './domain/evaluationTypes.config.json';
 
 /**
  * Configuration loader.
@@ -288,3 +288,4 @@ export interface MenuItem {
   /** Nested items rendered as a collapsible submenu. */
   children?: MenuItem[];
 }
+
