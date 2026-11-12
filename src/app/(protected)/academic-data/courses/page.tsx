@@ -49,6 +49,7 @@ import {
 } from "@/redux/slices/courseSlice";
 import { listDepartments } from "@/services/organizationService";
 import DataTable, { orderColumn } from "@/components/common/DataTable";
+import { usePagePermission } from "@/components/layout/PagePermission";
 import PageSkeleton from "@/components/common/PageSkeleton";
 
 type Subject = CourseDto;
@@ -57,13 +58,16 @@ const isDraft = (course: CourseDto) => course.status.code === DRAFT_STATUS_CODE;
 export default function CoursesPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const { canManage, scope } = usePagePermission();
   // ตัวเลือกสาขาในตัวกรอง — โหลดแยก เพราะตารางมีแค่หน้าที่แสดง
   const [departments, setDepartments] = React.useState<{ id: string; name: string }[]>([]);
   React.useEffect(() => {
     void listDepartments()
-      .then((items) => setDepartments([...items].sort((a, b) => a.name.localeCompare(b.name, "th"))))
+      // เฉพาะสาขาในขอบเขตของกลุ่มสิทธิ์
+      .then((items) => setDepartments(scope.filterByDepartment([...items], (item) => item.id).sort((a, b) => a.name.localeCompare(b.name, "th"))))
       .catch(() => setDepartments([]));
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope.all, scope.departmentIds.join(",")]);
   const [search, setSearch] = React.useState("");
   const [dept, setDept] = React.useState("all");
   const [status, setStatus] = React.useState("all");
@@ -119,6 +123,7 @@ export default function CoursesPage() {
   const openEdit = (item: Subject) => router.push(`/academic-data/courses/edit/${encodeURIComponent(item.id)}`);
 
   const requestDelete = async (subject: Subject) => {
+    if (!canManage) return;
     if (
       !(await alert.confirm(
         "ลบรายวิชา",
@@ -264,7 +269,7 @@ export default function CoursesPage() {
             />
           ),
       },
-      {
+      ...(!canManage ? [] : [{
         field: "actions",
         headerName: "จัดการ",
         width: 120,
@@ -317,7 +322,7 @@ export default function CoursesPage() {
             </Tooltip>
           </Stack>
         ),
-      },
+      } satisfies GridColDef<Subject>]),
     ];
 
   const filtersActive =
@@ -343,11 +348,11 @@ export default function CoursesPage() {
         gradientTo={ACCENT.violet}
         title="รายวิชา"
         description="ข้อมูลจากตาราง courses — รหัสวิชา ชื่อวิชา ภาควิชา ประเภทการประเมิน และสถานะ"
-        actions={
+        actions={canManage ? (
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="courses-add-button">
             เพิ่มวิชา
           </Button>
-        }
+        ) : undefined}
       />
 
       <Grid container spacing={2}>

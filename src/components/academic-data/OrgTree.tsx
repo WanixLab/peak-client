@@ -33,6 +33,8 @@ interface OrgTreeProps {
   onEdit?: (unit: OrgUnit) => void;
   /** ไม่ส่ง = ซ่อนปุ่มลบ (ผู้ใช้ไม่มีสิทธิ์ MANAGE) */
   onDelete?: (unit: OrgUnit) => void;
+  /** แก้/ลบหน่วยงานนี้ได้หรือไม่ (ขอบเขตกลุ่มสิทธิ์) — ไม่ส่ง = ได้ทุกหน่วยงาน */
+  canModify?: (unit: OrgUnit) => boolean;
 }
 
 function OrgTreeNode({
@@ -43,7 +45,9 @@ function OrgTreeNode({
   onToggle,
   onEdit,
   onDelete,
+  canModify,
 }: Omit<OrgTreeProps, "units"> & { unit: OrgUnit; depth: number }) {
+  const modifiable = canModify ? canModify(unit) : true;
   const hasChildren = Boolean(unit.children?.length);
   const isOpen = expanded.has(unit.id);
   const isFaculty = unit.kind === 'faculty';
@@ -112,7 +116,7 @@ function OrgTreeNode({
           color={accent}
           label={`${countStudents(unit, counts)} คน`}
         />
-        {onEdit && (
+        {onEdit && modifiable && (
           <Tooltip title="แก้ไข">
             <IconButton
               size="small"
@@ -130,7 +134,7 @@ function OrgTreeNode({
             </IconButton>
           </Tooltip>
         )}
-        {onDelete && (
+        {onDelete && modifiable && (
           <Tooltip title="ลบ">
             <IconButton
               size="small"
@@ -162,6 +166,7 @@ function OrgTreeNode({
               onToggle={onToggle}
               onEdit={onEdit}
               onDelete={onDelete}
+              canModify={canModify}
             />
           ))}
         </Collapse>
@@ -171,7 +176,7 @@ function OrgTreeNode({
 }
 
 /** โครงสร้างองค์กรแบบต้นไม้ (คณะ → ภาควิชา) พร้อมปุ่มแก้ไข/ลบ */
-export default function OrgTree({ units, counts, expanded, onToggle, onEdit, onDelete }: OrgTreeProps) {
+export default function OrgTree({ units, counts, expanded, onToggle, onEdit, onDelete, canModify }: OrgTreeProps) {
   return (
     <Stack>
       {units.map((unit) => (
@@ -184,6 +189,7 @@ export default function OrgTree({ units, counts, expanded, onToggle, onEdit, onD
           onToggle={onToggle}
           onEdit={onEdit}
           onDelete={onDelete}
+          canModify={canModify}
         />
       ))}
     </Stack>

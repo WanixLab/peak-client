@@ -1,0 +1,133 @@
+'use client';
+
+import PageSkeleton from '@/components/common/PageSkeleton';
+import * as React from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Alert, Avatar, Box, Card, Divider, Grid, Stack, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import BackIcon from '@mui/icons-material/ArrowBackRounded';
+import EditIcon from '@mui/icons-material/EditOutlined';
+import GroupsIcon from '@mui/icons-material/GroupsOutlined';
+import PeopleIcon from '@mui/icons-material/PeopleOutlined';
+import Button from '@/components/common/Button';
+import Chip from '@/components/common/Chip';
+import PageHeader from '@/components/common/PageHeader';
+import { usePagePermission } from '@/components/layout/PagePermission';
+import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
+import { groupRoleColor, groupRolesConfig, type GroupRoleCode } from '@/config';
+import type { GroupDto } from '@/models';
+import { ApiError } from '@/services/apiClient';
+import * as groupService from '@/services/groupService';
+import { ACCENT } from '@/theme/accents';
+import { softCard } from '@/theme/surfaces';
+import { RoleSummary } from './GroupCard';
+
+const LIST_PATH = '/academic-data/groups';
+const ROLE_ORDER: GroupRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
+
+type GroupMember = GroupDto['members'][number];
+
+const formatDateTime = (value: string | null | undefined) =>
+  value ? new Date(value).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short', calendar: 'gregory' }) : undefined;
+
+const roleLabel = (code: string) => groupRolesConfig[code as GroupRoleCode]?.label ?? code;
+const memberName = (m: GroupMember) => m.student?.name ?? m.user.name;
+const memberCode = (m: GroupMember) => m.student?.student_code ?? m.user.username;
+
+/**
+ * หน้ารายละเอียดกลุ่ม — /view/[id]?course= (กลุ่มโหลดผ่าน GET /groups/by-course แล้วหา id)
+ */
+export default function GroupDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { canManage } = usePagePermission();
+  const groupId = decodeURIComponent(id);
+  const courseId = searchParams.get('course') ?? '';
+  const [group, setGroup] = React.useState<GroupDto>();
+  useBreadcrumbLabel(id, group?.name);
+  const [loadError, setLoadError] = React.useState<string>();
+  const [loaded, setLoaded] = React.useState(false);
+
+  React.useEffect(() => {
+    let current = true;
+    (courseId ? groupService.listByCourse(courseId) : Promise.reject(new Error('ไม่พบรายวิชาของกลุ่ม')))
+      .then((rows) => { if (current) setGroup(rows.find((row) => row.id === groupId)); })
+      .catch((err: unknown) => {
+        if (current) setLoadError(err instanceof ApiError && err.status === 404 ? 'ไม่พบกลุ่ม' : err instanceof Error ? err.message : 'โหลดข้อมูลไม่สำเร็จ');
+      })
+      .finally(() => { if (current) setLoaded(true); });
+    return () => { current = false; };
+  }, [courseId, groupId]);
+
+  const back = () => router.push(LIST_PATH);
+
+  if (!loaded) return <PageSkeleton variant="detail" />;
+  if (loadError || !group) {
+    return <Stack spacing={2}><Alert severity="warning">{loadError ?? 'ไม่พบกลุ่ม'}</Alert><Button onClick={back} data-testid="group-detail-back-button">กลับหน้ารายการ</Button></Stack>;
+  }
+
+  const members = [...group.members].sort((a, b) => ROLE_ORDER.indexOf(a.role.code as GroupRoleCode) - ROLE_ORDER.indexOf(b.role.code as GroupRoleCode));
+
+  return <Stack spacing={2.5}>
+    <PageHeader title="รายละเอียดกลุ่ม" eyebrow="ข้อมูลวิชาการ" icon={GroupsIcon} gradientTo={ACCENT.violet} description="ข้อมูลกลุ่มและสมาชิก"
+      actions={<Stack direction="row" spacing={1}>
+        <Button variant="soft" color="#ffffff" startIcon={BackIcon} onClick={back} data-testid="group-detail-back-button">กลับหน้ารายการ</Button>
+        {canManage && <Button color="#ffffff" startIcon={EditIcon} data-testid="group-detail-edit-button"
+          onClick={() => router.push(`/academic-data/groups/edit/${encodeURIComponent(group.id)}?course=${encodeURIComponent(group.course.id)}`)}>แก้ไขกลุ่ม</Button>}
+      </Stack>} />
+    <Grid container spacing={2.5}>
+      <Grid size={{ xs: 12, lg: 4 }}><Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
+        <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>
+          <Avatar sx={{ width: 88, height: 88, color: ACCENT.violet, background: alpha(ACCENT.violet, 0.12), border: `1px solid ${alpha(ACCENT.violet, 0.24)}` }}>
+            <GroupsIcon sx={{ fontSize: 40 }} />
+          </Avatar>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h6" sx={{ overflowWrap: 'anywhere' }}>{group.name}</Typography>
+            <Typography color="text.secondary" variant="body2">{group.course.code} {group.course.name}</Typography>
+            <Stack direction="row" spacing={0.75} useFlexGap sx={{ mt: 0.75, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <Chip size="sm" variant="plain" label={`${group.members.length} คน`} color={ACCENT.violet} />
+              <Chip size="sm" variant="plain" label={group.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'} color={group.is_active ? ACCENT.green : ACCENT.gray} />
+            </Stack>
+          </Box>
+        </Stack>
+        <Divider sx={{ my: 2.5 }} />
+        <Stack spacing={2}>{([
+          ['รายวิชา', `${group.course.code} ${group.course.name}`],
+          ['คำอธิบาย', group.description],
+          ['เพิ่มโดย', group.created_by],
+          ['เพิ่มเมื่อ', formatDateTime(group.created_at)],
+          ['แก้ไขล่าสุดโดย', group.updated_by],
+          ['แก้ไขล่าสุดเมื่อ', formatDateTime(group.updated_at)],
+        ] as const).map(([label, value]) => <Box key={label}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{value || '—'}</Typography></Box>)}</Stack>
+      </Card></Grid>
+      <Grid size={{ xs: 12, lg: 8 }}><Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+          <PeopleIcon sx={{ color: ACCENT.violet }} />
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>สมาชิกในกลุ่ม</Typography>
+          <Chip size="sm" label={`${members.length} คน`} color={ACCENT.violet} />
+        </Stack>
+        {members.length === 0 ? <Alert severity="info">ยังไม่มีสมาชิก</Alert> : <>
+          <Box sx={{ mb: 2 }}><RoleSummary members={members} /></Box>
+          <Stack divider={<Divider flexItem />}>
+            {members.map((m) => {
+              const color = groupRoleColor(m.role.code);
+              return <Stack key={m.id} direction="row" spacing={1.5} sx={{ py: 1.25, alignItems: 'center' }} data-testid="group-detail-member">
+                <Avatar src={m.user.profile_url || undefined} alt={memberName(m)} sx={{ width: 36, height: 36, fontSize: 14, bgcolor: alpha(color, 0.14), color }}>
+                  {memberName(m).slice(0, 1)}
+                </Avatar>
+                <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{memberName(m)}</Typography>
+                  <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                    {memberCode(m)}{m.position ? `, ${m.position}` : ''}
+                  </Typography>
+                </Box>
+                <Chip size="sm" color={color} label={roleLabel(m.role.code)} />
+              </Stack>;
+            })}
+          </Stack>
+        </>}
+      </Card></Grid>
+    </Grid>
+  </Stack>;
+}

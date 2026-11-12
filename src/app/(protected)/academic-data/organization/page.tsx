@@ -40,7 +40,11 @@ export default function OrganizationPage() {
   const departments = useAppSelector(selectDepartments);
   const status = useAppSelector(selectOrganizationStatus);
   const error = useAppSelector(selectOrganizationError);
-  const { canManage } = usePagePermission();
+  const { canManage, scope } = usePagePermission();
+  // คณะ/สร้างหน่วยงานใหม่ต้องเห็นทุกสาขา สาขาแก้ได้เฉพาะที่อยู่ในขอบเขต
+  const canModifyUnit = (unit: OrgUnit) =>
+    canManage && (unit.kind === "faculty" ? scope.all : scope.hasDepartment(unit.id));
+  const canAddUnit = canManage && scope.all;
   // ยอดนักศึกษา/รายวิชาจริงจาก DB — นับตามภาควิชาที่นักศึกษา/รายวิชาสังกัด
   const counts = useAppSelector(selectOrganizationSummary);
   const countsError = useAppSelector(selectOrganizationSummaryError);
@@ -82,7 +86,7 @@ export default function OrganizationPage() {
 
   const requestDelete = async (unit: OrgUnit) => {
     // ปุ่มถูกซ่อนแล้ว แต่กันไว้อีกชั้นไม่ให้ยิง mutation เมื่อไม่มีสิทธิ์ MANAGE
-    if (!canManage) return;
+    if (!canModifyUnit(unit)) return;
     // backend ไม่ให้ลบคณะที่ยังมีภาควิชาสังกัดอยู่ — แจ้งก่อนเลยไม่ต้องยิง request
     if (unit.children?.length) {
       await alert.error("ลบไม่ได้", `“${unit.name}” ยังมีภาควิชาสังกัดอยู่ ${unit.children.length} รายการ กรุณาลบหรือย้ายภาควิชาก่อน`);
@@ -114,7 +118,7 @@ export default function OrganizationPage() {
         gradientTo={ACCENT.violet}
         title="โครงสร้างองค์กร"
         description="ข้อมูลจาก faculties และ departments — ภาควิชาต้องสังกัดคณะ และใช้เป็นฐานอ้างอิงของรายวิชาและนักศึกษา"
-        actions={canManage ? (
+        actions={canAddUnit ? (
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="organization-add-button">
             เพิ่มหน่วยงาน
           </Button>
@@ -172,13 +176,14 @@ export default function OrganizationPage() {
               onToggle={toggle}
               onEdit={canManage ? openEdit : undefined}
               onDelete={canManage ? requestDelete : undefined}
+              canModify={canModifyUnit}
             />
           ) : (
             <Typography
               color="text.secondary"
               sx={{ py: 4, textAlign: "center" }}
             >
-              {canManage ? "ยังไม่มีหน่วยงาน — กด “เพิ่มหน่วยงาน” เพื่อเริ่มต้น" : "ยังไม่มีหน่วยงาน"}
+              {canAddUnit ? "ยังไม่มีหน่วยงาน — กด “เพิ่มหน่วยงาน” เพื่อเริ่มต้น" : "ยังไม่มีหน่วยงาน"}
             </Typography>
           )}
         </CardContent>

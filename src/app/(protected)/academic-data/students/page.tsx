@@ -55,6 +55,7 @@ import {
 } from "@/redux/slices/studentSlice";
 import DataTable, { orderColumn } from "@/components/common/DataTable";
 import PageSkeleton from "@/components/common/PageSkeleton";
+import { usePagePermission } from "@/components/layout/PagePermission";
 
 const initials = (name: string) =>
   name
@@ -68,6 +69,7 @@ const initials = (name: string) =>
 export default function StudentsPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const { canManage } = usePagePermission();
   const groupsOfStudent = (student: StudentDto) => student.groups;
   const groupCountOf = (student: StudentDto) => new Set(student.groups.map((group) => group.id)).size;
   const [search, setSearch] = React.useState("");
@@ -121,6 +123,7 @@ export default function StudentsPage() {
   const openEdit = (item: StudentDto) => router.push(`/academic-data/students/edit/${encodeURIComponent(item.id)}`);
 
   const handleDelete = async (student: StudentDto) => {
+    if (!canManage) return;
     if (
       !(await alert.confirm(
         "ลบนักศึกษา?",
@@ -254,7 +257,7 @@ export default function StudentsPage() {
       {
         field: "actions",
         headerName: "จัดการ",
-        width: 140,
+        width: canManage ? 140 : 80,
         sortable: false,
         filterable: false,
         disableColumnMenu: true,
@@ -273,6 +276,7 @@ export default function StudentsPage() {
             <Tooltip title="ดูรายละเอียด / โปรไฟล์">
               <IconButton size="small" aria-label="ดูรายละเอียดนักศึกษา" data-testid="students-row-view-button" onClick={() => router.push(`/academic-data/students/view/${encodeURIComponent(params.row.id)}`)} sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}><VisibilityIcon fontSize="small" /></IconButton>
             </Tooltip>
+            {canManage && (<>
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
@@ -305,6 +309,7 @@ export default function StudentsPage() {
                 <DeleteIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            </>)}
           </Box>
         ),
       },
@@ -332,7 +337,7 @@ export default function StudentsPage() {
         title="นักศึกษา"
         description="ข้อมูลจากตาราง students — ผูกบัญชีผู้ใช้ สาขา รหัสนักศึกษา และปีที่เข้าศึกษา"
         wrapActions
-        actions={
+        actions={canManage ? (
           <>
           <Button variant="soft" color="#ffffff" startIcon={DownloadIcon} data-testid="students-download-template-button" onClick={() => downloadStudentTemplate().catch((cause: unknown) => alert.error('ดาวน์โหลดเทมเพลตไม่สำเร็จ', cause instanceof Error ? cause.message : String(cause)))}>โหลดเทมเพลต</Button>
           <Button variant="soft" color="#ffffff" startIcon={UploadIcon} data-testid="students-import-button" onClick={() => setImportDialogOpen(true)}>นำเข้านักศึกษา</Button>
@@ -340,7 +345,7 @@ export default function StudentsPage() {
             เพิ่มนักศึกษา
           </Button>
           </>
-        }
+        ) : undefined}
       />
 
       <Grid container spacing={2}>

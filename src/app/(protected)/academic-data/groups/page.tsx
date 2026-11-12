@@ -111,6 +111,11 @@ export default function GroupsPage() {
     [router],
   );
 
+  const openView = React.useCallback(
+    (group: GroupDto) => router.push(`/academic-data/groups/view/${encodeURIComponent(group.id)}?course=${encodeURIComponent(group.course.id)}`),
+    [router],
+  );
+
   const requestDelete = React.useCallback(async (group: GroupDto) => {
     if (!canManage) return;
     const ok = await alert.confirm(
@@ -182,25 +187,24 @@ export default function GroupsPage() {
         ),
       },
     ];
-    if (canManage) {
-      base.push({
+    base.push({
         field: "actions",
         headerName: "จัดการ",
-        width: 120,
+        width: canManage ? 140 : 80,
         filterable: false,
         disableColumnMenu: true,
         align: "center",
         headerAlign: "center",
         renderCell: ({ row }: GridRenderCellParams<GroupDto>) => (
           <Box onClick={(event) => event.stopPropagation()} sx={{ height: "100%", display: "flex", alignItems: "center" }}>
-            <GroupActions group={row} testId="groups-row" onEdit={() => openEdit(row)} onDelete={() => void requestDelete(row)} />
+            <GroupActions group={row} testId="groups-row" onView={() => openView(row)}
+              onEdit={canManage ? () => openEdit(row) : undefined} onDelete={canManage ? () => void requestDelete(row) : undefined} />
           </Box>
         ),
       });
-    }
     // The endpoint has no sort parameter — keep the server's order.
     return base.map((col) => ({ ...col, sortable: false }));
-  }, [allCourses, canManage, openEdit, pagination.page, pagination.pageSize, requestDelete]);
+  }, [allCourses, canManage, openEdit, openView, pagination.page, pagination.pageSize, requestDelete]);
 
   if (status === "idle" || (status === "loading" && groups.length === 0)) {
     return <PageSkeleton variant="list" />;

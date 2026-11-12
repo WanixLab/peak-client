@@ -28,7 +28,7 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
   const router = useRouter();
   const dispatch = useAppDispatch();
   // route add/edit ถูกกันจากส่วนกลางแล้ว — เช็กซ้ำใน handler ก่อนยิง mutation อีกชั้น
-  const { canManage } = usePagePermission();
+  const { canManage, scope } = usePagePermission();
   const faculties = useAppSelector(selectFaculties);
   const departments = useAppSelector(selectDepartments);
   const status = useAppSelector(selectOrganizationStatus);
@@ -64,8 +64,13 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
       ? { code: department.code, name: department.name, kind: 'department', parentId: department.faculty.id }
       : { code: '', name: '', kind: 'faculty', parentId: '' };
 
+  // คณะและการสร้างใหม่ต้องเห็นทุกสาขา — สาขาแก้ได้เฉพาะที่อยู่ในขอบเขตกลุ่มสิทธิ์
+  const canSave = canManage && (department ? scope.hasDepartment(department.id) : scope.all);
   const save = async (input: UnitDraft) => {
-    if (!canManage) return;
+    if (!canSave) {
+      await alert.error('ไม่มีสิทธิ์', 'หน่วยงานนี้อยู่นอกขอบเขตสิทธิ์ของคุณ');
+      return;
+    }
     const body = { code: input.code, name: input.name };
     try {
       const payload = { ...body, faculty_id: input.parentId };
