@@ -5,6 +5,7 @@ import { Box } from '@mui/material';
 import { useColorScheme, useTheme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import ApexChart from './ApexChart';
+import { axisTitle } from './axisTitle';
 
 function useChartPalette() {
   const { mode, systemMode } = useColorScheme();
@@ -69,18 +70,20 @@ export function PersonalScoreTrendChart({ data, height = 240 }: { data: ScoreTre
     },
     grid: { borderColor: palette.grid, strokeDashArray: 5, padding: { left: 5, right: 10 } },
     xaxis: {
+      title: axisTitle('งานประเมิน', palette.text),
       categories: data.map((point) => point.label),
       labels: { trim: true, rotate: 0, style: { colors: palette.text, fontSize: '10px' } },
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
     yaxis: {
+      title: axisTitle('คะแนน (%)', palette.text),
       min: 0,
       max: 100,
       tickAmount: 4,
       labels: { formatter: (value) => `${Math.round(value)}`, style: { colors: palette.text, fontSize: '10px' } },
     },
-    tooltip: { theme: palette.mode, y: { formatter: (value) => `${value.toFixed(1)} คะแนน` } },
+    tooltip: { theme: palette.mode, y: { formatter: (value) => `${value.toFixed(1)}%` } },
     theme: { mode: palette.mode },
   }), [data, palette, theme.typography.fontFamily]);
 
@@ -114,12 +117,14 @@ export function ScoreDistributionChart({ data, height = 270 }: { data: ScoreDist
     legend: { show: false },
     grid: { borderColor: palette.grid, strokeDashArray: 5, padding: { top: 18, left: 4, right: 4 } },
     xaxis: {
+      title: axisTitle('ช่วงคะแนน (%)', palette.text),
       categories: data.map((item) => item.label),
       labels: { style: { colors: palette.text, fontSize: '10px' } },
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
     yaxis: {
+      title: axisTitle('จำนวนผลลัพธ์', palette.text),
       min: 0,
       forceNiceScale: true,
       labels: { formatter: (value) => String(Math.round(value)), style: { colors: palette.text, fontSize: '10px' } },
@@ -150,11 +155,12 @@ export function CourseAverageChart({ data, height = 270 }: { data: CourseAverage
     plotOptions: { bar: { horizontal: true, borderRadius: 7, barHeight: '48%' } },
     dataLabels: {
       enabled: true,
-      formatter: (value) => `${Number(value).toFixed(1)}`,
+      formatter: (value) => `${Number(value).toFixed(1)}%`,
       style: { fontSize: '11px', fontWeight: 800 },
     },
     grid: { borderColor: palette.grid, strokeDashArray: 5, padding: { left: 8, right: 18 } },
     xaxis: {
+      title: axisTitle('คะแนนเฉลี่ย (%)', palette.text),
       categories: data.map((item) => item.label),
       min: 0,
       max: 100,
@@ -163,12 +169,12 @@ export function CourseAverageChart({ data, height = 270 }: { data: CourseAverage
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
-    yaxis: { labels: { style: { colors: palette.text, fontSize: '11px', fontWeight: 700 } } },
+    yaxis: { title: axisTitle('รายวิชา', palette.text), labels: { style: { colors: palette.text, fontSize: '11px', fontWeight: 700 } } },
     tooltip: {
       theme: palette.mode,
       custom: ({ dataPointIndex }) => {
         const item = data[dataPointIndex];
-        return `<div style="padding:10px 12px"><b>${item.label}</b><br/>เฉลี่ย ${item.average.toFixed(1)} · ${item.results} ผลลัพธ์</div>`;
+        return `<div style="padding:10px 12px"><b>${item.label}</b><br/>เฉลี่ย ${item.average.toFixed(1)}%, ${item.results} ผลลัพธ์</div>`;
       },
     },
     theme: { mode: palette.mode },
@@ -182,7 +188,7 @@ export function CourseAverageChart({ data, height = 270 }: { data: CourseAverage
 }
 
 /** Line-chart style shared by the score analytics charts: one 2px series, 8px markers, crosshair tooltip. */
-function lineOptions(palette: ReturnType<typeof useChartPalette>, fontFamily: string | undefined, categories: string[]): ApexOptions {
+function lineOptions(palette: ReturnType<typeof useChartPalette>, fontFamily: string | undefined, categories: string[], xTitle: string): ApexOptions {
   return {
     chart: { ...baseChart(fontFamily), type: 'line' },
     colors: [palette.accent],
@@ -192,6 +198,7 @@ function lineOptions(palette: ReturnType<typeof useChartPalette>, fontFamily: st
     legend: { show: false },
     grid: { borderColor: palette.grid, strokeDashArray: 5, padding: { top: 8, left: 8, right: 16 } },
     xaxis: {
+      title: axisTitle(xTitle, palette.text),
       categories,
       labels: { trim: true, rotate: 0, hideOverlappingLabels: true, style: { colors: palette.text, fontSize: '10px' } },
       axisBorder: { show: false },
@@ -208,8 +215,9 @@ export function ScoreDistributionLineChart({ data, height = 270 }: { data: Score
   const theme = useTheme();
   const palette = useChartPalette();
   const options = React.useMemo<ApexOptions>(() => ({
-    ...lineOptions(palette, theme.typography.fontFamily, data.map((item) => item.label)),
+    ...lineOptions(palette, theme.typography.fontFamily, data.map((item) => item.label), 'ช่วงคะแนน (%)'),
     yaxis: {
+      title: axisTitle('จำนวนผลลัพธ์', palette.text),
       min: 0,
       forceNiceScale: true,
       labels: { formatter: (value) => String(Math.round(value)), style: { colors: palette.text, fontSize: '10px' } },
@@ -229,8 +237,9 @@ export function CourseAverageLineChart({ data, height = 270 }: { data: CourseAve
   const theme = useTheme();
   const palette = useChartPalette();
   const options = React.useMemo<ApexOptions>(() => ({
-    ...lineOptions(palette, theme.typography.fontFamily, data.map((item) => item.label)),
+    ...lineOptions(palette, theme.typography.fontFamily, data.map((item) => item.label), 'รายวิชา'),
     yaxis: {
+      title: axisTitle('คะแนนเฉลี่ย (%)', palette.text),
       min: 0,
       max: 100,
       tickAmount: 4,
@@ -240,7 +249,7 @@ export function CourseAverageLineChart({ data, height = 270 }: { data: CourseAve
       theme: palette.mode,
       custom: ({ dataPointIndex }) => {
         const item = data[dataPointIndex];
-        return `<div style="padding:10px 12px"><b>${item.label}</b><br/>เฉลี่ย ${item.average.toFixed(1)} · ${item.results} ผลลัพธ์</div>`;
+        return `<div style="padding:10px 12px"><b>${item.label}</b><br/>เฉลี่ย ${item.average.toFixed(1)}%, ${item.results} ผลลัพธ์</div>`;
       },
     },
   }), [data, palette, theme.typography.fontFamily]);
@@ -268,12 +277,12 @@ export function PersonalScoreTimelineChart({ data, height = 240 }: { data: Score
   const theme = useTheme();
   const palette = useChartPalette();
   const options = React.useMemo<ApexOptions>(() => ({
-    ...lineOptions(palette, theme.typography.fontFamily, data.map((point) => point.label)),
+    ...lineOptions(palette, theme.typography.fontFamily, data.map((point) => point.label), 'งานประเมิน'),
     yaxis: {
+      title: axisTitle('คะแนน (%)', palette.text),
       min: 0,
       max: 100,
       tickAmount: 4,
-      title: { text: 'คะแนน (%)', style: { color: palette.text, fontSize: '11px', fontWeight: 500 } },
       labels: { formatter: (value) => `${Math.round(value)}`, style: { colors: palette.text, fontSize: '10px' } },
     },
     tooltip: {
@@ -281,7 +290,7 @@ export function PersonalScoreTimelineChart({ data, height = 240 }: { data: Score
       custom: ({ dataPointIndex }) => {
         const point = data[dataPointIndex];
         const escape = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
-        return `<div style="padding:10px 12px;max-width:260px;white-space:normal"><b>${escape(point.title)}</b><br/>${escape(point.course)} · ${escape(point.label)}<br/>คะแนน <b>${point.score.toFixed(1)}%</b></div>`;
+        return `<div style="padding:10px 12px;max-width:260px;white-space:normal"><b>${escape(point.title)}</b><br/>${escape(point.course)} ${escape(point.label)}<br/>คะแนน <b>${point.score.toFixed(1)}%</b></div>`;
       },
     },
   }), [data, palette, theme.typography.fontFamily]);
@@ -293,7 +302,6 @@ export function PersonalScoreTimelineChart({ data, height = 240 }: { data: Score
   );
 }
 
-const axisTitle = (text: string, color: string) => ({ text, style: { color, fontSize: '11px', fontWeight: 500 } });
 
 /** Results per score band — one hue (the bands are already ordered), count on each column. */
 export function ScoreBandChart({ data, height = 270 }: { data: ScoreDistributionDatum[]; height?: number }) {
@@ -368,7 +376,7 @@ export function ResultStateChart({ data, height }: { data: ResultStateDatum[]; h
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
-    yaxis: { labels: { style: { colors: palette.label, fontSize: '12px' } } },
+    yaxis: { title: axisTitle('สถานะผล', palette.text), labels: { style: { colors: palette.label, fontSize: '12px' } } },
     tooltip: { theme: palette.mode, y: { formatter: (value) => `${value} ผลลัพธ์`, title: { formatter: () => '' } } },
     theme: { mode: palette.mode },
   }), [data, palette, theme.typography.fontFamily]);
@@ -394,26 +402,26 @@ export function CourseAverageRankChart({ data, height, barHeight = '56%' }: { da
     dataLabels: {
       enabled: true,
       offsetX: 30,
-      formatter: (value) => `${Number(value).toFixed(1)}`,
+      formatter: (value) => `${Number(value).toFixed(1)}%`,
       style: { colors: [palette.label], fontSize: '12px', fontWeight: 600 },
     },
     grid: { borderColor: palette.grid, strokeDashArray: 5, padding: { left: 8, right: 36 } },
     xaxis: {
+      title: axisTitle('คะแนนเฉลี่ย (%)', palette.text),
       categories: data.map((item) => item.label),
       min: 0,
       max: 100,
       tickAmount: 4,
-      title: axisTitle('คะแนนเฉลี่ย (%)', palette.text),
       labels: { formatter: (value) => `${Math.round(Number(value))}`, style: { colors: palette.text, fontSize: '10px' } },
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
-    yaxis: { labels: { style: { colors: palette.label, fontSize: '12px', fontWeight: 600 } } },
+    yaxis: { title: axisTitle('รายวิชา', palette.text), labels: { style: { colors: palette.label, fontSize: '12px', fontWeight: 600 } } },
     tooltip: {
       theme: palette.mode,
       custom: ({ dataPointIndex }) => {
         const item = data[dataPointIndex];
-        return `<div style="padding:10px 12px"><b>${item.label}</b><br/>เฉลี่ย ${item.average.toFixed(1)} · ${item.results} ผลลัพธ์</div>`;
+        return `<div style="padding:10px 12px"><b>${item.label}</b><br/>เฉลี่ย ${item.average.toFixed(1)}%, ${item.results} ผลลัพธ์</div>`;
       },
     },
     theme: { mode: palette.mode },
@@ -471,7 +479,7 @@ export function ScoreDistributionAreaChart({ data, height = 300 }: { data: Score
         const courses = band.courses.length
           ? band.courses.map((course) => `<div style="display:flex;justify-content:space-between;gap:16px"><span>${escapeHtml(course.label)}</span><b>${course.count}</b></div>`).join('')
           : '<div style="opacity:.7">ไม่มีผลในช่วงนี้</div>';
-        return `<div style="padding:10px 12px;min-width:180px"><b>${escapeHtml(band.label)} คะแนน · ${band.count} รายการ</b><div style="margin-top:6px;display:grid;gap:2px">${courses}</div></div>`;
+        return `<div style="padding:10px 12px;min-width:180px"><b>${escapeHtml(band.label)} คะแนน, ${band.count} รายการ</b><div style="margin-top:6px;display:grid;gap:2px">${courses}</div></div>`;
       },
     },
     theme: { mode: palette.mode },
@@ -525,36 +533,36 @@ export function AssignmentScoreChart({ data, average = null, height }: { data: A
       dataLabels: {
         enabled: true,
         offsetX: 30,
-        formatter: (value) => `${Number(value).toFixed(1)}`,
+        formatter: (value) => `${Number(value).toFixed(1)}%`,
         style: { colors: [palette.label], fontSize: '12px', fontWeight: 600 },
       },
       annotations: {
         xaxis: [
           ...(sharedMark != null ? [line(sharedMark, `เกณฑ์ผ่าน ${sharedMark}%`, markColor)] : []),
-          ...(average != null ? [line(average, `เฉลี่ยของฉัน ${average.toFixed(1)}`, palette.text)] : []),
+          ...(average != null ? [line(average, `เฉลี่ยของฉัน ${average.toFixed(1)}%`, palette.text)] : []),
         ],
       },
       legend: perBarMarks
-        ? { show: true, position: 'top', horizontalAlign: 'right', showForSingleSeries: true, labels: { colors: palette.text }, customLegendItems: ['คะแนน', 'เกณฑ์ผ่านของงาน'], markers: { fillColors: [palette.accent, markColor] } }
+        ? { show: true, position: 'top', horizontalAlign: 'center', showForSingleSeries: true, labels: { colors: palette.text }, customLegendItems: ['คะแนน', 'เกณฑ์ผ่านของงาน'], markers: { fillColors: [palette.accent, markColor] } }
         : { show: false },
       grid: { borderColor: palette.grid, strokeDashArray: 5, padding: { top: 12, left: 8, right: 36 } },
       xaxis: {
+        title: axisTitle('คะแนน (%)', palette.text),
         categories: data.map((item) => item.title),
         min: 0,
         max: 100,
         tickAmount: 4,
-        title: { text: 'คะแนน (%)', style: { color: palette.text, fontSize: '11px', fontWeight: 500 } },
         labels: { formatter: (value) => `${Math.round(Number(value))}`, style: { colors: palette.text, fontSize: '10px' } },
         axisBorder: { show: false },
         axisTicks: { show: false },
       },
-      yaxis: { labels: { maxWidth: 180, style: { colors: palette.label, fontSize: '12px' } } },
+      yaxis: { title: axisTitle('งานประเมิน', palette.text), labels: { maxWidth: 180, style: { colors: palette.label, fontSize: '12px' } } },
       tooltip: {
         theme: palette.mode,
         custom: ({ dataPointIndex }) => {
           const item = data[dataPointIndex];
-          const mark = item.threshold == null ? '' : `<br/>เกณฑ์ผ่าน ${item.threshold}% · <b>${item.score >= item.threshold ? 'ผ่าน' : 'ยังไม่ถึงเกณฑ์'}</b>`;
-          return `<div style="padding:10px 12px;max-width:280px;white-space:normal"><b>${escapeHtml(item.title)}</b><br/>${escapeHtml(item.course)} · ${escapeHtml(item.date)}<br/>คะแนน <b>${item.score.toFixed(1)}%</b>${mark}</div>`;
+          const mark = item.threshold == null ? '' : `<br/>เกณฑ์ผ่าน ${item.threshold}%, <b>${item.score >= item.threshold ? 'ผ่าน' : 'ยังไม่ถึงเกณฑ์'}</b>`;
+          return `<div style="padding:10px 12px;max-width:280px;white-space:normal"><b>${escapeHtml(item.title)}</b><br/>${escapeHtml(item.course)} ${escapeHtml(item.date)}<br/>คะแนน <b>${item.score.toFixed(1)}%</b>${mark}</div>`;
         },
       },
       theme: { mode: palette.mode },

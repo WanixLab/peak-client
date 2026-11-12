@@ -6,6 +6,7 @@ import { Box } from '@mui/material';
 import { useColorScheme, useTheme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import ApexChart from './ApexChart';
+import { axisTitle } from './axisTitle';
 
 const sharedChart = (fontFamily?: string): ApexOptions['chart'] => ({
   background: 'transparent',
@@ -85,6 +86,7 @@ export function WeeklyActivityChart({
       padding: { left: 4, right: 12, top: 0, bottom: 0 },
     },
     xaxis: {
+      title: axisTitle('ช่วงเวลา', chartPalette.textSecondary),
       categories: data.map((point) => point.label),
       labels: { style: { colors: chartPalette.textSecondary, fontSize: '11px' } },
       axisBorder: { show: false },
@@ -92,6 +94,7 @@ export function WeeklyActivityChart({
       tooltip: { enabled: false },
     },
     yaxis: {
+      title: axisTitle('จำนวนงาน', chartPalette.textSecondary),
       min: 0,
       forceNiceScale: true,
       tickAmount: 4,
@@ -103,7 +106,7 @@ export function WeeklyActivityChart({
     legend: {
       show: true,
       position: 'top',
-      horizontalAlign: 'right',
+      horizontalAlign: 'center',
       fontSize: '12px',
       labels: { colors: chartPalette.textSecondary },
       markers: { size: 6, shape: 'circle' },
@@ -253,6 +256,7 @@ export function CourseProgressChart({
     },
     grid: { show: false, padding: { left: 8, right: 28, top: -12, bottom: -12 } },
     xaxis: {
+      title: axisTitle('ความคืบหน้า (%)', chartPalette.textSecondary),
       categories: data.map((item) => item.label),
       min: 0,
       max: 100,
@@ -261,6 +265,7 @@ export function CourseProgressChart({
       axisTicks: { show: false },
     },
     yaxis: {
+      title: axisTitle('รายวิชา', chartPalette.textSecondary),
       labels: {
         maxWidth: 90,
         style: { colors: chartPalette.textPrimary, fontSize: '12px', fontWeight: 600 },
@@ -322,6 +327,7 @@ export function EvaluatorWorkloadChart({
     stroke: { width: 2, colors: [chartPalette.paper] },
     grid: { show: false, padding: { left: 8, right: 8, top: -10, bottom: -10 } },
     xaxis: {
+      title: axisTitle('จำนวนงาน', chartPalette.textSecondary),
       categories: data.map((item) => item.label),
       min: 0,
       labels: { show: false },
@@ -329,6 +335,7 @@ export function EvaluatorWorkloadChart({
       axisTicks: { show: false },
     },
     yaxis: {
+      title: axisTitle('ผู้ประเมิน', chartPalette.textSecondary),
       labels: {
         maxWidth: 150,
         style: { colors: chartPalette.textPrimary, fontSize: '11px', fontWeight: 600 },
@@ -337,7 +344,7 @@ export function EvaluatorWorkloadChart({
     legend: {
       show: true,
       position: 'top',
-      horizontalAlign: 'right',
+      horizontalAlign: 'center',
       fontSize: '12px',
       labels: { colors: chartPalette.textSecondary },
       markers: { size: 6, shape: 'circle' },
@@ -402,6 +409,7 @@ export function AssignmentTimelineChart({
       padding: { left: 4, right: 12, top: -8, bottom: -4 },
     },
     xaxis: {
+      title: axisTitle('วันที่', chartPalette.textSecondary),
       type: 'datetime',
       labels: {
         datetimeUTC: false,
@@ -412,6 +420,7 @@ export function AssignmentTimelineChart({
       axisTicks: { show: false },
     },
     yaxis: {
+      title: axisTitle('งานประเมิน', chartPalette.textSecondary),
       labels: {
         maxWidth: 210,
         style: { colors: chartPalette.textPrimary, fontSize: '11px', fontWeight: 600 },

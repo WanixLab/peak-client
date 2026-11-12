@@ -3,9 +3,10 @@
 import * as React from 'react';
 import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+
 import type { ApexOptions } from 'apexcharts';
 import ApexChart from './ApexChart';
+import { useChartPalette } from './DashboardApexCharts';
 
 export interface DonutSegment {
   label: string;
@@ -31,20 +32,20 @@ export default function DonutChart({
   centerValue?: ReactNode;
   centerLabel?: ReactNode;
 }) {
-  const theme = useTheme();
+  const chart = useChartPalette();
   const total = segments.reduce((sum, s) => sum + s.value, 0);
   // Inner hole diameter as a % of the chart, derived from the ring thickness.
   const holeSize = `${Math.max(40, Math.round(((size - 2 * thickness) / size) * 100))}%`;
 
   const options = React.useMemo<ApexOptions>(
     () => ({
-      chart: { type: 'donut', background: 'transparent' },
+      chart: { type: 'donut', background: 'transparent', fontFamily: 'inherit' },
       labels: segments.map((s) => s.label),
       colors: segments.map((s) => s.color),
       stroke: { width: 0 },
       dataLabels: { enabled: false },
       legend: { show: false },
-      tooltip: { theme: theme.palette.mode, y: { formatter: (v) => String(v) } },
+      tooltip: { theme: chart.mode, y: { formatter: (v) => String(v) } },
       plotOptions: {
         pie: {
           donut: {
@@ -54,7 +55,7 @@ export default function DonutChart({
               value: {
                 show: true,
                 offsetY: -14,
-                color: theme.palette.text.primary,
+                color: chart.textPrimary,
                 fontSize: '26px',
                 fontWeight: 700,
               },
@@ -62,7 +63,7 @@ export default function DonutChart({
                 show: true,
                 showAlways: true,
                 label: centerLabel != null ? String(centerLabel) : '',
-                color: theme.palette.text.secondary,
+                color: chart.textSecondary,
                 fontSize: '12px',
                 formatter: () => (centerValue != null ? String(centerValue) : String(total)),
               },
@@ -70,9 +71,9 @@ export default function DonutChart({
           },
         },
       },
-      theme: { mode: theme.palette.mode },
+      theme: { mode: chart.mode },
     }),
-    [segments, holeSize, centerValue, centerLabel, total, theme.palette.mode, theme.palette.text],
+    [segments, holeSize, centerValue, centerLabel, total, chart],
   );
 
   return (

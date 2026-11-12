@@ -62,7 +62,7 @@ export default function AssignmentScoreRows({ rows, pageSize = 5, testId }: { ro
 
   return (
     <Box sx={{ mt: 1.5 }}>
-      <Stack direction="row" spacing={2} sx={{ mb: 1, flexWrap: 'wrap', rowGap: 0.5 }}>
+      <Stack direction="row" spacing={2} sx={{ mb: 1, flexWrap: 'wrap', justifyContent: 'center', rowGap: 0.5 }}>
         <Legend swatch={<Box sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: ACCENT.violet }} />} label="คะแนน" />
         {hasMarks && <Legend swatch={<MarkTick height={12} />} label="เกณฑ์ผ่านของงาน" />}
       </Stack>
@@ -72,7 +72,7 @@ export default function AssignmentScoreRows({ rows, pageSize = 5, testId }: { ro
         const state = stateOf(row);
         const meta = STATE_META[state];
         return (
-          <Tooltip key={row.id} placement="top-start" title={`${row.title} · ${row.detail}`}>
+          <Tooltip key={row.id} placement="top-start" title={`${row.title} ${row.detail}`}>
             <Box
               tabIndex={0}
               sx={{
@@ -111,7 +111,7 @@ export default function AssignmentScoreRows({ rows, pageSize = 5, testId }: { ro
                 <Stack direction="row" spacing={0.4} sx={[{ justifyContent: 'flex-end', alignItems: 'center' }, tone(meta)]}>
                   <meta.Icon sx={{ fontSize: 14 }} />
                   <Typography variant="caption" noWrap sx={{ color: 'inherit', fontWeight: 600 }}>{meta.label}</Typography>
-                  {row.threshold != null && <Typography variant="caption" color="text.secondary" noWrap>· เกณฑ์ {row.threshold}</Typography>}
+                  {row.threshold != null && <Typography variant="caption" color="text.secondary" noWrap>เกณฑ์ {row.threshold}</Typography>}
                 </Stack>
               </Box>
             </Box>
