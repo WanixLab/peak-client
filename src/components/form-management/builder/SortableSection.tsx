@@ -49,6 +49,7 @@ export default function SortableSection(props: SortableSectionProps) {
   return (
     <Paper
       ref={setNodeRef}
+      data-testid="builder-section"
       variant="outlined"
       sx={{
         transform: CSS.Transform.toString(transform),
@@ -92,7 +93,7 @@ export default function SortableSection(props: SortableSectionProps) {
             fullWidth
             slotProps={{
               input: { disableUnderline: true },
-              htmlInput: { style: { fontSize: 19, fontWeight: 600 } },
+              htmlInput: { style: { fontSize: 19, fontWeight: 600 }, 'data-testid': 'builder-section-label-input' },
             }}
           />
           <TextField
@@ -103,7 +104,7 @@ export default function SortableSection(props: SortableSectionProps) {
             }
             placeholder="คำอธิบายหรือคำแนะนำของส่วนนี้ (ไม่บังคับ)"
             fullWidth
-            slotProps={{ input: { disableUnderline: true, sx: { fontSize: 14, color: "text.secondary" } } }}
+            slotProps={{ input: { disableUnderline: true, sx: { fontSize: 14, color: "text.secondary" } }, htmlInput: { 'data-testid': 'builder-section-description-input' } }}
           />
         </Box>
         <Tooltip title="ลบส่วน">
@@ -112,6 +113,7 @@ export default function SortableSection(props: SortableSectionProps) {
               size="small"
               onClick={props.onDelete}
               disabled={!props.canDelete}
+              data-testid="builder-section-delete-button"
               sx={{ mt: 1.5, "&:hover": { color: "error.main" } }}
             >
               <DeleteOutlineIcon fontSize="small" />

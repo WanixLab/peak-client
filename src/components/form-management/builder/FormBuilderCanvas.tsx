@@ -382,6 +382,7 @@ export default function FormBuilderCanvas({
               value={draft.name}
               onChange={(event) => setForm("name", event.target.value)}
               placeholder="ชื่อที่ผู้ใช้งานจะเห็น"
+              slotProps={{ htmlInput: { 'data-testid': 'builder-form-name-input' } }}
               required
               error={Boolean(errors.name)}
               helperText={errors.name}
@@ -391,6 +392,7 @@ export default function FormBuilderCanvas({
               value={draft.description}
               onChange={(event) => setForm("description", event.target.value)}
               placeholder="อธิบายวัตถุประสงค์และวิธีใช้แบบฟอร์ม"
+              slotProps={{ htmlInput: { 'data-testid': 'builder-form-description-input' } }}
               multiline
               minRows={2}
             />
@@ -411,6 +413,7 @@ export default function FormBuilderCanvas({
                 slotProps={{
                   select: {
                     displayEmpty: true,
+                    SelectDisplayProps: { 'data-testid': 'builder-form-category-select' } as React.HTMLAttributes<HTMLDivElement>,
                     renderValue: (value) => {
                       const category = lookups.categories.find(
                         (item) => item.id === value,
@@ -444,6 +447,7 @@ export default function FormBuilderCanvas({
                 slotProps={{
                   select: {
                     displayEmpty: true,
+                    SelectDisplayProps: { 'data-testid': 'builder-form-department-select' } as React.HTMLAttributes<HTMLDivElement>,
                     renderValue: (value) => {
                       const department = lookups.departments.find(
                         (item) => item.id === value,
@@ -474,6 +478,7 @@ export default function FormBuilderCanvas({
                   setForm("version_name", event.target.value)
                 }
                 placeholder="เช่น ฉบับเริ่มต้น หรือ ภาคเรียนที่ 1/2569"
+                slotProps={{ htmlInput: { 'data-testid': 'builder-form-version-name-input' } }}
                 required
                 error={Boolean(errors.version_name)}
                 helperText={errors.version_name}
@@ -486,6 +491,7 @@ export default function FormBuilderCanvas({
                 setForm("version_description", event.target.value)
               }
               placeholder="ระบุสิ่งที่เพิ่ม แก้ไข หรือแตกต่างจากฉบับก่อนหน้า (ไม่บังคับ)"
+              slotProps={{ htmlInput: { 'data-testid': 'builder-form-version-description-input' } }}
               multiline
               minRows={2}
             />
@@ -507,6 +513,7 @@ export default function FormBuilderCanvas({
                   {...params}
                   label="แท็ก"
                   placeholder="เลือกแท็กเพื่อช่วยค้นหา"
+                  slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'data-testid': 'builder-form-tags-input' } }}
                 />
               )}
               renderValue={(value, getItemProps) =>
@@ -524,7 +531,7 @@ export default function FormBuilderCanvas({
               <Switch
                 checked={draft.is_private}
                 onChange={(_, checked) => setForm("is_private", checked)}
-                slotProps={{ input: { "aria-label": "เฉพาะผู้เกี่ยวข้อง" } }}
+                slotProps={{ input: { "aria-label": "เฉพาะผู้เกี่ยวข้อง", 'data-testid': 'builder-form-private-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
                 sx={{ mt: -0.5 }}
               />
               <Box sx={{ minWidth: 0 }}>
@@ -593,6 +600,7 @@ export default function FormBuilderCanvas({
               ))}
             </SortableContext>
             <ButtonBase
+              data-testid="builder-section-add-button"
               onClick={() =>
                 setForm("sections", [
                   ...draft.sections,
@@ -638,6 +646,7 @@ export default function FormBuilderCanvas({
                     label={FIELD_TYPE_META[type].label}
                     description={FIELD_TYPE_META[type].hint}
                     onAdd={() => addFieldToSection(type)}
+                    testId={`builder-palette-${type}`}
                   />
                 ))}
               </Stack>
@@ -654,6 +663,7 @@ export default function FormBuilderCanvas({
                   icon={SECTION_TEMPLATE_STYLE[template.id].icon}
                   color={SECTION_TEMPLATE_STYLE[template.id].color}
                   onAdd={() => addSectionTemplate(template.id)}
+                  testId={`builder-section-template-${template.id}-button`}
                 />
               ))}
             </Paper>

@@ -150,6 +150,8 @@ function FormFieldTemplate({
     <Box
       className={classNames}
       style={style}
+      // `id` is the RJSF field id (root_<section>_<field_code>) — stable per question.
+      data-testid={`form-question-${id}`}
       sx={[{ px: { xs: 2.5, sm: 4 }, py: { xs: 2.5, sm: 3 } }, ...(Array.isArray(questionSx) ? questionSx : [questionSx])]}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', mb: rawDescription ? 0.5 : 1.75 }}>

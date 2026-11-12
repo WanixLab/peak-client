@@ -132,6 +132,7 @@ function FormCard({ form }: { form: FormDto }) {
   return (
     <Card
       variant="outlined"
+      data-testid="forms-card"
       sx={(theme) => ({
         // Drawn like a sheet of paper: small corners and a coloured header strip.
         height: "100%",
@@ -150,6 +151,7 @@ function FormCard({ form }: { form: FormDto }) {
       <CardActionArea
         component={Link}
         href={`/form-management/forms/${form.id}`}
+        data-testid="forms-card-open-link"
         sx={{ height: "100%", alignItems: "stretch" }}
       >
         <CardContent
@@ -805,6 +807,7 @@ export default function FormListPage() {
                     variant="solid"
                     color="#ffffff"
                     fullWidth
+                    testId="forms-create"
                   />
                 </Box>
               </Stack>
@@ -942,6 +945,7 @@ export default function FormListPage() {
             ]}
             actions={
               <ViewModeToggle
+                testId="forms-view-mode"
                 value={viewMode}
                 onChange={(mode) => {
                   setViewMode(mode);
@@ -951,6 +955,7 @@ export default function FormListPage() {
             }
             onReset={resetFilters}
             active={filtersActive}
+            testId="forms"
           />
           {loading && !firstLoad && (
             <LinearProgress sx={{ mx: 1, mt: -0.5, borderRadius: 99 }} />
@@ -965,6 +970,7 @@ export default function FormListPage() {
                 variant="ghost"
                 color={ACCENT.red}
                 size="sm"
+                data-testid="forms-retry-button"
                 onClick={refresh}
               >
                 ลองใหม่
@@ -993,6 +999,7 @@ export default function FormListPage() {
               setPage(1);
             }}
             onRowClick={(row) => router.push(`/form-management/forms/${row.id}`)}
+            testId="forms-table"
             noRowsLabel={
               filtersActive
                 ? "ไม่พบแบบฟอร์มที่ตรงกับตัวกรอง"
@@ -1053,12 +1060,13 @@ export default function FormListPage() {
                   <Button
                     variant="soft"
                     color={ACCENT.violet}
+                    data-testid="forms-empty-reset-button"
                     onClick={resetFilters}
                   >
                     ล้างตัวกรอง
                   </Button>
                 ) : canManagePage ? (
-                  <CreateFormChooser variant="solid" color={ACCENT.violet} />
+                  <CreateFormChooser variant="solid" color={ACCENT.violet} testId="forms-empty-create" />
                 ) : null}
               </Stack>
             </CardContent>
@@ -1080,6 +1088,7 @@ export default function FormListPage() {
             total={total}
             // Stay where the reader is; the cards just swap in place.
             onPageChange={setPage}
+            testId="forms-pagination"
           />
         )}
       </Stack>

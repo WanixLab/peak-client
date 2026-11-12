@@ -120,6 +120,7 @@ function AddCriterionButton({
           startIcon={AddIcon}
           disabled={Boolean(blockedReason)}
           onClick={onClick}
+          data-testid="rubric-criterion-add-button"
         >
           เพิ่มหัวข้อ
         </Button>
@@ -693,6 +694,7 @@ export default function RubricWorkspace({
                     onClick={() => openRubric(null)}
                     disabled={!editable}
                     title={editable ? undefined : createLockedReason}
+                    testId="rubric-create-button"
                   >
                     สร้างชุดเกณฑ์
                   </HeaderAction>
@@ -706,6 +708,7 @@ export default function RubricWorkspace({
                     }
                     title="กลับไปหน้าแบบฟอร์ม"
                     label="กลับไปหน้าแบบฟอร์ม"
+                    testId="rubric-back-button"
                   />
                 )}
               </HeaderActionGroup>
@@ -750,6 +753,7 @@ export default function RubricWorkspace({
                     inputLabel: { shrink: true },
                     select: {
                       displayEmpty: true,
+                      SelectDisplayProps: { 'data-testid': 'rubric-form-select' } as React.HTMLAttributes<HTMLDivElement>,
                     },
                   }}
                   disabled={!forms.length}
@@ -775,6 +779,7 @@ export default function RubricWorkspace({
                     inputLabel: { shrink: true },
                     select: {
                       displayEmpty: true,
+                      SelectDisplayProps: { 'data-testid': 'rubric-version-select' } as React.HTMLAttributes<HTMLDivElement>,
                     },
                   }}
                   disabled={!form?.versions.length}
@@ -819,6 +824,7 @@ export default function RubricWorkspace({
                 variant="ghost"
                 color={ACCENT.red}
                 size="sm"
+                data-testid="rubric-retry-button"
                 onClick={() => void refresh()}
               >
                 ลองใหม่
@@ -961,6 +967,7 @@ export default function RubricWorkspace({
                             size="md"
                             color={ACCENT.violet}
                             startIcon={AddIcon}
+                            data-testid="rubric-list-add-button"
                             onClick={() => openRubric(null)}
                           />
                         </Tooltip>
@@ -1002,6 +1009,7 @@ export default function RubricWorkspace({
                               sx={selectableCard(active)}
                             >
                               <CardActionArea
+                                data-testid="rubric-list-item"
                                 onClick={() => setRubricId(item.id)}
                                 sx={{
                                   px: 1.75,
@@ -1113,6 +1121,7 @@ export default function RubricWorkspace({
                               variant="soft"
                               color={ACCENT.violet}
                               startIcon={AddIcon}
+                              data-testid="rubric-list-empty-add-button"
                               onClick={() => openRubric(null)}
                             >
                               สร้างชุดเกณฑ์แรก
@@ -1216,6 +1225,7 @@ export default function RubricWorkspace({
                                   size="md"
                                   color={ACCENT.amber}
                                   startIcon={EditIcon}
+                                  data-testid="rubric-edit-button"
                                   onClick={() => openRubric(selected)}
                                 />
                               </Tooltip>
@@ -1226,6 +1236,7 @@ export default function RubricWorkspace({
                                   size="md"
                                   color={ACCENT.red}
                                   startIcon={DeleteIcon}
+                                  data-testid="rubric-delete-button"
                                   onClick={() =>
                                     void confirmDelete(
                                       "ลบชุดเกณฑ์นี้?",
@@ -1322,6 +1333,7 @@ export default function RubricWorkspace({
                                   color={ACCENT.slate}
                                   size="sm"
                                   startIcon={AutoFixIcon}
+                                  data-testid="rubric-distribute-weights-button"
                                   onClick={() => void distribute()}
                                 >
                                   แบ่งน้ำหนักเท่ากัน
@@ -1334,6 +1346,7 @@ export default function RubricWorkspace({
                                     color={ACCENT.slate}
                                     size="sm"
                                     startIcon={AutoFixIcon}
+                                    data-testid="rubric-generate-criteria-button"
                                     onClick={() => void generateCriteria()}
                                   >
                                     สร้างจากคำถามทั้งหมด
@@ -1367,6 +1380,7 @@ export default function RubricWorkspace({
                               return (
                                 <Card
                                   key={criterion.id}
+                                  data-testid="rubric-criterion-card"
                                   variant="outlined"
                                   sx={criterionCardSx}
                                 >
@@ -1471,6 +1485,7 @@ export default function RubricWorkspace({
                                                     size="md"
                                                     color={ACCENT.cyan}
                                                     startIcon={TuneIcon}
+                                                    data-testid="rubric-criterion-scoring-button"
                                                     onClick={() =>
                                                       setScoringCriterion(
                                                         criterion,
@@ -1486,6 +1501,7 @@ export default function RubricWorkspace({
                                                 size="md"
                                                 color={ACCENT.amber}
                                                 startIcon={EditIcon}
+                                                data-testid="rubric-criterion-edit-button"
                                                 onClick={() =>
                                                   openCriterion(criterion)
                                                 }
@@ -1498,6 +1514,7 @@ export default function RubricWorkspace({
                                                 size="md"
                                                 color={ACCENT.red}
                                                 startIcon={DeleteIcon}
+                                                data-testid="rubric-criterion-delete-button"
                                                 onClick={() =>
                                                   void confirmDelete(
                                                     "ลบหัวข้อเกณฑ์?",
@@ -1563,6 +1580,7 @@ export default function RubricWorkspace({
                                                 color={ACCENT.violet}
                                                 size="sm"
                                                 startIcon={AddIcon}
+                                                data-testid="rubric-level-add-button"
                                                 onClick={() =>
                                                   openLevel(criterion, null)
                                                 }
@@ -1577,6 +1595,7 @@ export default function RubricWorkspace({
                                                 (level) => (
                                                   <Box
                                                     key={level.id}
+                                                    data-testid="rubric-level-row"
                                                     sx={{
                                                       display: "flex",
                                                       alignItems: "center",
@@ -1635,6 +1654,7 @@ export default function RubricWorkspace({
                                                           size="md"
                                                           color={ACCENT.amber}
                                                           startIcon={EditIcon}
+                                                          data-testid="rubric-level-edit-button"
                                                           onClick={() =>
                                                             openLevel(
                                                               criterion,
@@ -1648,6 +1668,7 @@ export default function RubricWorkspace({
                                                           size="md"
                                                           color={ACCENT.red}
                                                           startIcon={DeleteIcon}
+                                                          data-testid="rubric-level-delete-button"
                                                           onClick={() =>
                                                             void confirmDelete(
                                                               "ลบระดับคะแนน?",
@@ -1688,6 +1709,7 @@ export default function RubricWorkspace({
                                                         color={ACCENT.violet}
                                                         size="sm"
                                                         startIcon={AutoFixIcon}
+                                                        data-testid="rubric-level-template-button"
                                                         onClick={() =>
                                                           void applyLevelTemplate(
                                                             criterion,
@@ -1784,6 +1806,7 @@ export default function RubricWorkspace({
                             variant="solid"
                             color={ACCENT.violet}
                             startIcon={AddIcon}
+                            data-testid="rubric-empty-add-button"
                             onClick={() => openRubric(null)}
                           >
                             สร้างชุดเกณฑ์แรก

@@ -167,6 +167,7 @@ function TemplateCard({
     <Card
       variant="outlined"
       // The whole card opens the template detail; its buttons stop the click.
+      data-testid="templates-card"
       onClick={() => router.push(`/form-management/forms/${template.id}`)}
       sx={(theme) => ({
         // Same paper sheet as the form list cards.
@@ -355,6 +356,7 @@ function TemplateCard({
             variant="soft"
             color={ACCENT.indigo}
             startIcon={VisibilityOutlinedIcon}
+            data-testid="templates-card-preview-button"
             onClick={onPreview}
             disabled={!latest}
           >
@@ -366,6 +368,7 @@ function TemplateCard({
               variant="solid"
               color={ACCENT.indigo}
               startIcon={ContentCopyRoundedIcon}
+              data-testid="templates-card-use-button"
               onClick={onUse}
               disabled={!ready || archived}
             >
@@ -654,6 +657,7 @@ export default function TemplateLibraryPage() {
                     color="#ffffff"
                     startIcon={AddRoundedIcon}
                     fullWidth
+                    data-testid="templates-add-button"
                   >
                     สร้างแม่แบบใหม่
                   </Button>
@@ -766,6 +770,7 @@ export default function TemplateLibraryPage() {
             ]}
             actions={
               <ViewModeToggle
+                testId="templates-view-mode"
                 value={viewMode}
                 onChange={(mode) => {
                   setViewMode(mode);
@@ -775,6 +780,7 @@ export default function TemplateLibraryPage() {
             }
             onReset={resetFilters}
             active={filtersActive}
+            testId="templates"
           />
           {loading && !firstLoad && (
             <LinearProgress sx={{ mx: 1, mt: -0.5, borderRadius: 99 }} />
@@ -789,6 +795,7 @@ export default function TemplateLibraryPage() {
                 variant="ghost"
                 color={ACCENT.red}
                 size="sm"
+                data-testid="templates-retry-button"
                 onClick={refresh}
               >
                 ลองใหม่
@@ -818,6 +825,7 @@ export default function TemplateLibraryPage() {
               filtersActive ? "ไม่พบแม่แบบที่ตรงกับตัวกรอง" : "ยังไม่มีแม่แบบ"
             }
             actionsWidth={110}
+            testId="templates-table"
             renderActions={(row) => (
               <Stack direction="row" spacing={0.5}>
                 <Tooltip title="ดูตัวอย่าง">
@@ -827,6 +835,7 @@ export default function TemplateLibraryPage() {
                       iconOnly
                       color={ACCENT.indigo}
                       startIcon={VisibilityOutlinedIcon}
+                      data-testid="templates-row-preview-button"
                       onClick={() => void openPreview(row)}
                       disabled={!latestPreviewVersion(row)}
                     />
@@ -840,6 +849,7 @@ export default function TemplateLibraryPage() {
                         iconOnly
                         color={ACCENT.indigo}
                         startIcon={ContentCopyRoundedIcon}
+                        data-testid="templates-row-use-button"
                         onClick={() => openUseDialog(row)}
                         disabled={
                           !activeVersions(row).length ||
@@ -906,6 +916,7 @@ export default function TemplateLibraryPage() {
                   <Button
                     variant="soft"
                     color={ACCENT.indigo}
+                    data-testid="templates-empty-reset-button"
                     onClick={resetFilters}
                   >
                     ล้างตัวกรอง
@@ -920,6 +931,7 @@ export default function TemplateLibraryPage() {
                       variant="solid"
                       color={ACCENT.indigo}
                       startIcon={AddRoundedIcon}
+                      data-testid="templates-empty-add-button"
                     >
                       สร้างแม่แบบแรก
                     </Button>
@@ -952,6 +964,7 @@ export default function TemplateLibraryPage() {
               setPage(nextPage);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
+            testId="templates-pagination"
           />
         )}
       </Stack>
@@ -961,6 +974,7 @@ export default function TemplateLibraryPage() {
         onClose={() => setPreviewTarget(null)}
         fullWidth
         maxWidth="lg"
+        data-testid="templates-preview-dialog"
       >
         <DialogTitle sx={{ fontWeight: 600 }}>
           ตัวอย่างแม่แบบ
@@ -996,6 +1010,7 @@ export default function TemplateLibraryPage() {
           <Button
             variant="solid"
             color={ACCENT.slate}
+            data-testid="templates-preview-close-button"
             onClick={() => setPreviewTarget(null)}
           >
             ปิด
@@ -1008,6 +1023,7 @@ export default function TemplateLibraryPage() {
                 variant="solid"
                 color={ACCENT.green}
                 startIcon={ContentCopyRoundedIcon}
+                data-testid="templates-preview-use-button"
                 onClick={() => {
                   const target = previewTarget;
                   setPreviewTarget(null);
@@ -1025,6 +1041,7 @@ export default function TemplateLibraryPage() {
         onClose={instantiating ? undefined : () => setUseTarget(null)}
         fullWidth
         maxWidth="sm"
+        data-testid="templates-use-dialog"
       >
         <DialogTitle sx={{ fontWeight: 600 }}>
           สร้างแบบฟอร์มจากแม่แบบ
@@ -1061,6 +1078,7 @@ export default function TemplateLibraryPage() {
                 label="Version ต้นฉบับ"
                 value={sourceVersionId}
                 onChange={(event) => setSourceVersionId(event.target.value)}
+                slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'templates-use-version-select' } as React.HTMLAttributes<HTMLDivElement> } }}
                 required
                 error={Boolean(useErrors.sourceVersionId)}
                 helperText={useErrors.sourceVersionId}
@@ -1079,7 +1097,7 @@ export default function TemplateLibraryPage() {
                 value={formName}
                 onChange={(event) => setFormName(event.target.value)}
                 placeholder="เช่น แบบประเมินผลการทำงานกลุ่ม ภาคเรียน 1/2569"
-                slotProps={{ htmlInput: { maxLength: 500 } }}
+                slotProps={{ htmlInput: { maxLength: 500, 'data-testid': 'templates-use-name-input' } }}
                 required
                 error={Boolean(useErrors.formName)}
                 helperText={useErrors.formName}
@@ -1089,6 +1107,7 @@ export default function TemplateLibraryPage() {
                 value={formDescription}
                 onChange={(event) => setFormDescription(event.target.value)}
                 placeholder="อธิบายวัตถุประสงค์ของแบบฟอร์มใหม่"
+                slotProps={{ htmlInput: { 'data-testid': 'templates-use-description-input' } }}
                 multiline
                 minRows={3}
               />
@@ -1097,6 +1116,7 @@ export default function TemplateLibraryPage() {
                   <Switch
                     checked={isPrivate}
                     onChange={(_, checked) => setIsPrivate(checked)}
+                    slotProps={{ input: { 'data-testid': 'templates-use-private-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
                   />
                 }
                 label={
@@ -1117,6 +1137,7 @@ export default function TemplateLibraryPage() {
           <Button
             variant="solid"
             color={ACCENT.red}
+            data-testid="templates-use-cancel-button"
             onClick={() => setUseTarget(null)}
             disabled={instantiating}
           >
@@ -1127,6 +1148,7 @@ export default function TemplateLibraryPage() {
             color={ACCENT.green}
             startIcon={ContentCopyRoundedIcon}
             loading={instantiating}
+            data-testid="templates-use-confirm-button"
             onClick={() => void handleInstantiate()}
           >
             สร้างและแก้ไขต่อ

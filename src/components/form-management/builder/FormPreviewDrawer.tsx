@@ -31,6 +31,7 @@ export default function FormPreviewDrawer({ open, draft, rubrics = [], onClose }
       anchor="right"
       open={open}
       onClose={onClose}
+      data-testid="form-preview-drawer"
       slotProps={{
         paper: {
           sx: {
@@ -78,6 +79,7 @@ export default function FormPreviewDrawer({ open, draft, rubrics = [], onClose }
                 size="small"
                 color="inherit"
                 startIcon={<RestartAltRoundedIcon fontSize="small" />}
+                data-testid="form-preview-reset-button"
                 onClick={() => { setFormData({}); setLevels({}); }}
                 sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'inline-flex' } }}
               >
@@ -85,7 +87,7 @@ export default function FormPreviewDrawer({ open, draft, rubrics = [], onClose }
               </Button>
             </Tooltip>
           )}
-          <IconButton size="small" onClick={onClose} aria-label="ปิดตัวอย่าง"><CloseIcon fontSize="small" /></IconButton>
+          <IconButton size="small" onClick={onClose} aria-label="ปิดตัวอย่าง" data-testid="form-preview-close-button"><CloseIcon fontSize="small" /></IconButton>
         </Stack>
 
         <FormRenderer
@@ -102,6 +104,7 @@ export default function FormPreviewDrawer({ open, draft, rubrics = [], onClose }
                       key={item.id}
                       label={item.name}
                       variant={item.id === rubric.id ? 'solid' : 'outlined'}
+                      data-testid="form-preview-rubric-chip"
                       onClick={() => setRubricId(item.id)}
                     />
                   ))}

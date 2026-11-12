@@ -12,16 +12,20 @@ export default function QuickTemplateCard({
   icon: Icon,
   color,
   onAdd,
+  testId,
 }: {
   label: string;
   description: string;
   icon: SvgIconComponent;
   color: string;
   onAdd: () => void;
+  /** `data-testid` of the card button for Playwright. */
+  testId?: string;
 }) {
   return (
     <ButtonBase
       onClick={onAdd}
+      data-testid={testId}
       sx={{
         width: "100%",
         display: "block",

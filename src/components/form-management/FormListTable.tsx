@@ -36,6 +36,7 @@ export default function FormListTable({
   onPageSizeChange,
   sortModel,
   onSortModelChange,
+  testId,
 }: {
   rows: FormDto[];
   total: number;
@@ -51,6 +52,8 @@ export default function FormListTable({
   /** การเรียงจากหัวคอลัมน์ (เรียงที่ server) — ไม่ส่ง = กดเรียงไม่ได้ */
   sortModel?: GridSortModel;
   onSortModelChange?: (model: GridSortModel) => void;
+  /** `data-testid` of the grid root for Playwright. */
+  testId?: string;
 }) {
   const offset = (page - 1) * pageSize;
   const columns = React.useMemo<GridColDef<FormDto>[]>(() => {
@@ -186,6 +189,7 @@ export default function FormListTable({
         }}
         onRowClick={onRowClick ? ({ row }) => onRowClick(row) : undefined}
         noRowsLabel={noRowsLabel}
+        testId={testId}
         sx={onRowClick ? { "& .MuiDataGrid-row": { cursor: "pointer" } } : undefined}
       />
     </Card>

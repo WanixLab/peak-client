@@ -73,6 +73,7 @@ export default function SortableField({
     <Card
       ref={setNodeRef}
       variant="outlined"
+      data-testid="builder-field"
       onClick={onSelect}
       sx={(theme) => ({
         transform: CSS.Transform.toString(transform),
@@ -94,6 +95,7 @@ export default function SortableField({
           {...listeners}
           onClick={(event) => event.stopPropagation()}
           aria-label="ลากเพื่อเรียงคำถาม"
+          data-testid="builder-field-drag-handle"
           sx={{ display: "flex", p: 0.5, borderRadius: 1, color: "text.disabled", cursor: "grab", touchAction: "none", "&:hover": { bgcolor: "action.hover" } }}
         >
           <DragIndicatorIcon fontSize="small" />
@@ -122,6 +124,7 @@ export default function SortableField({
               event.stopPropagation();
               onDuplicate();
             }}
+            data-testid="builder-field-duplicate-button"
           >
             <ContentCopyOutlinedIcon fontSize="small" />
           </IconButton>
@@ -133,6 +136,7 @@ export default function SortableField({
               event.stopPropagation();
               onDelete();
             }}
+            data-testid="builder-field-delete-button"
             sx={{ "&:hover": { color: "error.main" } }}
           >
             <DeleteOutlineIcon fontSize="small" />
@@ -153,6 +157,7 @@ export default function SortableField({
               value={field.label}
               onChange={(event) => onUpdate({ label: event.target.value })}
               placeholder="พิมพ์คำถามที่ต้องการประเมิน"
+              slotProps={{ htmlInput: { 'data-testid': 'builder-field-label-input' } }}
               fullWidth
               required
             />
@@ -163,6 +168,7 @@ export default function SortableField({
               onChange={(event) =>
                 onTypeChange(event.target.value as FormFieldType)
               }
+              slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'builder-field-type-select' } as React.HTMLAttributes<HTMLDivElement> } }}
               fullWidth
             >
               {selectableFieldTypes.map((type) => (
@@ -178,6 +184,7 @@ export default function SortableField({
             value={field.description}
             onChange={(event) => onUpdate({ description: event.target.value })}
             placeholder="อธิบายรายละเอียดหรือแนวทางการตอบ (ไม่บังคับ)"
+            slotProps={{ htmlInput: { 'data-testid': 'builder-field-description-input' } }}
             fullWidth
           />
 
@@ -191,6 +198,7 @@ export default function SortableField({
                   onUpdate({ placeholder: event.target.value })
                 }
                 placeholder="เช่น ระบุความคิดเห็นหรือหลักฐานประกอบ"
+                slotProps={{ htmlInput: { 'data-testid': 'builder-field-placeholder-input' } }}
                 fullWidth
               />
             )}
@@ -208,7 +216,7 @@ export default function SortableField({
                     : undefined,
                 })
               }
-              slotProps={{ htmlInput: { min: 1 } }}
+              slotProps={{ htmlInput: { min: 1, 'data-testid': 'builder-field-max-length-input' } }}
               sx={{ maxWidth: 260 }}
             />
           )}
@@ -219,6 +227,7 @@ export default function SortableField({
                 type="number"
                 label="ค่าต่ำสุด"
                 value={field.min_value ?? ""}
+                slotProps={{ htmlInput: { 'data-testid': 'builder-field-min-value-input' } }}
                 placeholder="เช่น 0"
                 onChange={(event) =>
                   onUpdate(withNumericSettings(field, {
@@ -232,6 +241,7 @@ export default function SortableField({
                 type="number"
                 label="ค่าสูงสุด"
                 value={field.max_value ?? ""}
+                slotProps={{ htmlInput: { 'data-testid': 'builder-field-max-value-input' } }}
                 placeholder="เช่น 100"
                 onChange={(event) =>
                   onUpdate(withNumericSettings(field, {
@@ -251,6 +261,7 @@ export default function SortableField({
                 label="จำนวนดาว"
                 value={field.max_value ?? 5}
                 onChange={(event) => onUpdate(withNumericSettings(field, { max_value: Number(event.target.value) }))}
+                slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'builder-field-star-count-select' } as React.HTMLAttributes<HTMLDivElement> } }}
                 sx={{ minWidth: 160 }}
               >
                 {[3, 4, 5, 6, 7, 8, 9, 10].map((count) => (
@@ -262,6 +273,7 @@ export default function SortableField({
                   <Switch
                     checked={field.step === 0.5}
                     onChange={(_, checked) => onUpdate(withNumericSettings(field, { step: checked ? 0.5 : 1 }))}
+                    slotProps={{ input: { 'data-testid': 'builder-field-half-star-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
                   />
                 }
                 label="ให้ครึ่งดาวได้"
@@ -286,7 +298,7 @@ export default function SortableField({
                   placeholder="เช่น 0"
                   onChange={(event) => onUpdate(withNumericSettings(field, { min_value: toInteger(event.target.value) }))}
                   error={invalid || field.min_value === undefined}
-                  slotProps={{ htmlInput: { step: 1, inputMode: "numeric" } }}
+                  slotProps={{ htmlInput: { step: 1, inputMode: "numeric", 'data-testid': 'builder-field-scale-min-input' } }}
                   sx={{ maxWidth: { sm: 180 } }}
                 />
                 <TextField
@@ -298,7 +310,7 @@ export default function SortableField({
                   onChange={(event) => onUpdate(withNumericSettings(field, { max_value: toInteger(event.target.value) }))}
                   error={invalid || field.max_value === undefined}
                   helperText={invalid ? "ค่าสูงสุดต้องมากกว่าค่าเริ่มต้น" : undefined}
-                  slotProps={{ htmlInput: { step: 1, inputMode: "numeric" } }}
+                  slotProps={{ htmlInput: { step: 1, inputMode: "numeric", 'data-testid': 'builder-field-scale-max-input' } }}
                   sx={{ maxWidth: { sm: 180 } }}
                 />
               </Stack>
@@ -323,6 +335,7 @@ export default function SortableField({
                   color={ACCENT.violet}
                   startIcon={AddIcon}
                   size="sm"
+                  data-testid="builder-field-option-add-button"
                   onClick={onAddOption}
                 >
                   เพิ่มตัวเลือก
@@ -358,6 +371,7 @@ export default function SortableField({
                   <Switch
                     checked={field.scoring.enabled}
                     onChange={(_, enabled) => onUpdate(withScoring(field, enabled))}
+                    slotProps={{ input: { 'data-testid': 'builder-field-scoring-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
                   />
                 </Stack>
               </Stack>
@@ -375,6 +389,7 @@ export default function SortableField({
                 <Switch
                   checked={field.is_read_only}
                   onChange={(_, checked) => onUpdate({ is_read_only: checked })}
+                  slotProps={{ input: { 'data-testid': 'builder-field-read-only-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
                 />
               }
               label="อ่านอย่างเดียว"
@@ -384,6 +399,7 @@ export default function SortableField({
                 <Switch
                   checked={field.is_required}
                   onChange={(_, checked) => onUpdate({ is_required: checked })}
+                  slotProps={{ input: { 'data-testid': 'builder-field-required-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
                 />
               }
               label="จำเป็นต้องตอบ"
