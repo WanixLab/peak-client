@@ -286,6 +286,7 @@ export default function GroupPermissionPage() {
             <Tooltip title="เพิ่มคน">
               <IconButton
                 size="small"
+                data-testid="group-permissions-row-members-button"
                 onClick={() => void openMembers(params.row)}
                 sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}
               >
@@ -295,6 +296,7 @@ export default function GroupPermissionPage() {
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
+                data-testid="group-permissions-row-edit-button"
                 onClick={() => goEdit(params.row.id)}
                 sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.08) } }}
               >
@@ -304,6 +306,7 @@ export default function GroupPermissionPage() {
             <Tooltip title="ลบ">
               <IconButton
                 size="small"
+                data-testid="group-permissions-row-delete-button"
                 onClick={() => requestDelete(params.row)}
                 sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha('#ef4444', 0.08) } }}
               >
@@ -330,7 +333,7 @@ export default function GroupPermissionPage() {
             ? 'ดูกลุ่มสิทธิ์ เมนู สมาชิก และขอบเขตการมองเห็น (สิทธิ์ดูอย่างเดียว)'
             : 'กำหนดกลุ่มสิทธิ์ — เมนูที่เข้าถึงได้ สมาชิกในกลุ่ม และขอบเขตคณะ/สาขาที่มองเห็น'}
           actions={canManage ? (
-            <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={goAdd} fullWidth>
+            <Button variant="solid" color="#ffffff" startIcon={AddIcon} data-testid="group-permissions-add-button" onClick={goAdd} fullWidth>
               เพิ่มกลุ่มสิทธิ์
             </Button>
           ) : undefined}
@@ -342,6 +345,7 @@ export default function GroupPermissionPage() {
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อกลุ่มสิทธิ์…' }}
         active={search.trim() !== ''}
         onReset={() => setSearch('')}
+        testId="group-permissions"
       />
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 1, sm: 1.5 } })}>
@@ -359,10 +363,11 @@ export default function GroupPermissionPage() {
           onPaginationModelChange={setPagination}
           columnHeaderHeight={64}
           noRowsLabel="ไม่พบกลุ่มสิทธิ์"
+          testId="group-permissions-table"
         />
       </Card>
 
-      <Dialog open={Boolean(memberTarget)} onClose={closeMembers} maxWidth="lg" fullWidth>
+      <Dialog open={Boolean(memberTarget)} onClose={closeMembers} maxWidth="lg" fullWidth data-testid="group-permissions-members-dialog">
         <DialogTitle>
           เพิ่มสมาชิก
           {memberTarget && (
@@ -387,10 +392,10 @@ export default function GroupPermissionPage() {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button variant="solid" color={ACCENT.red} onClick={closeMembers} disabled={saving}>
+          <Button variant="solid" color={ACCENT.red} data-testid="group-permissions-members-cancel-button" onClick={closeMembers} disabled={saving}>
             ยกเลิก
           </Button>
-          <Button variant="solid" color={ACCENT.green} onClick={saveMembers} disabled={saving || memberIds == null}>
+          <Button variant="solid" color={ACCENT.green} data-testid="group-permissions-members-save-button" onClick={saveMembers} disabled={saving || memberIds == null}>
             บันทึก
           </Button>
         </DialogActions>

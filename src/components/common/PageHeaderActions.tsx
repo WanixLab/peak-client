@@ -65,6 +65,8 @@ interface ActionBase {
   disabled?: boolean;
   loading?: boolean;
   onClick?: (event: React.MouseEvent<HTMLElement>) => void;
+  /** `data-testid` of the button for Playwright. */
+  testId?: string;
 }
 
 /** Icon-only tool button with a tooltip. */
@@ -81,6 +83,7 @@ export function HeaderIconAction({ title, ...props }: ActionBase & { title: stri
           loading={props.loading}
           onClick={props.onClick}
           startIcon={props.icon}
+          data-testid={props.testId}
         />
       </LinkOrSpan>
     </Tooltip>
@@ -134,6 +137,7 @@ export function HeaderAction({
         loading={props.loading}
         onClick={props.onClick}
         startIcon={props.icon}
+        data-testid={props.testId}
       >
         {children}
       </Button>
@@ -148,16 +152,21 @@ export interface HeaderMenuItem {
   onClick: () => void;
   danger?: boolean;
   disabled?: boolean;
+  /** `data-testid` of the menu item for Playwright. */
+  testId?: string;
 }
 
 /** "More" menu for rare and destructive commands; danger items sit last, in red. */
 export function HeaderMoreMenu({
   items,
   title = 'คำสั่งเพิ่มเติม',
+  testId,
 }: {
   /** Falsy entries are skipped, so callers can write `cond && {...}`. */
   items: (HeaderMenuItem | false | null | undefined)[];
   title?: string;
+  /** `data-testid` of the "more" button for Playwright. */
+  testId?: string;
 }) {
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const visible = items.filter((item): item is HeaderMenuItem => Boolean(item));
@@ -171,6 +180,7 @@ export function HeaderMoreMenu({
       <MenuItem
         key={item.label}
         disabled={item.disabled}
+        data-testid={item.testId}
         onClick={() => {
           setAnchor(null);
           item.onClick();
@@ -191,6 +201,7 @@ export function HeaderMoreMenu({
         title={title}
         icon={MoreHorizRoundedIcon}
         onClick={(event) => setAnchor(event.currentTarget)}
+        testId={testId}
       />
       <Menu
         anchorEl={anchor}
@@ -215,9 +226,12 @@ export function HeaderBackAction({
   label,
   onClick,
   disabled,
+  testId,
 }: {
   href?: string;
   title?: string;
+  /** `data-testid` of the button for Playwright. */
+  testId?: string;
   /** Use instead of `href` when leaving needs a guard (e.g. unsaved changes). */
   onClick?: () => void;
   disabled?: boolean;
@@ -228,11 +242,11 @@ export function HeaderBackAction({
     <>
       <Box sx={{ display: { xs: 'none', sm: 'block' }, width: '1px', height: 24, mx: 0.25, bgcolor: alpha('#fff', 0.25) }} />
       {label ? (
-        <HeaderAction intent="back" icon={ArrowBackRoundedIcon} href={href} onClick={onClick} disabled={disabled} title={title}>
+        <HeaderAction intent="back" icon={ArrowBackRoundedIcon} href={href} onClick={onClick} disabled={disabled} title={title} testId={testId}>
           {label}
         </HeaderAction>
       ) : (
-        <HeaderIconAction title={title} icon={ArrowBackRoundedIcon} href={href} onClick={onClick} disabled={disabled} />
+        <HeaderIconAction title={title} icon={ArrowBackRoundedIcon} href={href} onClick={onClick} disabled={disabled} testId={testId} />
       )}
     </>
   );

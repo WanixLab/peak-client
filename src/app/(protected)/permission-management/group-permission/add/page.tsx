@@ -120,7 +120,7 @@ export default function AddGroupPermissionPage() {
         title="เพิ่มกลุ่มสิทธิ์"
         description="กำหนดชื่อกลุ่ม เมนูที่เข้าถึงได้ สมาชิก และขอบเขตคณะ/สาขา"
         actions={
-          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave}>
+          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} data-testid="group-add-back-button" onClick={leave}>
             กลับหน้ารายการกลุ่มสิทธิ์
           </Button>
         }
@@ -165,13 +165,13 @@ export default function AddGroupPermissionPage() {
           />
 
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} onClick={leave} disabled={saving}>
+            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} data-testid="group-add-cancel-button" onClick={leave} disabled={saving}>
               ยกเลิก
             </Button>
-            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} onClick={submit(handleSaveDraft)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} data-testid="group-add-save-draft-button" onClick={submit(handleSaveDraft)} disabled={saving}>
               บันทึกฉบับร่าง
             </Button>
-            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} onClick={submit(handleSubmit)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} data-testid="group-add-save-button" onClick={submit(handleSubmit)} disabled={saving}>
               บันทึกและใช้งาน
             </Button>
           </Stack>

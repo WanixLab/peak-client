@@ -567,7 +567,7 @@ export default function FormDetailPage() {
           href="/form-management/forms"
           sx={{ textDecoration: "none", alignSelf: "flex-start" }}
         >
-          <Button variant="soft" startIcon={ArrowBackRoundedIcon}>
+          <Button variant="soft" startIcon={ArrowBackRoundedIcon} data-testid="form-detail-not-found-back-button">
             กลับหน้ารายการ
           </Button>
         </Box>
@@ -681,6 +681,7 @@ export default function FormDetailPage() {
               icon={VisibilityOutlinedIcon}
               disabled={!previewDraft}
               onClick={() => setPreviewOpen(true)}
+              testId="form-detail-preview-button"
             >
               ดูตัวอย่าง
             </HeaderAction>
@@ -690,6 +691,7 @@ export default function FormDetailPage() {
                 icon={ArchiveOutlinedIcon}
                 loading={lifecycleAction === "archive"}
                 onClick={() => void handleArchive()}
+                testId="form-detail-archive-button"
               >
                 เก็บถาวร
               </HeaderAction>
@@ -701,6 +703,7 @@ export default function FormDetailPage() {
                   icon={RestoreOutlinedIcon}
                   loading={lifecycleAction === "restore"}
                   onClick={() => void handleRestore()}
+                  testId="form-detail-restore-button"
                 >
                   นำกลับมาใช้
                 </HeaderAction>
@@ -711,6 +714,7 @@ export default function FormDetailPage() {
                     icon={EditOutlinedIcon}
                     href={editHref(draftVersion.id)}
                     title={`แก้ไขฉบับร่าง v${draftVersion.version_no}`}
+                    testId="form-detail-edit-draft-button"
                   >
                     แก้ไข v{draftVersion.version_no}
                   </HeaderAction>
@@ -720,6 +724,7 @@ export default function FormDetailPage() {
                     loading={publishingVersionId === draftVersion.id}
                     onClick={() => void handlePublishVersion(draftVersion.id)}
                     title="ตรวจสอบความครบถ้วนแล้วเผยแพร่ฉบับร่าง"
+                    testId="form-detail-publish-button"
                   >
                     เผยแพร่
                   </HeaderAction>
@@ -729,11 +734,12 @@ export default function FormDetailPage() {
                   intent="create"
                   icon={AddRoundedIcon}
                   onClick={openNewVersionDialog}
+                  testId="form-detail-new-version-button"
                 >
                   เวอร์ชันใหม่
                 </HeaderAction>
               ))}
-            <HeaderBackAction href={listHref} label="กลับหน้ารายการ" />
+            <HeaderBackAction href={listHref} label="กลับหน้ารายการ" testId="form-detail-back-button" />
           </HeaderActionGroup>
         }
       />
@@ -896,6 +902,7 @@ export default function FormDetailPage() {
                       <Button
                         variant="soft"
                         size="sm"
+                        data-testid="form-detail-readiness-retry-button"
                         onClick={() => setReadinessKey((value) => value + 1)}
                       >
                         ลองอีกครั้ง
@@ -993,6 +1000,7 @@ export default function FormDetailPage() {
                       role="button"
                       tabIndex={0}
                       aria-pressed={version?.id === item.id}
+                      data-testid="form-detail-version-item"
                       onClick={() => showVersionPreview(item.id)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {
@@ -1055,6 +1063,7 @@ export default function FormDetailPage() {
                         iconOnly
                         startIcon={MoreHorizRoundedIcon}
                         aria-label={`คำสั่งของ v${item.version_no}`}
+                        data-testid="form-detail-version-menu-button"
                         onClick={(event) => {
                           event.stopPropagation();
                           setVersionMenu({
@@ -1097,10 +1106,12 @@ export default function FormDetailPage() {
         anchorEl={versionMenu?.anchor ?? null}
         open={Boolean(versionMenu)}
         onClose={() => setVersionMenu(null)}
+        data-testid="form-detail-version-menu"
       >
         {menuVersion && [
           <MenuItem
             key="preview"
+            data-testid="form-detail-version-menu-preview-item"
             onClick={() => {
               setVersionMenu(null);
               openPreview(menuVersion.id);
@@ -1114,6 +1125,7 @@ export default function FormDetailPage() {
           canManageRecord && !menuVersion.published_at && (
             <MenuItem
               key="edit"
+              data-testid="form-detail-version-menu-edit-item"
               component={Link}
               href={editHref(menuVersion.id)}
             >
@@ -1129,6 +1141,7 @@ export default function FormDetailPage() {
             isLiveVersion(menuVersion) && (
               <MenuItem
                 key="deactivate"
+                data-testid="form-detail-version-menu-deactivate-item"
                 sx={{ color: "error.main" }}
                 onClick={() => {
                   setVersionMenu(null);
@@ -1147,6 +1160,7 @@ export default function FormDetailPage() {
             menuVersion.statuses?.code === INACTIVE_STATUS_CODE && (
               <MenuItem
                 key="reactivate"
+                data-testid="form-detail-version-menu-reactivate-item"
                 onClick={() => {
                   setVersionMenu(null);
                   void handleReactivateVersion(menuVersion.id);
@@ -1176,6 +1190,7 @@ export default function FormDetailPage() {
         onClose={creatingVersion ? undefined : () => setCreateDialogOpen(false)}
         fullWidth
         maxWidth="sm"
+        data-testid="form-detail-new-version-dialog"
       >
         <DialogTitle sx={{ fontWeight: 600 }}>สร้าง Version ใหม่</DialogTitle>
         <DialogContent dividers>
@@ -1211,6 +1226,7 @@ export default function FormDetailPage() {
               label="คัดลอกโครงสร้างจาก"
               value={sourceVersionId}
               onChange={(event) => setSourceVersionId(event.target.value)}
+              slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'form-detail-new-version-source-select' } as React.HTMLAttributes<HTMLDivElement> } }}
               required
               error={Boolean(versionErrors.sourceVersionId)}
               helperText={versionErrors.sourceVersionId}
@@ -1228,7 +1244,7 @@ export default function FormDetailPage() {
               value={versionName}
               onChange={(event) => setVersionName(event.target.value)}
               placeholder="เช่น ปรับเกณฑ์คะแนน ภาคเรียน 1/2569"
-              slotProps={{ htmlInput: { maxLength: 500 } }}
+              slotProps={{ htmlInput: { maxLength: 500, 'data-testid': 'form-detail-new-version-name-input' } }}
               required
               error={Boolean(versionErrors.versionName)}
               helperText={versionErrors.versionName}
@@ -1239,6 +1255,7 @@ export default function FormDetailPage() {
               value={changeSummary}
               onChange={(event) => setChangeSummary(event.target.value)}
               placeholder="เช่น ปรับน้ำหนักคะแนนและเพิ่มหัวข้อความคิดเห็น"
+              slotProps={{ htmlInput: { 'data-testid': 'form-detail-new-version-summary-input' } }}
               multiline
               minRows={3}
             />
@@ -1248,6 +1265,7 @@ export default function FormDetailPage() {
           <Button
             variant="ghost"
             color={ACCENT.slate}
+            data-testid="form-detail-new-version-cancel-button"
             onClick={() => setCreateDialogOpen(false)}
             disabled={creatingVersion}
           >
@@ -1256,6 +1274,7 @@ export default function FormDetailPage() {
           <Button
             variant="solid"
             startIcon={AddRoundedIcon}
+            data-testid="form-detail-new-version-confirm-button"
             onClick={() => void handleCreateVersion()}
             loading={creatingVersion}
           >
@@ -1271,6 +1290,7 @@ export default function FormDetailPage() {
         }
         fullWidth
         maxWidth="sm"
+        data-testid="form-detail-template-dialog"
       >
         <DialogTitle sx={{ fontWeight: 600 }}>
           สร้างแม่แบบจากแบบฟอร์มนี้
@@ -1288,6 +1308,7 @@ export default function FormDetailPage() {
               onChange={(event) =>
                 setTemplateSourceVersionId(event.target.value)
               }
+              slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'form-detail-template-source-select' } as React.HTMLAttributes<HTMLDivElement> } }}
               required
               error={Boolean(templateErrors.sourceVersionId)}
               helperText={templateErrors.sourceVersionId}
@@ -1307,13 +1328,14 @@ export default function FormDetailPage() {
               required
               error={Boolean(templateErrors.name)}
               helperText={templateErrors.name}
-              slotProps={{ htmlInput: { maxLength: 500 } }}
+              slotProps={{ htmlInput: { maxLength: 500, 'data-testid': 'form-detail-template-name-input' } }}
             />
             <TextField
               label="คำอธิบายแม่แบบ"
               value={templateDescription}
               onChange={(event) => setTemplateDescription(event.target.value)}
               placeholder="อธิบายกรณีใช้งานของแม่แบบนี้"
+              slotProps={{ htmlInput: { 'data-testid': 'form-detail-template-description-input' } }}
               multiline
               minRows={3}
             />
@@ -1323,6 +1345,7 @@ export default function FormDetailPage() {
           <Button
             variant="ghost"
             color={ACCENT.slate}
+            data-testid="form-detail-template-cancel-button"
             onClick={() => setTemplateDialogOpen(false)}
             disabled={cloningTemplate}
           >
@@ -1332,6 +1355,7 @@ export default function FormDetailPage() {
             variant="solid"
             startIcon={ContentCopyRoundedIcon}
             loading={cloningTemplate}
+            data-testid="form-detail-template-confirm-button"
             onClick={() => void handleCloneAsTemplate()}
           >
             สร้างแม่แบบฉบับร่าง

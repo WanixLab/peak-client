@@ -88,6 +88,7 @@ function MenuRailItem({
     <Stack
       direction="row"
       spacing={1}
+      data-testid="group-menu-access-rail-item"
       onClick={onSelect}
       sx={(theme) => ({
         alignItems: 'center',
@@ -149,14 +150,16 @@ function ColCheckbox({
   checked,
   indeterminate,
   onToggle,
+  testId,
 }: {
   checked: boolean;
   indeterminate?: boolean;
   onToggle: () => void;
+  testId?: string;
 }) {
   return (
     <Box sx={{ width: COL_W, display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
-      <Checkbox size="small" checked={checked} indeterminate={indeterminate} onChange={onToggle} />
+      <Checkbox size="small" checked={checked} indeterminate={indeterminate} onChange={onToggle} slotProps={{ input: { 'data-testid': testId } as React.InputHTMLAttributes<HTMLInputElement> }} />
     </Box>
   );
 }
@@ -175,6 +178,7 @@ function AccessRow({
   return (
     <Stack
       direction="row"
+      data-testid="group-menu-access-row"
       sx={{
         alignItems: 'center',
         px: 2,
@@ -190,10 +194,12 @@ function AccessRow({
       </Typography>
       <ColCheckbox
         checked={level !== 'none'}
+        testId="group-menu-access-view-checkbox"
         onToggle={() => onChange(level === 'none' ? 'view' : 'none')}
       />
       <ColCheckbox
         checked={level === 'manage'}
+        testId="group-menu-access-manage-checkbox"
         onToggle={() => onChange(level === 'manage' ? 'view' : 'manage')}
       />
     </Stack>
@@ -285,6 +291,7 @@ function MenuDetail({
                 sx={{ p: 0.25 }}
                 checked={k === 'view' ? allView : allManage}
                 indeterminate={k === 'view' ? !allView && someView : !allManage && someManage}
+                slotProps={{ input: { 'data-testid': `group-menu-access-all-${k}-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }}
                 onChange={() =>
                   k === 'view' ? setMany(allView ? 'none' : 'view') : setMany(allManage ? 'view' : 'manage')
                 }
@@ -360,6 +367,7 @@ export default function MenuAccessSection({
       hint="เลือกเมนูด้านซ้าย แล้วติ๊ก “ดูได้อย่างเดียว” หรือ “จัดการได้” ให้แต่ละหน้า — ไม่ติ๊กเลย = กลุ่มนี้จะไม่เห็นหน้านั้น"
       expanded={open}
       onToggle={onToggle}
+      testId="group-form-menu-section"
     >
       <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
       {/* Summary + bulk actions across every menu */}
@@ -376,6 +384,7 @@ export default function MenuAccessSection({
           variant="ghost"
           color={ACCENT.gray}
           startIcon={VisibilityIcon}
+          data-testid="group-menu-access-view-all-button"
           onClick={() => setAll('view')}
           disabled={allView}
         >
@@ -386,6 +395,7 @@ export default function MenuAccessSection({
           variant="ghost"
           color={ACCENT.gray}
           startIcon={EditIcon}
+          data-testid="group-menu-access-manage-all-button"
           onClick={() => setAll('manage')}
           disabled={allManage}
         >
@@ -396,6 +406,7 @@ export default function MenuAccessSection({
           variant="ghost"
           color={ACCENT.red}
           startIcon={ClearAllIcon}
+          data-testid="group-menu-access-clear-all-button"
           onClick={() => setAll('none')}
           disabled={grantedTotal === 0}
         >

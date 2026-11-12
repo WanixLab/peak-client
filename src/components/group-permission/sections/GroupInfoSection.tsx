@@ -39,7 +39,7 @@ export default function GroupInfoSection({
   onToggle: () => void;
 }) {
   return (
-    <SectionAccordion icon={BadgeIcon} title="ข้อมูลกลุ่ม" expanded={open} onToggle={onToggle}>
+    <SectionAccordion icon={BadgeIcon} title="ข้อมูลกลุ่ม" expanded={open} onToggle={onToggle} testId="group-form-info-section">
       <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
       <Stack spacing={1.5}>
         <FormControl fullWidth required error={Boolean(errors.name)}>
@@ -47,6 +47,7 @@ export default function GroupInfoSection({
           <OutlinedInput
             {...register('name')}
             placeholder="เช่น กรรมการประเมิน"
+            inputProps={{ 'data-testid': 'group-form-name-input' }}
             autoFocus
           />
           <FormHelperText sx={helperSx}>
@@ -64,6 +65,7 @@ export default function GroupInfoSection({
           <OutlinedInput
             {...register('description')}
             placeholder="อธิบายขอบเขต/หน้าที่ของกลุ่มนี้"
+            inputProps={{ 'data-testid': 'group-form-description-input' }}
             multiline
             minRows={3}
           />

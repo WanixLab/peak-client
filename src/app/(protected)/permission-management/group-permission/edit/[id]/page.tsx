@@ -163,7 +163,7 @@ export default function EditGroupPermissionPage() {
               ไม่พบกลุ่มสิทธิ์ที่ต้องการแก้ไข
             </Typography>
             <Box sx={{ mt: 2 }}>
-              <Button variant="soft" startIcon={ArrowBackIcon} onClick={back}>
+              <Button variant="soft" startIcon={ArrowBackIcon} data-testid="group-edit-not-found-back-button" onClick={back}>
                 กลับหน้ารายการกลุ่มสิทธิ์
               </Button>
             </Box>
@@ -179,7 +179,7 @@ export default function EditGroupPermissionPage() {
         title="แก้ไขกลุ่มสิทธิ์"
         description={group.name}
         actions={
-          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave}>
+          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} data-testid="group-edit-back-button" onClick={leave}>
             กลับหน้ารายการกลุ่มสิทธิ์
           </Button>
         }
@@ -234,13 +234,13 @@ export default function EditGroupPermissionPage() {
           />
 
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} onClick={leave} disabled={saving}>
+            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} data-testid="group-edit-cancel-button" onClick={leave} disabled={saving}>
               ยกเลิก
             </Button>
-            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} onClick={submit(handleSaveDraft)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} data-testid="group-edit-save-draft-button" onClick={submit(handleSaveDraft)} disabled={saving}>
               บันทึกฉบับร่าง
             </Button>
-            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} onClick={submit(handleSubmit)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} data-testid="group-edit-save-button" onClick={submit(handleSubmit)} disabled={saving}>
               บันทึกและใช้งาน
             </Button>
           </Stack>

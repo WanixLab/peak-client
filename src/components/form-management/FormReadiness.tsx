@@ -62,15 +62,15 @@ export function ReadinessIssueList({ issues, builderHref, onOpenRubric }: {
       {ordered.map((issue, index) => {
         const blocking = isBlockingIssue(issue);
         return (
-          <Stack key={`${issue.code}-${issue.path}-${index}`} direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
+          <Stack key={`${issue.code}-${issue.path}-${index}`} data-testid="form-readiness-issue" direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
             <Chip size="sm" variant="soft" color={blocking ? ACCENT.red : ACCENT.amber} label={blocking ? 'ต้องแก้' : 'คำเตือน'} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body2" sx={{ fontWeight: 500 }}>{issueLabel(issue)}</Typography>
               <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{issue.message}</Typography>
             </Box>
             {issueTarget(issue) === 'rubric'
-              ? <Button variant="ghost" size="sm" color={ACCENT.violet} onClick={onOpenRubric}>ไปที่ Rubric</Button>
-              : <Box component={Link} href={builderHref} sx={{ textDecoration: 'none' }}><Button variant="ghost" size="sm" color={ACCENT.blue}>ไปที่ Builder</Button></Box>}
+              ? <Button variant="ghost" size="sm" color={ACCENT.violet} data-testid="form-readiness-open-rubric-button" onClick={onOpenRubric}>ไปที่ Rubric</Button>
+              : <Box component={Link} href={builderHref} sx={{ textDecoration: 'none' }}><Button variant="ghost" size="sm" color={ACCENT.blue} data-testid="form-readiness-open-builder-button">ไปที่ Builder</Button></Box>}
           </Stack>
         );
       })}

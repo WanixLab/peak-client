@@ -161,6 +161,7 @@ export default function RubricEvaluatorPanel({ rubric, draft, formData, levels, 
                     return (
                       <ButtonBase
                         key={level.id}
+                        data-testid="rubric-evaluator-level-option"
                         onClick={() => onLevelsChange({ ...levels, [row.criterion.id]: level.id })}
                         sx={{
                           display: 'block', textAlign: 'left', p: 1.25, borderRadius: 1.25, border: '1px solid',

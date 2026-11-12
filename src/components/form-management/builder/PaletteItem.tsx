@@ -18,6 +18,7 @@ export default function PaletteItem({
   label,
   description,
   onAdd,
+  testId,
 }: {
   dndId: string;
   data: Record<string, unknown>;
@@ -27,6 +28,8 @@ export default function PaletteItem({
   /** Shown as a tooltip on the label, for presets whose name needs a hint. */
   description?: string;
   onAdd: () => void;
+  /** `data-testid` of the draggable row; its add button gets `<testId>-add-button`. */
+  testId?: string;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({ id: dndId, data: { kind: "palette", ...data } });
@@ -40,6 +43,7 @@ export default function PaletteItem({
       ref={setNodeRef}
       {...attributes}
       {...listeners}
+      data-testid={testId}
       sx={{
         transform: CSS.Translate.toString(transform),
         opacity: isDragging ? 0.35 : 1,
@@ -70,6 +74,7 @@ export default function PaletteItem({
         <IconButton
           size="small"
           aria-label={`เพิ่มคำถาม ${label}`}
+          data-testid={testId ? `${testId}-add-button` : undefined}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();

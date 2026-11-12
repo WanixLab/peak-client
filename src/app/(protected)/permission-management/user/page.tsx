@@ -87,6 +87,7 @@ function SuspensionUntilPicker({
           size="small"
           value={value}
           minDate={minimumDateTime}
+          testId="users-suspend-until"
           onChange={(nextValue) => {
             setValue(nextValue);
             onChange(nextValue);
@@ -727,7 +728,7 @@ export default function UserPage() {
                 size="small"
                 checked={active}
                 disabled={!canManage || busyIds.has(params.row.id)}
-                slotProps={{ input: { 'aria-label': `เปลี่ยนสถานะ ${params.row.name}` } }}
+                slotProps={{ input: { 'aria-label': `เปลี่ยนสถานะ ${params.row.name}`, 'data-testid': 'users-row-status-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
                 onChange={(_event, checked) => void toggleStatus(params.row, checked)}
               />
               <Chip
@@ -760,6 +761,7 @@ export default function UserPage() {
                   <IconButton
                     disabled={disabled}
                     size="small"
+                    data-testid="users-row-edit-button"
                     onClick={() => router.push(`/permission-management/user/edit/${params.row.id}`)}
                     sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.08) } }}
                   >
@@ -772,6 +774,7 @@ export default function UserPage() {
                   <IconButton
                     disabled={disabled}
                     size="small"
+                    data-testid="users-row-reset-password-button"
                     onClick={() => void resetPassword(params.row)}
                     sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.08) } }}
                   >
@@ -784,6 +787,7 @@ export default function UserPage() {
                   <IconButton
                     disabled={disabled}
                     size="small"
+                    data-testid={locked ? 'users-row-unlock-button' : 'users-row-lock-button'}
                     onClick={() => void toggleLock(params.row)}
                     sx={{
                       color: 'text.secondary',
@@ -802,6 +806,7 @@ export default function UserPage() {
                   <IconButton
                     disabled={disabled}
                     size="small"
+                    data-testid="users-row-delete-button"
                     onClick={() => void removeUser(params.row)}
                     sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) } }}
                   >
@@ -840,6 +845,7 @@ export default function UserPage() {
         )}
         onConfirm={confirmUserImport}
         onClose={() => { setImportDialogOpen(false); importReviewRowsRef.current = []; }}
+        testId="users-import"
       />
       <Stack spacing={3} sx={{ minWidth: 0 }}>
         <PageHeader
@@ -849,15 +855,15 @@ export default function UserPage() {
           description={isViewOnly ? 'ดูบัญชีและประเภทผู้ใช้งาน (สิทธิ์ดูอย่างเดียว)' : 'จัดการบัญชี ประเภท และสถานะผู้ใช้งาน'}
           actions={canManage ? (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
-              <Button variant="outlined" color="#ffffff" startIcon={FileDownloadOutlinedIcon} loading={downloadingTemplate} disabled={loading} onClick={() => void handleDownloadTemplate()}>ดาวน์โหลดเทมเพลต</Button>
-              <Button variant="soft" color="#ffffff" startIcon={UploadFileOutlinedIcon} loading={importing} onClick={() => setImportDialogOpen(true)}>นำเข้าผู้ใช้งาน</Button>
-              <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={() => router.push('/permission-management/user/add')}>เพิ่มผู้ใช้งาน</Button>
+              <Button variant="outlined" color="#ffffff" startIcon={FileDownloadOutlinedIcon} loading={downloadingTemplate} disabled={loading} data-testid="users-download-template-button" onClick={() => void handleDownloadTemplate()}>ดาวน์โหลดเทมเพลต</Button>
+              <Button variant="soft" color="#ffffff" startIcon={UploadFileOutlinedIcon} loading={importing} data-testid="users-import-button" onClick={() => setImportDialogOpen(true)}>นำเข้าผู้ใช้งาน</Button>
+              <Button variant="solid" color="#ffffff" startIcon={AddIcon} data-testid="users-add-button" onClick={() => router.push('/permission-management/user/add')}>เพิ่มผู้ใช้งาน</Button>
             </Stack>
           ) : undefined}
         />
 
       {loadError && (
-        <Alert severity="error" action={<Button variant="ghost" size="sm" onClick={() => void loadUsers()}>ลองใหม่</Button>}>
+        <Alert severity="error" action={<Button variant="ghost" size="sm" data-testid="users-retry-button" onClick={() => void loadUsers()}>ลองใหม่</Button>}>
           {loadError}
         </Alert>
       )}
@@ -872,6 +878,7 @@ export default function UserPage() {
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อ อีเมล หรือชื่อผู้ใช้…', minWidth: 280 }}
         active={search !== '' || userType !== 'all' || status !== 'all'}
         onReset={() => { setSearch(''); setUserType('all'); setStatus('all'); resetPage(); }}
+        testId="users"
       />
 
       <Card sx={(theme) => ({ ...softCard(theme), minWidth: 0, overflow: 'hidden', p: { xs: 1, sm: 1.5 } })}>
@@ -890,6 +897,7 @@ export default function UserPage() {
             getRowId={(row) => row.id}
             rowHeight={76}
             noRowsLabel="ไม่พบผู้ใช้งาน"
+            testId="users-table"
             sx={{ minHeight: 440 }}
           />
         </Box>

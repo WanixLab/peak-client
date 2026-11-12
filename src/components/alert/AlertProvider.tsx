@@ -188,10 +188,10 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
           settle({ isConfirmed: false, isDismissed: true });
         }}
       >
-        <DialogContent showCloseButton={false} className="max-w-xs text-center sm:max-w-sm">
+        <DialogContent showCloseButton={false} className="max-w-xs text-center sm:max-w-sm" data-testid="alert-dialog">
           <DialogHeader className="items-center gap-3">
             {icon && <AlertGlyph icon={icon} danger={danger} />}
-            <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
+            <DialogTitle className="text-lg font-semibold" data-testid="alert-title">{title}</DialogTitle>
             {text ? (
               <DialogDescription className="text-center">{text}</DialogDescription>
             ) : (
@@ -205,6 +205,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
               <Button
                 variant="outline"
                 className="min-w-24"
+                data-testid="alert-cancel-button"
                 onClick={() => settle({ isConfirmed: false, isDismissed: true })}
               >
                 {cancelText}
@@ -216,6 +217,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
                 'min-w-24',
                 danger ? DANGER_COLOR : icon ? CONFIRM_COLORS[icon] : '',
               )}
+              data-testid="alert-confirm-button"
               onClick={() => settle({ isConfirmed: true, isDismissed: false })}
             >
               {confirmText}
@@ -224,6 +226,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
               <Button
                 variant="outline"
                 className="min-w-24"
+                data-testid="alert-cancel-button"
                 onClick={() => settle({ isConfirmed: false, isDismissed: true })}
               >
                 {cancelText}

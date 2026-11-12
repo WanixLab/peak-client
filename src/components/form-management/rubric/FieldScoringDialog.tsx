@@ -70,7 +70,7 @@ export default function FieldScoringDialog({ open, field, saving, onClose, onSav
   };
 
   return (
-    <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm" data-testid="field-scoring-dialog">
       <DialogTitle sx={{ fontWeight: 600 }}>ตั้งคะแนนของคำถาม</DialogTitle>
       <DialogContent dividers><Stack spacing={2.25} sx={{ pt: 0.5 }}>
         <Box>
@@ -90,7 +90,7 @@ export default function FieldScoringDialog({ open, field, saving, onClose, onSav
                   value={scores[option.id] ?? ''}
                   placeholder="เช่น 5"
                   onChange={(event) => setScores((current) => ({ ...current, [option.id]: event.target.value }))}
-                  slotProps={{ htmlInput: { step: 'any', 'aria-label': `คะแนนของ ${option.label}` } }}
+                  slotProps={{ htmlInput: { step: 'any', 'aria-label': `คะแนนของ ${option.label}`, 'data-testid': 'field-scoring-option-score-input' } }}
                 />
               </Box>
             ))}
@@ -98,17 +98,17 @@ export default function FieldScoringDialog({ open, field, saving, onClose, onSav
         ) : (
           <>
             <Grid container spacing={2}>
-              <Grid size={{ xs: 6 }}><TextField fullWidth label="คะแนนต่ำสุด" type="number" placeholder="เช่น 0" value={minScore} onChange={(e) => setMinScore(e.target.value)} slotProps={{ htmlInput: { step: 'any' } }} /></Grid>
-              <Grid size={{ xs: 6 }}><TextField fullWidth label="คะแนนเต็ม" type="number" placeholder="เช่น 10" value={maxScore} onChange={(e) => setMaxScore(e.target.value)} slotProps={{ htmlInput: { step: 'any' } }} /></Grid>
+              <Grid size={{ xs: 6 }}><TextField fullWidth label="คะแนนต่ำสุด" type="number" placeholder="เช่น 0" value={minScore} onChange={(e) => setMinScore(e.target.value)} slotProps={{ htmlInput: { step: 'any', 'data-testid': 'field-scoring-min-input' } }} /></Grid>
+              <Grid size={{ xs: 6 }}><TextField fullWidth label="คะแนนเต็ม" type="number" placeholder="เช่น 10" value={maxScore} onChange={(e) => setMaxScore(e.target.value)} slotProps={{ htmlInput: { step: 'any', 'data-testid': 'field-scoring-max-input' } }} /></Grid>
             </Grid>
-            <FormControlLabel control={<Checkbox checked={canUseDecimal} onChange={(_, checked) => setCanUseDecimal(checked)} />} label="อนุญาตคะแนนทศนิยม" />
+            <FormControlLabel control={<Checkbox checked={canUseDecimal} onChange={(_, checked) => setCanUseDecimal(checked)} slotProps={{ input: { 'data-testid': 'field-scoring-decimal-checkbox' } as React.InputHTMLAttributes<HTMLInputElement> }} />} label="อนุญาตคะแนนทศนิยม" />
           </>
         )}
         {error && <Alert severity="error">{error}</Alert>}
       </Stack></DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button variant="solid" color={ACCENT.red} onClick={onClose} disabled={saving}>ยกเลิก</Button>
-        <Button variant="solid" color={ACCENT.green} loading={saving} onClick={submit}>บันทึกคะแนน</Button>
+        <Button variant="solid" color={ACCENT.red} data-testid="field-scoring-cancel-button" onClick={onClose} disabled={saving}>ยกเลิก</Button>
+        <Button variant="solid" color={ACCENT.green} loading={saving} data-testid="field-scoring-save-button" onClick={submit}>บันทึกคะแนน</Button>
       </DialogActions>
     </Dialog>
   );

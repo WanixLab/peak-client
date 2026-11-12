@@ -22,23 +22,23 @@ export default function ConditionEditor({ field, fields, onChange }: {
         : source?.options ?? [];
       const operators = Object.entries(CONDITION_OPERATORS).filter(([key]) => (source && isNumericField(source.field_type)) || !['greater_than', 'greater_than_or_equal', 'less_than', 'less_than_or_equal'].includes(key));
       return <Stack key={index} spacing={1} sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 1.5 }}>
-        <TextField select label="การทำงาน" value={rule.action} onChange={(event) => update(index, { action: event.target.value as BuilderConditionDraft['action'] })}>
+        <TextField select label="การทำงาน" value={rule.action} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'builder-condition-action-select' } as React.HTMLAttributes<HTMLDivElement> } }} onChange={(event) => update(index, { action: event.target.value as BuilderConditionDraft['action'] })}>
           {Object.entries(CONDITION_ACTIONS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
         </TextField>
-        <TextField select label="คำถามต้นทาง" value={source ? rule.source_field_code : ''} onChange={(event) => update(index, { source_field_code: event.target.value, compare_value: '', operator: 'equals' })} error={!source} helperText={!source ? 'เลือกคำถามต้นทาง' : undefined}>
+        <TextField select label="คำถามต้นทาง" value={source ? rule.source_field_code : ''} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'builder-condition-source-select' } as React.HTMLAttributes<HTMLDivElement> } }} onChange={(event) => update(index, { source_field_code: event.target.value, compare_value: '', operator: 'equals' })} error={!source} helperText={!source ? 'เลือกคำถามต้นทาง' : undefined}>
           <MenuItem value="">เลือกคำถาม</MenuItem>
           {sources.map((item) => <MenuItem key={item.field_code} value={item.field_code}>{item.label} ({item.field_code})</MenuItem>)}
         </TextField>
-        <TextField select label="เงื่อนไข" value={rule.operator} onChange={(event) => update(index, { operator: event.target.value as BuilderConditionDraft['operator'] })}>
+        <TextField select label="เงื่อนไข" value={rule.operator} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'builder-condition-operator-select' } as React.HTMLAttributes<HTMLDivElement> } }} onChange={(event) => update(index, { operator: event.target.value as BuilderConditionDraft['operator'] })}>
           {operators.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
         </TextField>
-        {!['is_empty', 'is_not_empty'].includes(rule.operator) && <TextField label="คำตอบที่ใช้เปรียบเทียบ" select={choices.length > 0} type={source && isNumericField(source.field_type) ? 'number' : 'text'} value={rule.compare_value} onChange={(event) => update(index, { compare_value: event.target.value })}>
+        {!['is_empty', 'is_not_empty'].includes(rule.operator) && <TextField label="คำตอบที่ใช้เปรียบเทียบ" select={choices.length > 0} type={source && isNumericField(source.field_type) ? 'number' : 'text'} value={rule.compare_value} slotProps={{ htmlInput: { 'data-testid': 'builder-condition-value-input' }, select: { SelectDisplayProps: { 'data-testid': 'builder-condition-value-select' } as React.HTMLAttributes<HTMLDivElement> } }} onChange={(event) => update(index, { compare_value: event.target.value })}>
           {choices.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
         </TextField>}
-        <Button color="error" onClick={() => onChange(rules.filter((_, i) => i !== index))}>ลบเงื่อนไข {index + 1}</Button>
+        <Button color="error" data-testid="builder-condition-delete-button" onClick={() => onChange(rules.filter((_, i) => i !== index))}>ลบเงื่อนไข {index + 1}</Button>
       </Stack>;
     })}
     {!sources.length && <Alert severity="info">เพิ่มคำถามอีกข้อก่อนตั้งเงื่อนไข</Alert>}
-    <Button disabled={!sources.length} onClick={() => onChange([...rules, { source_field_code: '', operator: 'equals', action: 'show', compare_value: '' }])}>เพิ่มเงื่อนไข</Button>
+    <Button disabled={!sources.length} data-testid="builder-condition-add-button" onClick={() => onChange([...rules, { source_field_code: '', operator: 'equals', action: 'show', compare_value: '' }])}>เพิ่มเงื่อนไข</Button>
   </Stack></Paper>;
 }

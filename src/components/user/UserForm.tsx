@@ -91,6 +91,7 @@ export default function UserForm({
   requirePassword,
   disabled = false,
   onChange,
+  testId = 'user-form',
 }: {
   value: UserFormValue;
   statuses: StatusDto[];
@@ -98,6 +99,8 @@ export default function UserForm({
   requirePassword: boolean;
   disabled?: boolean;
   onChange: (value: UserFormValue) => void;
+  /** `data-testid` prefix for Playwright: fields get `<testId>-<field>-input` / `-select` / `-checkbox`. */
+  testId?: string;
 }) {
   const [touched, setTouched] = React.useState(false);
   const update = <K extends keyof UserFormValue>(key: K, nextValue: UserFormValue[K]) =>
@@ -119,6 +122,7 @@ export default function UserForm({
               disabled={disabled}
               value={value.name}
               placeholder="เช่น อ.ดร.อนงค์ วัฒนา"
+              inputProps={{ 'data-testid': `${testId}-name-input` }}
               onChange={(event) => update('name', event.target.value)}
               onBlur={() => setTouched(true)}
             />
@@ -136,6 +140,7 @@ export default function UserForm({
                 disabled={disabled}
                 value={value.email}
                 placeholder="name@example.com"
+                inputProps={{ 'data-testid': `${testId}-email-input` }}
                 onChange={(event) => update('email', event.target.value)}
                 onBlur={() => setTouched(true)}
               />
@@ -151,6 +156,7 @@ export default function UserForm({
                 disabled={disabled}
                 value={value.username}
                 placeholder="เช่น anong.w"
+                inputProps={{ 'data-testid': `${testId}-username-input` }}
                 onChange={(event) => update('username', event.target.value)}
                 onBlur={() => setTouched(true)}
               />
@@ -175,6 +181,7 @@ export default function UserForm({
                 disabled={disabled}
                 value={value.password}
                 placeholder="อย่างน้อย 8 ตัวอักษร"
+                inputProps={{ 'data-testid': `${testId}-password-input` }}
                 onChange={(event) => update('password', event.target.value)}
                 onBlur={() => setTouched(true)}
               />
@@ -192,6 +199,7 @@ export default function UserForm({
               <Select
                 disabled={disabled}
                 value={value.user_type_id}
+                SelectDisplayProps={{ 'data-testid': `${testId}-user-type-select` } as React.HTMLAttributes<HTMLDivElement>}
                 onChange={(event) => update('user_type_id', event.target.value)}
               >
                 {userTypes.map((type) => (
@@ -207,6 +215,7 @@ export default function UserForm({
               <Select
                 disabled={disabled}
                 value={value.status_code}
+                SelectDisplayProps={{ 'data-testid': `${testId}-status-select` } as React.HTMLAttributes<HTMLDivElement>}
                 onChange={(event) => update('status_code', event.target.value)}
               >
                 {statuses.map((status) => (
@@ -225,6 +234,7 @@ export default function UserForm({
               disabled={disabled}
               value={value.profile_url}
               placeholder="https://example.com/avatar.jpg"
+              inputProps={{ 'data-testid': `${testId}-profile-url-input` }}
               onChange={(event) => update('profile_url', event.target.value)}
             />
             <FormHelperText sx={helperSx}>ไม่บังคับ</FormHelperText>
@@ -235,6 +245,7 @@ export default function UserForm({
               <Checkbox
                 disabled={disabled}
                 checked={value.must_change_password}
+                slotProps={{ input: { 'data-testid': `${testId}-must-change-password-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }}
                 onChange={(event) => update('must_change_password', event.target.checked)}
               />
             }

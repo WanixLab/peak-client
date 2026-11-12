@@ -126,6 +126,7 @@ export default function EditUserPage() {
           <Button
             variant="soft"
             startIcon={ArrowBackIcon}
+            data-testid="user-edit-not-found-back-button"
             onClick={back}
           >
             กลับหน้ารายการผู้ใช้งาน
@@ -145,6 +146,7 @@ export default function EditUserPage() {
             variant="soft"
             color="#ffffff"
             startIcon={ArrowBackIcon}
+            data-testid="user-edit-back-button"
             onClick={() => void leave()}
           >
             กลับหน้ารายการผู้ใช้งาน
@@ -158,9 +160,10 @@ export default function EditUserPage() {
         requirePassword={false}
         disabled={saving}
         onChange={setForm}
+        testId="user-edit-form"
       />
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-        <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={saving} onClick={() => void leave()}>
+        <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={saving} data-testid="user-edit-cancel-button" onClick={() => void leave()}>
           ยกเลิก
         </Button>
         <Button
@@ -168,6 +171,7 @@ export default function EditUserPage() {
           color={ACCENT.green}
           startIcon={SaveOutlinedIcon}
           loading={saving}
+          data-testid="user-edit-save-button"
           onClick={() => void save()}
         >
           บันทึกการแก้ไข
