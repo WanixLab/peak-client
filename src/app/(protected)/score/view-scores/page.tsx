@@ -175,7 +175,8 @@ export default function ViewScoresPage() {
     ? remote.course_averages.map((course) => ({ label: course.course_code, average: course.average, results: course.results }))
     : [];
   const chartCourses = courseAverages;
-  const kpiLoading = summaryLoading;
+  // no summary yet (loading, or the request failed): show — instead of a misleading 0
+  const kpiLoading = summaryLoading || !remote;
 
   /** Preview of the export dialog: 3 rows + the total matching its choices. */
   const loadExportPreview = React.useCallback(async (scope: ExportFilters) => {
@@ -191,11 +192,11 @@ export default function ViewScoresPage() {
   const columns = React.useMemo<GridColDef<ScoreResultRow>[]>(() => [
     {
       field: 'target', headerName: 'ผู้ถูกประเมิน', minWidth: 220, flex: 1.25,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}><Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 2.25, display: 'grid', placeItems: 'center', bgcolor: alpha(row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue, 0.1), color: row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue }}>{row.target.target_type === 'GROUP' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box><Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.target.name}</Typography><Typography variant="caption" color="text.secondary">{row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล'} · {row.target.code}</Typography></Box></Stack>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}><Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 2.25, display: 'grid', placeItems: 'center', bgcolor: alpha(row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue, 0.1), color: row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue }}>{row.target.target_type === 'GROUP' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box><Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.target.name}</Typography><Typography variant="caption" color="text.secondary">{row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล'} {row.target.code}</Typography></Box></Stack>,
     },
     {
       field: 'course', headerName: 'วิชา / งานประเมิน', minWidth: 250, flex: 1.45,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Box sx={{ minWidth: 0, py: 0.5 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.assignment.course.course_code} · {row.assignment.course.name}</Typography><Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{row.assignment.title}</Typography></Box>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Box sx={{ minWidth: 0, py: 0.5 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.assignment.course.course_code} {row.assignment.course.name}</Typography><Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{row.assignment.title}</Typography></Box>,
     },
     {
       field: 'evaluationType', headerName: 'รูปแบบ', width: 145,
@@ -207,7 +208,7 @@ export default function ViewScoresPage() {
     },
     {
       field: 'score', headerName: 'คะแนน', width: 115, type: 'number', align: 'center', headerAlign: 'center',
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Typography variant="body2" sx={{ fontWeight: 500, color: row.score == null ? 'text.disabled' : stateMeta[row.resultState].color, fontVariantNumeric: 'tabular-nums' }}>{row.score == null ? (row.assignment.has_scoring ? '—' : 'ไม่มีคะแนน') : row.score.toFixed(1)}</Typography>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Typography variant="body2" sx={{ fontWeight: 500, color: row.score == null ? 'text.disabled' : stateMeta[row.resultState].color, fontVariantNumeric: 'tabular-nums' }}>{row.score == null ? (row.assignment.has_scoring ? '—' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`}</Typography>,
     },
     {
       field: 'resultState', headerName: 'ผลลัพธ์', width: 125,
@@ -258,7 +259,7 @@ export default function ViewScoresPage() {
       <Stack spacing={3}>
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ผลลัพธ์ทั้งหมด" value={kpiLoading ? '—' : summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="คะแนนเฉลี่ย" value={!kpiLoading && summary.scored ? summary.average.toFixed(1) : '—'} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="คะแนนเฉลี่ย" value={!kpiLoading && summary.scored ? `${summary.average.toFixed(1)}%` : '—'} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="อัตราผ่าน" value={kpiLoading || summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="รอผล" value={kpiLoading ? '—' : summary.pending} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
         </Grid>
@@ -284,7 +285,7 @@ export default function ViewScoresPage() {
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, lg: 8 }}>
             <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%' })}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}><Box><Typography variant="h6" sx={{ fontWeight: 600 }}>การกระจายคะแนน</Typography><Typography variant="body2" color="text.secondary">จำนวนผลลัพธ์ในแต่ละช่วงคะแนน · แตะจุดเพื่อดูรายวิชา</Typography></Box><AnalyticsOutlinedIcon sx={{ color: ACCENT.violet }} /></Stack>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}><Box><Typography variant="h6" sx={{ fontWeight: 600 }}>การกระจายคะแนน</Typography><Typography variant="body2" color="text.secondary">จำนวนผลลัพธ์ในแต่ละช่วงคะแนน, แตะจุดเพื่อดูรายวิชา</Typography></Box><AnalyticsOutlinedIcon sx={{ color: ACCENT.violet }} /></Stack>
               {summary.scored ? <ScoreDistributionAreaChart data={distribution} />
                 : <Box sx={{ height: 240, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{loading ? 'กำลังโหลดข้อมูล…' : 'ยังไม่มีข้อมูลคะแนน'}</Typography></Box>}
             </Card>

@@ -1,5 +1,6 @@
 import { plainText } from '@/utils/plainText';
 import { ACCENT } from '@/theme/accents';
+import { evaluationTypesConfig } from '@/config';
 
 /**
  * Score report contracts — `GET /view-score/my`, `GET /view-score/all` and
@@ -396,12 +397,8 @@ export interface ReportTargetOption {
   memberUserIds: string[];
 }
 
-export const EVALUATION_TYPE_META: Record<EvaluationType, { label: string; color: string }> = {
-  SELF: { label: 'ประเมินตนเอง', color: ACCENT.violet },
-  PEER: { label: 'เพื่อนประเมิน', color: ACCENT.blue },
-  ADVISOR: { label: 'อาจารย์ที่ปรึกษา', color: ACCENT.cyan },
-  COMMITTEE: { label: 'คณะกรรมการ', color: ACCENT.green },
-};
+/** From `config/evaluationTypes.config.json` — the one place type colours are set. */
+export const EVALUATION_TYPE_META: Record<EvaluationType, { label: string; color: string }> = evaluationTypesConfig;
 
 /** Label + colour for an evaluation type, with a neutral fallback for unknown codes. */
 export function evaluationTypeMeta(type: string): { label: string; color: string } {

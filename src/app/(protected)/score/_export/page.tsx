@@ -85,7 +85,7 @@ function AvgCell({ value }: { value: number | null }) {
     );
   return (
     <Typography variant="body2" sx={{ fontWeight: 500, color: gradeFor(value).color, fontVariantNumeric: 'tabular-nums' }}>
-      {value.toFixed(1)}
+      {value.toFixed(1)}%
     </Typography>
   );
 }
@@ -288,7 +288,7 @@ export default function ExportReportPage() {
     return {
       rows: report.rows.length,
       targets: new Set(entries.map((e) => e.target)).size,
-      avg: scored.length ? mean(scored).toFixed(1) : '—',
+      avg: scored.length ? `${mean(scored).toFixed(1)}%` : '—',
       passRate: judged.length ? Math.round((passed / judged.length) * 100) : null,
     };
   }, [entries, report.rows.length]);

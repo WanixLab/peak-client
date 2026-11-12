@@ -1,16 +1,25 @@
 'use client';
 
 import * as React from 'react';
-import { Alert, Autocomplete, Box, Card, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Radio, RadioGroup, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Card, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Grid, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import Button from '@/components/common/Button';
-import { alpha, useColorScheme, useTheme } from '@mui/material/styles';
+import { alpha, useColorScheme, useTheme, type Theme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import ApexChart from '@/components/charts/ApexChart';
 import { SCORE_METHOD_LABEL } from '@/components/assignment/SeriesPicker';
-import AppPagination from '@/components/common/AppPagination';
+import DataTable from '@/components/common/DataTable';
+import FilterBar from '@/components/common/FilterBar';
+import KpiCard from '@/components/common/KpiCard';
+import type { GridColDef } from '@mui/x-data-grid';
+import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
+import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
+import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
+import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
+import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
+import { dataGridSx } from '@/theme/dataGrid';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import type { EvaluationSeriesDto, SeriesTargetScoreDto } from '@/models';
 import { listScores } from '@/services/evaluationSeriesService';
@@ -25,7 +34,13 @@ import { errorMessage } from '@/utils/errorMessage';
 const PASS = ACCENT.green;
 const FAIL = ACCENT.red;
 
-const ROWS_PER_PAGE = 10;
+/** Series-level state of one target: pending (nothing graded), failed (any round failed), passed (all rounds graded and passed), partial (otherwise). */
+function targetState(t: SeriesTargetScoreDto): 'pending' | 'failed' | 'passed' | 'partial' {
+  if (!t.graded_rounds) return 'pending';
+  if (t.rounds.some((r) => r.is_passed === false)) return 'failed';
+  if (t.graded_rounds >= t.total_rounds && t.rounds.every((r) => r.is_passed !== false)) return 'passed';
+  return 'partial';
+}
 const average = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
 
 /**
@@ -47,7 +62,10 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
   const [scoresError, setScoresError] = React.useState('');
   const [exporting, setExporting] = React.useState(false);
   const [exportError, setExportError] = React.useState('');
-  const [pageState, setPageState] = React.useState({ key: '', page: 0 });
+  const [search, setSearch] = React.useState('');
+  const [courseId, setCourseId] = React.useState('');
+  const [targetType, setTargetType] = React.useState('all');
+  const [resultState, setResultState] = React.useState('all');
 
   // real data: the series list (GET /view-score/series)
   React.useEffect(() => {
@@ -62,7 +80,10 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
   // one picker, its options grouped by course (a course may have several series)
   const byCourse = Array.from(list.reduce((map, s) => map.set(s.course.id, [...(map.get(s.course.id) ?? []), s]), new Map<string, EvaluationSeriesDto[]>()).values())
     .sort((a, b) => (a[0].course.code ?? '').localeCompare(b[0].course.code ?? ''));
-  const current = list.find((s) => s.id === selectedId) ?? byCourse[0]?.[0];
+  // a series always belongs to one course: pick the course, then one of its series
+  const activeCourseId = byCourse.some((g) => g[0].course.id === courseId) ? courseId : (byCourse[0]?.[0].course.id ?? '');
+  const seriesOptions = byCourse.find((g) => g[0].course.id === activeCourseId) ?? [];
+  const current = seriesOptions.find((s) => s.id === selectedId) ?? seriesOptions[0];
 
   // real data: per-round scores of the selected series (GET /evaluation-series/:id/scores) —
   // fetched once per visit of the page; a cached copy shows meanwhile
@@ -84,130 +105,174 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
     dispatch(cacheSeriesScores({ id, items }));
     return items;
   }, [dispatch, scores]);
-  const sortedTargets = [...(targets ?? [])].sort((a, b) => (b.total_percent ?? -1) - (a.total_percent ?? -1));
-  const tableKey = currentId ?? '';
-  const tablePage = pageState.key === tableKey ? Math.min(pageState.page, Math.max(0, Math.ceil(sortedTargets.length / ROWS_PER_PAGE) - 1)) : 0;
-  const setTablePage = (page: number) => setPageState({ key: tableKey, page });
-  const pagedTargets = sortedTargets.slice(tablePage * ROWS_PER_PAGE, (tablePage + 1) * ROWS_PER_PAGE);
-  const roundCount = Math.max(current?.total_rounds ?? 0, ...(targets ?? []).map((t) => t.rounds.length));
-  const roundAverages = Array.from({ length: roundCount }, (_, i) => average((targets ?? []).flatMap((t) => (t.rounds[i]?.score_percent == null ? [] : [t.rounds[i].score_percent as number]))));
+  // filters (client side — the whole series is loaded at once)
+  const q = search.trim().toLocaleLowerCase('th');
+  const allTargets = targets ?? [];
+  const filteredTargets = allTargets.filter((t) =>
+    (!q || `${t.target_name ?? ''} ${t.target_code ?? ''}`.toLocaleLowerCase('th').includes(q))
+    && (targetType === 'all' || t.target_type === targetType)
+    && (resultState === 'all' || targetState(t) === resultState));
+  const sortedTargets = [...filteredTargets].sort((a, b) => (b.total_percent ?? -1) - (a.total_percent ?? -1));
+  const roundCount = Math.max(current?.total_rounds ?? 0, ...allTargets.map((t) => t.rounds.length));
+  const roundAverages = Array.from({ length: roundCount }, (_, i) => average(filteredTargets.flatMap((t) => (t.rounds[i]?.score_percent == null ? [] : [t.rounds[i].score_percent as number]))));
+  const roundPass = Array.from({ length: roundCount }, (_, i) => filteredTargets.filter((t) => t.rounds[i]?.is_passed === true).length);
+  const roundFail = Array.from({ length: roundCount }, (_, i) => filteredTargets.filter((t) => t.rounds[i]?.is_passed === false).length);
+  const filtersActive = Boolean(search || targetType !== 'all' || resultState !== 'all');
+
+  // KPIs of the filtered targets
+  const scored = filteredTargets.filter((t) => t.total_percent != null);
+  const avgTotal = average(scored.map((t) => t.total_percent as number));
+  const passedCount = filteredTargets.filter((t) => targetState(t) === 'passed').length;
+  const failedCount = filteredTargets.filter((t) => targetState(t) === 'failed').length;
+  const passRate = passedCount + failedCount ? Math.round((passedCount / (passedCount + failedCount)) * 100) : null;
 
   const chartOptions = React.useMemo<ApexOptions>(() => ({
     chart: { type: 'bar', background: 'transparent', fontFamily: theme.typography.fontFamily ?? 'inherit', toolbar: { show: false }, zoom: { enabled: false } },
     colors: [dark ? '#8B5CF6' : ACCENT.violet],
     plotOptions: { bar: { columnWidth: '46%', borderRadius: 5, borderRadiusApplication: 'end', dataLabels: { position: 'top' } } },
-    dataLabels: { enabled: true, offsetY: -20, formatter: (v) => (v == null ? '' : Number(v).toFixed(1)), style: { colors: [dark ? '#E2E8F0' : '#334155'], fontSize: '12px', fontWeight: 600 } },
+    dataLabels: { enabled: true, offsetY: -20, formatter: (v) => (v == null ? '' : `${Number(v).toFixed(1)}%`), style: { colors: [dark ? '#E2E8F0' : '#334155'], fontSize: '12px', fontWeight: 600 } },
     grid: { borderColor: dark ? '#273449' : '#E2E8F0', strokeDashArray: 5, padding: { top: 12 } },
-    xaxis: { categories: roundAverages.map((_, i) => `รอบ ${i + 1}`), labels: { style: { colors: dark ? '#94A3B8' : '#64748B', fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
-    yaxis: { min: 0, max: 100, tickAmount: 4, labels: { formatter: (v) => `${Math.round(v)}`, style: { colors: dark ? '#94A3B8' : '#64748B', fontSize: '10px' } } },
+    xaxis: { title: { text: 'รอบการประเมิน', style: { color: dark ? '#94A3B8' : '#64748B', fontSize: '11px', fontWeight: 500 } }, categories: roundAverages.map((_, i) => `รอบ ${i + 1}`), labels: { style: { colors: dark ? '#94A3B8' : '#64748B', fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+    yaxis: { title: { text: 'คะแนนเฉลี่ย (%)', style: { color: dark ? '#94A3B8' : '#64748B', fontSize: '11px', fontWeight: 500 } }, min: 0, max: 100, tickAmount: 4, labels: { formatter: (v) => `${Math.round(v)}`, style: { colors: dark ? '#94A3B8' : '#64748B', fontSize: '10px' } } },
     tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: (v) => (v == null ? 'ยังไม่ประเมิน' : `เฉลี่ย ${Number(v).toFixed(1)}%`) } },
     noData: { text: 'ยังไม่มีคะแนน' },
     theme: { mode: dark ? 'dark' : 'light' },
   }), [dark, roundAverages, theme.typography.fontFamily]);
 
+  const passOptions = React.useMemo<ApexOptions>(() => ({
+    chart: { type: 'bar', stacked: true, background: 'transparent', fontFamily: theme.typography.fontFamily ?? 'inherit', toolbar: { show: false }, zoom: { enabled: false } },
+    colors: [PASS, FAIL],
+    plotOptions: { bar: { columnWidth: '50%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
+    dataLabels: { enabled: false },
+    legend: { position: 'bottom', fontSize: '12px', labels: { colors: dark ? '#94A3B8' : '#64748B' }, markers: { size: 5 } },
+    grid: { borderColor: dark ? '#273449' : '#E2E8F0', strokeDashArray: 5 },
+    xaxis: { title: { text: 'รอบการประเมิน', style: { color: dark ? '#94A3B8' : '#64748B', fontSize: '11px', fontWeight: 500 } }, categories: Array.from({ length: roundCount }, (_, i) => `รอบ ${i + 1}`), labels: { style: { colors: dark ? '#94A3B8' : '#64748B', fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+    yaxis: { title: { text: 'จำนวนผู้รับการประเมิน', style: { color: dark ? '#94A3B8' : '#64748B', fontSize: '11px', fontWeight: 500 } }, forceNiceScale: true, labels: { formatter: (v) => `${Math.round(v)}`, style: { colors: dark ? '#94A3B8' : '#64748B', fontSize: '10px' } } },
+    tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: (v) => `${v} ราย` } },
+    noData: { text: 'ยังไม่มีคะแนน' },
+    theme: { mode: dark ? 'dark' : 'light' },
+  }), [dark, roundCount, theme.typography.fontFamily]);
+
+  const columns = React.useMemo<GridColDef<SeriesTargetScoreDto>[]>(() => [
+    {
+      field: 'target_name', headerName: 'ผู้ถูกประเมิน', flex: 1, minWidth: 240, sortable: false,
+      renderCell: ({ row }) => {
+        const tone = row.target_type === 'group' ? ACCENT.violet : ACCENT.blue;
+        return (
+          <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }} data-testid="series-scores-row">
+            <Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 1.5, display: 'grid', placeItems: 'center', bgcolor: alpha(tone, 0.1), color: tone }}>{row.target_type === 'group' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.target_name ?? '—'}</Typography>
+              <Typography variant="caption" color="text.secondary">{row.target_type === 'group' ? 'กลุ่ม' : `รายบุคคล ${row.target_code ?? ''}`}</Typography>
+            </Box>
+          </Stack>
+        );
+      },
+    },
+    ...Array.from({ length: roundCount }, (_, i): GridColDef<SeriesTargetScoreDto> => ({
+      field: `round_${i}`, headerName: `รอบ ${i + 1}`, width: 96, align: 'center', headerAlign: 'center', sortable: false,
+      renderCell: ({ row }) => <RoundScore round={row.rounds[i]} />,
+    })),
+    {
+      field: 'total_percent', headerName: 'คะแนนรวม', width: 120, align: 'center', headerAlign: 'center', sortable: false,
+      renderCell: ({ row }) => <Typography sx={{ fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums', color: ACCENT.violet }}>{row.total_percent == null ? '—' : `${row.total_percent.toFixed(1)}%`}</Typography>,
+    },
+    {
+      field: 'graded_rounds', headerName: 'ความคืบหน้า', width: 140, align: 'center', headerAlign: 'center', sortable: false,
+      renderCell: ({ row }) => (
+        <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
+          <Stack direction="row" spacing={0.4}>{Array.from({ length: row.total_rounds }, (_, j) => <Box key={j} sx={{ width: 14, height: 5, borderRadius: 99, bgcolor: row.rounds[j]?.score_percent != null ? ACCENT.violet : alpha(ACCENT.violet, 0.18) }} />)}</Stack>
+          <Typography variant="caption" color="text.secondary">{row.graded_rounds}/{row.total_rounds} รอบ</Typography>
+        </Stack>
+      ),
+    },
+  ], [roundCount]);
+
   // first load of this tab (series list, then the first series' scores): skeleton, like a page load
   const firstLoad = (cachedSeries === null && !seriesError)
     || (Boolean(current) && !targets && !scoresError && Object.keys(scores).length === 0);
+  const cardSx = (t: Theme) => ({ ...softCard(t), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%' });
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       {firstLoad ? <PageSkeleton variant="dashboard" header={false} label="กำลังโหลดชุดการประเมิน" /> : (<>
       {seriesError && <Alert severity="error">{seriesError}</Alert>}
+      {scoresError && <Alert severity="error">{scoresError}</Alert>}
 
-      {list.length ? (
-        <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: { xs: 2, sm: 2.5 } })}>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
-            <SeriesPicker groups={byCourse} value={current?.id ?? ''} onChange={(id) => { setSelectedId(id); }} sx={{ minWidth: { md: 380 } }} testId="series-scores-series-input" />
-            {current && (
-              <Stack direction="row" spacing={2.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">ประเมินแล้ว</Typography>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <Stack direction="row" spacing={0.4}>{Array.from({ length: current.total_rounds ?? current.round_count }, (_, i) => <Box key={i} sx={{ width: 18, height: 6, borderRadius: 99, bgcolor: i < current.round_count ? ACCENT.violet : alpha(ACCENT.violet, 0.15) }} />)}</Stack>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{current.round_count}/{current.total_rounds ?? '—'} รอบ</Typography>
-                  </Stack>
-                </Box>
-                <Box><Typography variant="caption" color="text.secondary">คิดคะแนนรวมแบบ</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}</Typography></Box>
-              </Stack>
-            )}
-          </Stack>
-        </Card>
-      ) : (
-        <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, py: 6, textAlign: 'center' })}><Typography color="text.secondary">ยังไม่มีชุดการประเมิน · งานที่ไม่อยู่ในชุดดูได้ที่แท็บภาพรวมงานประเมิน</Typography></Card>
-      )}
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ผู้ถูกประเมินทั้งหมด" value={targets ? filteredTargets.length : '—'} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${scored.length} รายมีคะแนนแล้ว`} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="คะแนนรวมเฉลี่ย" value={avgTotal == null ? '—' : `${avgTotal.toFixed(1)}%`} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption={current ? `คิดแบบ${SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}` : 'ยังไม่ได้เลือกชุด'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="อัตราผ่าน" value={passRate == null ? '—' : `${passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผ่าน ${passedCount} ราย ไม่ผ่าน ${failedCount} ราย`} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ประเมินแล้ว" value={current ? `${current.round_count}/${current.total_rounds ?? '—'} รอบ` : '—'} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption={current?.name ?? 'ยังไม่มีชุดการประเมิน'} /></Grid>
+      </Grid>
 
-      {current && (
+      <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: 2.5, '& [data-filter-bar] > .MuiBox-root, & [data-filter-bar] .MuiFormControl-root': { flex: { md: '1 1 0' }, minWidth: { md: 0 } }, '& [data-filter-bar] .MuiFormControl-root:first-of-type': { flexGrow: { md: 1.6 } }, '& [data-filter-bar] > .MuiBox-root > .MuiButton-root:last-child': { mr: { md: -1.5 } } })}>
+        <FilterBar
+          disableCard
+          testId="series-scores"
+          search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อหรือรหัสผู้ถูกประเมิน…' }}
+          filters={[
+            { key: 'course', label: 'วิชา', value: activeCourseId, onChange: (v) => { setCourseId(v); setSelectedId(''); }, minWidth: 180, options: [...byCourse.map((g) => ({ value: g[0].course.id, label: `${g[0].course.code ?? ''} — ${g[0].course.name}` }))] },
+            { key: 'series', label: 'ชุดการประเมิน', value: current?.id ?? '', onChange: setSelectedId, minWidth: 200, options: seriesOptions.map((s) => ({ value: s.id, label: s.name })) },
+            { key: 'target', label: 'ผู้ถูกประเมิน', value: targetType, onChange: setTargetType, minWidth: 145, options: [{ value: 'all', label: 'ทุกประเภท' }, { value: 'student', label: 'รายบุคคล' }, { value: 'group', label: 'กลุ่ม' }] },
+            { key: 'result', label: 'ผลลัพธ์', value: resultState, onChange: setResultState, minWidth: 135, options: [{ value: 'all', label: 'ทุกผลลัพธ์' }, { value: 'passed', label: 'ผ่านเกณฑ์' }, { value: 'failed', label: 'ไม่ผ่านเกณฑ์' }, { value: 'partial', label: 'ประเมินยังไม่ครบ' }, { value: 'pending', label: 'รอผล' }] },
+          ]}
+          active={filtersActive}
+          onReset={() => { setSearch(''); setTargetType('all'); setResultState('all'); }}
+        />
+      </Card>
+
+      {!list.length ? (
+        <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, py: 6, textAlign: 'center' })}><Typography color="text.secondary">ยังไม่มีชุดการประเมิน งานที่ไม่อยู่ในชุดดูได้ที่แท็บภาพรวมงานประเมิน</Typography></Card>
+      ) : current && (
         <>
-          {scoresError && <Alert severity="error">{scoresError}</Alert>}
-          {/* one chart: is the class improving round by round? */}
-          <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: { xs: 2, sm: 2.5 } })}>
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนเฉลี่ยแต่ละรอบ</Typography>
-            <Typography variant="body2" color="text.secondary">{current.name} · เฉลี่ยจากผู้ถูกประเมินทุกคนที่มีคะแนนในรอบนั้น</Typography>
-            <ApexChart type="bar" options={chartOptions} series={[{ name: 'คะแนนเฉลี่ย', data: roundAverages.map((v) => (v == null ? null : Math.round(v * 10) / 10)) }]} height={260} width="100%" />
-          </Card>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, lg: 8 }}>
+              <Card sx={cardSx}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}><Box><Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนเฉลี่ยแต่ละรอบ</Typography><Typography variant="body2" color="text.secondary">เฉลี่ยจากผู้ถูกประเมินที่มีคะแนนในรอบนั้น</Typography></Box><TimelineOutlinedIcon sx={{ color: ACCENT.violet }} /></Stack>
+                <ApexChart type="bar" options={chartOptions} series={[{ name: 'คะแนนเฉลี่ย', data: roundAverages.map((v) => (v == null ? null : Math.round(v * 10) / 10)) }]} height={300} width="100%" />
+              </Card>
+            </Grid>
+            <Grid size={{ xs: 12, lg: 4 }}>
+              <Card sx={cardSx}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}><Box><Typography variant="subtitle1" sx={{ fontWeight: 600 }}>ผ่าน/ไม่ผ่านแต่ละรอบ</Typography><Typography variant="caption" color="text.secondary">จำนวนผู้ถูกประเมินตามผลในแต่ละรอบ</Typography></Box><TaskAltOutlinedIcon sx={{ color: ACCENT.violet, fontSize: 20 }} /></Stack>
+                <ApexChart type="bar" options={passOptions} series={[{ name: 'ผ่านเกณฑ์', data: roundPass }, { name: 'ไม่ผ่านเกณฑ์', data: roundFail }]} height={300} width="100%" />
+              </Card>
+            </Grid>
+          </Grid>
 
-          {/* everyone × every round */}
-          <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: { xs: 2, sm: 2.5 } })}>
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { md: 'flex-end' }, mb: 2 }}>
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนแต่ละรอบ</Typography>
-                <Typography variant="body2" color="text.secondary">เรียงจากคะแนนรวมสูงไปต่ำ · คะแนนรวมคิดแบบ{SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}</Typography>
-              </Box>
-              <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
-                <LegendDot color={PASS} label="ผ่านเกณฑ์" />
-                <LegendDot color={FAIL} label="ไม่ผ่านเกณฑ์" />
-                <Typography variant="caption" color="text.secondary">— ยังไม่ประเมิน</Typography>
-              </Stack>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { md: 'flex-end' } }}>
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนแต่ละรอบ</Typography>
+              <Typography variant="body2" color="text.secondary">เรียงจากคะแนนรวมสูงไปต่ำ คะแนนรวมคิดแบบ{SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}</Typography>
+            </Box>
+            <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
+              <LegendDot color={PASS} label="ผ่านเกณฑ์" />
+              <LegendDot color={FAIL} label="ไม่ผ่านเกณฑ์" />
+              <Typography variant="caption" color="text.secondary">— ยังไม่ประเมิน</Typography>
             </Stack>
-
-            {!targets ? (
-              <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>{scoresError ? 'โหลดคะแนนไม่สำเร็จ' : 'กำลังโหลดคะแนน…'}</Typography>
-            ) : !sortedTargets.length ? (
-              <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>ยังไม่มีผู้ถูกประเมินในชุดนี้</Typography>
-            ) : (
-              <>
-                <Box sx={{ overflowX: 'auto' }}>
-                  <Table size="small" data-testid="series-scores-table" sx={{ minWidth: 520 + roundCount * 80, '& th, & td': { borderColor: 'divider' } }}>
-                    <TableHead>
-                      <TableRow sx={(t) => ({ '& th': { bgcolor: alpha(t.palette.primary.main, 0.06), color: t.palette.primary.main, fontWeight: 600, py: 1.25 } })}>
-                        <TableCell sx={{ pl: 2, borderTopLeftRadius: 8 }}>ผู้ถูกประเมิน</TableCell>
-                        {Array.from({ length: roundCount }, (_, i) => <TableCell key={i} align="center">รอบ {i + 1}</TableCell>)}
-                        <TableCell align="center">คะแนนรวม</TableCell>
-                        <TableCell align="center" sx={{ pr: 2, borderTopRightRadius: 8 }}>ความคืบหน้า</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {pagedTargets.map((row) => {
-                        const tone = row.target_type === 'group' ? ACCENT.violet : ACCENT.blue;
-                        return (
-                          <TableRow key={row.target_id} hover data-testid="series-scores-row" sx={{ '& td': { py: 1.5 } }}>
-                            <TableCell sx={{ pl: 2 }}>
-                              <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
-                                <Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 1.5, display: 'grid', placeItems: 'center', bgcolor: alpha(tone, 0.1), color: tone }}>{row.target_type === 'group' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box>
-                                <Box sx={{ minWidth: 0 }}>
-                                  <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.target_name ?? '—'}</Typography>
-                                  <Typography variant="caption" color="text.secondary">{row.target_type === 'group' ? 'กลุ่ม' : `รายบุคคล · ${row.target_code ?? ''}`}</Typography>
-                                </Box>
-                              </Stack>
-                            </TableCell>
-                            {Array.from({ length: roundCount }, (_, i) => <TableCell key={i} align="center"><RoundScore round={row.rounds[i]} /></TableCell>)}
-                            <TableCell align="center"><Typography sx={{ fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums', color: ACCENT.violet }}>{row.total_percent == null ? '—' : row.total_percent.toFixed(1)}</Typography></TableCell>
-                            <TableCell align="center" sx={{ pr: 2 }}>
-                              <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
-                                <Stack direction="row" spacing={0.4}>{Array.from({ length: row.total_rounds }, (_, i) => <Box key={i} sx={{ width: 14, height: 5, borderRadius: 99, bgcolor: row.rounds[i]?.score_percent != null ? ACCENT.violet : alpha(ACCENT.violet, 0.18) }} />)}</Stack>
-                                <Typography variant="caption" color="text.secondary">{row.graded_rounds}/{row.total_rounds} รอบ</Typography>
-                              </Stack>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </Box>
-                {sortedTargets.length > 0 && (
-                  <Box sx={{ mt: 2 }}><AppPagination page={tablePage + 1} pageSize={ROWS_PER_PAGE} total={sortedTargets.length} onPageChange={(next) => setTablePage(next - 1)} /></Box>
-                )}
-              </>
-            )}
+          </Stack>
+          <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: { xs: 1, sm: 1.5 } })}>
+            <DataTable<SeriesTargetScoreDto>
+              key={current.id}
+              testId="series-scores-table"
+              rows={sortedTargets}
+              columns={columns}
+              getRowId={(row) => `${row.target_type}-${row.target_id}`}
+              loading={!targets && !scoresError}
+              rowHeight={76}
+              pageSizeOptions={[10, 25, 50]}
+              noRowsLabel={scoresError ? 'โหลดคะแนนไม่สำเร็จ' : filtersActive ? 'ไม่พบผู้ถูกประเมินที่ตรงกับเงื่อนไขการค้นหา' : 'ยังไม่มีผู้ถูกประเมินในชุดนี้'}
+              sx={(t) => ({
+                ...dataGridSx(t),
+                minHeight: 475,
+                '& .MuiDataGrid-columnHeaderTitle': { color: t.palette.primary.main, fontWeight: 600 },
+                '& .MuiDataGrid-columnHeader': { backgroundColor: alpha(t.palette.primary.main, 0.08), px: 2 },
+                '& .MuiDataGrid-cell': { borderBottom: 'none', display: 'flex', alignItems: 'center', lineHeight: 'normal', px: 2 },
+                '& .MuiDataGrid-row:not(:last-of-type)': { borderBottom: '1px solid', borderColor: 'divider' },
+                '& .MuiDataGrid-cell--textCenter': { justifyContent: 'center' },
+                '& .MuiDataGrid-footerContainer': { borderTop: '1px solid', borderColor: 'divider', px: 1 },
+              })}
+            />
           </Card>
         </>
       )}
@@ -241,7 +306,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
 }
 
 const SERIES_COLUMNS: { value: SeriesExportColumn; label: string; hint: string }[] = [
-  { value: 'target', label: 'ข้อมูลผู้ถูกประเมิน', hint: 'ประเภท · รหัส' },
+  { value: 'target', label: 'ข้อมูลผู้ถูกประเมิน', hint: 'ประเภท, รหัส' },
   { value: 'rounds', label: 'คะแนนแต่ละรอบ', hint: 'รอบ 1, 2, 3 … (สีเขียว/แดงตามผลผ่าน)' },
   { value: 'total', label: 'คะแนนรวม', hint: 'ตามวิธีคิดของชุดการประเมิน' },
   { value: 'progress', label: 'ความคืบหน้า', hint: 'ประเมินแล้วกี่รอบ' },
@@ -281,7 +346,7 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
     <Dialog open={open} onClose={exporting ? undefined : onClose} data-testid="series-export-dialog" maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
       <DialogTitle sx={{ fontWeight: 700, pb: 0.5 }}>ส่งออกคะแนนรายครั้งเป็น Excel</DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>เลือกได้ทั้งหมดในหน้าต่างนี้ · ชื่อผู้ถูกประเมินใส่ให้เสมอ</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>เลือกได้ทั้งหมดในหน้าต่างนี้, ชื่อผู้ถูกประเมินใส่ให้เสมอ</Typography>
 
         <Box sx={box}>
           <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>1. ชุดการประเมิน</Typography>
@@ -305,7 +370,7 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
                 {!list ? <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>กำลังโหลด…</Typography>
                   : visible.map((t) => (
                     <FormControlLabel key={t.target_id} sx={{ display: 'flex' }} data-testid="series-export-target-option" control={<Checkbox size="small" checked={picked.includes(t.target_id)} onChange={() => setPicked((current) => (current.includes(t.target_id) ? current.filter((id) => id !== t.target_id) : [...current, t.target_id]))} slotProps={{ input: { 'data-testid': 'series-export-target-checkbox' } as React.InputHTMLAttributes<HTMLInputElement> }} />}
-                      label={<Typography variant="body2">{t.target_name ?? '—'}{t.target_code ? <Typography component="span" variant="caption" color="text.secondary"> · {t.target_code}</Typography> : null}</Typography>} />
+                      label={<Typography variant="body2">{t.target_name ?? '—'}{t.target_code ? <Typography component="span" variant="caption" color="text.secondary">, {t.target_code}</Typography> : null}</Typography>} />
                   ))}
               </Box>
             </Box>
@@ -337,7 +402,7 @@ function RoundScore({ round }: { round?: SeriesTargetScoreDto['rounds'][number] 
   const color = round.is_passed === false ? FAIL : round.is_passed ? PASS : ACCENT.slate;
   return (
     <Box component="span" sx={{ display: 'inline-block', minWidth: 52, px: 1, py: 0.35, borderRadius: 1.5, bgcolor: alpha(color, 0.1), color, fontWeight: 600, fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
-      {round.score_percent.toFixed(1)}
+      {round.score_percent.toFixed(1)}%
     </Box>
   );
 }
@@ -361,7 +426,7 @@ function SeriesPicker({ groups, value, onChange, sx, testId }: { groups: Evaluat
       options={options}
       value={selected}
       onChange={(_, next) => next && onChange(next.id)}
-      groupBy={(option) => `${option.course.code ?? ''} · ${option.course.name}`}
+      groupBy={(option) => `${option.course.code ?? ''} ${option.course.name}`}
       getOptionLabel={(option) => option.name}
       isOptionEqualToValue={(a, b) => a.id === b.id}
       filterOptions={(list, { inputValue }) => {

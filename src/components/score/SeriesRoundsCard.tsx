@@ -103,10 +103,10 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
     stroke: { width: [0, 3], curve: 'straight' },
     plotOptions: { bar: { columnWidth: '42%', borderRadius: 6, borderRadiusApplication: 'end' } },
     markers: { size: [0, 6], strokeWidth: 2.5, strokeColors: dark ? '#111827' : '#FFFFFF', hover: { size: 7 } },
-    dataLabels: { enabled: true, enabledOnSeries: [1], offsetY: -8, formatter: (v) => (v == null ? '' : Number(v).toFixed(1)), background: { enabled: false }, style: { colors: [cum], fontSize: '12px', fontWeight: 700 } },
-    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: text }, markers: { size: 6 } },
+    dataLabels: { enabled: true, enabledOnSeries: [1], offsetY: -8, formatter: (v) => (v == null ? '' : `${Number(v).toFixed(1)}%`), background: { enabled: false }, style: { colors: [cum], fontSize: '12px', fontWeight: 700 } },
+    legend: { position: 'top', horizontalAlign: 'center', labels: { colors: text }, markers: { size: 6 } },
     grid: { borderColor: dark ? '#273449' : '#E2E8F0', strokeDashArray: 5 },
-    xaxis: { categories: target?.rounds.map((r) => `รอบ ${r.round_no}`) ?? [], labels: { style: { colors: text, fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+    xaxis: { title: { text: 'รอบการประเมิน', style: { color: text, fontSize: '11px', fontWeight: 500 } }, categories: target?.rounds.map((r) => `รอบ ${r.round_no}`) ?? [], labels: { style: { colors: text, fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
     yaxis: { min: 0, max: 100, tickAmount: 4, title: { text: 'คะแนน (%)', style: { color: text, fontSize: '11px', fontWeight: 500 } }, labels: { formatter: (v) => `${Math.round(v)}`, style: { colors: text, fontSize: '10px' } } },
     tooltip: { shared: true, intersect: false, theme: dark ? 'dark' : 'light', y: { formatter: (v) => (v == null ? 'ยังไม่ประเมิน' : `${Number(v).toFixed(1)}%`) } },
     noData: { text: 'ยังไม่มีคะแนน' },
@@ -121,7 +121,7 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
   return (
     <Card sx={(t) => ({ ...softCard(t), p: { xs: 2, sm: 2.5 } })}>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: { md: 'center' } }}>
-        <Box><Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนรายครั้ง</Typography><Typography variant="body2" color="text.secondary">แท่ง = คะแนนแต่ละรอบ · เส้น = คะแนนสะสมถึงรอบนั้น{current ? ` · ${SCORE_METHOD_LABEL[method] ?? method}` : ''}</Typography></Box>
+        <Box><Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนรายครั้ง</Typography><Typography variant="body2" color="text.secondary">แท่ง = คะแนนแต่ละรอบ, เส้น = คะแนนสะสมถึงรอบนั้น{current ? `, ${SCORE_METHOD_LABEL[method] ?? method}` : ''}</Typography></Box>
         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
           {shownSeries.length > 1 && <TextField select size="small" label="ชุดการประเมิน" value={current?.id ?? ''} onChange={(e) => setSeriesId(e.target.value)} sx={{ minWidth: 200 }}>{shownSeries.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}</TextField>}
           {shownScores.length > 0 && <TextField select size="small" label="ผู้ถูกประเมิน" value={target?.target_id ?? ''} onChange={(e) => setTargetId(e.target.value)} sx={{ minWidth: 200 }}>{shownScores.map((s) => <MenuItem key={s.target_id} value={s.target_id}>{s.target_name ?? s.target_code ?? s.target_id}</MenuItem>)}</TextField>}
@@ -134,7 +134,7 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
       {!local && !courseId ? (
         <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">เลือกวิชาในตัวกรองด้านล่างเพื่อดูคะแนนรายครั้ง</Typography></Box>
       ) : !error && !current ? (
-        <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{emptyText ?? 'วิชานี้ไม่มีครั้ง · แต่ละงานตัดสินแยกกัน'}</Typography></Box>
+        <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{emptyText ?? 'วิชานี้ไม่มีครั้ง, แต่ละงานตัดสินแยกกัน'}</Typography></Box>
       ) : target ? (
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} sx={{ mt: 1, alignItems: { md: 'center' } }}>
           <Box sx={{ flex: 1, minWidth: 0 }}><ApexChart type="line" options={options} series={chartSeries} height={300} width="100%" /></Box>
