@@ -270,7 +270,7 @@ export default function StudentMembersPicker({
                   {person?.name ?? member.userId}
                 </Typography>
                 <Box component="span" sx={{ fontSize: 11, fontWeight: 600, color: role.color }}>
-                  · {role.label}
+                 {role.label}
                 </Box>
                 <Tooltip title="นำออก">
                   <IconButton size="small" aria-label={`นำ ${person?.name ?? member.userId} ออก`} data-testid={`${tid}-selected-remove-button`} onClick={() => toggle(member.userId)} sx={{ p: 0.25 }}>

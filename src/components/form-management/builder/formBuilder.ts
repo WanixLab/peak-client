@@ -178,7 +178,7 @@ export const SECTION_TEMPLATES: BuilderPresetMeta<SectionTemplateId>[] = [
   {
     id: 'team_cycle',
     label: 'ประเมินกลุ่ม 1 ครั้ง',
-    description: '8 หัวข้อ · คะแนน 1–5 พร้อมความคิดเห็นทุกข้อ',
+    description: '8 หัวข้อ, คะแนน 1–5 พร้อมความคิดเห็นทุกข้อ',
   },
   {
     id: 'performance',

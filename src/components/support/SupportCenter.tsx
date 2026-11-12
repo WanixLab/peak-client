@@ -494,7 +494,7 @@ export default function SupportCenter() {
                     </Stack>
                     <Typography sx={{ fontWeight: 600, mt: 1 }}>{ticket.title}</Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {ticket.category} · {ticket.updatedAt}
+                      {ticket.category} {ticket.updatedAt}
                     </Typography>
                   </Box>
                 );

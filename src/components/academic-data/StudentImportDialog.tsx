@@ -98,7 +98,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
         username: result.username ?? row.username,
         temporary_password: result.temporary_password,
         status: 'created',
-        detail: 'สร้างบัญชีนักศึกษาใหม่ · ต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก',
+        detail: 'สร้างบัญชีนักศึกษาใหม่, ต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก',
       };
     });
     let resultDownloaded = true;
@@ -108,7 +108,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
       resultDownloaded = false;
       await alert.warning('นำเข้าข้อมูลแล้ว แต่ดาวน์โหลดผลลัพธ์ไม่สำเร็จ', errorMessage(cause));
     }
-    const summary = `เพิ่มนักศึกษาสำเร็จ ${imported.succeeded} รายการ${imported.failed ? ` · ไม่สำเร็จ ${imported.failed} รายการ` : ''}`;
+    const summary = `เพิ่มนักศึกษาสำเร็จ ${imported.succeeded} รายการ${imported.failed ? `, ไม่สำเร็จ ${imported.failed} รายการ` : ''}`;
     const passwordNote = resultDownloaded
       ? ' ดาวน์โหลดไฟล์ student-import-result.xlsx เพื่อดูผลและรหัสผ่านชั่วคราว (แสดงครั้งเดียว ไม่สามารถดูย้อนหลังได้)'
       : ' แต่ดาวน์โหลดไฟล์ผลลัพธ์ไม่สำเร็จ — รหัสผ่านชั่วคราวดูย้อนหลังไม่ได้ ให้รีเซ็ตรหัสผ่านจากหน้าจัดการผู้ใช้งาน';
@@ -129,8 +129,8 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
       renderRow={(row) => (
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', py: 0.5 }}>
           <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.code || 'ไม่มีรหัส'} · {row.name || 'ไม่มีชื่อ'}</Typography>
-            <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} · {row.username || 'ไม่มีชื่อผู้ใช้'} · สาขา {row.departmentCode || '—'} · ปีที่เข้า {row.enrollYear || '—'}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.code || 'ไม่มีรหัส'} {row.name || 'ไม่มีชื่อ'}</Typography>
+            <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} {row.username || 'ไม่มีชื่อผู้ใช้'} สาขา {row.departmentCode || '—'} ปีที่เข้า {row.enrollYear || '—'}</Typography>
             {row.teams.length > 0 && (
               <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap', mt: 0.25 }}>
                 {row.teams.map((team) => (

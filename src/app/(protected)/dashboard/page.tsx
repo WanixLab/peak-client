@@ -250,7 +250,7 @@ export default function DashboardPage() {
     .slice()
     .sort((a, b) => new Date(a.assignment.due_at).getTime() - new Date(b.assignment.due_at).getTime())
     .map((item) => ({
-      label: `${item.assignment.course.course_code} · ${item.assignment.title}`,
+      label: `${item.assignment.course.course_code} ${item.assignment.title}`,
       start: new Date(item.assignment.start_at).getTime(),
       end: new Date(item.assignment.due_at).getTime(),
       color: item.assignment.status.code === 'CLOSED' ? palette.status.done : item.days < 0 ? palette.status.critical : item.days <= 7 ? palette.status.warning : item.assignment.status.code === 'SCHEDULED' ? palette.neutral : palette.series[0],
@@ -274,7 +274,7 @@ export default function DashboardPage() {
   return (
     <Stack spacing={2.5} sx={{ minWidth: 0 }}>
       <PageHeader
-        eyebrow={`ศูนย์ควบคุมการประเมิน · ข้อมูล ณ ${refreshedAt ? dateFormat.format(refreshedAt) : '—'}`}
+        eyebrow={`ศูนย์ควบคุมการประเมิน, ข้อมูล ณ ${refreshedAt ? dateFormat.format(refreshedAt) : '—'}`}
         title="แดชบอร์ดการประเมิน"
         icon={AutoGraphOutlinedIcon}
         description="มองเห็นจังหวะการส่งงาน กำหนดส่ง และภาระผู้ประเมิน เพื่อจัดการงานที่ต้องลงมือก่อน"
@@ -300,7 +300,7 @@ export default function DashboardPage() {
           <KpiCard variant="large" label="ความคืบหน้ารวม" value={`${aggregate.progress}%`} caption={`เสร็จแล้ว ${aggregate.completed} จาก ${aggregate.total} task`} icon={DonutLargeOutlinedIcon} color={palette.series[0]} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard variant="large" label="งานค้างประเมิน" value={aggregate.pending} caption={`กำลังทำ ${aggregate.inProgress} · ยังไม่เริ่ม ${aggregate.waiting}`} icon={PendingActionsOutlinedIcon} color={palette.status.active} />
+          <KpiCard variant="large" label="งานค้างประเมิน" value={aggregate.pending} caption={`กำลังทำ ${aggregate.inProgress} ยังไม่เริ่ม ${aggregate.waiting}`} icon={PendingActionsOutlinedIcon} color={palette.status.active} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard variant="large" label="เลยกำหนด" value={aggregate.overdue} caption={aggregate.overdue > 0 ? 'ต้องติดตามผู้ประเมินทันที' : 'ไม่มีรายการเลยกำหนด'} icon={ReportProblemOutlinedIcon} color={palette.status.critical} />
@@ -328,7 +328,7 @@ export default function DashboardPage() {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
-          <Panel eyebrow="กำหนดการ" title="ไทม์ไลน์งานประเมิน" caption="แดง = เลยกำหนด · เหลือง = ครบกำหนดใน 7 วัน · เขียว = ปิดแล้ว · เทา = ยังไม่เปิด">
+          <Panel eyebrow="กำหนดการ" title="ไทม์ไลน์งานประเมิน" caption="แดง = เลยกำหนด, เหลือง = ครบกำหนดใน 7 วัน, เขียว = ปิดแล้ว, เทา = ยังไม่เปิด">
             {timeline.length > 0 ? <AssignmentTimelineChart data={timeline} height={350} /> : <EmptyChart text="ไม่มีงานในมุมมองนี้" />}
           </Panel>
         </Grid>
@@ -350,7 +350,7 @@ export default function DashboardPage() {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 6 }}>
-          <Panel eyebrow="ภาพรวมรายวิชา" title="ความคืบหน้ารายวิชา" caption="เปอร์เซ็นต์ task ที่เสร็จสิ้น เรียงจากน้อยไปมาก · เหลือง = ต่ำกว่า 50%">
+          <Panel eyebrow="ภาพรวมรายวิชา" title="ความคืบหน้ารายวิชา" caption="เปอร์เซ็นต์ task ที่เสร็จสิ้น เรียงจากน้อยไปมาก, เหลือง = ต่ำกว่า 50%">
             {courseProgress.length > 0 ? <CourseProgressChart data={courseProgress} height={320} /> : <EmptyChart text="ไม่มีข้อมูลรายวิชา" />}
           </Panel>
         </Grid>

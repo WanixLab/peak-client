@@ -126,7 +126,7 @@ export default function SystemUpdatesCenter() {
     const nextStatus = String(values.get('status')) as SystemUpdateStatus;
     const nextCategory = String(values.get('category')) as SystemUpdateCategory;
     const detailText = String(values.get('details') || '');
-    const now = '16 ส.ค. 2569 · เมื่อสักครู่';
+    const now = '16 ส.ค. 2569 เมื่อสักครู่';
     const nextItem: SystemUpdateItem = {
       id: editing?.id ?? `update-mock-${updates.length + 1}`,
       title: String(values.get('title') || ''),
@@ -161,7 +161,7 @@ export default function SystemUpdatesCenter() {
     setUpdates((current) =>
       current.map((item) =>
         item.id === update.id
-          ? { ...item, status: 'published', publishedAt: '16 ส.ค. 2569 · เมื่อสักครู่' }
+          ? { ...item, status: 'published', publishedAt: '16 ส.ค. 2569 เมื่อสักครู่' }
           : item,
       ),
     );
@@ -245,7 +245,7 @@ export default function SystemUpdatesCenter() {
                   กำหนดการถัดไป
                 </Typography>
                 <Typography sx={{ mt: 0.5, fontWeight: 600 }}>
-                  ปิดปรับปรุง 18 ส.ค. · 22:00–23:30 น.
+                  ปิดปรับปรุง 18 ส.ค. 22:00–23:30 น.
                 </Typography>
               </CardContent>
             </Card>

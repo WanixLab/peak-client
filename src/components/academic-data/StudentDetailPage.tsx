@@ -163,7 +163,7 @@ export default function StudentDetailPage() {
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
                 <Box>
                   <Typography variant="subtitle2">{membership.name}</Typography>
-                  <Typography variant="body2" color="text.secondary">{membership.course.code} · {membership.course.name}</Typography>
+                  <Typography variant="body2" color="text.secondary">{membership.course.code} {membership.course.name}</Typography>
                 </Box>
                 <Chip size="sm" color={role.color} label={role.label} />
               </Stack>

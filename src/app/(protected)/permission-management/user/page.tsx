@@ -836,8 +836,8 @@ export default function UserPage() {
         renderRow={(row) => (
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', py: 0.5 }}>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.name || 'ไม่มีชื่อ'} · {row.username || 'ไม่มีชื่อผู้ใช้'}</Typography>
-              <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} · {row.email || 'ไม่มีอีเมล'} · กลุ่มสิทธิ์: {row.groups || '—'}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.name || 'ไม่มีชื่อ'} {row.username || 'ไม่มีชื่อผู้ใช้'}</Typography>
+              <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} {row.email || 'ไม่มีอีเมล'} กลุ่มสิทธิ์: {row.groups || '—'}</Typography>
               {!canSelectUserImport(row) && <Typography variant="caption" sx={{ display: 'block' }} color="error.main">{row.detail}</Typography>}
             </Box>
             <Chip size="sm" color={canSelectUserImport(row) ? ACCENT.green : ACCENT.red} variant="plain" icon={canSelectUserImport(row) ? CheckCircleRoundedIcon : ErrorOutlineRoundedIcon} label={canSelectUserImport(row) ? 'พร้อมเพิ่ม' : 'ตรวจไม่ผ่าน'} />

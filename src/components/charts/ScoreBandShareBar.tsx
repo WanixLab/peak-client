@@ -45,7 +45,7 @@ export default function ScoreBandShareBar({ data }: { data: ScoreDistributionDat
         sx={{ display: 'flex', gap: '2px', height: 28 }}
       >
         {bands.filter((band) => band.count > 0).map((band) => (
-          <Tooltip key={band.label} arrow title={`${band.label} คะแนน · ${band.count} รายการ (${percent(band.share)})`}>
+          <Tooltip key={band.label} arrow title={`${band.label} คะแนน, ${band.count} รายการ (${percent(band.share)})`}>
             <Box
               tabIndex={0}
               sx={{

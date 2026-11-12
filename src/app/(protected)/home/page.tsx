@@ -159,7 +159,7 @@ function latestResults(report: ScoreReportDto | null) {
         .map((result) => ({
           id: result.id,
           title: assignment.title,
-          course: `${assignment.course.course_code} · ${assignment.course.name}`,
+          course: `${assignment.course.course_code} ${assignment.course.name}`,
           percent: Math.round(result.score_percent!),
           passed: result.is_passed,
           at: result.calculated_at ?? assignment.due_at,
@@ -318,7 +318,7 @@ function TaskRow({
           {task.target.name}
         </Typography>
         <Typography variant="caption" color="text.secondary" noWrap component="div">
-          {task.assignment.title} · {task.assignment.course}
+          {task.assignment.title} {task.assignment.course}
         </Typography>
       </Box>
       <Box sx={{ flexShrink: 0, textAlign: 'right' }}>{meta}</Box>

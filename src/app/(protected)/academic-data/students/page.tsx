@@ -235,7 +235,7 @@ export default function StudentsPage() {
             />
           ) : (
             <Tooltip
-              title={groups.map((group) => `${group.course.code} · ${group.name} (${group.role.name})`).join('\n')}
+              title={groups.map((group) => `${group.course.code} ${group.name} (${group.role.name})`).join('\n')}
               slotProps={{ tooltip: { sx: { whiteSpace: 'pre-line' } } }}
             >
               <span>

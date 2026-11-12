@@ -281,7 +281,7 @@ export default function EditFormBuilderPage() {
           title="แก้ไขแบบฟอร์ม"
           description={
             source
-              ? `กำลังแก้ไข v${source.version.version_no} · ฉบับร่างที่ยังไม่เผยแพร่`
+              ? `กำลังแก้ไข v${source.version.version_no} ฉบับร่างที่ยังไม่เผยแพร่`
               : "ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
           }
           icon={DynamicFormOutlinedIcon}

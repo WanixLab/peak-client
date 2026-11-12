@@ -16,12 +16,12 @@ const SHEETS: { value: ExportSheet; label: string; hint: string }[] = [
 ];
 
 const COLUMNS: { value: ExportColumnGroup; label: string; hint: string }[] = [
-  { value: 'target', label: 'ข้อมูลผู้ถูกประเมิน', hint: 'ประเภท · รหัส' },
-  { value: 'course', label: 'รายวิชา', hint: 'รหัสวิชา · ชื่อวิชา · ภาคเรียน' },
-  { value: 'assignment', label: 'งานประเมิน', hint: 'ชื่องาน · รูปแบบ' },
-  { value: 'score', label: 'คะแนน', hint: 'ได้ · เต็ม · ร้อยละ' },
-  { value: 'result', label: 'ผลลัพธ์ / สถานะ', hint: 'ผ่าน · ไม่ผ่าน · รอผล' },
-  { value: 'progress', label: 'ความคืบหน้าและเวลา', hint: 'ผู้ประเมินที่ส่งแล้ว · เวลาคำนวณ / ส่ง' },
+  { value: 'target', label: 'ข้อมูลผู้ถูกประเมิน', hint: 'ประเภท, รหัส' },
+  { value: 'course', label: 'รายวิชา', hint: 'รหัสวิชา, ชื่อวิชา, ภาคเรียน' },
+  { value: 'assignment', label: 'งานประเมิน', hint: 'ชื่องาน, รูปแบบ' },
+  { value: 'score', label: 'คะแนน', hint: 'ได้, เต็ม, ร้อยละ' },
+  { value: 'result', label: 'ผลลัพธ์ / สถานะ', hint: 'ผ่าน, ไม่ผ่าน, รอผล' },
+  { value: 'progress', label: 'ความคืบหน้าและเวลา', hint: 'ผู้ประเมินที่ส่งแล้ว, เวลาคำนวณ / ส่ง' },
 ];
 
 export interface ExportScoresDialogProps {

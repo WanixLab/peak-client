@@ -64,7 +64,7 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
             <Box component="fieldset" disabled={isSubmitting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
               <Stack spacing={3}>
                 <Box>
-                  <Typography id="unit-kind-label" variant="subtitle1" sx={{ fontWeight: 700 }}>01 · ประเภทหน่วยงาน</Typography>
+                  <Typography id="unit-kind-label" variant="subtitle1" sx={{ fontWeight: 700 }}>01 ประเภทหน่วยงาน</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
                     {mode === 'add' ? 'เลือกตำแหน่งของหน่วยงานในโครงสร้าง' : 'ประเภทหน่วยงานและคณะต้นสังกัดที่เลือก'}
                   </Typography>
@@ -88,9 +88,9 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
                 </Box>
                 <Divider />
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>02 · ข้อมูลหน่วยงาน</Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>02 ข้อมูลหน่วยงาน</Typography>
                   <Stack spacing={1.5}>
-                    {isDepartment && <RHFSelect control={control} name="parentId" label="คณะต้นสังกัด" required options={faculties.map((faculty) => ({ value: faculty.id, label: `${faculty.code} · ${faculty.name}` }))} errorMessage={errors.parentId?.message} helperText="หน่วยงานนี้จะปรากฏภายใต้คณะที่เลือก" onValueChange={revalidate} />}
+                    {isDepartment && <RHFSelect control={control} name="parentId" label="คณะต้นสังกัด" required options={faculties.map((faculty) => ({ value: faculty.id, label: `${faculty.code} ${faculty.name}` }))} errorMessage={errors.parentId?.message} helperText="หน่วยงานนี้จะปรากฏภายใต้คณะที่เลือก" onValueChange={revalidate} />}
                     <RHFText control={control} name="code" label={isDepartment ? 'รหัสภาควิชา / สาขา' : 'รหัสคณะ'} required placeholder={isDepartment ? 'เช่น CPE' : 'เช่น ENG'} errorMessage={errors.code?.message} helperText={isDepartment ? 'ห้ามซ้ำกับภาควิชาอื่นในคณะเดียวกัน' : 'ห้ามซ้ำกับคณะอื่น'} />
                     <RHFText control={control} name="name" label={isDepartment ? 'ชื่อภาควิชา / สาขา' : 'ชื่อคณะ'} required placeholder={isDepartment ? 'เช่น สาขาวิศวกรรมคอมพิวเตอร์' : 'เช่น คณะวิศวกรรมศาสตร์'} errorMessage={errors.name?.message} helperText={isDepartment ? 'ใช้ชื่อเต็ม ห้ามซ้ำกับภาควิชาอื่นในคณะเดียวกัน' : 'ใช้ชื่อเต็ม ห้ามซ้ำกับคณะอื่น'} />
                   </Stack>

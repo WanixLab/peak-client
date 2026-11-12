@@ -201,8 +201,8 @@ export default function ImportReviewDialog<T>({
           ) : (
             <>
               <Alert severity="info">
-                ตรวจพบ {rows.length} รายการ · ผ่านการตรวจ {eligibleRows.length}{" "}
-                รายการ · เลือกแล้ว {selectedRows.length} รายการ
+                ตรวจพบ {rows.length} รายการ, ผ่านการตรวจ {eligibleRows.length}{" "}
+                รายการ, เลือกแล้ว {selectedRows.length} รายการ
               </Alert>
               <Stack
                 direction="row"
