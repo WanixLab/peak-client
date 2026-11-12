@@ -289,3 +289,5 @@ export interface MenuItem {
   children?: MenuItem[];
 }
 
+// ─── Chip colours (one place for every chip colour) ───
+export * from './components/chipColors';

@@ -108,6 +108,7 @@ import {
   type RubricDto,
 } from "@/models";
 import { useBreadcrumbLabel } from "@/components/layout/breadcrumbLabels";
+import { CHIP_COLORS } from '@/config';
 
 const versionInputSchema = z.object({
   sourceVersionId: z.string().min(1, "กรุณาเลือก Version ต้นฉบับ"),
@@ -646,7 +647,7 @@ export default function FormDetailPage() {
               key={tag.id}
               label={tag.name}
               size="sm"
-              color={ACCENT.blue}
+              color={CHIP_COLORS.info.TAG}
               variant="plain"
             />
           ))}
@@ -1216,7 +1217,7 @@ export default function FormDetailPage() {
               </Box>
               <Chip
                 label={`v${nextVersionNo}`}
-                color={ACCENT.violet}
+                color={CHIP_COLORS.info.VERSION}
                 variant="plain"
               />
             </Box>

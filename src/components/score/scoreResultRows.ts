@@ -1,4 +1,3 @@
-import { ACCENT } from '@/theme/accents';
 import {
   isSubmitted,
   resultStateFor,
@@ -7,6 +6,7 @@ import {
   type EvaluationAssignmentReport,
   type EvaluationResultReport,
 } from '@/models/scoreReport.model';
+import { CHIP_COLORS } from '@/config';
 
 /** One evaluated student or group in one assignment — a row of score/view-scores. */
 export interface ScoreResultRow {
@@ -41,11 +41,11 @@ export const toRows = (assignments: EvaluationAssignmentReport[]): ScoreResultRo
 
 /** One violet tone for data; green / red / amber only where the state means pass / fail / waiting. */
 export const RESULT_STATE_META = {
-  PASSED: { label: 'ผ่านเกณฑ์', color: ACCENT.green },
-  FAILED: { label: 'ไม่ผ่านเกณฑ์', color: ACCENT.red },
-  COMPLETED: { label: 'ประเมินครบแล้ว', color: ACCENT.violet },
-  PARTIAL: { label: 'ได้รับผลบางส่วน', color: ACCENT.slate },
-  PENDING: { label: 'รอผล', color: ACCENT.amber },
+  PASSED: { label: 'ผ่านเกณฑ์', color: CHIP_COLORS.result.PASSED },
+  FAILED: { label: 'ไม่ผ่านเกณฑ์', color: CHIP_COLORS.result.FAILED },
+  COMPLETED: { label: 'ประเมินครบแล้ว', color: CHIP_COLORS.result.COMPLETED },
+  PARTIAL: { label: 'ได้รับผลบางส่วน', color: CHIP_COLORS.result.PARTIAL },
+  PENDING: { label: 'รอผล', color: CHIP_COLORS.result.PENDING },
 };
 
 /** Link to the detail page of a row (the target id is unique across assignments). */

@@ -15,6 +15,7 @@ import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import type { OrgUnit } from '@/data/academicData';
 import type { DepartmentCountDto } from '@/models';
+import { CHIP_COLORS } from '@/config';
 
 /** ยอดนับรายภาควิชา (key = department id) จาก `GET /faculties/with-departments/summary` */
 export type DepartmentCounts = Map<string, DepartmentCountDto>;
@@ -105,7 +106,7 @@ function OrgTreeNode({
             size="sm"
             variant="plain"
             icon={MenuBookIcon}
-            color={ACCENT.cyan}
+            color={CHIP_COLORS.info.COURSE_COUNT}
             label={`${counts.get(unit.id)?.course_count ?? 0} วิชา`}
           />
         )}

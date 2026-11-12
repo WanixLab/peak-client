@@ -45,6 +45,7 @@ import {
 } from '@/data/systemUpdates';
 import { ACCENT } from '@/theme/accents';
 import { softCard, softCardHover } from '@/theme/surfaces';
+import { CHIP_COLORS } from '@/config';
 
 const categoryMeta: Record<
   SystemUpdateCategory,
@@ -57,9 +58,9 @@ const categoryMeta: Record<
 };
 
 const statusColor: Record<SystemUpdateStatus, string> = {
-  published: ACCENT.green,
-  scheduled: ACCENT.blue,
-  draft: ACCENT.gray,
+  published: CHIP_COLORS.status.PUBLISHED,
+  scheduled: CHIP_COLORS.status.SCHEDULED,
+  draft: CHIP_COLORS.status.DRAFT,
 };
 
 function sectionId(id: string) {

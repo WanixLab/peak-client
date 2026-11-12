@@ -16,6 +16,7 @@ import type {
   StudentImportTeamDto,
 } from '@/models/studentImport.model';
 import * as studentService from '@/services/studentService';
+import { CHIP_COLORS } from '@/config';
 
 interface StudentImportDialogProps {
   open: boolean;
@@ -138,7 +139,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
                     key={`${team.course_code}-${team.name}`}
                     size="sm"
                     variant="plain"
-                    color={team.is_new ? ACCENT.amber : ACCENT.violet}
+                    color={team.is_new ? CHIP_COLORS.info.NEW : CHIP_COLORS.info.COUNT}
                     label={describeImportTeam(team)}
                   />
                 ))}

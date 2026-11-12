@@ -56,6 +56,7 @@ import {
 import DataTable, { orderColumn } from "@/components/common/DataTable";
 import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
+import { CHIP_COLORS } from '@/config';
 
 const initials = (name: string) =>
   name
@@ -233,7 +234,7 @@ export default function StudentsPage() {
             <Chip
               size="sm"
               variant="plain"
-              color={ACCENT.gray}
+              color={CHIP_COLORS.info.EMPTY}
               label="ยังไม่มีกลุ่ม"
             />
           ) : (
@@ -246,7 +247,7 @@ export default function StudentsPage() {
                   size="sm"
                   variant="plain"
                   icon={GroupsIcon}
-                  color={ACCENT.violet}
+                  color={CHIP_COLORS.info.COUNT}
                   label={`${groupCountOf(params.row)} กลุ่ม`}
                 />
               </span>

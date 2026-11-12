@@ -1,6 +1,7 @@
 import { plainText } from '@/utils/plainText';
 import { ACCENT } from '@/theme/accents';
 import { evaluationTypesConfig } from '@/config';
+import { CHIP_COLORS } from '@/config';
 
 /**
  * Score report contracts — `GET /view-score/my`, `GET /view-score/all` and
@@ -397,7 +398,7 @@ export interface ReportTargetOption {
   memberUserIds: string[];
 }
 
-/** From `config/evaluationTypes.config.json` — the one place type colours are set. */
+/** From `config/domain/evaluationTypes.config.json` — the one place type colours are set. */
 export const EVALUATION_TYPE_META: Record<EvaluationType, { label: string; color: string }> = evaluationTypesConfig;
 
 /** Label + colour for an evaluation type, with a neutral fallback for unknown codes. */
@@ -411,9 +412,9 @@ export function evaluatorName(assignment: EvaluationAssignmentReport, match: Ass
 }
 
 export const ASSIGNMENT_STATUS_META: Record<AssignmentStatusCode, { label: string; color: string }> = {
-  SCHEDULED: { label: 'ตั้งเวลาไว้', color: ACCENT.blue },
-  ACTIVE: { label: 'กำลังดำเนินการ', color: ACCENT.green },
-  CLOSED: { label: 'ปิดแล้ว', color: ACCENT.slate },
+  SCHEDULED: { label: 'ตั้งเวลาไว้', color: CHIP_COLORS.status.SCHEDULED },
+  ACTIVE: { label: 'กำลังดำเนินการ', color: CHIP_COLORS.status.IN_PROGRESS },
+  CLOSED: { label: 'ปิดแล้ว', color: CHIP_COLORS.status.CLOSED },
 };
 
 export const EVALUATION_TYPES = Object.keys(EVALUATION_TYPE_META) as EvaluationType[];

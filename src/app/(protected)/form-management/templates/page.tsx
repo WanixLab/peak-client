@@ -94,6 +94,7 @@ import {
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
+import { CHIP_COLORS } from '@/config';
 
 const PAGE_SIZE = 9;
 
@@ -332,7 +333,7 @@ function TemplateCard({
             {template.tags.length > 3 && (
               <Chip
                 label={`+${template.tags.length - 3}`}
-                color={ACCENT.slate}
+                color={CHIP_COLORS.info.MORE}
                 variant="plain"
                 size="sm"
               />

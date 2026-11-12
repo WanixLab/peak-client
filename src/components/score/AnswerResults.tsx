@@ -8,7 +8,7 @@ import { versionToDraft } from '@/components/form-management/builder/formDraftAd
 import type { BuilderFieldDraft, BuilderSectionDraft, FormDraft } from '@/models';
 import { answerText, evaluatorName, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport, type EvaluationResponseReport, type ReportAnswer } from '@/models/scoreReport.model';
 import * as viewScoreService from '@/services/viewScoreService';
-import { ACCENT } from '@/theme/accents';
+import { CHIP_COLORS } from '@/config';
 
 const dateTime = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -76,7 +76,7 @@ function SectionResult({ draft, section, number, answeredBy, testId }: { draft: 
             key={response.id}
             size="sm"
             variant={index === selected ? 'solid' : 'soft'}
-            color={ACCENT.violet}
+            color={CHIP_COLORS.info.HIGHLIGHT}
             selected={index === selected}
             onClick={() => setSelected(index)}
             label={name}

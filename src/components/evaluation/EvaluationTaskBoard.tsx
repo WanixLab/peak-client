@@ -38,12 +38,13 @@ import { EVAL_TYPE_META, type EvalType } from '@/data/formManagement';
 import TeamMembers from './TeamMembers';
 import { ACCENT } from '@/theme/accents';
 import { softCard, RADIUS } from '@/theme/surfaces';
+import { CHIP_COLORS } from '@/config';
 
 const PAGE_SIZE = 6;
 const statusMeta = {
-  pending: { label: 'ยังไม่เริ่ม', color: ACCENT.amber },
-  draft: { label: 'กำลังประเมิน', color: ACCENT.blue },
-  submitted: { label: 'ส่งแล้ว', color: ACCENT.green },
+  pending: { label: 'ยังไม่เริ่ม', color: CHIP_COLORS.status.PENDING },
+  draft: { label: 'กำลังประเมิน', color: CHIP_COLORS.status.IN_PROGRESS },
+  submitted: { label: 'ส่งแล้ว', color: CHIP_COLORS.status.SUBMITTED },
 };
 
 export interface EvaluationTaskBoardProps {

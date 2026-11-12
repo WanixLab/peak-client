@@ -56,7 +56,7 @@ import type {
   SaveRubricLevelInput,
   StatusDto,
 } from "@/models";
-import { ACTIVE_STATUS_CODE, ARCHIVED_STATUS_CODE } from "@/models";
+import { ARCHIVED_STATUS_CODE } from "@/models";
 import {
   getForm,
   getFormVersion,
@@ -96,6 +96,7 @@ import {
   scoringModeOf,
   type FieldChoice,
 } from "./rubricConfig";
+import { statusChipColor } from '@/config';
 
 /** "100%" / "33.33%" — drop trailing zeros so whole numbers read cleanly. */
 const formatPercent = (value: number) => `${Number(value.toFixed(2))}%`;
@@ -1050,12 +1051,7 @@ export default function RubricWorkspace({
                                     <Chip
                                       label={item.statuses.name}
                                       size="sm"
-                                      color={
-                                        item.statuses.code ===
-                                        ACTIVE_STATUS_CODE
-                                          ? ACCENT.green
-                                          : ACCENT.slate
-                                      }
+                                      color={statusChipColor(item.statuses.code)}
                                       variant="plain"
                                     />
                                   </Stack>
@@ -1156,11 +1152,7 @@ export default function RubricWorkspace({
                               <Chip
                                 label={selected.statuses.name}
                                 size="sm"
-                                color={
-                                  selected.statuses.code === ACTIVE_STATUS_CODE
-                                    ? ACCENT.green
-                                    : ACCENT.slate
-                                }
+                                color={statusChipColor(selected.statuses.code)}
                                 variant="plain"
                               />
                             </Stack>

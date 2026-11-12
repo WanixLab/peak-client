@@ -19,8 +19,8 @@
  * Assignment wizard only offers rubrics that belong to the chosen form.
  */
 
-import { ACCENT } from '@/theme/accents';
 import { evaluationTypesConfig } from '@/config';
+import { CHIP_COLORS } from '@/config';
 
 // --- Forms ------------------------------------------------------------------
 
@@ -303,7 +303,7 @@ export const RUBRICS: Rubric[] = [
 export type EvalType = 'self' | 'peer' | 'advisor' | 'committee';
 export type AssignmentStatus = 'scheduled' | 'active' | 'closed';
 
-/** From `config/evaluationTypes.config.json` — the one place type colours are set. */
+/** From `config/domain/evaluationTypes.config.json` — the one place type colours are set. */
 export const EVAL_TYPE_META: Record<EvalType, { label: string; color: string }> = {
   self: evaluationTypesConfig.SELF,
   peer: evaluationTypesConfig.PEER,
@@ -315,9 +315,9 @@ export const ASSIGNMENT_STATUS_META: Record<
   AssignmentStatus,
   { label: string; color: string }
 > = {
-  scheduled: { label: 'ตั้งเวลาไว้', color: ACCENT.blue },
-  active: { label: 'กำลังดำเนินการ', color: ACCENT.green },
-  closed: { label: 'ปิดแล้ว', color: ACCENT.red },
+  scheduled: { label: 'ตั้งเวลาไว้', color: CHIP_COLORS.status.SCHEDULED },
+  active: { label: 'กำลังดำเนินการ', color: CHIP_COLORS.status.IN_PROGRESS },
+  closed: { label: 'ปิดแล้ว', color: CHIP_COLORS.status.CLOSED },
 };
 
 /**

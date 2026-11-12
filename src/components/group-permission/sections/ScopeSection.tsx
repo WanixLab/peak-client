@@ -8,9 +8,9 @@ import PublicIcon from '@mui/icons-material/PublicOutlined';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalanceOutlined';
 import SectionAccordion from '../SectionAccordion';
 import Chip from '@/components/common/Chip';
-import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import type { FacultyWithDepartments } from '@/models';
+import { CHIP_COLORS } from '@/config';
 
 // ---------------------------------------------------------------------------
 // One faculty card: header (whole-faculty toggle + count) + department grid.
@@ -71,7 +71,7 @@ function FacultyCard({
         <Chip
           size="sm"
           variant={active ? 'soft' : 'outlined'}
-          color={active ? ACCENT.violet : ACCENT.gray}
+          color={active ? CHIP_COLORS.info.HIGHLIGHT : CHIP_COLORS.info.EMPTY}
           label={`${selCount}/${deps.length} สาขา`}
         />
       </Stack>

@@ -12,8 +12,8 @@ import {
   type FormDto,
   type FormVersionSummaryDto,
 } from "@/models";
-import { ACCENT } from "@/theme/accents";
 import { activeVersions, draftVersion, isLiveVersion } from "./formVersions";
+import { CHIP_COLORS } from '@/config';
 
 export function VersionStatusChip({
   version,
@@ -27,7 +27,7 @@ export function VersionStatusChip({
   return (
     <Chip
       label={draft ? "ฉบับร่าง" : live ? "พร้อมใช้งาน" : "ปิดใช้งาน"}
-      color={draft ? ACCENT.slate : live ? ACCENT.green : ACCENT.slate}
+      color={draft ? CHIP_COLORS.status.DRAFT : live ? CHIP_COLORS.status.ACTIVE : CHIP_COLORS.status.INACTIVE}
       icon={
         draft
           ? DraftsOutlinedIcon
@@ -83,7 +83,7 @@ export default function FormPublicationStatus({
     return (
       <Chip
         label="เก็บถาวรแล้ว"
-        color={ACCENT.red}
+        color={CHIP_COLORS.status.ARCHIVED}
         icon={Inventory2OutlinedIcon}
         variant="plain"
         size="sm"
@@ -106,7 +106,7 @@ export default function FormPublicationStatus({
         {!live && !draft && (
           <Chip
             label="ไม่มีเวอร์ชันที่เปิดใช้งาน"
-            color={ACCENT.slate}
+            color={CHIP_COLORS.status.NONE}
             icon={RemoveCircleOutlineRoundedIcon}
             variant="plain"
             size="sm"
