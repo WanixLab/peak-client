@@ -120,6 +120,7 @@ export default function AddUserPage() {
             variant="soft"
             color="#ffffff"
             startIcon={ArrowBackIcon}
+            data-testid="user-add-back-button"
             onClick={() => void leave()}
           >
             กลับหน้ารายการผู้ใช้งาน
@@ -137,9 +138,10 @@ export default function AddUserPage() {
             requirePassword
             disabled={saving}
             onChange={setForm}
+            testId="user-add-form"
           />
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={saving} onClick={() => void leave()}>
+            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={saving} data-testid="user-add-cancel-button" onClick={() => void leave()}>
               ยกเลิก
             </Button>
             <Button
@@ -147,6 +149,7 @@ export default function AddUserPage() {
               color={ACCENT.green}
               startIcon={SaveOutlinedIcon}
               loading={saving}
+              data-testid="user-add-save-button"
               onClick={() => void save()}
             >
               บันทึก

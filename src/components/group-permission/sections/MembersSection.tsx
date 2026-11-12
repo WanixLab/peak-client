@@ -94,13 +94,14 @@ function UsersGrid({
           size="small"
           checked={allSelected}
           indeterminate={someSelected && !allSelected}
+          slotProps={{ input: { 'data-testid': 'group-members-select-all-checkbox' } as React.InputHTMLAttributes<HTMLInputElement> }}
           onChange={toggleAll}
         />
       ),
       // Visual only — the whole row toggles via onRowClick.
       renderCell: (p: GridRenderCellParams<SystemUserDto>) => (
         <Box sx={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-          <Checkbox size="small" checked={userIds.includes(p.row.id)} sx={{ pointerEvents: 'none' }} />
+          <Checkbox size="small" checked={userIds.includes(p.row.id)} data-testid="group-members-user-checkbox" sx={{ pointerEvents: 'none' }} />
         </Box>
       ),
     },
@@ -201,6 +202,7 @@ function UsersGrid({
           search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อ, ชื่อผู้ใช้ หรืออีเมล…' }}
           active={search.trim() !== ''}
           onReset={() => setSearch('')}
+          testId="group-members"
         />
       </Box>
 
@@ -208,6 +210,7 @@ function UsersGrid({
           rows={rows}
           columns={columns}
           getRowId={(row) => row.id}
+          slotProps={{ root: { 'data-testid': 'group-members-users-table' } as React.HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string> }}
           onRowClick={(params) => onToggleUser(params.row.id)}
           disableRowSelectionOnClick
           disableColumnMenu
@@ -268,6 +271,7 @@ function TypesPicker({
             key={t.id}
             direction="row"
             spacing={1.5}
+            data-testid="group-members-type-option"
             onClick={() => onToggleType(t.id)}
             sx={{
               alignItems: 'center',
@@ -335,8 +339,8 @@ export function MembersPicker({
   return (
     <Box>
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2, minHeight: 40 }}>
-        <Tab label={`รายบุคคล (${userIds.length})`} sx={{ minHeight: 40, textTransform: 'none' }} />
-        <Tab label={`ตามประเภท (${types.length})`} sx={{ minHeight: 40, textTransform: 'none' }} />
+        <Tab label={`รายบุคคล (${userIds.length})`} data-testid="group-members-users-tab" sx={{ minHeight: 40, textTransform: 'none' }} />
+        <Tab label={`ตามประเภท (${types.length})`} data-testid="group-members-types-tab" sx={{ minHeight: 40, textTransform: 'none' }} />
       </Tabs>
 
       {tab === 0 ? (
@@ -367,7 +371,7 @@ export default function MembersSection({
   onToggle: () => void;
 }) {
   return (
-    <SectionAccordion icon={PeopleIcon} title="สมาชิกในกลุ่ม" expanded={open} onToggle={onToggle}>
+    <SectionAccordion icon={PeopleIcon} title="สมาชิกในกลุ่ม" expanded={open} onToggle={onToggle} testId="group-form-members-section">
       <MembersPicker
         users={users}
         userIds={userIds}

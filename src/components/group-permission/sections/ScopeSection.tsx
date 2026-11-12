@@ -47,6 +47,7 @@ function FacultyCard({
       <Stack
         direction="row"
         spacing={1}
+        data-testid="group-scope-faculty-toggle"
         onClick={() => onToggleFaculty(faculty.id)}
         sx={(theme) => ({
           alignItems: 'center',
@@ -97,6 +98,7 @@ function FacultyCard({
               key={dep.id}
               direction="row"
               spacing={1}
+              data-testid="group-scope-department-toggle"
               onClick={() => !facChecked && onToggleDepartment(dep.id)}
               sx={(theme) => ({
                 alignItems: 'center',
@@ -187,6 +189,7 @@ function ScopePicker({
         </Box>
         <Switch
           checked={allScope}
+          slotProps={{ input: { 'data-testid': 'group-scope-all-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
           onClick={(e) => e.stopPropagation()}
           onChange={(e) => onToggleAll(e.target.checked)}
         />
@@ -237,7 +240,7 @@ export default function ScopeSection({
   onToggle: () => void;
 }) {
   return (
-    <SectionAccordion icon={AccountTreeIcon} title="ขอบเขตการเข้าถึง (คณะ/สาขา)" expanded={open} onToggle={onToggle}>
+    <SectionAccordion icon={AccountTreeIcon} title="ขอบเขตการเข้าถึง (คณะ/สาขา)" expanded={open} onToggle={onToggle} testId="group-form-scope-section">
       <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
         <ScopePicker
           faculties={faculties}
