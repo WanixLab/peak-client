@@ -20,6 +20,7 @@
  */
 
 import { ACCENT } from '@/theme/accents';
+import { evaluationTypesConfig } from '@/config';
 
 // --- Forms ------------------------------------------------------------------
 
@@ -302,11 +303,12 @@ export const RUBRICS: Rubric[] = [
 export type EvalType = 'self' | 'peer' | 'advisor' | 'committee';
 export type AssignmentStatus = 'scheduled' | 'active' | 'closed';
 
+/** From `config/evaluationTypes.config.json` — the one place type colours are set. */
 export const EVAL_TYPE_META: Record<EvalType, { label: string; color: string }> = {
-  self: { label: 'ประเมินตนเอง', color: ACCENT.violet },
-  peer: { label: 'เพื่อนประเมิน', color: ACCENT.blue },
-  advisor: { label: 'ที่ปรึกษา', color: ACCENT.cyan },
-  committee: { label: 'กรรมการ', color: ACCENT.green },
+  self: evaluationTypesConfig.SELF,
+  peer: evaluationTypesConfig.PEER,
+  advisor: evaluationTypesConfig.ADVISOR,
+  committee: evaluationTypesConfig.COMMITTEE,
 };
 
 export const ASSIGNMENT_STATUS_META: Record<
@@ -429,7 +431,7 @@ export const ASSIGNMENTS: Assignment[] = [
     // เคสทีม T5 (TTT Brother) — วงรอบที่ 4 กำลังดำเนินการ
     // อาจารย์ 3 ท่านแบ่งหัวข้อกันประเมิน ไม่ทับกัน (ดูรายละเอียดที่ evaluation/assignment)
     id: 'asg-oral',
-    title: 'ประเมินความก้าวหน้าโครงงาน (Oral) — 3 ทีม · วงรอบที่ 4',
+    title: 'ประเมินความก้าวหน้าโครงงาน (Oral) — 3 ทีม, วงรอบที่ 4',
     formId: 'form-oral',
     rubricId: 'rubric-oral',
     type: 'advisor',

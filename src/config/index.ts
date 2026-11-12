@@ -40,6 +40,7 @@ import layoutConfigJson from './layout.config.json';
 import themeConfigJson from './theme.config.json';
 import componentsConfigJson from './components.config.json';
 import groupRolesConfigJson from './groupRoles.config.json';
+import evaluationTypesConfigJson from './evaluationTypes.config.json';
 
 /**
  * Configuration loader.
@@ -194,6 +195,20 @@ export const groupRolesConfig = groupRolesConfigJson as Record<GroupRoleCode, { 
 /** สีของบทบาท — code ที่ไม่รู้จักใช้สีของสมาชิก */
 export const groupRoleColor = (code: string | null | undefined): string =>
   groupRolesConfig[code as GroupRoleCode]?.color ?? groupRolesConfig.MEMBER.color;
+
+// --- Evaluation types ---------------------------------------------------
+
+export type EvaluationTypeCode = 'SELF' | 'PEER' | 'ADVISOR' | 'COMMITTEE';
+
+/**
+ * ชื่อและสีของรูปแบบการประเมิน — `evaluationTypes.config.json` เป็นจุดเดียวที่กำหนด
+ * ใช้ร่วมกันทั้งระบบ (ชิป ตัวกรอง กราฟ) เพื่อให้รูปแบบเดียวกันเป็นสีเดียวกันทุกหน้า
+ */
+export const evaluationTypesConfig = evaluationTypesConfigJson as Record<EvaluationTypeCode, { label: string; color: string }>;
+
+/** ชื่อ + สีของรูปแบบ — รับได้ทั้งตัวเล็ก/ตัวใหญ่ (self / SELF); code ที่ไม่รู้จักใช้สีเทา */
+export const evaluationTypeConfig = (code: string | null | undefined): { label: string; color: string } =>
+  evaluationTypesConfig[(code ?? '').toUpperCase() as EvaluationTypeCode] ?? { label: code ?? '', color: '#64748B' };
 
 // --- Menu config ----------------------------------------------------------
 
