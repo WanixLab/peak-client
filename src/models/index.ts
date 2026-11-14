@@ -242,3 +242,17 @@ export type {
   ReportUserDto,
   ScoreReportDto,
 } from './scoreReport.model';
+export type {
+  DashboardCourseProgressDto,
+  DashboardFilterOptionsDto,
+  DashboardFilterQuery,
+  DashboardKpiDto,
+  DashboardPageDto,
+  DashboardPageQuery,
+  DashboardTimelineItemDto,
+  DashboardTimelinePageDto,
+  DashboardUrgentItemDto,
+  DashboardWeeklyPointDto,
+  DashboardWorkloadDto,
+  DashboardWorkloadPageDto,
+} from './dashboard.model';

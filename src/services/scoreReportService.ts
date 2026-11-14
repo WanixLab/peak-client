@@ -18,7 +18,7 @@ const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
  * Strip it everywhere so pages can use `new Date(value)` directly (same rule as
  * `serverDate` in the assignment pages).
  */
-function toLocalTimestamps<T>(value: T): T {
+export function toLocalTimestamps<T>(value: T): T {
   if (typeof value === 'string') return (ISO_UTC.test(value) ? value.slice(0, -1) : value) as T;
   if (Array.isArray(value)) return value.map(toLocalTimestamps) as T;
   if (value && typeof value === 'object') {

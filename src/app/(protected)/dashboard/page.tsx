@@ -37,40 +37,39 @@ import {
   WeeklyActivityChart,
   useChartPalette,
 } from '@/components/charts/DashboardApexCharts';
+import ChartLegend from '@/components/charts/ChartLegend';
+import ChartPagination from '@/components/charts/ChartPagination';
 import PageSkeleton from '@/components/common/PageSkeleton';
-import { useScoreReport } from '@/components/score/useScoreReport';
+import { useDashboardWidget, useServerPage } from '@/components/dashboard/useDashboardWidget';
+import * as dashboardService from '@/services/dashboardService';
+import type { DashboardFilterQuery, DashboardPageDto, DashboardUrgentItemDto } from '@/models';
 import {
   ASSIGNMENT_STATUS_META,
   EVALUATION_TYPE_META,
   REPORT_ASSIGNMENT_STATUSES,
   REPORT_EVALUATION_TYPES,
-  facultiesOf,
-  type EvaluationAssignmentReport,
 } from '@/data/scoreReport';
 
-const DAY = 86_400_000;
 const percent = (part: number, whole: number) => whole > 0 ? Math.round((part / whole) * 100) : 0;
 const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+const time = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : undefined);
 
-function daysToDue(assignment: EvaluationAssignmentReport, now: number): number {
-  return Math.ceil((new Date(assignment.due_at).getTime() - now) / DAY);
-}
+type ServerPage = ReturnType<typeof useServerPage>;
 
-function weekStart(iso: string): number {
-  const date = new Date(iso);
-  date.setHours(0, 0, 0, 0);
-  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-  return date.getTime();
-}
-
-interface AssignmentStat {
-  assignment: EvaluationAssignmentReport;
-  total: number;
-  completed: number;
-  inProgress: number;
-  waiting: number;
-  pending: number;
-  days: number;
+/** แถบเปลี่ยนหน้าของ widget ที่แบ่งหน้าฝั่ง server */
+function ServerPagination({ state, data, unit }: { state: ServerPage; data: DashboardPageDto<unknown> | null; unit: string }) {
+  const total = data?.total ?? 0;
+  return (
+    <ChartPagination
+      page={data?.page ?? state.page}
+      pageCount={Math.max(1, Math.ceil(total / state.size))}
+      total={total}
+      pageSize={state.size}
+      setPage={state.setPage}
+      setPageSize={state.setSize}
+      unit={unit}
+    />
+  );
 }
 
 function Panel({
@@ -88,7 +87,7 @@ function Panel({
 }) {
   return (
     <Card sx={{ height: '100%', borderRadius: 1.5, overflow: 'hidden', border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
-      <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+      <CardContent sx={{ p: { xs: 2, sm: 2.5 }, height: '100%', display: 'flex', flexDirection: 'column', '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
         <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="caption" sx={{ display: 'block', color: 'primary.main', fontWeight: 600, lineHeight: 1.2 }}>
@@ -105,18 +104,7 @@ function Panel({
   );
 }
 
-function StatusLegend({ color, label, value, total }: { color: string; label: string; value: number; total: number }) {
-  return (
-    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-      <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
-      <Typography variant="body2" sx={{ flexGrow: 1 }}>{label}</Typography>
-      <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
-      <Typography variant="caption" color="text.secondary" sx={{ width: 34, textAlign: 'right' }}>{percent(value, total)}%</Typography>
-    </Stack>
-  );
-}
-
-function UrgentItem({ item, index }: { item: AssignmentStat; index: number }) {
+function UrgentItem({ item, index }: { item: DashboardUrgentItemDto; index: number }) {
   const theme = useTheme();
   const { status } = useChartPalette();
   const overdue = item.days < 0;
@@ -132,11 +120,11 @@ function UrgentItem({ item, index }: { item: AssignmentStat; index: number }) {
       </Box>
       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{item.assignment.title}</Typography>
+          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{item.title}</Typography>
           <Chip size="sm" variant="soft" color={color} label={dueLabel} />
         </Stack>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.65 }}>
-          <Typography variant="caption" color="text.secondary">{item.assignment.course.course_code}</Typography>
+          <Typography variant="caption" color="text.secondary">{item.course_code}</Typography>
           <Box sx={{ flexGrow: 1 }}>
             <LinearProgress
               variant="determinate"
@@ -164,112 +152,90 @@ export default function DashboardPage() {
   const [facultyId, setFacultyId] = React.useState('all');
   const [assignmentStatus, setAssignmentStatus] = React.useState('all');
   const [evaluationType, setEvaluationType] = React.useState('all');
-  const report = useScoreReport('dashboard');
+  const [version, setVersion] = React.useState(0);
   const palette = useChartPalette();
-  // "ตอนนี้" ของรายงาน = เวลาที่ server สร้างข้อมูล (เวลาไทยแบบเดียวกับวันที่ในงาน)
-  const refreshedAt = report.generatedAt;
-  const now = refreshedAt?.getTime() ?? 0;
-  const faculties = React.useMemo(() => facultiesOf(report.assignments), [report.assignments]);
 
-  const assignments = React.useMemo(
-    () => report.assignments.filter((assignment) =>
-      (facultyId === 'all' || assignment.course.department.faculty_id === facultyId) &&
-      (assignmentStatus === 'all' || assignment.status.code === assignmentStatus) &&
-      (evaluationType === 'all' || assignment.evaluation_type === evaluationType),
-    ),
-    [assignmentStatus, evaluationType, facultyId, report.assignments],
+  const filter = React.useMemo<DashboardFilterQuery>(() => ({
+    faculty_id: facultyId === 'all' ? undefined : facultyId,
+    status: assignmentStatus === 'all' ? undefined : assignmentStatus,
+    evaluation_type: evaluationType === 'all' ? undefined : evaluationType,
+  }), [assignmentStatus, evaluationType, facultyId]);
+  const filterKey = JSON.stringify(filter);
+
+  // แต่ละ widget เรียก API ของตัวเอง; widget ที่แบ่งหน้าส่ง page/size ไปด้วย
+  const timelinePage = useServerPage(filterKey);
+  const urgentPage = useServerPage(filterKey);
+  const coursePage = useServerPage(filterKey);
+  const workloadPage = useServerPage(filterKey);
+
+  const options = useDashboardWidget(() => dashboardService.getFilterOptions(), 'options', version);
+  const kpis = useDashboardWidget(() => dashboardService.getKpis(filter), filterKey, version);
+  const weekly = useDashboardWidget(() => dashboardService.getWeeklyActivity(filter), filterKey, version);
+  const timeline = useDashboardWidget(
+    () => dashboardService.getTimeline({ ...filter, page: timelinePage.page, size: timelinePage.size }),
+    `${filterKey}|${timelinePage.page}|${timelinePage.size}`, version,
+  );
+  const urgent = useDashboardWidget(
+    () => dashboardService.getUrgent({ ...filter, page: urgentPage.page, size: urgentPage.size }),
+    `${filterKey}|${urgentPage.page}|${urgentPage.size}`, version,
+  );
+  const courses = useDashboardWidget(
+    () => dashboardService.getCourseProgress({ ...filter, page: coursePage.page, size: coursePage.size }),
+    `${filterKey}|${coursePage.page}|${coursePage.size}`, version,
+  );
+  const workload = useDashboardWidget(
+    () => dashboardService.getEvaluatorWorkload({ ...filter, page: workloadPage.page, size: workloadPage.size }),
+    `${filterKey}|${workloadPage.page}|${workloadPage.size}`, version,
   );
 
-  const stats = React.useMemo<AssignmentStat[]>(() => assignments.map((assignment) => {
-    const completed = assignment.matches.filter((match) => match.task.status.code === 'COMPLETED').length;
-    const inProgress = assignment.matches.filter((match) => match.task.status.code === 'IN_PROGRESS').length;
-    const waiting = assignment.matches.length - completed - inProgress;
-    return { assignment, total: assignment.matches.length, completed, inProgress, waiting, pending: waiting + inProgress, days: daysToDue(assignment, now) };
-  }), [assignments, now]);
+  const widgets = [options, kpis, weekly, timeline, urgent, courses, workload];
+  const loading = widgets.some((widget) => widget.loading);
+  const error = widgets.find((widget) => widget.error)?.error;
+  const refreshedAt = kpis.data ? new Date(kpis.data.generated_at) : null;
+  const k = kpis.data;
+  const aggregate = {
+    total: k?.total ?? 0,
+    completed: k?.completed ?? 0,
+    inProgress: k?.in_progress ?? 0,
+    waiting: k?.waiting ?? 0,
+    pending: k?.pending ?? 0,
+    overdue: k?.overdue ?? 0,
+    dueSoon: k?.due_soon ?? 0,
+    progress: k?.progress ?? 0,
+  };
 
-  const aggregate = React.useMemo(() => {
-    const total = stats.reduce((sum, item) => sum + item.total, 0);
-    const completed = stats.reduce((sum, item) => sum + item.completed, 0);
-    const inProgress = stats.reduce((sum, item) => sum + item.inProgress, 0);
-    const waiting = stats.reduce((sum, item) => sum + item.waiting, 0);
-    const overdue = stats.filter((item) => item.days < 0 && item.assignment.status.code !== 'CLOSED').reduce((sum, item) => sum + item.pending, 0);
-    const dueSoon = stats.filter((item) => item.days >= 0 && item.days <= 7 && item.assignment.status.code !== 'CLOSED').reduce((sum, item) => sum + item.pending, 0);
-    return { total, completed, inProgress, waiting, pending: inProgress + waiting, overdue, dueSoon, progress: percent(completed, total) };
-  }, [stats]);
+  const weeklyActivity = (weekly.data ?? []).map((point) => ({
+    label: dateFormat.format(new Date(point.week_start)).replace(/\s\d{4}$/, ''),
+    started: point.started,
+    submitted: point.submitted,
+  }));
 
-  const weeklyActivity = React.useMemo(() => {
-    const started = new Map<number, number>();
-    const submitted = new Map<number, number>();
-    assignments.forEach((assignment) => assignment.matches.forEach((match) => {
-      if (match.task.started_at) {
-        const week = weekStart(match.task.started_at);
-        started.set(week, (started.get(week) ?? 0) + 1);
-      }
-      if (match.task.latest_response?.submitted_at) {
-        const week = weekStart(match.task.latest_response.submitted_at);
-        submitted.set(week, (submitted.get(week) ?? 0) + 1);
-      }
-    }));
-    const currentWeek = weekStart(new Date(now).toISOString());
-    return Array.from({ length: 8 }, (_, index) => {
-      const week = currentWeek - (7 - index) * 7 * DAY;
-      return {
-        label: dateFormat.format(new Date(week)).replace(/\s\d{4}$/, ''),
-        started: started.get(week) ?? 0,
-        submitted: submitted.get(week) ?? 0,
-      };
-    });
-  }, [assignments, now]);
+  const timelineItems = (timeline.data?.items ?? []).map((item) => ({
+    label: `${item.course_code} ${item.title}`,
+    start: new Date(item.start_at).getTime(),
+    end: new Date(item.due_at).getTime(),
+    color: item.status_code === 'CLOSED' ? palette.status.closed : item.status_code === 'SCHEDULED' ? palette.status.scheduled : item.days < 0 ? palette.status.critical : item.days <= 7 ? palette.status.warning : palette.status.active,
+  }));
 
-  const courseProgress = React.useMemo(() => Array.from(new Set(assignments.map((assignment) => assignment.course_id))).map((courseId) => {
-    const courseStats = stats.filter((item) => item.assignment.course_id === courseId);
-    const total = courseStats.reduce((sum, item) => sum + item.total, 0);
-    const completed = courseStats.reduce((sum, item) => sum + item.completed, 0);
-    const value = percent(completed, total);
-    return {
-      label: courseStats[0]?.assignment.course.course_code ?? courseId,
-      value,
-      // สีหลักเป็นปกติ เตือนเฉพาะรายวิชาที่ต่ำกว่าครึ่ง และเทาเมื่อยังไม่มีงานเสร็จ
-      color: value >= 50 ? palette.series[0] : value > 0 ? palette.status.warning : palette.neutral,
-    };
-  }).sort((a, b) => a.value - b.value), [assignments, palette, stats]);
+  const courseProgress = (courses.data?.items ?? []).map((item) => ({
+    label: item.course_code,
+    value: item.percent,
+    // เขียวเมื่อเสร็จเกินครึ่ง เหลืองเตือนเมื่อต่ำกว่าครึ่ง และเทาเมื่อยังไม่มีงานเสร็จ
+    color: item.percent >= 50 ? palette.status.done : item.percent > 0 ? palette.status.warning : palette.neutral,
+  }));
 
-  const evaluatorWorkload = React.useMemo(() => {
-    const loads = new Map<string, { label: string; waiting: number; inProgress: number }>();
-    assignments.forEach((assignment) => assignment.matches.forEach((match) => {
-      if (match.task.status.code === 'COMPLETED') return;
-      const current = loads.get(match.evaluator.user_id) ?? { label: match.evaluator.user.name, waiting: 0, inProgress: 0 };
-      if (match.task.status.code === 'IN_PROGRESS') current.inProgress += 1;
-      else current.waiting += 1;
-      loads.set(match.evaluator.user_id, current);
-    }));
-    return Array.from(loads.values()).sort((a, b) => (b.waiting + b.inProgress) - (a.waiting + a.inProgress)).slice(0, 6);
-  }, [assignments]);
-
-  const timeline = React.useMemo(() => stats
-    .slice()
-    .sort((a, b) => new Date(a.assignment.due_at).getTime() - new Date(b.assignment.due_at).getTime())
-    .map((item) => ({
-      label: `${item.assignment.course.course_code} ${item.assignment.title}`,
-      start: new Date(item.assignment.start_at).getTime(),
-      end: new Date(item.assignment.due_at).getTime(),
-      color: item.assignment.status.code === 'CLOSED' ? palette.status.done : item.days < 0 ? palette.status.critical : item.days <= 7 ? palette.status.warning : item.assignment.status.code === 'SCHEDULED' ? palette.neutral : palette.series[0],
-    })), [palette, stats]);
-
-  const urgent = React.useMemo(() => stats
-    .filter((item) => item.pending > 0 && item.assignment.status.code !== 'CLOSED')
-    .sort((a, b) => a.days - b.days || b.pending - a.pending)
-    .slice(0, 4), [stats]);
+  const evaluatorWorkload = (workload.data?.items ?? []).map((item) => ({ label: item.name, waiting: item.waiting, inProgress: item.in_progress }));
 
   const statusSegments = [
     { label: 'เสร็จสิ้น', value: aggregate.completed, color: palette.status.done },
     { label: 'กำลังประเมิน', value: aggregate.inProgress, color: palette.status.active },
-    { label: 'ยังไม่เริ่ม', value: aggregate.waiting, color: palette.status.warning },
+    { label: 'ยังไม่เริ่ม', value: aggregate.waiting, color: palette.neutral },
   ];
   const filtersActive = facultyId !== 'all' || assignmentStatus !== 'all' || evaluationType !== 'all';
+  const reload = () => setVersion((current) => current + 1);
 
   // โหลดครั้งแรก (ยังไม่มีข้อมูล) แสดงโครงหน้า ส่วนการรีเฟรชคงข้อมูลเดิมไว้และแสดงแถบโหลดบาง ๆ
-  if (report.loading && !refreshedAt) return <PageSkeleton variant="dashboard" />;
+  if (!kpis.data && !kpis.error) return <PageSkeleton variant="dashboard" />;
 
   return (
     <Stack spacing={2.5} sx={{ minWidth: 0 }}>
@@ -278,29 +244,29 @@ export default function DashboardPage() {
         title="แดชบอร์ดการประเมิน"
         icon={AutoGraphOutlinedIcon}
         description="มองเห็นจังหวะการส่งงาน กำหนดส่ง และภาระผู้ประเมิน เพื่อจัดการงานที่ต้องลงมือก่อน"
-        actions={<Button variant="soft" color="#ffffff" startIcon={RefreshIcon} disabled={report.loading} onClick={report.reload}>รีเฟรช</Button>}
+        actions={<Button variant="soft" color="#ffffff" startIcon={RefreshIcon} disabled={loading} onClick={reload}>รีเฟรช</Button>}
       />
-      {report.loading && <LinearProgress aria-label="กำลังรีเฟรชข้อมูล" sx={{ height: 3, borderRadius: 99 }} />}
-      {report.error && <Alert severity="error">{report.error}</Alert>}
+      {loading && <LinearProgress aria-label="กำลังรีเฟรชข้อมูล" sx={{ height: 3, borderRadius: 99 }} />}
+      {error && <Alert severity="error">{error}</Alert>}
 
       <FilterBar
         filters={[
-          { key: 'faculty', label: 'คณะ', value: facultyId, onChange: setFacultyId, minWidth: 220, options: [{ value: 'all', label: 'ทุกคณะ' }, ...faculties.map((faculty) => ({ value: faculty.id, label: faculty.name }))] },
+          { key: 'faculty', label: 'คณะ', value: facultyId, onChange: setFacultyId, minWidth: 220, options: [{ value: 'all', label: 'ทุกคณะ' }, ...(options.data?.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name }))] },
           { key: 'status', label: 'สถานะงาน', value: assignmentStatus, onChange: setAssignmentStatus, minWidth: 160, options: [{ value: 'all', label: 'ทุกสถานะ' }, ...REPORT_ASSIGNMENT_STATUSES.map((status) => ({ value: status, label: ASSIGNMENT_STATUS_META[status].label }))] },
           { key: 'type', label: 'รูปแบบประเมิน', value: evaluationType, onChange: setEvaluationType, minWidth: 170, options: [{ value: 'all', label: 'ทุกรูปแบบ' }, ...REPORT_EVALUATION_TYPES.map((type) => ({ value: type, label: EVALUATION_TYPE_META[type].label }))] },
         ]}
         active={filtersActive}
         align="right"
         onReset={() => { setFacultyId('all'); setAssignmentStatus('all'); setEvaluationType('all'); }}
-        leading={<Typography variant="body2" sx={{ fontWeight: 700 }}>{assignments.length} งานมอบหมาย</Typography>}
+        leading={<Typography variant="body2" sx={{ fontWeight: 700 }}>{k?.assignment_count ?? 0} งานมอบหมาย</Typography>}
       />
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard variant="large" label="ความคืบหน้ารวม" value={`${aggregate.progress}%`} caption={`เสร็จแล้ว ${aggregate.completed} จาก ${aggregate.total} task`} icon={DonutLargeOutlinedIcon} color={palette.series[0]} />
+          <KpiCard variant="large" label="ความคืบหน้ารวม" value={`${aggregate.progress}%`} caption={`เสร็จแล้ว ${aggregate.completed} จาก ${aggregate.total} task`} icon={DonutLargeOutlinedIcon} color={palette.status.done} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard variant="large" label="งานค้างประเมิน" value={aggregate.pending} caption={`กำลังทำ ${aggregate.inProgress} ยังไม่เริ่ม ${aggregate.waiting}`} icon={PendingActionsOutlinedIcon} color={palette.status.active} />
+          <KpiCard variant="large" label="งานค้างประเมิน" value={aggregate.pending} caption={`กำลังประเมิน ${aggregate.inProgress} ยังไม่เริ่ม ${aggregate.waiting}`} icon={PendingActionsOutlinedIcon} color={palette.status.active} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard variant="large" label="เลยกำหนด" value={aggregate.overdue} caption={aggregate.overdue > 0 ? 'ต้องติดตามผู้ประเมินทันที' : 'ไม่มีรายการเลยกำหนด'} icon={ReportProblemOutlinedIcon} color={palette.status.critical} />
@@ -313,23 +279,39 @@ export default function DashboardPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
           <Panel eyebrow="กิจกรรม" title="จังหวะการทำแบบประเมิน" caption="จำนวน task ที่เริ่มทำและส่ง response ในแต่ละสัปดาห์">
-            <WeeklyActivityChart data={weeklyActivity} height={320} />
+            <WeeklyActivityChart data={weeklyActivity} height={295} />
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
           <Panel eyebrow="สถานะงาน" title="สถานะงานทั้งหมด" caption={`${aggregate.total} task ในมุมมองนี้`}>
-            <TaskStatusDonut segments={statusSegments} centerValue={`${aggregate.progress}%`} height={245} />
-            <Stack spacing={1.15} sx={{ px: 1, mt: -1 }}>
-              {statusSegments.map((segment) => <StatusLegend key={segment.label} {...segment} total={aggregate.total} />)}
-            </Stack>
+            <TaskStatusDonut segments={statusSegments} centerValue={`${aggregate.progress}%`} height={285} />
+            <ChartLegend items={statusSegments.map((segment) => ({
+              label: `${segment.label} ${segment.value} (${percent(segment.value, aggregate.total)}%)`,
+              color: segment.color,
+            }))} />
           </Panel>
         </Grid>
       </Grid>
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
-          <Panel eyebrow="กำหนดการ" title="ไทม์ไลน์งานประเมิน" caption="แดง = เลยกำหนด, เหลือง = ครบกำหนดใน 7 วัน, เขียว = ปิดแล้ว, เทา = ยังไม่เปิด">
-            {timeline.length > 0 ? <AssignmentTimelineChart data={timeline} height={350} /> : <EmptyChart text="ไม่มีงานในมุมมองนี้" />}
+          <Panel eyebrow="กำหนดการ" title="ไทม์ไลน์งานประเมิน" caption="ช่วงเปิดประเมินของแต่ละงาน เรียงตามวันครบกำหนด">
+            {(timeline.data?.total ?? 0) > 0 ? (
+              <AssignmentTimelineChart
+                data={timelineItems}
+                now={time(timeline.data?.now)}
+                rangeStart={time(timeline.data?.range_start)}
+                rangeEnd={time(timeline.data?.range_end)}
+                footer={<ServerPagination state={timelinePage} data={timeline.data} unit="งาน" />}
+                legend={<ChartLegend items={[
+                  { label: 'เลยกำหนด', color: palette.status.critical },
+                  { label: 'ครบกำหนดใน 7 วัน', color: palette.status.warning },
+                  { label: 'เปิดอยู่', color: palette.status.active },
+                  { label: 'ปิดแล้ว', color: palette.status.closed },
+                  { label: 'ยังไม่เปิด', color: palette.status.scheduled },
+                ]} />}
+              />
+            ) : <EmptyChart text="ไม่มีงานในมุมมองนี้" />}
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
@@ -339,10 +321,13 @@ export default function DashboardPage() {
             caption="เรียงตามความเร่งด่วนและจำนวนงานค้าง"
             action={<MuiLink component={Link} href="/evaluation/assignment" underline="none" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.4, color: 'primary.main', fontSize: 12, fontWeight: 600 }}>ดูทั้งหมด <ArrowOutwardIcon sx={{ fontSize: 14 }} /></MuiLink>}
           >
-            {urgent.length > 0 ? (
-              <Stack divider={<Divider flexItem />} sx={{ mt: 1 }}>
-                {urgent.map((item, index) => <UrgentItem key={item.assignment.id} item={item} index={index} />)}
+            {(urgent.data?.total ?? 0) > 0 ? (
+              <>
+              <Stack divider={<Divider flexItem />} sx={{ mt: 1, mb: 1.5 }}>
+                {(urgent.data?.items ?? []).map((item, index) => <UrgentItem key={item.id} item={item} index={((urgent.data?.page ?? 1) - 1) * urgentPage.size + index} />)}
               </Stack>
+              <ServerPagination state={urgentPage} data={urgent.data} unit="งาน" />
+              </>
             ) : <EmptyChart text="ไม่มีงานค้างในมุมมองนี้" />}
           </Panel>
         </Grid>
@@ -350,13 +335,13 @@ export default function DashboardPage() {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 6 }}>
-          <Panel eyebrow="ภาพรวมรายวิชา" title="ความคืบหน้ารายวิชา" caption="เปอร์เซ็นต์ task ที่เสร็จสิ้น เรียงจากน้อยไปมาก, เหลือง = ต่ำกว่า 50%">
-            {courseProgress.length > 0 ? <CourseProgressChart data={courseProgress} height={320} /> : <EmptyChart text="ไม่มีข้อมูลรายวิชา" />}
+          <Panel eyebrow="ภาพรวมรายวิชา" title="ความคืบหน้ารายวิชา" caption="เปอร์เซ็นต์ task ที่เสร็จสิ้น เรียงจากน้อยไปมาก">
+            {(courses.data?.total ?? 0) > 0 ? <CourseProgressChart data={courseProgress} footer={<ServerPagination state={coursePage} data={courses.data} unit="รายวิชา" />} /> : <EmptyChart text="ไม่มีข้อมูลรายวิชา" />}
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 6 }}>
           <Panel eyebrow="ภาระงาน" title="ภาระงานผู้ประเมิน" caption="แยก task ที่ยังไม่เริ่มและกำลังดำเนินการ">
-            {evaluatorWorkload.length > 0 ? <EvaluatorWorkloadChart data={evaluatorWorkload} height={320} /> : <EmptyChart text="ผู้ประเมินส่งงานครบแล้ว" />}
+            {(workload.data?.total ?? 0) > 0 ? <EvaluatorWorkloadChart data={evaluatorWorkload} max={workload.data?.max ?? 0} footer={<ServerPagination state={workloadPage} data={workload.data} unit="คน" />} /> : <EmptyChart text="ผู้ประเมินส่งงานครบแล้ว" />}
           </Panel>
         </Grid>
       </Grid>

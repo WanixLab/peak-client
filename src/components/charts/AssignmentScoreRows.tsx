@@ -8,6 +8,7 @@ import CancelRoundedIcon from '@mui/icons-material/CancelRounded';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import RemoveCircleOutlineRoundedIcon from '@mui/icons-material/RemoveCircleOutlineRounded';
 import { ACCENT, ACCENT_PASTEL } from '@/theme/accents';
+import ChartLegend from './ChartLegend';
 
 export interface AssignmentScoreRow {
   id: string;
@@ -62,11 +63,6 @@ export default function AssignmentScoreRows({ rows, pageSize = 5, testId }: { ro
 
   return (
     <Box sx={{ mt: 1.5 }}>
-      <Stack direction="row" spacing={2} sx={{ mb: 1, flexWrap: 'wrap', justifyContent: 'center', rowGap: 0.5 }}>
-        <Legend swatch={<Box sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: ACCENT.violet }} />} label="คะแนน" />
-        {hasMarks && <Legend swatch={<MarkTick height={12} />} label="เกณฑ์ผ่านของงาน" />}
-      </Stack>
-
       <Box sx={{ minHeight: rows.length > pageSize ? pageSize * ROW_HEIGHT : undefined }}>
       {visible.map((row) => {
         const state = stateOf(row);
@@ -128,6 +124,11 @@ export default function AssignmentScoreRows({ rows, pageSize = 5, testId }: { ro
         <span />
       </Box>
 
+      <ChartLegend items={[
+        { label: 'คะแนน', color: ACCENT.violet },
+        ...(hasMarks ? [{ label: 'เกณฑ์ผ่านของงาน', swatch: <MarkTick height={12} /> }] : []),
+      ]} />
+
       {rows.length > pageSize && (
         <Stack direction="row" sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid', borderColor: 'divider', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="caption" color="text.secondary">
@@ -156,11 +157,3 @@ function MarkTick({ height }: { height: number }) {
   );
 }
 
-function Legend({ swatch, label }: { swatch: React.ReactNode; label: string }) {
-  return (
-    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-      {swatch}
-      <Typography variant="caption" color="text.secondary">{label}</Typography>
-    </Stack>
-  );
-}
