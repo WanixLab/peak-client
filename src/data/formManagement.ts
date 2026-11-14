@@ -20,7 +20,7 @@
  */
 
 import { evaluationTypesConfig } from '@/config';
-import { CHIP_COLORS } from '@/config';
+import { STATUS_COLORS } from '@/config';
 
 // --- Forms ------------------------------------------------------------------
 
@@ -315,9 +315,9 @@ export const ASSIGNMENT_STATUS_META: Record<
   AssignmentStatus,
   { label: string; color: string }
 > = {
-  scheduled: { label: 'ตั้งเวลาไว้', color: CHIP_COLORS.status.SCHEDULED },
-  active: { label: 'กำลังดำเนินการ', color: CHIP_COLORS.status.IN_PROGRESS },
-  closed: { label: 'ปิดแล้ว', color: CHIP_COLORS.status.CLOSED },
+  scheduled: { label: 'ตั้งเวลาไว้', color: STATUS_COLORS.status.SCHEDULED },
+  active: { label: 'กำลังดำเนินการ', color: STATUS_COLORS.status.IN_PROGRESS },
+  closed: { label: 'ปิดแล้ว', color: STATUS_COLORS.status.CLOSED },
 };
 
 /**

@@ -49,10 +49,8 @@ import {
 } from '@/redux/slices/groupPermissionSlice';
 import type { GroupPermissionListItemDto } from '@/models';
 import * as groupPermissionService from '@/services/groupPermissionService';
-import { statusChipColor } from '@/config';
+import { statusColor } from '@/config';
 
-/** Status chip colour by `statuses.code`; anything unknown reads as neutral. */
-const statusColor = (code: string | null) => statusChipColor(code);
 
 const STATUS_ICONS: Record<string, SvgIconComponent> = {
   ACTIVE: CheckCircleRoundedIcon,

@@ -37,7 +37,7 @@ import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
 import { errorMessage } from '@/utils/errorMessage';
 import ImportReviewDialog from '@/components/common/ImportReviewDialog';
-import { activeChipColor } from '@/config';
+import { activeColor } from '@/config';
 
 function initials(name: string): string {
   return name.split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
@@ -736,7 +736,7 @@ export default function UserPage() {
                 size="sm"
                 variant="plain"
                 label={params.row.status.name}
-                color={activeChipColor(active)}
+                color={activeColor(active)}
                 icon={active ? CheckCircleRoundedIcon : PauseCircleOutlineRoundedIcon}
               />
             </Stack>

@@ -51,7 +51,7 @@ import { listDepartments } from "@/services/organizationService";
 import DataTable, { orderColumn } from "@/components/common/DataTable";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import PageSkeleton from "@/components/common/PageSkeleton";
-import { CHIP_COLORS } from '@/config';
+import { STATUS_COLORS, CATEGORY_COLORS } from '@/config';
 
 type Subject = CourseDto;
 const isDraft = (course: CourseDto) => course.status.code === DRAFT_STATUS_CODE;
@@ -161,7 +161,7 @@ export default function CoursesPage() {
               size="sm"
               label={params.row.course_code}
               variant="plain"
-              color={CHIP_COLORS.info.CODE}
+              color={CATEGORY_COLORS.info.CODE}
             />
           </Stack>
         ),
@@ -258,14 +258,14 @@ export default function CoursesPage() {
             <Chip
               size="sm"
               label="เผยแพร่แล้ว"
-              color={CHIP_COLORS.status.PUBLISHED}
+              color={STATUS_COLORS.status.PUBLISHED}
               variant="plain"
             />
           ) : (
             <Chip
               size="sm"
               label="ฉบับร่าง"
-              color={CHIP_COLORS.status.DRAFT}
+              color={STATUS_COLORS.status.DRAFT}
               variant="plain"
             />
           ),

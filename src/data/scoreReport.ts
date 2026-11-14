@@ -13,7 +13,7 @@ import type {
   ReportTargetType,
 } from '@/models';
 import { plainText } from '@/utils/plainText';
-import { CHIP_COLORS } from '@/config';
+import { STATUS_COLORS } from '@/config';
 
 /**
  * Presentation helpers for the score report (My Scores, View Scores, Export,
@@ -50,9 +50,9 @@ export function evaluationTypeMeta(type: string): { label: string; color: string
 }
 
 export const ASSIGNMENT_STATUS_META: Record<AssignmentStatusCode, { label: string; color: string }> = {
-  SCHEDULED: { label: 'ตั้งเวลาไว้', color: CHIP_COLORS.status.SCHEDULED },
-  ACTIVE: { label: 'กำลังดำเนินการ', color: CHIP_COLORS.status.IN_PROGRESS },
-  CLOSED: { label: 'ปิดแล้ว', color: CHIP_COLORS.status.CLOSED },
+  SCHEDULED: { label: 'ตั้งเวลาไว้', color: STATUS_COLORS.status.SCHEDULED },
+  ACTIVE: { label: 'กำลังดำเนินการ', color: STATUS_COLORS.status.IN_PROGRESS },
+  CLOSED: { label: 'ปิดแล้ว', color: STATUS_COLORS.status.CLOSED },
 };
 
 export const REPORT_EVALUATION_TYPES = Object.keys(EVALUATION_TYPE_META) as EvaluationType[];

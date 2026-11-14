@@ -92,7 +92,7 @@ import FormPublicationStatus, {
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
-import { CHIP_COLORS } from '@/config';
+import { CATEGORY_COLORS } from '@/config';
 
 // Three cards per row on wide screens, so a page fills two rows.
 const PAGE_SIZE = 6;
@@ -297,7 +297,7 @@ function FormCard({ form }: { form: FormDto }) {
                 <Chip
                   label="แม่แบบ"
                   icon={AutoAwesomeRoundedIcon}
-                  color={CHIP_COLORS.info.TEMPLATE}
+                  color={CATEGORY_COLORS.info.TEMPLATE}
                   variant="plain"
                   size="sm"
                 />
@@ -308,7 +308,7 @@ function FormCard({ form }: { form: FormDto }) {
               {form.tags.length > 3 && (
                 <Chip
                   label={`+${form.tags.length - 3}`}
-                  color={CHIP_COLORS.info.MORE}
+                  color={CATEGORY_COLORS.info.MORE}
                   variant="plain"
                   size="sm"
                 />
@@ -519,14 +519,14 @@ function FormDetailsDialog({
                 {form.is_template && (
                   <Chip
                     label="แม่แบบ"
-                    color={CHIP_COLORS.info.TEMPLATE}
+                    color={CATEGORY_COLORS.info.TEMPLATE}
                     variant="smooth"
                     size="sm"
                   />
                 )}
                 <Chip
                   label={form.is_private ? "เฉพาะผู้เกี่ยวข้อง" : "ใช้ร่วมกัน"}
-                  color={form.is_private ? CHIP_COLORS.visibility.PRIVATE : CHIP_COLORS.visibility.SHARED}
+                  color={form.is_private ? CATEGORY_COLORS.visibility.PRIVATE : CATEGORY_COLORS.visibility.SHARED}
                   variant="plain"
                   size="sm"
                 />
@@ -581,7 +581,7 @@ function FormDetailsDialog({
                     <Chip
                       key={tag.id}
                       label={tag.name}
-                      color={CHIP_COLORS.info.TAG}
+                      color={CATEGORY_COLORS.info.TAG}
                       variant="plain"
                       size="sm"
                     />

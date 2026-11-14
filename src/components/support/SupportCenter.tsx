@@ -55,7 +55,7 @@ import {
   type SupportTicket,
   type TicketStatus,
 } from '@/data/support';
-import { CHIP_COLORS } from '@/config';
+import { STATUS_COLORS } from '@/config';
 
 const iconByName: Record<SupportIconName, typeof MenuBookOutlinedIcon> = {
   guide: MenuBookOutlinedIcon,
@@ -67,9 +67,9 @@ const iconByName: Record<SupportIconName, typeof MenuBookOutlinedIcon> = {
 };
 
 const ticketStatusColor: Record<TicketStatus, { color: string; background: string }> = {
-  'กำลังตรวจสอบ': { color: CHIP_COLORS.ticket.REVIEWING, background: alpha(CHIP_COLORS.ticket.REVIEWING, 0.1) },
-  'รอข้อมูลเพิ่มเติม': { color: CHIP_COLORS.ticket.WAITING_INFO, background: alpha(CHIP_COLORS.ticket.WAITING_INFO, 0.1) },
-  'แก้ไขแล้ว': { color: CHIP_COLORS.ticket.RESOLVED, background: alpha(CHIP_COLORS.ticket.RESOLVED, 0.1) },
+  'กำลังตรวจสอบ': { color: STATUS_COLORS.ticket.REVIEWING, background: alpha(STATUS_COLORS.ticket.REVIEWING, 0.1) },
+  'รอข้อมูลเพิ่มเติม': { color: STATUS_COLORS.ticket.WAITING_INFO, background: alpha(STATUS_COLORS.ticket.WAITING_INFO, 0.1) },
+  'แก้ไขแล้ว': { color: STATUS_COLORS.ticket.RESOLVED, background: alpha(STATUS_COLORS.ticket.RESOLVED, 0.1) },
 };
 
 function scrollToSection(id: string) {

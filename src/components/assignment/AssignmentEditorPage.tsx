@@ -66,7 +66,7 @@ import { create as createAssignment, update as updateAssignment } from '@/servic
 import type { AssignmentTargetType, CreateEvaluatorAssignmentInput, EvaluatorAssignmentDto } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
 import { SCORING_MODE_META } from '@/components/form-management/rubric/rubricConfig';
-import { CHIP_COLORS } from '@/config';
+import { STATUS_COLORS, CATEGORY_COLORS } from '@/config';
 
 export interface AssignmentDraft extends AssignmentSettingsValue {
   description: string;
@@ -592,7 +592,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                               <Chip
                                 size="sm"
                                 variant="plain"
-                                color={CHIP_COLORS.info.HIGHLIGHT}
+                                color={CATEGORY_COLORS.info.HIGHLIGHT}
                                 label={SCORING_MODE_META[r.scoring_mode].short}
                               />
                             )}
@@ -749,7 +749,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                       </Typography>
                       <Chip
                         label={draft.splitByTopic ? 'เปิดใช้งาน' : 'ไม่แบ่งหัวข้อ'}
-                        color={draft.splitByTopic ? CHIP_COLORS.info.HIGHLIGHT : CHIP_COLORS.status.INACTIVE}
+                        color={draft.splitByTopic ? CATEGORY_COLORS.info.HIGHLIGHT : STATUS_COLORS.status.INACTIVE}
                         variant="plain"
                         size="sm"
                       />
@@ -943,7 +943,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                                 </Box>
                                 <Chip
                                   label={s.topics.length}
-                                  color={CHIP_COLORS.info.COUNT}
+                                  color={CATEGORY_COLORS.info.COUNT}
                                   variant="plain"
                                   size="sm"
                                 />

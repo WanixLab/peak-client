@@ -96,7 +96,7 @@ import {
   scoringModeOf,
   type FieldChoice,
 } from "./rubricConfig";
-import { statusChipColor } from '@/config';
+import { statusColor } from '@/config';
 
 /** "100%" / "33.33%" — drop trailing zeros so whole numbers read cleanly. */
 const formatPercent = (value: number) => `${Number(value.toFixed(2))}%`;
@@ -1051,7 +1051,7 @@ export default function RubricWorkspace({
                                     <Chip
                                       label={item.statuses.name}
                                       size="sm"
-                                      color={statusChipColor(item.statuses.code)}
+                                      color={statusColor(item.statuses.code)}
                                       variant="plain"
                                     />
                                   </Stack>
@@ -1152,7 +1152,7 @@ export default function RubricWorkspace({
                               <Chip
                                 label={selected.statuses.name}
                                 size="sm"
-                                color={statusChipColor(selected.statuses.code)}
+                                color={statusColor(selected.statuses.code)}
                                 variant="plain"
                               />
                             </Stack>

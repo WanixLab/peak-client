@@ -10,7 +10,7 @@ import SectionAccordion from '../SectionAccordion';
 import Chip from '@/components/common/Chip';
 import { softCard } from '@/theme/surfaces';
 import type { FacultyWithDepartments } from '@/models';
-import { CHIP_COLORS } from '@/config';
+import { CATEGORY_COLORS } from '@/config';
 
 // ---------------------------------------------------------------------------
 // One faculty card: header (whole-faculty toggle + count) + department grid.
@@ -71,7 +71,7 @@ function FacultyCard({
         <Chip
           size="sm"
           variant={active ? 'soft' : 'outlined'}
-          color={active ? CHIP_COLORS.info.HIGHLIGHT : CHIP_COLORS.info.EMPTY}
+          color={active ? CATEGORY_COLORS.info.HIGHLIGHT : CATEGORY_COLORS.info.EMPTY}
           label={`${selCount}/${deps.length} สาขา`}
         />
       </Stack>

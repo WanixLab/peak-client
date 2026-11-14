@@ -1,5 +1,5 @@
 import { ACCENT } from "./accents";
-import { CHIP_COLORS } from '@/config';
+import { CATEGORY_COLORS } from '@/config';
 
 /** Shared, stable accents for user types across the application. */
 const USER_TYPE_COLORS = [
@@ -13,7 +13,7 @@ const USER_TYPE_COLORS = [
 ] as const;
 
 /** Explicit assignments prevent collisions between the application's known types. */
-const USER_TYPE_COLOR_BY_CODE: Record<string, string> = CHIP_COLORS.userType;
+const USER_TYPE_COLOR_BY_CODE: Record<string, string> = CATEGORY_COLORS.userType;
 
 export function userTypeColor(code?: string | null): string {
   const normalizedCode = code?.trim().toUpperCase() ?? "";

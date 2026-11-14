@@ -22,7 +22,7 @@
  */
 
 import { ASSIGNMENTS } from '@/data/formManagement';
-import { CHIP_COLORS } from '@/config';
+import { CATEGORY_COLORS } from '@/config';
 
 /**
  * Database contracts for the Academic Data module.  UI-only relationships are
@@ -152,9 +152,9 @@ export const yearOfSemester = (semesterId: string) =>
 export type EvaluationMode = 'individual' | 'group' | 'both';
 
 export const EVAL_MODE_META: Record<EvaluationMode, { label: string; description: string; color: string }> = {
-  individual: { label: 'รายบุคคล', description: 'ประเมินนักศึกษาทีละคน', color: CHIP_COLORS.evaluationMode.individual },
-  group: { label: 'เป็นกลุ่ม', description: 'แบ่งนักศึกษาเป็นกลุ่ม/ทีม แล้วประเมินทั้งกลุ่ม', color: CHIP_COLORS.evaluationMode.group },
-  both: { label: 'ได้ทั้งสองแบบ', description: 'เลือกได้ทั้งรายบุคคลและเป็นกลุ่ม ตามแต่ละการประเมิน', color: CHIP_COLORS.evaluationMode.both },
+  individual: { label: 'รายบุคคล', description: 'ประเมินนักศึกษาทีละคน', color: CATEGORY_COLORS.evaluationMode.individual },
+  group: { label: 'เป็นกลุ่ม', description: 'แบ่งนักศึกษาเป็นกลุ่ม/ทีม แล้วประเมินทั้งกลุ่ม', color: CATEGORY_COLORS.evaluationMode.group },
+  both: { label: 'ได้ทั้งสองแบบ', description: 'เลือกได้ทั้งรายบุคคลและเป็นกลุ่ม ตามแต่ละการประเมิน', color: CATEGORY_COLORS.evaluationMode.both },
 };
 
 export interface Subject {

@@ -63,7 +63,7 @@ import { ACCENT } from '@/theme/accents';
 import { dataGridSx } from '@/theme/dataGrid';
 import { softCard } from '@/theme/surfaces';
 import { userTypeColor } from '@/theme/userTypeColors';
-import { CHIP_COLORS } from '@/config';
+import { CATEGORY_COLORS } from '@/config';
 
 const EMPTY_SUMMARY: AuditLogSummary = { total: 0, success: 0, warning: 0, failed: 0 };
 
@@ -365,7 +365,7 @@ function AuditDetailDialog({
                 <Chip
                   size="sm"
                   variant="plain"
-                  color={log.actor_type === 'SYSTEM' ? CHIP_COLORS.userType.SYSTEM : userTypeColor(log.actor_user?.user_type_code)}
+                  color={log.actor_type === 'SYSTEM' ? CATEGORY_COLORS.userType.SYSTEM : userTypeColor(log.actor_user?.user_type_code)}
                   label={actorTypeLabel(log)}
                 />
               </Stack>
