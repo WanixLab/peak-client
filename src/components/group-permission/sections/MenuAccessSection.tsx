@@ -12,17 +12,19 @@ import Button from '@/components/common/Button';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import {
-  PERM_META,
+  actionColumns,
   allLeafNodes,
   leafNodesOf,
-  type PermLevel,
+  levelOfCodes,
+  offeredCodes,
+  type ActionColumn,
 } from '../groupPermissionForm';
 import { resolveIcon } from '@/config';
 import type { SvgIconComponent } from '@mui/icons-material';
 import type { GroupMenuNodeDto } from '@/models';
 
 /** Fixed width of each access-checkbox column, so headers and rows line up. */
-const COL_W = 120;
+const COL_W = 76;
 
 /** Page ids a node governs: its own id when it's a leaf, else its leaves'. */
 const leafIdsOf = (node: GroupMenuNodeDto): string[] => leafNodesOf(node).map((n) => n.id);
@@ -149,32 +151,59 @@ function MenuRailItem({
 function ColCheckbox({
   checked,
   indeterminate,
+  disabled,
   onToggle,
   testId,
 }: {
   checked: boolean;
   indeterminate?: boolean;
+  disabled?: boolean;
   onToggle: () => void;
   testId?: string;
 }) {
   return (
     <Box sx={{ width: COL_W, display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
-      <Checkbox size="small" checked={checked} indeterminate={indeterminate} onChange={onToggle} slotProps={{ input: { 'data-testid': testId } as React.InputHTMLAttributes<HTMLInputElement> }} />
+      <Checkbox
+        size="small"
+        checked={checked}
+        indeterminate={indeterminate}
+        disabled={disabled}
+        onChange={onToggle}
+        slotProps={{ input: { 'data-testid': testId } as React.InputHTMLAttributes<HTMLInputElement> }}
+      />
     </Box>
   );
 }
 
+/**
+ * ติ๊กหรือเอาติ๊ก action หนึ่งของเมนู
+ *  - เอา VIEW ออก = ไม่เห็นเมนูนี้เลย
+ *  - เอา action อื่นออกตอนติ๊ก MANAGE อยู่ = เอา MANAGE ออกด้วย
+ */
+function toggledCodes(codes: string[], code: string): string[] {
+  if (codes.includes(code)) {
+    if (code === 'VIEW') return [];
+    return codes.filter((c) => c !== code && c !== 'MANAGE');
+  }
+  return [...codes, code];
+}
+
 function AccessRow({
   title,
-  level,
+  node,
+  columns,
+  codes,
   onChange,
   last,
 }: {
   title: string;
-  level: PermLevel;
-  onChange: (next: PermLevel) => void;
+  node: GroupMenuNodeDto;
+  columns: ActionColumn[];
+  codes: string[];
+  onChange: (node: GroupMenuNodeDto, codes: string[]) => void;
   last?: boolean;
 }) {
+  const full = codes.includes('MANAGE');
   return (
     <Stack
       direction="row"
@@ -189,45 +218,57 @@ function AccessRow({
         '&:hover': { bgcolor: 'action.hover' },
       }}
     >
-      <Typography variant="body2" sx={{ flexGrow: 1, minWidth: 0 }} noWrap>
+      <Typography variant="body2" sx={{ flexGrow: 1, minWidth: 160 }} noWrap>
         {title}
       </Typography>
-      <ColCheckbox
-        checked={level !== 'none'}
-        testId="group-menu-access-view-checkbox"
-        onToggle={() => onChange(level === 'none' ? 'view' : 'none')}
-      />
-      <ColCheckbox
-        checked={level === 'manage'}
-        testId="group-menu-access-manage-checkbox"
-        onToggle={() => onChange(level === 'manage' ? 'view' : 'manage')}
-      />
+      {columns.map((col) => (
+        <ColCheckbox
+          key={col.code}
+          checked={codes.includes(col.code)}
+          // MANAGE ครอบคลุมทุก action: ช่องอื่นล็อกไว้ ยกเว้น VIEW ที่ใช้ปิดทั้งเมนู
+          disabled={full && col.code !== 'MANAGE' && col.code !== 'VIEW'}
+          testId={`group-menu-access-${col.code.toLowerCase()}-checkbox`}
+          onToggle={() => onChange(node, toggledCodes(codes, col.code))}
+        />
+      ))}
     </Stack>
   );
 }
 
 function MenuDetail({
   node,
-  levelOf,
+  columns,
+  codesOf,
   onChange,
   grantedTotal,
 }: {
   node: GroupMenuNodeDto;
-  levelOf: (id: string) => PermLevel;
-  onChange: (id: string, level: PermLevel) => void;
+  columns: ActionColumn[];
+  codesOf: (id: string) => string[];
+  onChange: (node: GroupMenuNodeDto, codes: string[]) => void;
   grantedTotal: number;
 }) {
   // A top-level menu that is itself a page has no submenu rows — it gets a
   // single "เข้าถึงหน้านี้" row instead, and no master checkboxes.
   const isPage = node.children.length === 0;
   const leaves = leafNodesOf(node);
-  const childIds = isPage ? [] : leaves.map((l) => l.id);
-  const allView = childIds.length > 0 && childIds.every((id) => levelOf(id) !== 'none');
-  const allManage = childIds.length > 0 && childIds.every((id) => levelOf(id) === 'manage');
-  const someView = childIds.some((id) => levelOf(id) !== 'none');
-  const someManage = childIds.some((id) => levelOf(id) === 'manage');
-  const setMany = (next: PermLevel) => childIds.forEach((id) => onChange(id, next));
-  const subCount = childIds.length;
+  const subCount = isPage ? 0 : leaves.length;
+
+  /** สถานะ master checkbox ของคอลัมน์ (นับเฉพาะเมนูย่อยที่มี action นั้น) */
+  const columnState = (code: string) => {
+    const relevant = leaves.filter((l) => offeredCodes(l).includes(code));
+    const on = relevant.filter((l) => codesOf(l.id).includes(code)).length;
+    return { relevant, all: relevant.length > 0 && on === relevant.length, some: on > 0 };
+  };
+  const toggleColumn = (code: string) => {
+    const { relevant, all } = columnState(code);
+    relevant.forEach((leaf) => {
+      const cur = codesOf(leaf.id);
+      const has = cur.includes(code);
+      if (all && has) onChange(leaf, toggledCodes(cur, code));
+      if (!all && !has) onChange(leaf, [...cur, code]);
+    });
+  };
 
   return (
     <Box>
@@ -266,55 +307,59 @@ function MenuDetail({
         </Box>
       </Stack>
 
-      {/* Column header row with master checkboxes */}
-      <Stack
-        direction="row"
-        sx={{ alignItems: 'center', px: 2, py: 1, borderBottom: '1px solid', borderColor: 'divider' }}
-      >
-        <Typography
-          variant="caption"
-          sx={{ flexGrow: 1, fontWeight: 700, letterSpacing: '0.04em', color: 'text.secondary' }}
-        >
-          เมนูย่อย
-        </Typography>
-        {(['view', 'manage'] as const).map((k) => (
-          <Box key={k} sx={{ width: COL_W, textAlign: 'center', flexShrink: 0 }}>
+      <Box sx={{ overflowX: 'auto' }}>
+        <Box sx={{ minWidth: 'max-content' }}>
+          {/* Column header row with master checkboxes */}
+          <Stack
+            direction="row"
+            sx={{ alignItems: 'center', px: 2, py: 1, borderBottom: '1px solid', borderColor: 'divider' }}
+          >
             <Typography
               variant="caption"
-              sx={{ display: 'block', color: 'text.secondary', fontWeight: 700 }}
+              sx={{ flexGrow: 1, minWidth: 160, fontWeight: 700, letterSpacing: '0.04em', color: 'text.secondary' }}
             >
-              {PERM_META[k].label}
+              เมนูย่อย
             </Typography>
-            {!isPage && (
-              <Checkbox
-                size="small"
-                sx={{ p: 0.25 }}
-                checked={k === 'view' ? allView : allManage}
-                indeterminate={k === 'view' ? !allView && someView : !allManage && someManage}
-                slotProps={{ input: { 'data-testid': `group-menu-access-all-${k}-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }}
-                onChange={() =>
-                  k === 'view' ? setMany(allView ? 'none' : 'view') : setMany(allManage ? 'view' : 'manage')
-                }
-              />
-            )}
-          </Box>
-        ))}
-      </Stack>
+            {columns.map((col) => {
+              const state = columnState(col.code);
+              return (
+                <Box key={col.code} sx={{ width: COL_W, textAlign: 'center', flexShrink: 0 }}>
+                  <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 700 }}>
+                    {col.label}
+                  </Typography>
+                  {!isPage && state.relevant.length > 0 && (
+                    <Checkbox
+                      size="small"
+                      sx={{ p: 0.25 }}
+                      checked={state.all}
+                      indeterminate={!state.all && state.some}
+                      slotProps={{ input: { 'data-testid': `group-menu-access-all-${col.code.toLowerCase()}-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }}
+                      onChange={() => toggleColumn(col.code)}
+                    />
+                  )}
+                </Box>
+              );
+            })}
+          </Stack>
 
-      {/* Rows */}
-      {isPage ? (
-        <AccessRow title="เข้าถึงหน้านี้" level={levelOf(node.id)} onChange={(l) => onChange(node.id, l)} last />
-      ) : (
-        leaves.map((leaf, i) => (
-          <AccessRow
-            key={leaf.id}
-            title={leaf.name}
-            level={levelOf(leaf.id)}
-            onChange={(l) => onChange(leaf.id, l)}
-            last={i === leaves.length - 1}
-          />
-        ))
-      )}
+          {/* Rows */}
+          {isPage ? (
+            <AccessRow title="เข้าถึงหน้านี้" node={node} columns={columns} codes={codesOf(node.id)} onChange={onChange} last />
+          ) : (
+            leaves.map((leaf, i) => (
+              <AccessRow
+                key={leaf.id}
+                title={leaf.name}
+                node={leaf}
+                columns={columns}
+                codes={codesOf(leaf.id)}
+                onChange={onChange}
+                last={i === leaves.length - 1}
+              />
+            ))
+          )}
+        </Box>
+      </Box>
     </Box>
   );
 }
@@ -323,7 +368,7 @@ function MenuDetail({
 // Section
 // ---------------------------------------------------------------------------
 
-/** "เมนูที่เข้าถึงได้" — master/detail menu permission editor. */
+/** "เมนูที่เข้าถึงได้" — master/detail menu permission editor, one column per action. */
 export default function MenuAccessSection({
   catalog,
   permissions,
@@ -333,19 +378,18 @@ export default function MenuAccessSection({
 }: {
   /** The menu tree from `GET /group-permission/available-menus`. */
   catalog: GroupMenuNodeDto[];
-  permissions: Record<string, PermLevel>;
-  onChange: (id: string, level: PermLevel) => void;
+  /** menu id → action codes */
+  permissions: Record<string, string[]>;
+  onChange: (node: GroupMenuNodeDto, codes: string[]) => void;
   open: boolean;
   onToggle: () => void;
 }) {
   const [selectedId, setSelectedId] = React.useState('');
-  const levelOf = React.useCallback(
-    (id: string): PermLevel => permissions[id] ?? 'none',
-    [permissions],
-  );
+  const codesOf = React.useCallback((id: string): string[] => permissions[id] ?? [], [permissions]);
 
   const selected = catalog.find((n) => n.id === selectedId) ?? catalog[0];
-  const allLeafIds = React.useMemo(() => allLeafNodes(catalog).map((n) => n.id), [catalog]);
+  const leaves = React.useMemo(() => allLeafNodes(catalog), [catalog]);
+  const columns = React.useMemo(() => actionColumns(catalog), [catalog]);
   // `menus.icon` holds a MUI icon name; a menu without one gets a neutral tag.
   const railIcons = React.useMemo(
     () => new Map(catalog.map((node) => [node.id, resolveIcon(node.icon)])),
@@ -353,31 +397,37 @@ export default function MenuAccessSection({
   );
 
   // Total granted pages across every menu — shown in the detail header badge.
-  const grantedTotal = allLeafIds.filter((id) => levelOf(id) !== 'none').length;
-  const allView = allLeafIds.length > 0 && grantedTotal === allLeafIds.length;
-  const allManage = allLeafIds.length > 0 && allLeafIds.every((id) => levelOf(id) === 'manage');
+  const grantedTotal = leaves.filter((n) => codesOf(n.id).length > 0).length;
+  const allView = leaves.length > 0 && grantedTotal === leaves.length;
+  const allManage =
+    leaves.length > 0 && leaves.every((n) => codesOf(n.id).length === offeredCodes(n).length);
 
-  /** Apply one level to every page across all menus. */
-  const setAll = (level: PermLevel) => allLeafIds.forEach((id) => onChange(id, level));
+  /** ดูได้ทุกหน้า (คงสิทธิ์เดิมไว้), จัดการได้ทุกหน้า หรือล้างทั้งหมด */
+  const setAll = (mode: 'view' | 'manage' | 'none') =>
+    leaves.forEach((n) => {
+      if (mode === 'none') onChange(n, []);
+      else if (mode === 'manage') onChange(n, offeredCodes(n));
+      else onChange(n, [...codesOf(n.id), 'VIEW']);
+    });
 
   return (
     <SectionAccordion
       icon={MenuOpenIcon}
       title="เมนูที่เข้าถึงได้"
-      hint="เลือกเมนูด้านซ้าย แล้วติ๊ก “ดูได้อย่างเดียว” หรือ “จัดการได้” ให้แต่ละหน้า — ไม่ติ๊กเลย = กลุ่มนี้จะไม่เห็นหน้านั้น"
+      hint="เลือกเมนูด้านซ้าย แล้วติ๊กสิทธิ์ของแต่ละหน้า “ดู” = เห็นหน้านั้น “จัดการทั้งหมด” = ทำได้ทุกอย่าง ไม่ติ๊กเลย = กลุ่มนี้จะไม่เห็นหน้านั้น"
       expanded={open}
       onToggle={onToggle}
       testId="group-form-menu-section"
     >
       <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
       {/* Summary + bulk actions across every menu */}
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
         <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
           กำหนดสิทธิ์แล้ว{' '}
           <Box component="span" sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
             {grantedTotal}
           </Box>
-          /{allLeafIds.length} หน้า
+          /{leaves.length} หน้า
         </Typography>
         <Button
           size="sm"
@@ -425,16 +475,14 @@ export default function MenuAccessSection({
         {/* Left rail */}
         <Stack spacing={1} sx={{ width: { xs: '100%', md: 260 }, flexShrink: 0 }}>
           {catalog.map((node) => {
-            const levels = leafIdsOf(node).map((id) => levelOf(id));
-            const viewOnly = levels.filter((l) => l === 'view').length;
-            const manage = levels.filter((l) => l === 'manage').length;
+            const levels = leafIdsOf(node).map((id) => levelOfCodes(codesOf(id)));
             return (
               <MenuRailItem
                 key={node.id}
                 node={node}
                 icon={railIcons.get(node.id) ?? resolveIcon(null)}
-                viewOnly={viewOnly}
-                manage={manage}
+                viewOnly={levels.filter((l) => l === 'view').length}
+                manage={levels.filter((l) => l === 'manage').length}
                 active={node.id === selected?.id}
                 onSelect={() => setSelectedId(node.id)}
               />
@@ -455,7 +503,13 @@ export default function MenuAccessSection({
           }}
         >
           {selected && (
-            <MenuDetail node={selected} levelOf={levelOf} onChange={onChange} grantedTotal={grantedTotal} />
+            <MenuDetail
+              node={selected}
+              columns={columns}
+              codesOf={codesOf}
+              onChange={onChange}
+              grantedTotal={grantedTotal}
+            />
           )}
         </Box>
       </Box>

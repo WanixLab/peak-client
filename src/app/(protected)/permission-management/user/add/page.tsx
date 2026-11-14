@@ -9,6 +9,7 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import UserForm, {
   allowedUserStatuses,
   allowedUserTypes,
@@ -34,6 +35,7 @@ export default function AddUserPage() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const back = () => router.push('/permission-management/user');
+  const { canAssignUserType } = usePagePermission('/permission-management/user');
 
   React.useEffect(() => {
     let current = true;
@@ -41,7 +43,7 @@ export default function AddUserPage() {
       .then(([statusRows, typeRows]) => {
         if (!current) return;
         const selectableStatuses = allowedUserStatuses(statusRows);
-        const selectableTypes = allowedUserTypes(typeRows);
+        const selectableTypes = allowedUserTypes(typeRows, canAssignUserType);
         setStatuses(selectableStatuses);
         setUserTypes(selectableTypes);
         setForm((value) => ({
@@ -62,7 +64,7 @@ export default function AddUserPage() {
     return () => {
       current = false;
     };
-  }, []);
+  }, [canAssignUserType]);
 
   const leave = async () => {
     if (await confirmLeave()) back();

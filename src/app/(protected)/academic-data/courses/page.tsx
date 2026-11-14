@@ -59,7 +59,7 @@ const isDraft = (course: CourseDto) => course.status.code === DRAFT_STATUS_CODE;
 export default function CoursesPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { canManage, scope } = usePagePermission();
+  const { canCreate, canManage, canEditRecord, canDeleteRecord, scope } = usePagePermission();
   // ตัวเลือกสาขาในตัวกรอง — โหลดแยก เพราะตารางมีแค่หน้าที่แสดง
   const [departments, setDepartments] = React.useState<{ id: string; name: string }[]>([]);
   React.useEffect(() => {
@@ -124,7 +124,7 @@ export default function CoursesPage() {
   const openEdit = (item: Subject) => router.push(`/academic-data/courses/edit/${encodeURIComponent(item.id)}`);
 
   const requestDelete = async (subject: Subject) => {
-    if (!canManage) return;
+    if (!canDeleteRecord(subject.created_by)) return;
     if (
       !(await alert.confirm(
         "ลบรายวิชา",
@@ -289,6 +289,7 @@ export default function CoursesPage() {
               justifyContent: "center",
             }}
           >
+            {canEditRecord(params.row.created_by) && (
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
@@ -305,6 +306,8 @@ export default function CoursesPage() {
                 <EditIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            )}
+            {canDeleteRecord(params.row.created_by) && (
             <Tooltip title="ลบ">
               <IconButton
                 size="small"
@@ -321,6 +324,7 @@ export default function CoursesPage() {
                 <DeleteIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            )}
           </Stack>
         ),
       } satisfies GridColDef<Subject>]),
@@ -349,7 +353,7 @@ export default function CoursesPage() {
         gradientTo={ACCENT.violet}
         title="รายวิชา"
         description="ข้อมูลจากตาราง courses — รหัสวิชา ชื่อวิชา ภาควิชา ประเภทการประเมิน และสถานะ"
-        actions={canManage ? (
+        actions={canCreate ? (
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="courses-add-button">
             เพิ่มวิชา
           </Button>

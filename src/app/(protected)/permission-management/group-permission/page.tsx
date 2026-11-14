@@ -66,7 +66,7 @@ const sameSet = (a: string[], b: string[]) =>
 
 export default function GroupPermissionPage() {
   const router = useRouter();
-  const { canManage, isViewOnly } = usePagePermission();
+  const { canCreate, canManage, canEditRecord, canDeleteRecord, isViewOnly } = usePagePermission();
   const dispatch = useAppDispatch();
   const groups = useAppSelector(selectGroupPermissions);
   const status = useAppSelector(selectGroupPermissionsStatus);
@@ -274,8 +274,21 @@ export default function GroupPermissionPage() {
         disableColumnMenu: true,
         align: 'center',
         headerAlign: 'center',
-        renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
+        renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => {
+          // กลุ่มระบบ หรือกลุ่มที่ตัวเองอยู่ แก้ไม่ได้ (server ตอบ can_manage)
+          const rowManageable = params.row.can_manage !== false;
+          if (!rowManageable) {
+            return (
+              <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
+                <Tooltip title={params.row.is_system ? 'กลุ่มระบบ แก้ได้เฉพาะผู้จัดการระบบ' : 'แก้กลุ่มที่ตัวเองอยู่ไม่ได้'}>
+                  <Typography variant="caption" color="text.disabled">แก้ไม่ได้</Typography>
+                </Tooltip>
+              </Stack>
+            );
+          }
+          return (
           <Stack direction="row" spacing={0.25} sx={{ height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+            {canEditRecord(params.row.created_by) && (
             <Tooltip title="เพิ่มคน">
               <IconButton
                 size="small"
@@ -286,6 +299,8 @@ export default function GroupPermissionPage() {
                 <PersonAddIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            )}
+            {canEditRecord(params.row.created_by) && (
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
@@ -296,6 +311,8 @@ export default function GroupPermissionPage() {
                 <EditIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            )}
+            {canDeleteRecord(params.row.created_by) && !params.row.is_system && (
             <Tooltip title="ลบ">
               <IconButton
                 size="small"
@@ -306,12 +323,14 @@ export default function GroupPermissionPage() {
                 <DeleteIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            )}
           </Stack>
-        ),
+          );
+        },
       });
     }
     return base;
-  }, [canManage, goEdit, pagination.page, pagination.pageSize, requestDelete]);
+  }, [canManage, canEditRecord, canDeleteRecord, goEdit, pagination.page, pagination.pageSize, requestDelete]);
 
   if (status === 'idle' || (status === 'loading' && groups.length === 0)) return <PageSkeleton variant="list" />;
 
@@ -325,7 +344,7 @@ export default function GroupPermissionPage() {
           description={isViewOnly
             ? 'ดูกลุ่มสิทธิ์ เมนู สมาชิก และขอบเขตการมองเห็น (สิทธิ์ดูอย่างเดียว)'
             : 'กำหนดกลุ่มสิทธิ์ — เมนูที่เข้าถึงได้ สมาชิกในกลุ่ม และขอบเขตคณะ/สาขาที่มองเห็น'}
-          actions={canManage ? (
+          actions={canCreate ? (
             <Button variant="solid" color="#ffffff" startIcon={AddIcon} data-testid="group-permissions-add-button" onClick={goAdd} fullWidth>
               เพิ่มกลุ่มสิทธิ์
             </Button>

@@ -10,7 +10,7 @@ import { appConfig, resolveIcon, type MenuItem } from '@/config';
 import { ACTIVE_STATUS_CODE, type UserMenuNodeDto, type UserPermissionDto } from '@/models';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { logoutUser } from '@/redux/slices/authSlice';
-import { ApiError } from '@/services/apiClient';
+import { ApiError, PERMISSION_STALE_EVENT } from '@/services/apiClient';
 import * as groupPermissionService from '@/services/groupPermissionService';
 import { readCachedPermission, writeCachedPermission } from '@/lib/permissionCache';
 import {
@@ -132,6 +132,19 @@ export default function MenuPermission({ children }: { children: React.ReactNode
     await dispatch(logoutUser());
     router.replace(appConfig.routes.login);
   }, [dispatch, router]);
+
+  // API ตอบ 403 → สิทธิ์ที่ถืออยู่อาจเก่า: โหลดใหม่ (เว้นระยะกันยิงรัว)
+  React.useEffect(() => {
+    let last = 0;
+    const onStale = () => {
+      const now = Date.now();
+      if (now - last < 5000) return;
+      last = now;
+      setRetry((value) => value + 1);
+    };
+    window.addEventListener(PERMISSION_STALE_EVENT, onStale);
+    return () => window.removeEventListener(PERMISSION_STALE_EVENT, onStale);
+  }, []);
 
   React.useEffect(() => {
     if (!userId) return;

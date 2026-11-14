@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Box, Stack } from '@mui/material';
+import { Alert, Box, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import UserForm, {
   allowedUserStatuses,
   allowedUserTypes,
@@ -38,6 +39,8 @@ export default function EditUserPage() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const back = () => router.push('/permission-management/user');
+  const { canAssignUserType, canEditRecord } = usePagePermission('/permission-management/user');
+  const canManageUser = canEditRecord(user?.created_by) && user?.can_manage !== false;
 
   React.useEffect(() => {
     let current = true;
@@ -45,7 +48,7 @@ export default function EditUserPage() {
       .then(([userRow, statusRows, typeRows]) => {
         if (!current) return;
         const selectableStatuses = allowedUserStatuses(statusRows);
-        const selectableTypes = allowedUserTypes(typeRows);
+        const selectableTypes = allowedUserTypes(typeRows, canAssignUserType, userRow.user_type.id);
         setUser(userRow);
         setStatuses(selectableStatuses);
         setUserTypes(selectableTypes);
@@ -69,7 +72,7 @@ export default function EditUserPage() {
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [canAssignUserType, id]);
 
   const leave = async () => {
     if (await confirmLeave()) back();
@@ -158,10 +161,15 @@ export default function EditUserPage() {
         statuses={statuses}
         userTypes={userTypes}
         requirePassword={false}
-        disabled={saving}
+        disabled={saving || !canManageUser}
         onChange={setForm}
         testId="user-edit-form"
       />
+      {!canManageUser && (
+        <Typography variant="body2" color="text.secondary">
+          บัญชีนี้มีชนิดผู้ใช้เท่ากับหรือสูงกว่าคุณ จึงแก้ไขไม่ได้ (ลำดับอำนาจ ผู้จัดการระบบ, ผู้ดูแลระบบ, อื่นๆ)
+        </Typography>
+      )}
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
         <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={saving} data-testid="user-edit-cancel-button" onClick={() => void leave()}>
           ยกเลิก
@@ -172,6 +180,7 @@ export default function EditUserPage() {
           startIcon={SaveOutlinedIcon}
           loading={saving}
           data-testid="user-edit-save-button"
+          disabled={!canManageUser}
           onClick={() => void save()}
         >
           บันทึกการแก้ไข

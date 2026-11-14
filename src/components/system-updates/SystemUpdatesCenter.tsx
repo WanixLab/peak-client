@@ -1,5 +1,7 @@
 'use client';
 
+import { usePagePermission } from '@/components/layout/PagePermission';
+import { useSession } from '@/hooks/useSession';
 import * as React from 'react';
 import {
   Box,
@@ -34,7 +36,6 @@ import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import { alert } from '@/components/alert/AlertProvider';
-import { useSession } from '@/hooks/useSession';
 import {
   mockSystemUpdates,
   systemUpdateCategoryLabels,
@@ -69,7 +70,8 @@ function sectionId(id: string) {
 
 export default function SystemUpdatesCenter() {
   const session = useSession();
-  const canManage = session.user?.userType?.code === 'SYSTEM_MANAGER';
+  // ประกาศอัปเดตระบบจัดการได้เฉพาะ SYSTEM_MANAGER
+  const { isSystemManager: canManage } = usePagePermission();
   const [updates, setUpdates] = React.useState<SystemUpdateItem[]>(mockSystemUpdates);
   const [search, setSearch] = React.useState('');
   const [category, setCategory] = React.useState<'all' | SystemUpdateCategory>('all');

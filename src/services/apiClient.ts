@@ -17,6 +17,9 @@ import { toThaiValidationMessage } from '@/utils/validationMessage';
  * request sends, and `setTokenRefresher` registers a callback used to retry a
  * request once after a 401 (see `lib/authSession`).
  */
+/** event ที่ยิงเมื่อ API ตอบ 403 — MenuPermission ฟังแล้วโหลดสิทธิ์ใหม่ */
+export const PERMISSION_STALE_EVENT = 'peak:permission-stale';
+
 export class ApiError extends Error {
   status: number;
   body: unknown;
@@ -148,6 +151,10 @@ export function createApiClient(baseUrl: string, clientOptions: ApiClientOptions
     if (response.status === 401 && !skipAuth && tokenRefresher) {
       const token = await refreshAuthToken();
       if (token) return send(path, init, token);
+    }
+    // 403 = สิทธิ์ที่หน้าจอถืออยู่อาจเก่าแล้ว (เช่น admin เพิ่งแก้กลุ่มสิทธิ์) — ให้ MenuPermission โหลดใหม่
+    if (response.status === 403 && !skipAuth && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(PERMISSION_STALE_EVENT));
     }
     return response;
   }

@@ -26,6 +26,7 @@ import {
   type GroupFormValues,
 } from '@/components/group-permission/groupPermissionForm';
 import { SECTION_OPEN, type SectionId } from '@/components/group-permission/groupPermissionSections';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import GroupInfoSection from '@/components/group-permission/sections/GroupInfoSection';
 import MenuAccessSection from '@/components/group-permission/sections/MenuAccessSection';
 import MembersSection from '@/components/group-permission/sections/MembersSection';
@@ -71,6 +72,7 @@ export default function EditGroupPermissionPage() {
   const { isDirty } = formState;
   const form = useWatch({ control }) as GroupFormValues;
   const { setField, toggleInArray, setPermission, submit } = groupFormHandlers(methods);
+  const { isSystemManager, canEditRecord } = usePagePermission('/permission-management/group-permission');
 
   // The group and the lookups load in parallel; the form can only be filled
   // once both are in, because scopes are read back against the faculty tree.
@@ -106,6 +108,7 @@ export default function EditGroupPermissionPage() {
             menuCatalog: lookups.menuCatalog,
             faculties: lookups.faculties,
             statusCode,
+            canSetFullAccess: isSystemManager,
           }),
         }),
       ).unwrap();
@@ -185,11 +188,13 @@ export default function EditGroupPermissionPage() {
         }
       />
 
-      {group.is_system && (
+      {group.can_manage === false && (
         <Card sx={softCard}>
           <CardContent>
             <Typography variant="body2" color="text.secondary">
-              กลุ่มนี้เป็นกลุ่มระบบ — ระบบหลังบ้านจะปฏิเสธการแก้ไขและการลบ
+              {group.is_system
+                ? 'กลุ่มนี้เป็นกลุ่มระบบ แก้ได้เฉพาะผู้จัดการระบบ และลบไม่ได้'
+                : 'คุณเป็นสมาชิกของกลุ่มนี้ จึงแก้กลุ่มนี้ไม่ได้ (กันการเพิ่มสิทธิ์ให้ตัวเอง)'}
             </Typography>
           </CardContent>
         </Card>
@@ -204,6 +209,7 @@ export default function EditGroupPermissionPage() {
             errors={formState.errors}
             open={open.info}
             onToggle={() => toggle('info')}
+            fullAccess={isSystemManager ? { value: form.isFullAccess, onChange: (v) => setField('isFullAccess', v) } : undefined}
           />
           <MenuAccessSection
             catalog={lookups.menuCatalog}
@@ -237,10 +243,10 @@ export default function EditGroupPermissionPage() {
             <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} data-testid="group-edit-cancel-button" onClick={leave} disabled={saving}>
               ยกเลิก
             </Button>
-            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} data-testid="group-edit-save-draft-button" onClick={submit(handleSaveDraft)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} data-testid="group-edit-save-draft-button" onClick={submit(handleSaveDraft)} disabled={saving || group.can_manage === false || !canEditRecord(group.created_by)}>
               บันทึกฉบับร่าง
             </Button>
-            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} data-testid="group-edit-save-button" onClick={submit(handleSubmit)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} data-testid="group-edit-save-button" onClick={submit(handleSubmit)} disabled={saving || group.can_manage === false || !canEditRecord(group.created_by)}>
               บันทึกและใช้งาน
             </Button>
           </Stack>

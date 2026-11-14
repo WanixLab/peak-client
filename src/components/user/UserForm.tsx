@@ -27,9 +27,20 @@ const ALLOWED_USER_TYPE_CODES = new Set([
 ]);
 const ALLOWED_STATUS_CODES = new Set(['ACTIVE', 'INACTIVE']);
 
-export function allowedUserTypes(userTypes: RefDto[]): RefDto[] {
-  return userTypes.filter((type) =>
-    ALLOWED_USER_TYPE_CODES.has(type.code?.toUpperCase() ?? ''),
+/**
+ * ชนิดผู้ใช้ที่เลือกได้ในฟอร์ม
+ * @param canAssign จาก usePagePermission().canAssignUserType — ตั้งได้เฉพาะชนิดที่ต่ำกว่าตัวเอง
+ * @param keepId ชนิดเดิมของบัญชีที่แก้อยู่ ให้คงไว้ในรายการเสมอ
+ */
+export function allowedUserTypes(
+  userTypes: RefDto[],
+  canAssign: (code: string | null | undefined) => boolean = () => true,
+  keepId?: string,
+): RefDto[] {
+  return userTypes.filter(
+    (type) =>
+      type.id === keepId ||
+      (ALLOWED_USER_TYPE_CODES.has(type.code?.toUpperCase() ?? '') && canAssign(type.code)),
   );
 }
 
