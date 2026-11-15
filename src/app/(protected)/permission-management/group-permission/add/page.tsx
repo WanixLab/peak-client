@@ -120,6 +120,7 @@ export default function AddGroupPermissionPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
+        testId="group-permission-form-header"
         title="เพิ่มกลุ่มสิทธิ์"
         description="กำหนดชื่อกลุ่ม เมนูที่เข้าถึงได้ สมาชิก และขอบเขตคณะ/สาขา"
         actions={

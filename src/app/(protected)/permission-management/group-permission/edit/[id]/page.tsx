@@ -158,11 +158,11 @@ export default function EditGroupPermissionPage() {
   if (!group) {
     return (
       <Stack spacing={3}>
-        <PageHeader title="แก้ไขกลุ่มสิทธิ์" />
+        <PageHeader testId="group-permission-form-header" title="แก้ไขกลุ่มสิทธิ์" />
         <Card sx={softCard}>
           <CardContent sx={{ textAlign: 'center', py: 6 }}>
             <InfoOutlinedIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-            <Typography color="text.secondary" sx={{ mt: 1 }}>
+            <Typography color="text.secondary" data-testid="group-edit-not-found-message" sx={{ mt: 1 }}>
               ไม่พบกลุ่มสิทธิ์ที่ต้องการแก้ไข
             </Typography>
             <Box sx={{ mt: 2 }}>
@@ -179,6 +179,7 @@ export default function EditGroupPermissionPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
+        testId="group-permission-form-header"
         title="แก้ไขกลุ่มสิทธิ์"
         description={group.name}
         actions={

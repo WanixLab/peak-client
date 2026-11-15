@@ -694,6 +694,7 @@ export default function UserPage() {
             <span>รหัสผ่านชั่วคราว (กรุณาคัดลอกและส่งให้ผู้ใช้งาน)</span>
             <Box
               component="code"
+              data-testid="users-temporary-password"
               sx={{
                 px: 1.5,
                 py: 0.75,
@@ -1009,6 +1010,7 @@ export default function UserPage() {
           <Chip
             size="sm"
             variant="plain"
+            testId="users-row-type-chip"
             label={params.row.user_type.name}
             color={userTypeColor(params.row.user_type.code)}
           />
@@ -1027,6 +1029,7 @@ export default function UserPage() {
               <Chip
                 size="sm"
                 variant="plain"
+                testId="users-row-status-chip"
                 label="ถูกระงับ"
                 color={ACCENT.amber}
                 icon={LockOutlinedIcon}
@@ -1052,6 +1055,7 @@ export default function UserPage() {
               <Chip
                 size="sm"
                 variant="plain"
+                testId="users-row-status-chip"
                 label={params.row.status.name}
                 color={activeColor(active)}
                 icon={
@@ -1269,6 +1273,7 @@ export default function UserPage() {
       />
       <Stack spacing={3} sx={{ minWidth: 0 }}>
         <PageHeader
+          testId="users-header"
           eyebrow="จัดการผู้ใช้"
           title="ผู้ใช้งาน"
           icon={ManageAccountsOutlinedIcon}
