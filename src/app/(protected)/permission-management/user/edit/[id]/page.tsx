@@ -39,8 +39,8 @@ export default function EditUserPage() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const back = () => router.push('/permission-management/user');
-  const { canAssignUserType, canEditRecord } = usePagePermission('/permission-management/user');
-  const canManageUser = canEditRecord(user?.created_by) && user?.can_manage !== false;
+  const { canAssignUserType, canManage } = usePagePermission('/permission-management/user');
+  const canManageUser = canManage && user?.can_manage !== false;
 
   React.useEffect(() => {
     let current = true;

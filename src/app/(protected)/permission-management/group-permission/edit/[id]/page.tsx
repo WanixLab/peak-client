@@ -72,7 +72,7 @@ export default function EditGroupPermissionPage() {
   const { isDirty } = formState;
   const form = useWatch({ control }) as GroupFormValues;
   const { setField, toggleInArray, setPermission, submit } = groupFormHandlers(methods);
-  const { isSystemManager, canEditRecord } = usePagePermission('/permission-management/group-permission');
+  const { isSystemManager, canManage } = usePagePermission('/permission-management/group-permission');
 
   // The group and the lookups load in parallel; the form can only be filled
   // once both are in, because scopes are read back against the faculty tree.
@@ -243,10 +243,10 @@ export default function EditGroupPermissionPage() {
             <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} data-testid="group-edit-cancel-button" onClick={leave} disabled={saving}>
               ยกเลิก
             </Button>
-            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} data-testid="group-edit-save-draft-button" onClick={submit(handleSaveDraft)} disabled={saving || group.can_manage === false || !canEditRecord(group.created_by)}>
+            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} data-testid="group-edit-save-draft-button" onClick={submit(handleSaveDraft)} disabled={saving || group.can_manage === false || !canManage}>
               บันทึกฉบับร่าง
             </Button>
-            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} data-testid="group-edit-save-button" onClick={submit(handleSubmit)} disabled={saving || group.can_manage === false || !canEditRecord(group.created_by)}>
+            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} data-testid="group-edit-save-button" onClick={submit(handleSubmit)} disabled={saving || group.can_manage === false || !canManage}>
               บันทึกและใช้งาน
             </Button>
           </Stack>

@@ -66,7 +66,7 @@ const sameSet = (a: string[], b: string[]) =>
 
 export default function GroupPermissionPage() {
   const router = useRouter();
-  const { canCreate, canManage, canEditRecord, canDeleteRecord, isViewOnly } = usePagePermission();
+  const { canManage, isViewOnly } = usePagePermission();
   const dispatch = useAppDispatch();
   const groups = useAppSelector(selectGroupPermissions);
   const status = useAppSelector(selectGroupPermissionsStatus);
@@ -288,7 +288,7 @@ export default function GroupPermissionPage() {
           }
           return (
           <Stack direction="row" spacing={0.25} sx={{ height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-            {canEditRecord(params.row.created_by) && (
+            {canManage && (
             <Tooltip title="เพิ่มคน">
               <IconButton
                 size="small"
@@ -300,7 +300,7 @@ export default function GroupPermissionPage() {
               </IconButton>
             </Tooltip>
             )}
-            {canEditRecord(params.row.created_by) && (
+            {canManage && (
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
@@ -312,7 +312,7 @@ export default function GroupPermissionPage() {
               </IconButton>
             </Tooltip>
             )}
-            {canDeleteRecord(params.row.created_by) && !params.row.is_system && (
+            {canManage && !params.row.is_system && (
             <Tooltip title="ลบ">
               <IconButton
                 size="small"
@@ -330,7 +330,7 @@ export default function GroupPermissionPage() {
       });
     }
     return base;
-  }, [canManage, canEditRecord, canDeleteRecord, goEdit, pagination.page, pagination.pageSize, requestDelete]);
+  }, [canManage, goEdit, pagination.page, pagination.pageSize, requestDelete]);
 
   if (status === 'idle' || (status === 'loading' && groups.length === 0)) return <PageSkeleton variant="list" />;
 
@@ -344,7 +344,7 @@ export default function GroupPermissionPage() {
           description={isViewOnly
             ? 'ดูกลุ่มสิทธิ์ เมนู สมาชิก และขอบเขตการมองเห็น (สิทธิ์ดูอย่างเดียว)'
             : 'กำหนดกลุ่มสิทธิ์ — เมนูที่เข้าถึงได้ สมาชิกในกลุ่ม และขอบเขตคณะ/สาขาที่มองเห็น'}
-          actions={canCreate ? (
+          actions={canManage ? (
             <Button variant="solid" color="#ffffff" startIcon={AddIcon} data-testid="group-permissions-add-button" onClick={goAdd} fullWidth>
               เพิ่มกลุ่มสิทธิ์
             </Button>

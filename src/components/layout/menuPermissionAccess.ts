@@ -4,39 +4,15 @@ import type {
   UserPermissionEntryDto,
 } from '@/models';
 
-/**
- * action ของเมนู — ต้องตรงกับ MENU_ACTION ฝั่ง server (src/constants/permission.constant.ts)
- * เพิ่ม action ใหม่: เพิ่มที่นี่ แล้วใช้ `can('CODE')` จาก usePagePermission ได้ทันที
- */
+/** action ของเมนู — ต้องตรงกับ MENU_ACTION ฝั่ง server (src/constants/permission.constant.ts) */
 export const MENU_ACTION = {
   VIEW: 'VIEW',
-  CREATE: 'CREATE',
-  EDIT: 'EDIT',
-  DELETE: 'DELETE',
+  /** จัดการทั้งหมด (เพิ่ม แก้ไข ลบ ฯลฯ) — ครอบคลุม VIEW */
   MANAGE: 'MANAGE',
 } as const;
-export type MenuActionCode = (typeof MENU_ACTION)[keyof typeof MENU_ACTION] | (string & {});
 
-/**
- * มี action ที่ต้องการไหม — กติกาเดียวกับ actionsGranting() ฝั่ง server
- *  - VIEW: มี action ใดก็ได้
- *  - อื่นๆ: มี action นั้น หรือ MANAGE
- */
-export function hasAction(actions: readonly string[], required: MenuActionCode): boolean {
-  const code = required.toUpperCase();
-  if (code === MENU_ACTION.VIEW) return actions.length > 0;
-  return actions.includes(code) || actions.includes(MENU_ACTION.MANAGE);
-}
-
-/**
- * route ย่อยที่ต้องใช้ action เฉพาะ — `edit` เข้าได้ด้วย CREATE เพราะแก้ของที่ตัวเองสร้างได้
- * (server ตรวจเจ้าของข้อมูลอีกชั้น)
- */
-const OPERATION_ROUTES = new Map<string, MenuActionCode[]>([
-  ['add', [MENU_ACTION.CREATE]],
-  ['import', [MENU_ACTION.CREATE]],
-  ['edit', [MENU_ACTION.EDIT, MENU_ACTION.CREATE]],
-]);
+/** route ย่อยที่ต้องมี MANAGE */
+const MANAGE_ROUTES = new Set(['add', 'import', 'edit']);
 /**
  * Read-only sub-routes of a menu page (`.../view/{id}`). The keyword — not the
  * id — marks the route, because record ids are not always UUIDs.
@@ -54,18 +30,6 @@ const RENAMED_ROUTE_PREFIXES = new Map([
 
 export const SYSTEM_MANAGER_USER_TYPE = 'SYSTEM_MANAGER';
 
-/**
- * ลำดับอำนาจของชนิดผู้ใช้ SYSTEM_MANAGER > ADMIN > ชนิดอื่น
- * ต้องตรงกับ USER_TYPE_RANK ฝั่ง server — จัดการบัญชี/ตั้งชนิดได้เฉพาะที่ต่ำกว่าตัวเอง
- */
-export const USER_TYPE_RANK: Record<string, number> = {
-  SYSTEM_MANAGER: 3,
-  ADMIN: 2,
-};
-
-export function userTypeRank(code: string | null | undefined): number {
-  return USER_TYPE_RANK[code?.toUpperCase() ?? ''] ?? 1;
-}
 
 /** SYSTEM_MANAGER ทำได้ทุกอย่าง ไม่ขึ้นกับกลุ่มสิทธิ์ */
 export function isSystemManager(
@@ -116,25 +80,10 @@ export interface PagePermissionAccess {
   name: string | null;
   menuPath: string | null;
   actions: string[];
-  /** มี action นี้ในเมนูนี้ไหม — ใช้กับ action ใหม่ที่ยังไม่มี flag ด้านล่าง */
-  can: (action: MenuActionCode) => boolean;
   canView: boolean;
-  /** เพิ่มได้ (และแก้/ลบของที่ตัวเองสร้างได้) */
-  canCreate: boolean;
-  /** แก้ของทุกคนที่เห็นได้ */
-  canEdit: boolean;
-  /** ลบของทุกคนที่เห็นได้ */
-  canDelete: boolean;
-  /**
-   * แก้แถวนี้ได้ไหม — EDIT = ทุกแถว, มีแค่ CREATE = เฉพาะแถวที่ตัวเองสร้าง
-   * @param createdBy `created_by` ของแถว
-   */
-  canEditRecord: (createdBy: string | null | undefined) => boolean;
-  /** ลบแถวนี้ได้ไหม — DELETE = ทุกแถว, มี CREATE หรือ EDIT = เฉพาะแถวที่ตัวเองสร้าง */
-  canDeleteRecord: (createdBy: string | null | undefined) => boolean;
-  /** มีสิทธิ์เขียนอย่างใดอย่างหนึ่ง (เพิ่ม แก้ หรือลบ) */
+  /** จัดการได้ทั้งหมด (เพิ่ม แก้ไข ลบ) */
   canManage: boolean;
-  /** ดูได้อย่างเดียว ไม่มีสิทธิ์เขียนใดเลย */
+  /** ดูได้อย่างเดียว */
   isViewOnly: boolean;
   /** Whether the requested URL itself is allowed, including add/edit routes. */
   canAccess: boolean;
@@ -142,7 +91,7 @@ export interface PagePermissionAccess {
   isSystemManager: boolean;
   /** รหัสชนิดผู้ใช้ของคนที่เข้าสู่ระบบ (ตัวพิมพ์ใหญ่) */
   userType: string;
-  /** ตั้งชนิดผู้ใช้นี้ให้คนอื่นได้ไหม (ต่ำกว่าตัวเอง หรือเป็น SYSTEM_MANAGER) */
+  /** ตั้งชนิดผู้ใช้นี้ได้ไหม — SYSTEM_MANAGER ตั้งได้เฉพาะ SYSTEM_MANAGER */
   canAssignUserType: (code: string | null | undefined) => boolean;
   /** ขอบเขตข้อมูลวิชาการที่ผู้ใช้เห็นได้ */
   scope: DataScopeAccess;
@@ -169,24 +118,23 @@ function normalizedActions(entry: UserPermissionEntryDto): string[] {
 function findPermissionEntry(
   permission: UserPermissionDto,
   requestedPath: string,
-): { entry: UserPermissionEntryDto; menuPath: string; requiredActions: MenuActionCode[] } | null {
+): { entry: UserPermissionEntryDto; menuPath: string; needsManage: boolean } | null {
   const matches = permission.permissions.flatMap((entry) => {
     const menuPath = normalizeMenuPath(entry.path);
     if (!menuPath) return [];
-    if (requestedPath === menuPath) return [{ entry, menuPath, requiredActions: [MENU_ACTION.VIEW] }];
+    if (requestedPath === menuPath) return [{ entry, menuPath, needsManage: false }];
     if (menuPath === '/' || !requestedPath.startsWith(`${menuPath}/`)) return [];
 
     const nestedSegments = requestedPath.slice(menuPath.length + 1).split('/');
     const firstSegment = nestedSegments[0];
-    const operation = OPERATION_ROUTES.get(firstSegment);
-    if (operation) {
-      return [{ entry, menuPath, requiredActions: operation }];
+    if (MANAGE_ROUTES.has(firstSegment)) {
+      return [{ entry, menuPath, needsManage: true }];
     }
     if (DETAIL_ROUTES.has(firstSegment)) {
-      return [{ entry, menuPath, requiredActions: [MENU_ACTION.VIEW] }];
+      return [{ entry, menuPath, needsManage: false }];
     }
     return nestedSegments.length === 1 && UUID_ROUTE_SEGMENT.test(firstSegment)
-      ? [{ entry, menuPath, requiredActions: [MENU_ACTION.VIEW] }]
+      ? [{ entry, menuPath, needsManage: false }]
       : [];
   });
 
@@ -204,7 +152,7 @@ export function resolvePagePermission(
   const who = {
     userType,
     canAssignUserType: (code: string | null | undefined) =>
-      systemManager || userTypeRank(code) < userTypeRank(userType),
+      systemManager || code?.toUpperCase() !== SYSTEM_MANAGER_USER_TYPE,
   };
 
   const match = requestedPath ? findPermissionEntry(permission, requestedPath) : null;
@@ -212,7 +160,7 @@ export function resolvePagePermission(
   // SYSTEM_MANAGER เห็นได้ทุกอย่าง ทำได้ทุกอย่าง ไม่พึ่ง group permission
   if (isSystemManager(permission)) {
     return {
-      ...accessFrom([MENU_ACTION.MANAGE], permission.username),
+      ...accessFrom([MENU_ACTION.MANAGE]),
       menuId: match?.entry.menu_id ?? null,
       name: match?.entry.name ?? null,
       menuPath: match?.menuPath ?? requestedPath,
@@ -225,7 +173,7 @@ export function resolvePagePermission(
 
   if (!match) {
     return {
-      ...accessFrom([], permission.username),
+      ...accessFrom([]),
       menuId: null,
       name: null,
       menuPath: null,
@@ -236,13 +184,13 @@ export function resolvePagePermission(
     };
   }
 
-  const access = accessFrom(normalizedActions(match.entry), permission.username);
+  const access = accessFrom(normalizedActions(match.entry));
   return {
     ...access,
     menuId: match.entry.menu_id,
     name: match.entry.name,
     menuPath: match.menuPath,
-    canAccess: access.canView && match.requiredActions.some(access.can),
+    canAccess: match.needsManage ? access.canManage : access.canView,
     isSystemManager: false,
     scope,
     ...who,
@@ -252,30 +200,13 @@ export function resolvePagePermission(
 /** flag ทั้งหมดที่ได้จากรายการ action ของเมนูหนึ่ง */
 function accessFrom(
   actions: string[],
-  username: string,
 ): Omit<
   PagePermissionAccess,
   'menuId' | 'name' | 'menuPath' | 'canAccess' | 'isSystemManager' | 'scope' | 'userType' | 'canAssignUserType'
 > {
-  const can = (action: MenuActionCode) => hasAction(actions, action);
-  const canCreate = can(MENU_ACTION.CREATE);
-  const canEdit = can(MENU_ACTION.EDIT);
-  const canDelete = can(MENU_ACTION.DELETE);
-  const canView = can(MENU_ACTION.VIEW);
-  const canManage = canCreate || canEdit || canDelete;
-  const isMine = (createdBy: string | null | undefined) => Boolean(createdBy) && createdBy === username;
-  return {
-    actions,
-    can,
-    canView,
-    canCreate,
-    canEdit,
-    canDelete,
-    canEditRecord: (createdBy) => canEdit || (canCreate && isMine(createdBy)),
-    canDeleteRecord: (createdBy) => canDelete || ((canCreate || canEdit) && isMine(createdBy)),
-    canManage,
-    isViewOnly: canView && !canManage,
-  };
+  const canManage = actions.includes(MENU_ACTION.MANAGE);
+  const canView = canManage || actions.length > 0;
+  return { actions, canView, canManage, isViewOnly: canView && !canManage };
 }
 
 function flattenMenuNodes(nodes: UserMenuNodeDto[]): UserMenuNodeDto[] {

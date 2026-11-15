@@ -78,7 +78,7 @@ export default function AssignmentPage() {
   const [resultsOf, setResultsOf] = React.useState<EvaluatorAssignmentDto | null>(null);
   const [manageOf, setManageOf] = React.useState<EvaluatorAssignmentDto | null>(null);
   // VIEW อย่างเดียว = ดูรายการ/ความคืบหน้าได้ แต่สร้าง แก้ ลบ ปิดงวด ประกาศผลไม่ได้
-  const { canManage, canCreate } = usePagePermission('/evaluation/assignment');
+  const { canManage } = usePagePermission('/evaluation/assignment');
   const [page, setPage] = React.useState(1);
   // การมอบหมายที่กำลังลบอยู่ — ปิดปุ่มของรายการนั้นระหว่างรอ
   const [busyIds, setBusyIds] = React.useState<Set<string>>(() => new Set());
@@ -240,7 +240,7 @@ export default function AssignmentPage() {
         title="การมอบหมายงานประเมิน"
         description="มอบหมายแบบฟอร์มและเกณฑ์ให้ผู้ประเมิน สร้างงานประเมินอัตโนมัติ และติดตามความคืบหน้า"
         actions={
-          canCreate ? (
+          canManage ? (
             <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={() => router.push('/evaluation/assignment/add')}>
               มอบหมายใหม่
             </Button>
@@ -325,7 +325,7 @@ export default function AssignmentPage() {
                 <Button variant="soft" color={ACCENT.violet} onClick={resetFilters}>
                   ล้างตัวกรอง
                 </Button>
-              ) : canCreate ? (
+              ) : canManage ? (
                 <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} onClick={() => router.push('/evaluation/assignment/add')}>
                   มอบหมายใหม่
                 </Button>

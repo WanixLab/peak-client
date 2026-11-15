@@ -436,7 +436,7 @@ const rowManageable = (user: SystemUserDto) => user.can_manage !== false;
 
 export default function UserPage() {
   const router = useRouter();
-  const { canCreate, canManage, canEditRecord, canDeleteRecord, isViewOnly, canAssignUserType } = usePagePermission();
+  const { canManage, isViewOnly, canAssignUserType } = usePagePermission();
   const importReviewRowsRef = React.useRef<UserImportReviewRow[]>([]);
   const [users, setUsers] = React.useState<SystemUserDto[]>([]);
   const [statuses, setStatuses] = React.useState<StatusDto[]>([]);
@@ -1038,7 +1038,7 @@ export default function UserPage() {
               <Switch
                 size="small"
                 checked={active}
-                disabled={!canEditRecord(params.row.created_by) || !rowManageable(params.row) || busyIds.has(params.row.id)}
+                disabled={!canManage || !rowManageable(params.row) || busyIds.has(params.row.id)}
                 slotProps={{
                   input: {
                     "aria-label": `เปลี่ยนสถานะ ${params.row.name}`,
@@ -1085,8 +1085,8 @@ export default function UserPage() {
         renderCell: (params: GridRenderCellParams<SystemUserDto>) => {
           const locked = isLocked(params.row);
           const disabled = busyIds.has(params.row.id) || !rowManageable(params.row);
-          const editDisabled = disabled || !canEditRecord(params.row.created_by);
-          const deleteDisabled = disabled || !canDeleteRecord(params.row.created_by);
+          const editDisabled = disabled || !canManage;
+          const deleteDisabled = disabled || !canManage;
           return (
             <Stack
               direction="row"
@@ -1194,19 +1194,7 @@ export default function UserPage() {
       });
     }
     return base;
-  }, [
-    busyIds,
-    canManage,
-    canEditRecord,
-    canDeleteRecord,
-    pagination.page,
-    pagination.pageSize,
-    removeUser,
-    resetPassword,
-    router,
-    toggleLock,
-    toggleStatus,
-  ]);
+  }, [busyIds, canManage, pagination.page, pagination.pageSize, removeUser, resetPassword, router, toggleLock, toggleStatus]);
 
   if (loading && !loadedOnce) return <PageSkeleton variant="list" />;
 
@@ -1278,7 +1266,7 @@ export default function UserPage() {
               : "จัดการบัญชี ประเภท และสถานะผู้ใช้งาน"
           }
           actions={
-            canCreate ? (
+            canManage ? (
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1}

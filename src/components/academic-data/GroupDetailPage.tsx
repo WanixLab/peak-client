@@ -41,7 +41,7 @@ export default function GroupDetailPage() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { canEditRecord } = usePagePermission();
+  const { canManage } = usePagePermission();
   const groupId = decodeURIComponent(id);
   const courseId = searchParams.get('course') ?? '';
   const [group, setGroup] = React.useState<GroupDto>();
@@ -73,7 +73,7 @@ export default function GroupDetailPage() {
     <PageHeader title="รายละเอียดกลุ่ม" eyebrow="ข้อมูลวิชาการ" icon={GroupsIcon} gradientTo={ACCENT.violet} description="ข้อมูลกลุ่มและสมาชิก"
       actions={<Stack direction="row" spacing={1}>
         <Button variant="soft" color="#ffffff" startIcon={BackIcon} onClick={back} data-testid="group-detail-back-button">กลับหน้ารายการ</Button>
-        {canEditRecord(group.created_by) && <Button color="#ffffff" startIcon={EditIcon} data-testid="group-detail-edit-button"
+        {canManage && <Button color="#ffffff" startIcon={EditIcon} data-testid="group-detail-edit-button"
           onClick={() => router.push(`/academic-data/groups/edit/${encodeURIComponent(group.id)}?course=${encodeURIComponent(group.course.id)}`)}>แก้ไขกลุ่ม</Button>}
       </Stack>} />
     <Grid container spacing={2.5}>
