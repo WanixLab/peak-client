@@ -247,7 +247,7 @@ export default function MenuPermission({ children }: { children: React.ReactNode
     return (
       <Box sx={{ display: 'grid', minHeight: '100vh', placeItems: 'center', p: 3 }}>
         <Stack spacing={2} sx={{ width: '100%', maxWidth: 520, alignItems: 'center' }}>
-          <Alert severity="warning" sx={{ width: '100%' }}>
+          <Alert severity="warning" data-testid="permission-denied-message" sx={{ width: '100%' }}>
             คุณไม่มีสิทธิ์เข้าถึงหน้านี้ และไม่พบเมนูอื่นที่บัญชีนี้ได้รับสิทธิ์
           </Alert>
           <Button
