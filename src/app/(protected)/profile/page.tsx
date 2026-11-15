@@ -195,6 +195,7 @@ export default function ProfilePage() {
       />
 
       <PageHeader
+        testId="profile-header"
         title="โปรไฟล์ของฉัน"
         description="จัดการข้อมูลส่วนตัว ความปลอดภัย และตรวจสอบเซสชันที่กำลังใช้งาน"
       />

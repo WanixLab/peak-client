@@ -396,6 +396,7 @@ export default function HomePage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader
+        testId="home-header"
         title={`${greeting}, ${user?.name ?? 'ผู้ใช้'}`}
         description={content.tagline}
         eyebrow={roleMeta.label}
