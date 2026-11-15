@@ -274,7 +274,7 @@ export default function TagManagementDialog({
                     }}
                   >
                     <Stack spacing={2}>
-                  {editorError && <Alert severity="error">{editorError}</Alert>}
+                  {editorError && <Alert severity="error" data-testid="tags-editor-error">{editorError}</Alert>}
                   <TextField
                     autoFocus
                     label="ชื่อแท็ก"
@@ -384,7 +384,7 @@ export default function TagManagementDialog({
                       >
                         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                           <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                            <TagLabel name={tag.name} maxWidth="100%" />
+                            <TagLabel name={tag.name} maxWidth="100%" testId="tags-row-name" />
                             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, overflowWrap: 'anywhere' }}>
                               {tag.description || 'ไม่มีคำอธิบาย'}
                             </Typography>

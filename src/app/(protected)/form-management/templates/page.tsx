@@ -632,6 +632,7 @@ export default function TemplateLibraryPage() {
       />
       <Stack spacing={3}>
         <PageHeader
+          testId="templates-header"
           eyebrow="คลังแม่แบบ"
           title="คลังแม่แบบฟอร์ม"
           description="เลือกแม่แบบที่พร้อมใช้งานเพื่อสร้างแบบฟอร์มฉบับร่างใหม่ โดยต้นฉบับจะไม่ถูกแก้ไข"

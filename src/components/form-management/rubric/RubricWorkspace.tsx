@@ -681,6 +681,7 @@ export default function RubricWorkspace({
       <Stack spacing={2.5}>
         {!embedded && (
           <PageHeader
+            testId="rubric-header"
             eyebrow="ตั้งค่าเกณฑ์การให้คะแนน"
             title="ตั้งค่าเกณฑ์การให้คะแนน"
             description="กำหนดสูตร ผูกหัวข้อกับคำถาม ถ่วงน้ำหนัก และอธิบายระดับคะแนนแยกตามเวอร์ชันแบบฟอร์ม"

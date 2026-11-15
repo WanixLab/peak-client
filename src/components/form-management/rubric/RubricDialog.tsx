@@ -97,7 +97,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
               );
             })}
           </Grid>
-          {errors.scoringMode && <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.75 }}>{errors.scoringMode}</Typography>}
+          {errors.scoringMode && <Typography data-testid="rubric-editor-mode-error" variant="caption" color="error" sx={{ display: 'block', mt: 0.75 }}>{errors.scoringMode}</Typography>}
           {modeLocked && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>ล็อกวิธีให้คะแนนแล้วเพราะมีเกณฑ์อยู่ ลบเกณฑ์ทั้งหมดก่อนหากต้องการเปลี่ยน</Typography>}
         </Box>
         <TextField label="ชื่อชุดเกณฑ์" required placeholder="เช่น เกณฑ์ประเมินผลการทำงานกลุ่ม" value={name} onChange={(e) => setName(e.target.value)} error={Boolean(errors.name)} helperText={errors.name} slotProps={{ htmlInput: { maxLength: 500, 'data-testid': 'rubric-editor-name-input' } }} />
