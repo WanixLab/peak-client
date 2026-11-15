@@ -45,7 +45,7 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 // ค่าเริ่มต้นแสดงกลุ่มของทุกรายวิชา แล้วกรองทีละรายวิชาได้ — server แบ่งหน้าให้ (ดึงเฉพาะหน้าที่แสดง)
 export default function GroupsPage() {
   const router = useRouter();
-  const { canCreate, canManage, canEditRecord, canDeleteRecord } = usePagePermission();
+  const { canManage } = usePagePermission();
   const dispatch = useAppDispatch();
   const courses = useAppSelector(selectGroupableCourses);
   const coursesStatus = useAppSelector(selectGroupableCoursesStatus);
@@ -117,7 +117,7 @@ export default function GroupsPage() {
   );
 
   const requestDelete = React.useCallback(async (group: GroupDto) => {
-    if (!canDeleteRecord(group.created_by)) return;
+    if (!canManage) return;
     const ok = await alert.confirm(
       "ลบกลุ่ม?",
       `ลบ “${group.name}” ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
@@ -133,7 +133,7 @@ export default function GroupsPage() {
     // Refetch so the page refills and the summary recounts.
     void reload();
     await alert.success("ลบแล้ว", `ลบกลุ่ม “${group.name}” เรียบร้อย`);
-  }, [canDeleteRecord, dispatch, reload]);
+  }, [canManage, dispatch, reload]);
 
   const columns = React.useMemo<GridColDef<GroupDto>[]>(() => {
     const base: GridColDef<GroupDto>[] = [
@@ -198,13 +198,13 @@ export default function GroupsPage() {
         renderCell: ({ row }: GridRenderCellParams<GroupDto>) => (
           <Box onClick={(event) => event.stopPropagation()} sx={{ height: "100%", display: "flex", alignItems: "center" }}>
             <GroupActions group={row} testId="groups-row" onView={() => openView(row)}
-              onEdit={canEditRecord(row.created_by) ? () => openEdit(row) : undefined} onDelete={canDeleteRecord(row.created_by) ? () => void requestDelete(row) : undefined} />
+              onEdit={canManage ? () => openEdit(row) : undefined} onDelete={canManage ? () => void requestDelete(row) : undefined} />
           </Box>
         ),
       });
     // The endpoint has no sort parameter — keep the server's order.
     return base.map((col) => ({ ...col, sortable: false }));
-  }, [allCourses, canManage, canEditRecord, canDeleteRecord, openEdit, openView, pagination.page, pagination.pageSize, requestDelete]);
+  }, [allCourses, canManage, openEdit, openView, pagination.page, pagination.pageSize, requestDelete]);
 
   if (status === "idle" || (status === "loading" && groups.length === 0)) {
     return <PageSkeleton variant="list" />;
@@ -218,7 +218,7 @@ export default function GroupsPage() {
         eyebrow="ข้อมูลวิชาการ"
         icon={GroupsIcon}
         gradientTo={ACCENT.violet}
-        actions={canCreate ? (
+        actions={canManage ? (
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="groups-add-button">เพิ่มกลุ่มใหม่</Button>
         ) : undefined}
       />
