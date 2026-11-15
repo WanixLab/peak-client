@@ -54,7 +54,7 @@ const roleOf = (code: string) => STUDENT_GROUP_ROLES[code as GroupMemberRoleCode
 export default function StudentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { canEditRecord } = usePagePermission();
+  const { canManage } = usePagePermission();
   const [student, setStudent] = React.useState<StudentDto>();
   useBreadcrumbLabel(id, student?.name);
   const [department, setDepartment] = React.useState<DepartmentDto>();
@@ -97,7 +97,7 @@ export default function StudentDetailPage() {
 
   return <Stack spacing={2.5}>
     <PageHeader title="รายละเอียดนักศึกษา" eyebrow="ข้อมูลวิชาการ" icon={PersonIcon} description="ข้อมูลนักศึกษา"
-      actions={<Stack direction="row" spacing={1}><Button variant="soft" color="#ffffff" startIcon={BackIcon} onClick={back} data-testid="student-detail-back-button">กลับหน้ารายการ</Button>{canEditRecord(student.created_by) && <Button color="#ffffff" startIcon={EditIcon} data-testid="student-detail-edit-button" onClick={() => router.push(`/academic-data/students/edit/${encodeURIComponent(student.id)}`)}>แก้ไขนักศึกษา</Button>}</Stack>} />
+      actions={<Stack direction="row" spacing={1}><Button variant="soft" color="#ffffff" startIcon={BackIcon} onClick={back} data-testid="student-detail-back-button">กลับหน้ารายการ</Button>{canManage && <Button color="#ffffff" startIcon={EditIcon} data-testid="student-detail-edit-button" onClick={() => router.push(`/academic-data/students/edit/${encodeURIComponent(student.id)}`)}>แก้ไขนักศึกษา</Button>}</Stack>} />
     <Grid container spacing={2.5}>
       <Grid size={{ xs: 12, lg: 4 }}><Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
         <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>

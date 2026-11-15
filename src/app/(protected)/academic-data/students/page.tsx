@@ -70,7 +70,7 @@ const initials = (name: string) =>
 export default function StudentsPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { canCreate, canManage, canEditRecord, canDeleteRecord } = usePagePermission();
+  const { canManage } = usePagePermission();
   const groupsOfStudent = (student: StudentDto) => student.groups;
   const groupCountOf = (student: StudentDto) => new Set(student.groups.map((group) => group.id)).size;
   const [search, setSearch] = React.useState("");
@@ -124,7 +124,7 @@ export default function StudentsPage() {
   const openEdit = (item: StudentDto) => router.push(`/academic-data/students/edit/${encodeURIComponent(item.id)}`);
 
   const handleDelete = async (student: StudentDto) => {
-    if (!canDeleteRecord(student.created_by)) return;
+    if (!canManage) return;
     if (
       !(await alert.confirm(
         "ลบนักศึกษา?",
@@ -278,7 +278,7 @@ export default function StudentsPage() {
               <IconButton size="small" aria-label="ดูรายละเอียดนักศึกษา" data-testid="students-row-view-button" onClick={() => router.push(`/academic-data/students/view/${encodeURIComponent(params.row.id)}`)} sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}><VisibilityIcon fontSize="small" /></IconButton>
             </Tooltip>
             {canManage && (<>
-            {canEditRecord(params.row.created_by) && (
+            {canManage && (
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
@@ -296,7 +296,7 @@ export default function StudentsPage() {
               </IconButton>
             </Tooltip>
             )}
-            {canDeleteRecord(params.row.created_by) && (
+            {canManage && (
             <Tooltip title="ลบ">
               <IconButton
                 size="small"
@@ -342,7 +342,7 @@ export default function StudentsPage() {
         title="นักศึกษา"
         description="ข้อมูลจากตาราง students — ผูกบัญชีผู้ใช้ สาขา รหัสนักศึกษา และปีที่เข้าศึกษา"
         wrapActions
-        actions={canCreate ? (
+        actions={canManage ? (
           <>
           <Button variant="soft" color="#ffffff" startIcon={DownloadIcon} data-testid="students-download-template-button" onClick={() => downloadStudentTemplate().catch((cause: unknown) => alert.error('ดาวน์โหลดเทมเพลตไม่สำเร็จ', cause instanceof Error ? cause.message : String(cause)))}>โหลดเทมเพลต</Button>
           <Button variant="soft" color="#ffffff" startIcon={UploadIcon} data-testid="students-import-button" onClick={() => setImportDialogOpen(true)}>นำเข้านักศึกษา</Button>

@@ -40,12 +40,12 @@ export default function OrganizationPage() {
   const departments = useAppSelector(selectDepartments);
   const status = useAppSelector(selectOrganizationStatus);
   const error = useAppSelector(selectOrganizationError);
-  const { canCreate, canEdit, canDelete, scope } = usePagePermission();
+  const { canManage, scope } = usePagePermission();
   // คณะ/สร้างหน่วยงานใหม่ต้องเห็นทุกสาขา สาขาแก้ได้เฉพาะที่อยู่ในขอบเขต
   const inUnitScope = (unit: OrgUnit) =>
     unit.kind === "faculty" ? scope.all : scope.hasDepartment(unit.id);
-  const canModifyUnit = (unit: OrgUnit) => (canEdit || canDelete) && inUnitScope(unit);
-  const canAddUnit = canCreate && scope.all;
+  const canModifyUnit = (unit: OrgUnit) => canManage && inUnitScope(unit);
+  const canAddUnit = canManage && scope.all;
   // ยอดนักศึกษา/รายวิชาจริงจาก DB — นับตามภาควิชาที่นักศึกษา/รายวิชาสังกัด
   const counts = useAppSelector(selectOrganizationSummary);
   const countsError = useAppSelector(selectOrganizationSummaryError);
@@ -175,8 +175,8 @@ export default function OrganizationPage() {
               counts={departmentCounts}
               expanded={expanded}
               onToggle={toggle}
-              onEdit={canEdit ? openEdit : undefined}
-              onDelete={canDelete ? requestDelete : undefined}
+              onEdit={canManage ? openEdit : undefined}
+              onDelete={canManage ? requestDelete : undefined}
               canModify={canModifyUnit}
             />
           ) : (
