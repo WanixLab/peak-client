@@ -1,8 +1,9 @@
 "use client";
+import PageSkeleton from '@/components/common/PageSkeleton';
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Box, CircularProgress, Stack } from '@mui/material';
+import { Alert, Stack } from '@mui/material';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { usePagePermission } from '@/components/layout/PagePermission';
@@ -27,7 +28,7 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
   const router = useRouter();
   const dispatch = useAppDispatch();
   // route add/edit ถูกกันจากส่วนกลางแล้ว — เช็กซ้ำใน handler ก่อนยิง mutation อีกชั้น
-  const { canManage } = usePagePermission();
+  const { canManage, scope } = usePagePermission();
   const faculties = useAppSelector(selectFaculties);
   const departments = useAppSelector(selectDepartments);
   const status = useAppSelector(selectOrganizationStatus);
@@ -43,18 +44,18 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
   const back = () => router.push('/academic-data/organization');
   if (status === 'failed') {
     return <Stack spacing={2}>
-      <Alert severity="error" action={<Button variant="ghost" size="sm" onClick={() => void dispatch(fetchFacultiesWithDepartments())}>ลองใหม่</Button>}>{error}</Alert>
-      <Button onClick={back}>กลับหน้ารายการ</Button>
+      <Alert severity="error" action={<Button variant="ghost" size="sm" data-testid="organization-form-retry-button" onClick={() => void dispatch(fetchFacultiesWithDepartments())}>ลองใหม่</Button>}>{error}</Alert>
+      <Button onClick={back} data-testid="organization-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }
-  if (status !== 'succeeded') return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
+  if (status !== 'succeeded') return <PageSkeleton variant="form" />;
 
   const faculty = faculties.find((item) => item.id === id);
   const department = departments.find((item) => item.id === id);
   if (mode === 'edit' && !faculty && !department) {
     return <Stack spacing={2}>
       <Alert severity="warning">ไม่พบหน่วยงานที่ต้องการ</Alert>
-      <Button onClick={back}>กลับหน้ารายการ</Button>
+      <Button onClick={back} data-testid="organization-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }
   const initial: UnitDraft = faculty
@@ -63,8 +64,13 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
       ? { code: department.code, name: department.name, kind: 'department', parentId: department.faculty.id }
       : { code: '', name: '', kind: 'faculty', parentId: '' };
 
+  // คณะและการสร้างใหม่ต้องเห็นทุกสาขา — สาขาแก้ได้เฉพาะที่อยู่ในขอบเขตกลุ่มสิทธิ์
+  const canSave = canManage && (department ? scope.hasDepartment(department.id) : scope.all);
   const save = async (input: UnitDraft) => {
-    if (!canManage) return;
+    if (!canSave) {
+      await alert.error('ไม่มีสิทธิ์', 'หน่วยงานนี้อยู่นอกขอบเขตสิทธิ์ของคุณ');
+      return;
+    }
     const body = { code: input.code, name: input.name };
     try {
       const payload = { ...body, faculty_id: input.parentId };

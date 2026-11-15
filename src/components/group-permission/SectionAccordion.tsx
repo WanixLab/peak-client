@@ -18,6 +18,7 @@ export default function SectionAccordion({
   expanded,
   onToggle,
   children,
+  testId,
 }: {
   icon: SvgIconComponent;
   title: string;
@@ -25,11 +26,14 @@ export default function SectionAccordion({
   expanded: boolean;
   onToggle: () => void;
   children: React.ReactNode;
+  /** `data-testid` of the panel; the header gets `<testId>-toggle`. */
+  testId?: string;
 }) {
   return (
     <Accordion
       expanded={expanded}
       onChange={onToggle}
+      data-testid={testId}
       disableGutters
       elevation={0}
       sx={(theme) => ({
@@ -41,6 +45,7 @@ export default function SectionAccordion({
     >
       <AccordionSummary
         expandIcon={<ExpandMoreIcon />}
+        data-testid={testId ? `${testId}-toggle` : undefined}
         sx={{ '& .MuiAccordionSummary-content': { alignItems: 'center' }, px: 2, minHeight: 56 }}
       >
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>

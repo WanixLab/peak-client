@@ -2,9 +2,11 @@
 
 import * as React from 'react';
 import { Box } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import ApexChart from './ApexChart';
+import { axisTitle } from './axisTitle';
+import { useChartPalette } from './DashboardApexCharts';
 
 export interface BarDatum {
   id: string;
@@ -26,13 +28,18 @@ export default function BarChart({
   height = 220,
   onSelect,
   selectedId,
+  xTitle,
+  yTitle,
 }: {
+  /** Axis titles — what each axis measures. */
+  xTitle?: string;
+  yTitle?: string;
   data: BarDatum[];
   height?: number;
   onSelect?: (id: string) => void;
   selectedId?: string | null;
 }) {
-  const theme = useTheme();
+  const chart = useChartPalette();
 
   const colors = data.map((d) =>
     !selectedId || d.id === selectedId ? d.color : alpha(d.color, 0.35),
@@ -41,6 +48,7 @@ export default function BarChart({
   const options = React.useMemo<ApexOptions>(
     () => ({
       chart: {
+        fontFamily: 'inherit',
         type: 'bar',
         background: 'transparent',
         toolbar: { show: false },
@@ -68,36 +76,38 @@ export default function BarChart({
         enabled: true,
         offsetY: -20,
         formatter: (v) => `${Math.round(Number(v))}%`,
-        style: { colors: [theme.palette.text.primary], fontWeight: 700, fontSize: '12px' },
+        style: { colors: [chart.textPrimary], fontWeight: 700, fontSize: '12px' },
       },
-      grid: { borderColor: theme.palette.divider, strokeDashArray: 4, padding: { top: 12 } },
+      grid: { borderColor: chart.grid, strokeDashArray: 4, padding: { top: 12 } },
       xaxis: {
+        ...(xTitle ? { title: axisTitle(xTitle, chart.textSecondary) } : {}),
         categories: data.map((d) => d.label),
-        labels: { style: { colors: data.map(() => theme.palette.text.secondary) } },
+        labels: { style: { colors: data.map(() => chart.textSecondary) } },
         axisBorder: { show: false },
         axisTicks: { show: false },
       },
       yaxis: {
+        ...(yTitle ? { title: axisTitle(yTitle, chart.textSecondary) } : {}),
         min: 0,
         max: 100,
         labels: {
           formatter: (v) => `${Math.round(v)}%`,
-          style: { colors: theme.palette.text.secondary },
+          style: { colors: chart.textSecondary },
         },
       },
       legend: { show: false },
       states: { active: { filter: { type: 'none' } } },
       tooltip: {
-        theme: theme.palette.mode,
+        theme: chart.mode,
         custom: ({ dataPointIndex }) => {
           const d = data[dataPointIndex];
           const detail = d.caption ?? `${d.value}%`;
           return `<div style="padding:6px 10px;font-size:12px"><strong>${d.label}</strong><br/>${detail}</div>`;
         },
       },
-      theme: { mode: theme.palette.mode },
+      theme: { mode: chart.mode },
     }),
-    [data, colors, onSelect, theme.palette.mode, theme.palette.text, theme.palette.divider],
+    [data, colors, onSelect, chart, xTitle, yTitle],
   );
 
   return (

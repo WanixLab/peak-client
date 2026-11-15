@@ -1,5 +1,6 @@
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
+import { MENU_ACTION } from '@/components/layout/PagePermission';
 import type {
   CreateGroupPermissionInput,
   FacultyWithDepartments,
@@ -18,7 +19,7 @@ import type {
  *
  * | form                          | API                                     |
  * | ----------------------------- | --------------------------------------- |
- * | `permissions[menuId] = level` | `menus[] = { menu_id, menu_action_ids }`|
+ * | `permissions[menuId] = codes` | `menus[] = { menu_id, menu_action_ids }`|
  * | `allScope` / `facultyIds` / `departmentIds` | `scopes[] = { faculty_id, department_id }` |
  * | `userIds`                     | `user_ids`                              |
  * | `types`                       | — (UI shortcut only, never sent)        |
@@ -27,32 +28,82 @@ import type {
  * everything else in the feature works in form shape.
  */
 
-// --- Access levels ----------------------------------------------------------
-
-/** Per-menu access as the UI models it — two checkboxes, three states. */
-export type PermLevel = 'none' | 'view' | 'manage';
-
-export const PERM_META: Record<Exclude<PermLevel, 'none'>, { label: string }> = {
-  view: { label: 'ดูได้อย่างเดียว' },
-  manage: { label: 'จัดการได้' },
-};
+// --- Actions ----------------------------------------------------------------
 
 /**
- * The action every "can open this page" grant maps to. Compared
- * case-insensitively: the catalog stores `VIEW` / `MANAGE` in upper case, but
- * the column is free text, so don't bet the permission model on its casing.
+ * ระดับสรุปของเมนูหนึ่ง (ใช้กับป้ายนับในแถบซ้าย) — ตัวสิทธิ์จริงคือรายการ action
+ * `view` = มีแค่ VIEW, `manage` = มี action เขียนอย่างน้อยหนึ่งตัว
  */
-const VIEW_ACTION_CODE = 'view';
+export type PermLevel = 'none' | 'view' | 'manage';
 
-const isViewAction = (action: MenuActionDto) =>
-  action.action_code.toLowerCase() === VIEW_ACTION_CODE;
+const VIEW = MENU_ACTION.VIEW;
+const MANAGE = MENU_ACTION.MANAGE;
+
+/** ชื่อ action ภาษาไทย — action ใหม่ที่ไม่มีที่นี่ใช้ description จาก API */
+export const ACTION_LABELS: Record<string, string> = {
+  VIEW: 'ดู',
+  CREATE: 'เพิ่ม',
+  EDIT: 'แก้ไข',
+  DELETE: 'ลบ',
+  MANAGE: 'จัดการทั้งหมด',
+};
+
+/** ลำดับคอลัมน์ — action ใหม่ต่อท้ายตามลำดับที่ API ส่งมา */
+const ACTION_ORDER = Object.keys(ACTION_LABELS);
+
+const codeOf = (action: MenuActionDto) => action.action_code.trim().toUpperCase();
+
+export interface ActionColumn {
+  code: string;
+  label: string;
+}
+
+/** คอลัมน์ action ทั้งหมดที่มีในแคตตาล็อก (รวมทุกเมนู) */
+export function actionColumns(catalog: GroupMenuNodeDto[]): ActionColumn[] {
+  const seen = new Map<string, string>();
+  for (const node of flattenMenus(catalog)) {
+    for (const action of node.actions) {
+      const code = codeOf(action);
+      if (!seen.has(code)) seen.set(code, ACTION_LABELS[code] ?? action.description ?? code);
+    }
+  }
+  const rank = (code: string) => {
+    const i = ACTION_ORDER.indexOf(code);
+    return i === -1 ? ACTION_ORDER.length : i;
+  };
+  return [...seen.entries()]
+    .map(([code, label]) => ({ code, label }))
+    .sort((a, b) => rank(a.code) - rank(b.code));
+}
+
+/** action ที่เมนูนี้เลือกได้ */
+export const offeredCodes = (node: GroupMenuNodeDto): string[] => node.actions.map(codeOf);
+
+/**
+ * ทำให้ชุด action สอดคล้องกัน:
+ *  - MANAGE = ทุก action ที่เมนูมี
+ *  - มี action เขียนใด ต้องมี VIEW ด้วย
+ *  - เก็บเฉพาะ action ที่เมนูมีจริง
+ */
+export function normalizeCodes(node: GroupMenuNodeDto, codes: string[]): string[] {
+  const offered = offeredCodes(node);
+  let next = [...new Set(codes.map((c) => c.toUpperCase()))].filter((c) => offered.includes(c));
+  if (next.includes(MANAGE)) next = offered;
+  if (next.length && offered.includes(VIEW) && !next.includes(VIEW)) next.push(VIEW);
+  return offered.filter((c) => next.includes(c));
+}
+
+/** ระดับสรุปจากชุด action */
+export function levelOfCodes(codes: string[] | undefined): PermLevel {
+  if (!codes?.length) return 'none';
+  return codes.some((c) => c !== VIEW) ? 'manage' : 'view';
+}
 
 // --- Schema -----------------------------------------------------------------
 
 /** Array-valued fields of the form that use simple toggle semantics. */
 export type ArrayKey = 'userIds' | 'types' | 'facultyIds' | 'departmentIds';
 
-const permLevelSchema = z.enum(['none', 'view', 'manage']);
 
 /**
  * Validation schema for the group-permission form. Only `name` is required;
@@ -69,8 +120,10 @@ export const groupFormSchema = z.object({
    * never sent.
    */
   types: z.array(z.string()),
-  /** menu id → access level (a missing key means 'none'). */
-  permissions: z.record(z.string(), permLevelSchema),
+  /** menu id → action codes ที่ให้ (ไม่มี key = ไม่เห็นเมนู) */
+  permissions: z.record(z.string(), z.array(z.string())),
+  /** เห็นข้อมูลทุกภาควิชา — ตั้งได้เฉพาะ SYSTEM_MANAGER */
+  isFullAccess: z.boolean(),
   allScope: z.boolean(),
   facultyIds: z.array(z.string()),
   departmentIds: z.array(z.string()),
@@ -85,6 +138,7 @@ export const emptyGroupFormValues = (): GroupFormValues => ({
   userIds: [],
   types: [],
   permissions: {},
+  isFullAccess: false,
   allScope: false,
   facultyIds: [],
   departmentIds: [],
@@ -111,24 +165,10 @@ export function flattenMenus(catalog: GroupMenuNodeDto[]): GroupMenuNodeDto[] {
   return catalog.flatMap((node) => [node, ...flattenMenus(node.children)]);
 }
 
-/** The action ids a level grants on one menu. */
-function actionIdsFor(node: GroupMenuNodeDto, level: PermLevel): string[] {
-  if (level === 'none') return [];
-  if (level === 'manage') return node.actions.map((a) => a.id);
-  // No `view` action on this menu means there's nothing weaker than manage to
-  // grant, so grant nothing rather than silently handing out a stronger action.
-  const view = node.actions.find(isViewAction);
-  return view ? [view.id] : [];
-}
-
-/**
- * Read a level back off a granted node: anything beyond `view` counts as
- * "จัดการได้". A granted node with no actions at all is menu access only,
- * which is the same thing the UI calls 'view'.
- */
-function levelOfNode(node: GroupMenuNodeDto): PermLevel {
-  if (!node.granted) return 'none';
-  return node.actions.some((a) => !isViewAction(a)) ? 'manage' : 'view';
+/** action ids ของ code ที่เลือกในเมนูหนึ่ง */
+function actionIdsFor(node: GroupMenuNodeDto, codes: string[]): string[] {
+  const wanted = new Set(normalizeCodes(node, codes));
+  return node.actions.filter((a) => wanted.has(codeOf(a))).map((a) => a.id);
 }
 
 // --- Scope helpers ----------------------------------------------------------
@@ -205,18 +245,22 @@ export interface GroupFormContext {
 /** Build the create/update payload from the form's values. */
 export function toGroupPermissionInput(
   values: GroupFormValues,
-  ctx: GroupFormContext & { statusCode: string },
+  ctx: GroupFormContext & {
+    statusCode: string;
+    /** ส่ง is_full_access เฉพาะเมื่อผู้ใช้ตั้งได้ (SYSTEM_MANAGER) — server ปฏิเสธคนอื่น */
+    canSetFullAccess?: boolean;
+  },
 ): CreateGroupPermissionInput {
   const byId = new Map(flattenMenus(ctx.menuCatalog).map((n) => [n.id, n]));
 
   const menus = Object.entries(values.permissions)
-    .filter(([, level]) => level !== 'none')
-    .flatMap(([menuId, level]) => {
+    .filter(([, codes]) => codes.length > 0)
+    .flatMap(([menuId, codes]) => {
       const node = byId.get(menuId);
       // A permission for a menu the catalog no longer has is dropped rather
       // than sent — the backend would reject the whole request over it.
       if (!node) return [];
-      return [{ menu_id: menuId, menu_action_ids: actionIdsFor(node, level) }];
+      return [{ menu_id: menuId, menu_action_ids: actionIdsFor(node, codes) }];
     });
 
   return {
@@ -226,6 +270,7 @@ export function toGroupPermissionInput(
     user_ids: values.userIds,
     menus,
     scopes: toScopeInput(values, ctx.faculties),
+    ...(ctx.canSetFullAccess ? { is_full_access: values.isFullAccess } : {}),
   };
 }
 
@@ -234,10 +279,11 @@ export function toFormValues(
   group: GroupPermissionDto,
   ctx: GroupFormContext,
 ): GroupFormValues {
-  const permissions: Record<string, PermLevel> = {};
+  const permissions: Record<string, string[]> = {};
   for (const node of flattenMenus(group.menus)) {
-    const level = levelOfNode(node);
-    if (level !== 'none') permissions[node.id] = level;
+    if (!node.granted) continue;
+    // เมนูที่ให้สิทธิ์แต่ไม่มี action เลย = เข้าถึงหน้าได้ ถือเป็น VIEW
+    permissions[node.id] = node.actions.length ? node.actions.map(codeOf) : [VIEW];
   }
 
   return {
@@ -247,6 +293,7 @@ export function toFormValues(
     // `types` is a picker shortcut with nothing to restore from the API.
     types: [],
     permissions,
+    isFullAccess: group.is_full_access ?? false,
     ...scopesToFormValues(group, ctx.faculties),
   };
 }
@@ -301,11 +348,12 @@ export function groupFormHandlers(methods: UseFormReturn<GroupFormValues>) {
     });
   };
 
-  /** Set a menu's permission level; `none` removes the entry entirely. */
-  const setPermission = (menuId: string, level: PermLevel) => {
+  /** ตั้ง action ของเมนู (ปรับให้สอดคล้องด้วย normalizeCodes) — ว่าง = ลบสิทธิ์เมนูนั้น */
+  const setPermission = (node: GroupMenuNodeDto, codes: string[]) => {
     const next = { ...getValues('permissions') };
-    if (level === 'none') delete next[menuId];
-    else next[menuId] = level;
+    const normalized = normalizeCodes(node, codes);
+    if (normalized.length === 0) delete next[node.id];
+    else next[node.id] = normalized;
     setValue('permissions', next, { shouldDirty: true });
   };
 

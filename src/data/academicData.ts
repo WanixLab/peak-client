@@ -21,8 +21,8 @@
  *   ผ่าน `subjectCode` เพื่อนับว่าวิชานี้มีกี่การประเมินแล้ว โดยไม่ต้องผูกซ้ำซ้อน
  */
 
-import { ACCENT } from '@/theme/accents';
 import { ASSIGNMENTS } from '@/data/formManagement';
+import { CATEGORY_COLORS } from '@/config';
 
 /**
  * Database contracts for the Academic Data module.  UI-only relationships are
@@ -152,9 +152,9 @@ export const yearOfSemester = (semesterId: string) =>
 export type EvaluationMode = 'individual' | 'group' | 'both';
 
 export const EVAL_MODE_META: Record<EvaluationMode, { label: string; description: string; color: string }> = {
-  individual: { label: 'รายบุคคล', description: 'ประเมินนักศึกษาทีละคน', color: ACCENT.blue },
-  group: { label: 'เป็นกลุ่ม', description: 'แบ่งนักศึกษาเป็นกลุ่ม/ทีม แล้วประเมินทั้งกลุ่ม', color: ACCENT.violet },
-  both: { label: 'ได้ทั้งสองแบบ', description: 'เลือกได้ทั้งรายบุคคลและเป็นกลุ่ม ตามแต่ละการประเมิน', color: ACCENT.cyan },
+  individual: { label: 'รายบุคคล', description: 'ประเมินนักศึกษาทีละคน', color: CATEGORY_COLORS.evaluationMode.individual },
+  group: { label: 'เป็นกลุ่ม', description: 'แบ่งนักศึกษาเป็นกลุ่ม/ทีม แล้วประเมินทั้งกลุ่ม', color: CATEGORY_COLORS.evaluationMode.group },
+  both: { label: 'ได้ทั้งสองแบบ', description: 'เลือกได้ทั้งรายบุคคลและเป็นกลุ่ม ตามแต่ละการประเมิน', color: CATEGORY_COLORS.evaluationMode.both },
 };
 
 export interface Subject {

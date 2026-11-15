@@ -58,7 +58,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
     void onSave({ status_code: statusCode, name: name.trim(), description: description.trim() || undefined, formula_type: formula, scoring_mode: scoringMode, pass_threshold: threshold === '' ? undefined : num(threshold) });
   };
   return (
-    <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm" data-testid="rubric-editor-dialog">
       <DialogTitle sx={{ fontWeight: 600 }}>{initial ? 'แก้ไขชุดเกณฑ์' : 'สร้างชุดเกณฑ์ใหม่'}</DialogTitle>
       <DialogContent dividers><Stack spacing={2.25} sx={{ pt: 0.5 }}>
         <Box>
@@ -74,6 +74,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
                 <Grid key={mode} size={{ xs: 12, sm: 6 }}>
                   <ButtonBase
                     disabled={disabled || modeLocked}
+                    data-testid={`rubric-editor-mode-${mode.toLowerCase()}-option`}
                     onClick={() => { setScoringMode(mode); setErrors((current) => ({ ...current, scoringMode: '' })); }}
                     sx={{
                       width: '100%', height: '100%', textAlign: 'left', alignItems: 'flex-start', justifyContent: 'flex-start',
@@ -96,14 +97,14 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
               );
             })}
           </Grid>
-          {errors.scoringMode && <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.75 }}>{errors.scoringMode}</Typography>}
+          {errors.scoringMode && <Typography data-testid="rubric-editor-mode-error" variant="caption" color="error" sx={{ display: 'block', mt: 0.75 }}>{errors.scoringMode}</Typography>}
           {modeLocked && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>ล็อกวิธีให้คะแนนแล้วเพราะมีเกณฑ์อยู่ ลบเกณฑ์ทั้งหมดก่อนหากต้องการเปลี่ยน</Typography>}
         </Box>
-        <TextField label="ชื่อชุดเกณฑ์" required placeholder="เช่น เกณฑ์ประเมินผลการทำงานกลุ่ม" value={name} onChange={(e) => setName(e.target.value)} error={Boolean(errors.name)} helperText={errors.name} slotProps={{ htmlInput: { maxLength: 500 } }} />
-        <TextField label="คำอธิบาย" placeholder="อธิบายวัตถุประสงค์หรือวิธีใช้ชุดเกณฑ์" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <TextField label="ชื่อชุดเกณฑ์" required placeholder="เช่น เกณฑ์ประเมินผลการทำงานกลุ่ม" value={name} onChange={(e) => setName(e.target.value)} error={Boolean(errors.name)} helperText={errors.name} slotProps={{ htmlInput: { maxLength: 500, 'data-testid': 'rubric-editor-name-input' } }} />
+        <TextField label="คำอธิบาย" placeholder="อธิบายวัตถุประสงค์หรือวิธีใช้ชุดเกณฑ์" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} slotProps={{ htmlInput: { 'data-testid': 'rubric-editor-description-input' } }} />
         <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 7 }}><TextField select fullWidth label="สูตรคำนวณ" value={formula} onChange={(e) => setFormula(e.target.value as RubricFormulaType)}>{metadata.formula_types.map((item) => <MenuItem key={item} value={item}>{FORMULA_LABEL[item]}</MenuItem>)}</TextField></Grid>
-          <Grid size={{ xs: 12, sm: 5 }}><TextField fullWidth label="เกณฑ์ผ่าน (%)" placeholder="เช่น 60" type="number" value={threshold} onChange={(e) => setThreshold(e.target.value)} error={Boolean(errors.threshold)} helperText={errors.threshold ?? 'ผ่านเมื่อได้คะแนนร้อยละตั้งแต่ค่านี้'} slotProps={{ htmlInput: { min: 0, max: 100, step: 0.01 }, input: { endAdornment: <InputAdornment position="end">%</InputAdornment> } }} /></Grid>
+          <Grid size={{ xs: 12, sm: 7 }}><TextField select fullWidth label="สูตรคำนวณ" value={formula} onChange={(e) => setFormula(e.target.value as RubricFormulaType)} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'rubric-editor-formula-select' } as React.HTMLAttributes<HTMLDivElement> } }}>{metadata.formula_types.map((item) => <MenuItem key={item} value={item}>{FORMULA_LABEL[item]}</MenuItem>)}</TextField></Grid>
+          <Grid size={{ xs: 12, sm: 5 }}><TextField fullWidth label="เกณฑ์ผ่าน (%)" placeholder="เช่น 60" type="number" value={threshold} onChange={(e) => setThreshold(e.target.value)} error={Boolean(errors.threshold)} helperText={errors.threshold ?? 'ผ่านเมื่อได้คะแนนร้อยละตั้งแต่ค่านี้'} slotProps={{ htmlInput: { min: 0, max: 100, step: 0.01, 'data-testid': 'rubric-editor-threshold-input' }, input: { endAdornment: <InputAdornment position="end">%</InputAdornment> } }} /></Grid>
         </Grid>
         <Alert severity="info">
           <Typography variant="body2" sx={{ fontWeight: 500 }}>{FORMULA_LABEL[formula]}</Typography>
@@ -112,13 +113,13 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
         <Alert severity="info">ชุดเกณฑ์นี้จะผูกกับเวอร์ชันที่เลือกอยู่ และแก้ไขไม่ได้หลังเผยแพร่เวอร์ชัน</Alert>
       </Stack></DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button variant="solid" color={ACCENT.red} onClick={onClose} disabled={saving}>ยกเลิก</Button>
+        <Button variant="solid" color={ACCENT.red} data-testid="rubric-editor-cancel-button" onClick={onClose} disabled={saving}>ยกเลิก</Button>
         {canSaveDraft && (
-          <Button variant="solid" color={ACCENT.slate} loading={saving && savingAs === DRAFT_STATUS_CODE} disabled={saving} onClick={() => submit(DRAFT_STATUS_CODE)}>
+          <Button variant="solid" color={ACCENT.slate} loading={saving && savingAs === DRAFT_STATUS_CODE} disabled={saving} data-testid="rubric-editor-save-draft-button" onClick={() => submit(DRAFT_STATUS_CODE)}>
             บันทึกฉบับร่าง
           </Button>
         )}
-        <Button variant="solid" color={ACCENT.green} loading={saving && savingAs === ACTIVE_STATUS_CODE} disabled={saving} onClick={() => submit(ACTIVE_STATUS_CODE)}>
+        <Button variant="solid" color={ACCENT.green} loading={saving && savingAs === ACTIVE_STATUS_CODE} disabled={saving} data-testid="rubric-editor-save-button" onClick={() => submit(ACTIVE_STATUS_CODE)}>
           บันทึกและพร้อมใช้
         </Button>
       </DialogActions>

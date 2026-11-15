@@ -15,6 +15,7 @@ import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import type { OrgUnit } from '@/data/academicData';
 import type { DepartmentCountDto } from '@/models';
+import { CATEGORY_COLORS } from '@/config';
 
 /** ยอดนับรายภาควิชา (key = department id) จาก `GET /faculties/with-departments/summary` */
 export type DepartmentCounts = Map<string, DepartmentCountDto>;
@@ -33,6 +34,8 @@ interface OrgTreeProps {
   onEdit?: (unit: OrgUnit) => void;
   /** ไม่ส่ง = ซ่อนปุ่มลบ (ผู้ใช้ไม่มีสิทธิ์ MANAGE) */
   onDelete?: (unit: OrgUnit) => void;
+  /** แก้/ลบหน่วยงานนี้ได้หรือไม่ (ขอบเขตกลุ่มสิทธิ์) — ไม่ส่ง = ได้ทุกหน่วยงาน */
+  canModify?: (unit: OrgUnit) => boolean;
 }
 
 function OrgTreeNode({
@@ -43,7 +46,9 @@ function OrgTreeNode({
   onToggle,
   onEdit,
   onDelete,
+  canModify,
 }: Omit<OrgTreeProps, "units"> & { unit: OrgUnit; depth: number }) {
+  const modifiable = canModify ? canModify(unit) : true;
   const hasChildren = Boolean(unit.children?.length);
   const isOpen = expanded.has(unit.id);
   const isFaculty = unit.kind === 'faculty';
@@ -55,6 +60,9 @@ function OrgTreeNode({
         direction="row"
         spacing={1.5}
         onClick={hasChildren ? () => onToggle(unit.id) : undefined}
+        // หาแถวด้วยชื่อหน่วยงาน: getByTestId('organization-faculty-row').filter({ hasText })
+        data-testid={isFaculty ? 'organization-faculty-row' : 'organization-department-row'}
+        aria-expanded={hasChildren ? isOpen : undefined}
         sx={{
           alignItems: 'center',
           py: 1,
@@ -98,7 +106,7 @@ function OrgTreeNode({
             size="sm"
             variant="plain"
             icon={MenuBookIcon}
-            color={ACCENT.cyan}
+            color={CATEGORY_COLORS.info.COURSE_COUNT}
             label={`${counts.get(unit.id)?.course_count ?? 0} วิชา`}
           />
         )}
@@ -109,10 +117,11 @@ function OrgTreeNode({
           color={accent}
           label={`${countStudents(unit, counts)} คน`}
         />
-        {onEdit && (
+        {onEdit && modifiable && (
           <Tooltip title="แก้ไข">
             <IconButton
               size="small"
+              data-testid="organization-unit-edit-button"
               onClick={(event) => {
                 event.stopPropagation();
                 onEdit(unit);
@@ -126,10 +135,11 @@ function OrgTreeNode({
             </IconButton>
           </Tooltip>
         )}
-        {onDelete && (
+        {onDelete && modifiable && (
           <Tooltip title="ลบ">
             <IconButton
               size="small"
+              data-testid="organization-unit-delete-button"
               onClick={(event) => {
                 event.stopPropagation();
                 onDelete(unit);
@@ -157,6 +167,7 @@ function OrgTreeNode({
               onToggle={onToggle}
               onEdit={onEdit}
               onDelete={onDelete}
+              canModify={canModify}
             />
           ))}
         </Collapse>
@@ -166,7 +177,7 @@ function OrgTreeNode({
 }
 
 /** โครงสร้างองค์กรแบบต้นไม้ (คณะ → ภาควิชา) พร้อมปุ่มแก้ไข/ลบ */
-export default function OrgTree({ units, counts, expanded, onToggle, onEdit, onDelete }: OrgTreeProps) {
+export default function OrgTree({ units, counts, expanded, onToggle, onEdit, onDelete, canModify }: OrgTreeProps) {
   return (
     <Stack>
       {units.map((unit) => (
@@ -179,6 +190,7 @@ export default function OrgTree({ units, counts, expanded, onToggle, onEdit, onD
           onToggle={onToggle}
           onEdit={onEdit}
           onDelete={onDelete}
+          canModify={canModify}
         />
       ))}
     </Stack>

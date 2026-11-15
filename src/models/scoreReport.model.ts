@@ -1,5 +1,7 @@
 import { plainText } from '@/utils/plainText';
 import { ACCENT } from '@/theme/accents';
+import { evaluationTypesConfig } from '@/config';
+import { STATUS_COLORS } from '@/config';
 
 /**
  * Score report contracts — `GET /view-score/my`, `GET /view-score/all` and
@@ -173,6 +175,9 @@ export interface ReportAssignmentDto {
   is_anonymous: boolean;
   can_resubmit: boolean;
   max_attempts: number;
+  /** null = ยังไม่ประกาศผล (ไม่มีคะแนน), undefined = server เก่า */
+  results_released_at?: string | null;
+  closed_at?: string | null;
   /**
    * Semester of the assignment's start date. When no semester covers that date
    * the nearest one is used and `is_estimated` is true; null when there are no semesters.
@@ -375,6 +380,9 @@ export interface EvaluationAssignmentReport {
   is_anonymous: boolean;
   can_resubmit: boolean;
   max_attempts: number;
+  /** null = ยังไม่ประกาศผล (ไม่มีคะแนน), undefined = server เก่า */
+  results_released_at?: string | null;
+  closed_at?: string | null;
   course: CourseRef;
   targets: AssignmentTargetReport[];
   matches: AssignmentMatchReport[];
@@ -390,12 +398,8 @@ export interface ReportTargetOption {
   memberUserIds: string[];
 }
 
-export const EVALUATION_TYPE_META: Record<EvaluationType, { label: string; color: string }> = {
-  SELF: { label: 'ประเมินตนเอง', color: ACCENT.violet },
-  PEER: { label: 'เพื่อนประเมิน', color: ACCENT.blue },
-  ADVISOR: { label: 'อาจารย์ที่ปรึกษา', color: ACCENT.cyan },
-  COMMITTEE: { label: 'คณะกรรมการ', color: ACCENT.green },
-};
+/** From `config/domain/evaluationTypes.config.json` — the one place type colours are set. */
+export const EVALUATION_TYPE_META: Record<EvaluationType, { label: string; color: string }> = evaluationTypesConfig;
 
 /** Label + colour for an evaluation type, with a neutral fallback for unknown codes. */
 export function evaluationTypeMeta(type: string): { label: string; color: string } {
@@ -408,9 +412,9 @@ export function evaluatorName(assignment: EvaluationAssignmentReport, match: Ass
 }
 
 export const ASSIGNMENT_STATUS_META: Record<AssignmentStatusCode, { label: string; color: string }> = {
-  SCHEDULED: { label: 'ตั้งเวลาไว้', color: ACCENT.blue },
-  ACTIVE: { label: 'กำลังดำเนินการ', color: ACCENT.green },
-  CLOSED: { label: 'ปิดแล้ว', color: ACCENT.slate },
+  SCHEDULED: { label: 'ตั้งเวลาไว้', color: STATUS_COLORS.status.SCHEDULED },
+  ACTIVE: { label: 'กำลังดำเนินการ', color: STATUS_COLORS.status.IN_PROGRESS },
+  CLOSED: { label: 'ปิดแล้ว', color: STATUS_COLORS.status.CLOSED },
 };
 
 export const EVALUATION_TYPES = Object.keys(EVALUATION_TYPE_META) as EvaluationType[];

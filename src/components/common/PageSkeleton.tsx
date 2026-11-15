@@ -3,7 +3,7 @@
 import { Box, Card, Grid, Skeleton, Stack } from '@mui/material';
 import { componentsConfig } from '@/config';
 
-export type PageSkeletonVariant = 'list' | 'cards' | 'form' | 'detail' | 'dashboard';
+export type PageSkeletonVariant = 'list' | 'cards' | 'form' | 'detail' | 'dashboard' | 'report';
 
 export interface PageSkeletonProps {
   /** Shape of the page being loaded, so the placeholder matches the real layout. */
@@ -194,6 +194,28 @@ function DashboardSkeleton() {
   );
 }
 
+/** Report page: KPI row, filter bar, trend (7) + breakdown (5) charts, then a 3-column card grid. */
+function ReportSkeleton() {
+  const panel = (
+    <Surface>
+      <Skeleton width="40%" height={28} />
+      <Skeleton width="65%" height={18} sx={{ mb: 2 }} />
+      <Skeleton variant="rounded" height={260} />
+    </Surface>
+  );
+  return (
+    <Stack spacing={2.5}>
+      <KpiRowSkeleton />
+      <FilterSkeleton />
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, lg: 7 }}>{panel}</Grid>
+        <Grid size={{ xs: 12, lg: 5 }}>{panel}</Grid>
+      </Grid>
+      <CardGridSkeleton />
+    </Stack>
+  );
+}
+
 /**
  * Non-blocking page placeholder shaped like the page being loaded.
  *
@@ -218,6 +240,7 @@ export default function PageSkeleton({ variant = 'list', label = 'กำลั�
       )}
       {variant === 'form' && <FormSkeleton />}
       {variant === 'detail' && <DetailSkeleton />}
+      {variant === 'report' && <ReportSkeleton />}
       {variant === 'dashboard' && (
         <>
           <FilterSkeleton />

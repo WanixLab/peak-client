@@ -39,6 +39,8 @@ export interface ChipProps {
   /** Selected/active state — deepens the fill for outlined/soft/smooth. */
   selected?: boolean;
   disabled?: boolean;
+  /** `data-testid` for Playwright. */
+  testId?: string;
 }
 
 const SIZES = componentsConfig.chip.sizes;
@@ -64,6 +66,7 @@ export default function Chip({
   onClick,
   selected = false,
   disabled = false,
+  testId,
 }: ChipProps) {
   const theme = useTheme();
   const accent = color ?? theme.palette.primary.main;
@@ -122,6 +125,7 @@ export default function Chip({
   return (
     <Box
       component="span"
+      data-testid={testId}
       onClick={clickable ? onClick : undefined}
       role={clickable ? 'button' : undefined}
       tabIndex={clickable ? 0 : undefined}

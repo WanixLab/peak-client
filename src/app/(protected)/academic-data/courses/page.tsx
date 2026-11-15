@@ -15,7 +15,9 @@ import {
 } from "@mui/material";
 import {
   type GridColDef,
+  type GridPaginationModel,
   type GridRenderCellParams,
+  type GridSortModel,
 } from "@mui/x-data-grid";
 import { alpha } from "@mui/material/styles";
 import AddIcon from "@mui/icons-material/Add";
@@ -33,16 +35,23 @@ import Chip from "@/components/common/Chip";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
-import { dataGridSx } from "@/theme/dataGrid";
 import { EVAL_MODE_META, type EvaluationMode } from "@/data/academicData";
 import { DRAFT_STATUS_CODE, toCourseAssessmentType, type CourseDto } from "@/models";
-import { useAppDispatch } from "@/redux/hooks";
-import { deleteCourse } from "@/redux/slices/courseSlice";
-import * as courseService from "@/services/courseService";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import {
+  deleteCourse,
+  fetchCourses,
+  selectCourseError,
+  selectCourses,
+  selectCoursesStatus,
+  selectCoursesSummary,
+  selectCoursesTotal,
+} from "@/redux/slices/courseSlice";
 import { listDepartments } from "@/services/organizationService";
-import DataTable from "@/components/common/DataTable";
+import DataTable, { orderColumn } from "@/components/common/DataTable";
+import { usePagePermission } from "@/components/layout/PagePermission";
 import PageSkeleton from "@/components/common/PageSkeleton";
-import { useDebounced, useServerTable } from "@/components/common/useServerTable";
+import { STATUS_COLORS, CATEGORY_COLORS } from '@/config';
 
 type Subject = CourseDto;
 const isDraft = (course: CourseDto) => course.status.code === DRAFT_STATUS_CODE;
@@ -50,43 +59,72 @@ const isDraft = (course: CourseDto) => course.status.code === DRAFT_STATUS_CODE;
 export default function CoursesPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const { canCreate, canManage, canEditRecord, canDeleteRecord, scope } = usePagePermission();
   // ตัวเลือกสาขาในตัวกรอง — โหลดแยก เพราะตารางมีแค่หน้าที่แสดง
   const [departments, setDepartments] = React.useState<{ id: string; name: string }[]>([]);
   React.useEffect(() => {
     void listDepartments()
-      .then((items) => setDepartments([...items].sort((a, b) => a.name.localeCompare(b.name, "th"))))
+      // เฉพาะสาขาในขอบเขตของกลุ่มสิทธิ์
+      .then((items) => setDepartments(scope.filterByDepartment([...items], (item) => item.id).sort((a, b) => a.name.localeCompare(b.name, "th"))))
       .catch(() => setDepartments([]));
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope.all, scope.departmentIds.join(",")]);
   const [search, setSearch] = React.useState("");
   const [dept, setDept] = React.useState("all");
   const [status, setStatus] = React.useState("all");
   const [mode, setMode] = React.useState("all");
-  const keyword = useDebounced(search.trim());
+  const courses = useAppSelector(selectCourses);
+  const totalCount = useAppSelector(selectCoursesTotal);
+  const courseSummary = useAppSelector(selectCoursesSummary);
+  const loadStatus = useAppSelector(selectCoursesStatus);
+  const loadError = useAppSelector(selectCourseError);
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
+  // เรียงที่ server ตามหัวคอลัมน์ที่กด
+  const [sortModel, setSortModel] = React.useState<GridSortModel>([{ field: "course_code", sort: "asc" }]);
+  const firstPage = () => setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
+  /** Change a filter and start again from the first page. */
+  const withFirstPage = (set: (value: string) => void) => (value: string) => { set(value); firstPage(); };
+
+  React.useEffect(() => {
+    // A new search starts again from the first page.
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPagination((current) => (current.page === 0 ? current : { ...current, page: 0 }));
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   // ดึงเฉพาะหน้าที่แสดง — ค้นหา กรอง เรียง ทำที่ server
-  const table = useServerTable(
-    (query) =>
-      courseService.listPage({
-        ...query,
-        keyword: keyword || undefined,
-        department_id: dept === "all" ? undefined : dept,
-        status_code: status === "all" ? undefined : status === "draft" ? DRAFT_STATUS_CODE : "ACTIVE",
-        assessment_type: mode === "all" ? undefined : mode,
-      }),
-    { keyword, dept, status, mode },
-    { defaultSort: [{ field: "course_code", sort: "asc" }] },
-  );
+  const reload = React.useCallback(() => dispatch(fetchCourses({
+    page: pagination.page,
+    page_size: pagination.pageSize,
+    keyword: debouncedSearch || undefined,
+    department_id: dept === "all" ? undefined : dept,
+    status_code: status === "all" ? undefined : status === "draft" ? DRAFT_STATUS_CODE : "ACTIVE",
+    assessment_type: mode === "all" ? undefined : mode,
+    sort_field: sortModel[0]?.field,
+    sort_dir: sortModel[0]?.sort ?? undefined,
+  })), [debouncedSearch, dept, dispatch, mode, pagination, sortModel, status]);
+
+  React.useEffect(() => {
+    // Drop the result of a superseded request (fast paging / typing).
+    const request = reload();
+    return () => request.abort();
+  }, [reload]);
+
   const summary = {
-    total: table.result?.summary.total ?? 0,
-    published: table.result?.summary.published ?? 0,
-    groupMode: table.result?.summary.group_mode ?? 0,
-    drafts: table.result?.summary.drafts ?? 0,
+    total: courseSummary.total,
+    published: courseSummary.published,
+    groupMode: courseSummary.group_mode,
+    drafts: courseSummary.drafts,
   };
 
   const openAdd = () => router.push('/academic-data/courses/add');
   const openEdit = (item: Subject) => router.push(`/academic-data/courses/edit/${encodeURIComponent(item.id)}`);
 
   const requestDelete = async (subject: Subject) => {
+    if (!canDeleteRecord(subject.created_by)) return;
     if (
       !(await alert.confirm(
         "ลบรายวิชา",
@@ -97,7 +135,7 @@ export default function CoursesPage() {
       return;
     try {
       await dispatch(deleteCourse(subject.id)).unwrap();
-      table.reload();
+      void reload();
     } catch (message) {
       await alert.error("ลบไม่สำเร็จ", String(message));
       return;
@@ -106,17 +144,7 @@ export default function CoursesPage() {
   };
 
   const columns: GridColDef<Subject>[] = [
-      {
-        field: "sequence",
-        headerName: "ลำดับ",
-        width: 76,
-        sortable: false,
-        filterable: false,
-        align: "center",
-        headerAlign: "center",
-        // ลำดับนับ 1 ใหม่ทุกหน้า (index ของ DataGrid นับใหม่ตามหน้าที่แสดง)
-        renderCell: (params: GridRenderCellParams<Subject>) => table.pagination.page * table.pagination.pageSize + params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
-      },
+      orderColumn<Subject>(pagination.page * pagination.pageSize),
       {
         field: "course_code",
         headerName: "รหัส",
@@ -133,7 +161,7 @@ export default function CoursesPage() {
               size="sm"
               label={params.row.course_code}
               variant="plain"
-              color={ACCENT.blue}
+              color={CATEGORY_COLORS.info.CODE}
             />
           </Stack>
         ),
@@ -230,19 +258,19 @@ export default function CoursesPage() {
             <Chip
               size="sm"
               label="เผยแพร่แล้ว"
-              color={ACCENT.green}
+              color={STATUS_COLORS.status.PUBLISHED}
               variant="plain"
             />
           ) : (
             <Chip
               size="sm"
               label="ฉบับร่าง"
-              color={ACCENT.amber}
+              color={STATUS_COLORS.status.DRAFT}
               variant="plain"
             />
           ),
       },
-      {
+      ...(!canManage ? [] : [{
         field: "actions",
         headerName: "จัดการ",
         width: 120,
@@ -261,10 +289,12 @@ export default function CoursesPage() {
               justifyContent: "center",
             }}
           >
+            {canEditRecord(params.row.created_by) && (
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
                 onClick={() => openEdit(params.row)}
+                data-testid="courses-row-edit-button"
                 sx={{
                   color: "text.secondary",
                   "&:hover": {
@@ -276,10 +306,13 @@ export default function CoursesPage() {
                 <EditIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            )}
+            {canDeleteRecord(params.row.created_by) && (
             <Tooltip title="ลบ">
               <IconButton
                 size="small"
                 onClick={() => requestDelete(params.row)}
+                data-testid="courses-row-delete-button"
                 sx={{
                   color: "text.secondary",
                   "&:hover": {
@@ -291,9 +324,10 @@ export default function CoursesPage() {
                 <DeleteIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            )}
           </Stack>
         ),
-      },
+      } satisfies GridColDef<Subject>]),
     ];
 
   const filtersActive =
@@ -306,9 +340,10 @@ export default function CoursesPage() {
     setStatus("all");
     setMode("all");
     setSearch("");
+    firstPage();
   };
 
-  if (table.initialLoading) return <PageSkeleton variant="list" />;
+  if (loadStatus === "idle" || (loadStatus === "loading" && courses.length === 0)) return <PageSkeleton variant="list" />;
 
   return (
     <Stack spacing={2.5}>
@@ -318,11 +353,11 @@ export default function CoursesPage() {
         gradientTo={ACCENT.violet}
         title="รายวิชา"
         description="ข้อมูลจากตาราง courses — รหัสวิชา ชื่อวิชา ภาควิชา ประเภทการประเมิน และสถานะ"
-        actions={
-          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd}>
+        actions={canCreate ? (
+          <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="courses-add-button">
             เพิ่มวิชา
           </Button>
-        }
+        ) : undefined}
       />
 
       <Grid container spacing={2}>
@@ -373,9 +408,10 @@ export default function CoursesPage() {
           }}
         >
           <Typography variant="subtitle2">
-            รายการรายวิชา {table.total} รายการ
+            รายการรายวิชา {totalCount} รายการ
           </Typography>
           <FilterBar
+            testId="courses"
             align="right"
             disableCard
             search={{
@@ -388,7 +424,7 @@ export default function CoursesPage() {
                 key: "dept",
                 label: "สาขา",
                 value: dept,
-                onChange: setDept,
+                onChange: withFirstPage(setDept),
                 minWidth: 190,
                 options: [
                   { value: "all", label: "ทุกสาขา" },
@@ -399,7 +435,7 @@ export default function CoursesPage() {
                 key: "mode",
                 label: "รูปแบบประเมิน",
                 value: mode,
-                onChange: setMode,
+                onChange: withFirstPage(setMode),
                 minWidth: 170,
                 options: [
                   { value: "all", label: "ทุกรูปแบบ" },
@@ -412,7 +448,7 @@ export default function CoursesPage() {
                 key: "status",
                 label: "สถานะ",
                 value: status,
-                onChange: setStatus,
+                onChange: withFirstPage(setStatus),
                 minWidth: 150,
                 options: [
                   { value: "all", label: "ทุกสถานะ" },
@@ -425,18 +461,25 @@ export default function CoursesPage() {
             active={filtersActive}
           />
         </Box>
-        {table.error && (
-          <Alert severity="error" sx={{ mb: 2 }}>{table.error}</Alert>
+        {loadError && (
+          <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
         )}
         <DataTable<Subject>
-          {...table.gridProps}
+          testId="courses-table"
+          rows={courses}
           columns={columns}
           getRowId={(row) => row.id}
-          pageSizeOptions={[10, 25, 50]}
+          loading={loadStatus === "loading"}
+          rowCount={totalCount}
+          paginationMode="server"
+          paginationModel={pagination}
+          onPaginationModelChange={setPagination}
+          sortingMode="server"
+          sortModel={sortModel}
+          onSortModelChange={(model) => { setSortModel(model); firstPage(); }}
           noRowsLabel={filtersActive ? "ไม่พบรายวิชาที่ตรงกับเงื่อนไขการค้นหา" : "ยังไม่มีข้อมูลรายวิชา"}
           columnHeaderHeight={64}
           rowHeight={64}
-          sx={dataGridSx}
         />
       </Card>
 

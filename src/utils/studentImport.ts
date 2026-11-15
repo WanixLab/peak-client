@@ -33,11 +33,11 @@ export const toStudentImportRequestRow = (row: StudentImportRow): StudentImportR
   ...(row.teamPosition ? { team_position: row.teamPosition } : {}),
 });
 
-/** ทีมหนึ่งรายการสำหรับแสดงผล เช่น "NS301 · ทีม A (หัวหน้ากลุ่ม) · ทีมใหม่" */
+/** ทีมหนึ่งรายการสำหรับแสดงผล เช่น "NS301 ทีม A (หัวหน้ากลุ่ม), ทีมใหม่" */
 export const describeImportTeam = (team: StudentImportTeamDto) =>
-  `${team.course_code} · ${team.name} (${STUDENT_GROUP_ROLES[team.role_code].label})`
-  + (team.position ? ` · ${team.position}` : '')
-  + (team.is_new ? ' · ทีมใหม่' : '');
+  `${team.course_code} ${team.name} (${STUDENT_GROUP_ROLES[team.role_code].label})`
+  + (team.position ? `, ${team.position}` : '')
+  + (team.is_new ? ', ทีมใหม่' : '');
 
 /** บันทึกไฟล์ที่โหลดเป็น blob ลงเครื่อง */
 export function saveBlob(blob: Blob, filename: string): void {

@@ -1,8 +1,9 @@
 "use client";
+import PageSkeleton from '@/components/common/PageSkeleton';
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Box, CircularProgress, Stack } from '@mui/material';
+import { Alert, Stack } from '@mui/material';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { usePagePermission } from '@/components/layout/PagePermission';
@@ -41,8 +42,12 @@ export default function CourseEditorPage({ mode }: { mode: 'add' | 'edit' }) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   // route add/edit ถูกกันจากส่วนกลางแล้ว — เช็กซ้ำใน handler ก่อนยิง mutation อีกชั้น
-  const { canManage } = usePagePermission();
-  const [departments, setDepartments] = React.useState<DepartmentDto[]>([]);
+  const { canManage, scope } = usePagePermission();
+  const [allDepartments, setDepartments] = React.useState<DepartmentDto[]>([]);
+  const departments = React.useMemo(
+    () => scope.filterByDepartment(allDepartments, (department) => department.id),
+    [allDepartments, scope],
+  );
   const [course, setCourse] = React.useState<CourseDto>();
   useBreadcrumbLabel(id, course ? `${course.course_code} ${course.name}` : undefined);
   const [existingCodes, setExistingCodes] = React.useState<string[]>([]);
@@ -57,6 +62,7 @@ export default function CourseEditorPage({ mode }: { mode: 'add' | 'edit' }) {
       mode === 'edit' && id ? courseService.get(decodeURIComponent(id)) : Promise.resolve(undefined),
     ])
       .then(([departmentRows, courseRows, courseRow]) => {
+        // เฉพาะสาขาในขอบเขตกลุ่มสิทธิ์
         setDepartments(departmentRows);
         setExistingCodes(courseRows.map((row) => row.course_code));
         setCourse(courseRow);
@@ -67,11 +73,11 @@ export default function CourseEditorPage({ mode }: { mode: 'add' | 'edit' }) {
 
   const back = () => router.push(LIST_PATH);
 
-  if (!loaded) return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
+  if (!loaded) return <PageSkeleton variant="form" />;
   if (loadError) {
     return <Stack spacing={2}>
       <Alert severity="error">{loadError}</Alert>
-      <Button onClick={back}>กลับหน้ารายการ</Button>
+      <Button onClick={back} data-testid="course-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }
 

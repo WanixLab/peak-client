@@ -29,16 +29,25 @@ export default function TeamMembers({ members, compact = false }: { members: MyE
   }
 
   if (compact) {
+    // แสดงอวาตาร์ซ้อนกันไม่เกิน MAX คน ที่เหลือรวมเป็น +N เพื่อไม่ให้เบียดชื่อกลุ่ม
+    const MAX = 4;
+    const visible = members.slice(0, MAX);
+    const rest = members.length - visible.length;
+    const ring = { width: 28, height: 28, fontSize: 12, border: '2px solid', borderColor: 'background.paper', ml: -0.75, '&:first-of-type': { ml: 0 } };
     return (
-      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
-        {members.map((member) => (
+      <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'nowrap' }}>
+        {visible.map((member) => (
           <Tooltip key={member.user_id} title={`${member.code ? `${member.code} ` : ''}${member.name}, ${member.role_name}`}>
-            <Avatar sx={{ width: 26, height: 26, fontSize: 12, bgcolor: alpha(groupRoleColor(member.role), 0.14), color: groupRoleColor(member.role) }}>
+            <Avatar sx={{ ...ring, bgcolor: alpha(groupRoleColor(member.role), 0.18), color: groupRoleColor(member.role) }}>
               {initial(member.name)}
             </Avatar>
           </Tooltip>
         ))}
-        <Typography variant="caption" color="text.secondary">{members.length} คน</Typography>
+        {rest > 0 && (
+          <Tooltip title={`สมาชิกทั้งหมด ${members.length} คน`}>
+            <Avatar sx={{ ...ring, fontSize: 11, fontWeight: 600, bgcolor: 'action.selected', color: 'text.secondary' }}>+{rest}</Avatar>
+          </Tooltip>
+        )}
       </Stack>
     );
   }

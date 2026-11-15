@@ -134,8 +134,8 @@ export default function RubricEvaluatorPanel({ rubric, draft, formData, levels, 
       <Box sx={{ px: { xs: 2.5, sm: 4 }, py: { xs: 2.5, sm: 3 } }}>
         <Typography sx={{ fontSize: 17, fontWeight: 600 }}>{rubric.name}</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          {SCORING_MODE_META[rubric.scoring_mode].label} · {FORMULA_LABEL[rubric.formula_type]}
-          {threshold != null && ` · ผ่านเมื่อ ≥ ${format(threshold)}%`}
+          {SCORING_MODE_META[rubric.scoring_mode].label} {FORMULA_LABEL[rubric.formula_type]}
+          {threshold != null && `, ผ่านเมื่อ ≥ ${format(threshold)}%`}
         </Typography>
 
         <Stack spacing={2.5} sx={{ mt: 2.5 }}>
@@ -161,6 +161,7 @@ export default function RubricEvaluatorPanel({ rubric, draft, formData, levels, 
                     return (
                       <ButtonBase
                         key={level.id}
+                        data-testid="rubric-evaluator-level-option"
                         onClick={() => onLevelsChange({ ...levels, [row.criterion.id]: level.id })}
                         sx={{
                           display: 'block', textAlign: 'left', p: 1.25, borderRadius: 1.25, border: '1px solid',
@@ -180,7 +181,7 @@ export default function RubricEvaluatorPanel({ rubric, draft, formData, levels, 
                 </Box>
               ) : (
                 <Typography variant="caption" color="text.secondary">
-                  จากข้อ “{row.source}”{'answered' in row && !row.answered ? ' · ยังไม่ได้ตอบ นับเป็น 0' : ''}
+                  จากข้อ “{row.source}”{'answered' in row && !row.answered ? ', ยังไม่ได้ตอบ นับเป็น 0' : ''}
                 </Typography>
               )}
             </Box>

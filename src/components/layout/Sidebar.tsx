@@ -133,6 +133,7 @@ export default function Sidebar() {
         <ListItemButton
           component={Link}
           href={item.path ?? '#'}
+          data-testid="sidebar-menu-item"
           selected={active}
           onClick={onNavigate}
           sx={{
@@ -183,6 +184,7 @@ export default function Sidebar() {
           disableTouchListener={!mini}
         >
           <ListItemButton
+            data-testid="sidebar-menu-group"
             onClick={(e) =>
               mini ? setFlyout({ anchor: e.currentTarget, item }) : toggleParent(item.id)
             }

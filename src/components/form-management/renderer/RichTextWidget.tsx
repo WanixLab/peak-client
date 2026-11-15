@@ -219,7 +219,8 @@ export function RichTextWidget(props: WidgetProps) {
           border: '1px solid',
           borderColor: overLimit ? 'error.main' : 'divider',
           borderRadius: 1.25,
-          bgcolor: readOnly ? 'action.hover' : 'background.paper',
+          // อ่านอย่างเดียวก็ใช้พื้นขาวมีกรอบ ให้ดูเป็นช่องคำตอบแบบทางการ
+          bgcolor: 'background.paper',
           transition: 'border-color .18s ease, box-shadow .18s ease',
           '&:hover': readOnly ? undefined : { borderColor: overLimit ? 'error.main' : 'text.disabled' },
           '&:focus-within': {

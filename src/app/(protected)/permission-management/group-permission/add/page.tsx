@@ -23,6 +23,7 @@ import {
   type GroupFormValues,
 } from '@/components/group-permission/groupPermissionForm';
 import { SECTION_OPEN, type SectionId } from '@/components/group-permission/groupPermissionSections';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import GroupInfoSection from '@/components/group-permission/sections/GroupInfoSection';
 import MenuAccessSection from '@/components/group-permission/sections/MenuAccessSection';
 import MembersSection from '@/components/group-permission/sections/MembersSection';
@@ -52,6 +53,7 @@ export default function AddGroupPermissionPage() {
   const { isDirty } = formState;
   const form = useWatch({ control }) as GroupFormValues;
   const { setField, toggleInArray, setPermission, submit } = groupFormHandlers(methods);
+  const { isSystemManager } = usePagePermission('/permission-management/group-permission');
 
   const [open, setOpen] = React.useState(SECTION_OPEN);
   const toggle = (id: SectionId) => setOpen((o) => ({ ...o, [id]: !o[id] }));
@@ -74,6 +76,7 @@ export default function AddGroupPermissionPage() {
             menuCatalog: lookups.menuCatalog,
             faculties: lookups.faculties,
             statusCode,
+            canSetFullAccess: isSystemManager,
           }),
         ),
       ).unwrap();
@@ -117,10 +120,11 @@ export default function AddGroupPermissionPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
+        testId="group-permission-form-header"
         title="เพิ่มกลุ่มสิทธิ์"
         description="กำหนดชื่อกลุ่ม เมนูที่เข้าถึงได้ สมาชิก และขอบเขตคณะ/สาขา"
         actions={
-          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave}>
+          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} data-testid="group-add-back-button" onClick={leave}>
             กลับหน้ารายการกลุ่มสิทธิ์
           </Button>
         }
@@ -135,6 +139,7 @@ export default function AddGroupPermissionPage() {
             errors={formState.errors}
             open={open.info}
             onToggle={() => toggle('info')}
+            fullAccess={isSystemManager ? { value: form.isFullAccess, onChange: (v) => setField('isFullAccess', v) } : undefined}
           />
           <MenuAccessSection
             catalog={lookups.menuCatalog}
@@ -165,13 +170,13 @@ export default function AddGroupPermissionPage() {
           />
 
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} onClick={leave} disabled={saving}>
+            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} data-testid="group-add-cancel-button" onClick={leave} disabled={saving}>
               ยกเลิก
             </Button>
-            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} onClick={submit(handleSaveDraft)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} data-testid="group-add-save-draft-button" onClick={submit(handleSaveDraft)} disabled={saving}>
               บันทึกฉบับร่าง
             </Button>
-            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} onClick={submit(handleSubmit)} disabled={saving}>
+            <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} data-testid="group-add-save-button" onClick={submit(handleSubmit)} disabled={saving}>
               บันทึกและใช้งาน
             </Button>
           </Stack>

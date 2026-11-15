@@ -16,12 +16,12 @@ const SHEETS: { value: ExportSheet; label: string; hint: string }[] = [
 ];
 
 const COLUMNS: { value: ExportColumnGroup; label: string; hint: string }[] = [
-  { value: 'target', label: 'ข้อมูลผู้ถูกประเมิน', hint: 'ประเภท · รหัส' },
-  { value: 'course', label: 'รายวิชา', hint: 'รหัสวิชา · ชื่อวิชา · ภาคเรียน' },
-  { value: 'assignment', label: 'งานประเมิน', hint: 'ชื่องาน · รูปแบบ' },
-  { value: 'score', label: 'คะแนน', hint: 'ได้ · เต็ม · ร้อยละ' },
-  { value: 'result', label: 'ผลลัพธ์ / สถานะ', hint: 'ผ่าน · ไม่ผ่าน · รอผล' },
-  { value: 'progress', label: 'ความคืบหน้าและเวลา', hint: 'ผู้ประเมินที่ส่งแล้ว · เวลาคำนวณ / ส่ง' },
+  { value: 'target', label: 'ข้อมูลผู้ถูกประเมิน', hint: 'ประเภท, รหัส' },
+  { value: 'course', label: 'รายวิชา', hint: 'รหัสวิชา, ชื่อวิชา, ภาคเรียน' },
+  { value: 'assignment', label: 'งานประเมิน', hint: 'ชื่องาน, รูปแบบ' },
+  { value: 'score', label: 'คะแนน', hint: 'ได้, เต็ม, ร้อยละ' },
+  { value: 'result', label: 'ผลลัพธ์ / สถานะ', hint: 'ผ่าน, ไม่ผ่าน, รอผล' },
+  { value: 'progress', label: 'ความคืบหน้าและเวลา', hint: 'ผู้ประเมินที่ส่งแล้ว, เวลาคำนวณ / ส่ง' },
 ];
 
 export interface ExportScoresDialogProps {
@@ -83,48 +83,48 @@ export default function ExportScoresDialog({ open, onClose, courses, types, load
   const ready = sheets.length > 0 && chosenTotal > 0 && !disabledReason;
 
   return (
-    <Dialog open={open} onClose={exporting ? undefined : onClose} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
+    <Dialog open={open} onClose={exporting ? undefined : onClose} data-testid="export-scores-dialog" maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
       <DialogTitle sx={{ fontWeight: 700, pb: 0.5 }}>ส่งออกผลการประเมินเป็น Excel</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>เลือกข้อมูลที่ต้องการในหน้าต่างนี้ได้เลย ไม่เกี่ยวกับตัวกรองบนหน้า</Typography>
 
         <Section title="1. ข้อมูลที่จะส่งออก">
           <Stack spacing={1.25} sx={{ mt: 0.5 }}>
-            <TextField select size="small" label="วิชา" value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+            <TextField select size="small" label="วิชา" value={courseId} onChange={(e) => setCourseId(e.target.value)} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'export-scores-course-select' } as React.HTMLAttributes<HTMLDivElement> } }}>
               <MenuItem value="all">ทุกวิชา</MenuItem>
               {courses.map((c) => <MenuItem key={c.id} value={c.id}>{c.course_code} — {c.name}</MenuItem>)}
             </TextField>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25}>
-              <TextField select fullWidth size="small" label="รูปแบบการประเมิน" value={type} onChange={(e) => setType(e.target.value)}>
+              <TextField select fullWidth size="small" label="รูปแบบการประเมิน" value={type} onChange={(e) => setType(e.target.value)} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'export-scores-type-select' } as React.HTMLAttributes<HTMLDivElement> } }}>
                 <MenuItem value="all">ทุกรูปแบบ</MenuItem>
                 {types.map((t) => <MenuItem key={t} value={t}>{evaluationTypeMeta(t).label}</MenuItem>)}
               </TextField>
-              <TextField select fullWidth size="small" label="ผลลัพธ์" value={state} onChange={(e) => setState(e.target.value)}>
+              <TextField select fullWidth size="small" label="ผลลัพธ์" value={state} onChange={(e) => setState(e.target.value)} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'export-scores-result-select' } as React.HTMLAttributes<HTMLDivElement> } }}>
                 <MenuItem value="all">ทุกผลลัพธ์</MenuItem>
                 {Object.entries(RESULT_STATE_META).map(([value, meta]) => <MenuItem key={value} value={value}>{meta.label}</MenuItem>)}
               </TextField>
             </Stack>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: !previewReady || chosenTotal ? ACCENT.violet : '#B91C1C' }}>{!previewReady ? 'กำลังนับรายการ…' : chosenTotal ? `พบ ${chosenTotal} รายการ` : 'ไม่มีรายการตามที่เลือก'}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: !previewReady || chosenTotal ? ACCENT.violet : ACCENT.red }}>{!previewReady ? 'กำลังนับรายการ…' : chosenTotal ? `พบ ${chosenTotal} รายการ` : 'ไม่มีรายการตามที่เลือก'}</Typography>
           </Stack>
         </Section>
 
         <Section title="2. Sheet ในไฟล์">
           {SHEETS.map((sheet) => (
-            <FormControlLabel key={sheet.value} control={<Checkbox size="small" checked={sheets.includes(sheet.value)} onChange={() => setSheets((current) => toggle(current, sheet.value))} />} label={<Label text={sheet.label} hint={sheet.hint} />} sx={{ display: 'flex' }} />
+            <FormControlLabel key={sheet.value} control={<Checkbox size="small" checked={sheets.includes(sheet.value)} onChange={() => setSheets((current) => toggle(current, sheet.value))} slotProps={{ input: { 'data-testid': `export-scores-sheet-${sheet.value}-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }} />} label={<Label text={sheet.label} hint={sheet.hint} />} sx={{ display: 'flex' }} />
           ))}
-          {!sheets.length && <Typography variant="caption" sx={{ color: '#B91C1C' }}>เลือกอย่างน้อย 1 sheet</Typography>}
+          {!sheets.length && <Typography variant="caption" sx={{ color: ACCENT.red }}>เลือกอย่างน้อย 1 sheet</Typography>}
         </Section>
 
         <Section title="3. ข้อมูลในแต่ละแถว">
           <Typography variant="caption" color="text.secondary">ชื่อผู้ถูกประเมิน (และผู้ประเมิน) ใส่ให้เสมอ</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 1 }}>
             {COLUMNS.map((column) => (
-              <FormControlLabel key={column.value} control={<Checkbox size="small" checked={columns.includes(column.value)} onChange={() => setColumns((current) => toggle(current, column.value))} />} label={<Label text={column.label} hint={column.hint} />} />
+              <FormControlLabel key={column.value} control={<Checkbox size="small" checked={columns.includes(column.value)} onChange={() => setColumns((current) => toggle(current, column.value))} slotProps={{ input: { 'data-testid': `export-scores-column-${column.value}-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }} />} label={<Label text={column.label} hint={column.hint} />} />
             ))}
           </Box>
           <FormControlLabel
             disabled={!sheets.includes('evaluators')}
-            control={<Switch size="small" checked={includeAnswers && sheets.includes('evaluators')} onChange={(event) => setIncludeAnswers(event.target.checked)} />}
+            control={<Switch size="small" checked={includeAnswers && sheets.includes('evaluators')} onChange={(event) => setIncludeAnswers(event.target.checked)} slotProps={{ input: { 'data-testid': 'export-scores-include-answers-switch' } as React.InputHTMLAttributes<HTMLInputElement> }} />}
             label={<Label text="ใส่คำตอบรายข้อ" hint="อยู่ใน sheet รายผู้ประเมิน" />}
             sx={{ mt: 0.5, ml: 0 }}
           />
@@ -140,8 +140,8 @@ export default function ExportScoresDialog({ open, onClose, courses, types, load
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>{chosenTotal} รายการ, {sheets.length} sheet</Typography>
-        <Button variant="ghost" onClick={onClose} disabled={exporting}>ยกเลิก</Button>
-        <Button startIcon={FileDownloadOutlinedIcon} loading={exporting} disabled={!ready} onClick={() => onExport(scope, { sheets, columns, include_answers: includeAnswers && sheets.includes('evaluators') })}>ส่งออก</Button>
+        <Button variant="solid" color={ACCENT.red} onClick={onClose} disabled={exporting} data-testid="export-scores-cancel-button">ยกเลิก</Button>
+        <Button variant="solid" color={ACCENT.green} startIcon={FileDownloadOutlinedIcon} loading={exporting} disabled={!ready} data-testid="export-scores-confirm-button" onClick={() => onExport(scope, { sheets, columns, include_answers: includeAnswers && sheets.includes('evaluators') })}>ส่งออก</Button>
       </DialogActions>
     </Dialog>
   );
@@ -229,7 +229,7 @@ function SheetPreview({ sheet, rows, columns, includeAnswers }: { sheet: ExportS
       <Typography variant="caption" sx={{ fontWeight: 600 }}>Sheet “{sheet === 'summary' ? 'สรุปผล' : 'รายผู้ประเมิน'}”</Typography>
       <Box sx={{ mt: 0.5, overflowX: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
         <Box component="table" sx={{ borderCollapse: 'collapse', fontSize: 11.5, whiteSpace: 'nowrap', '& td, & th': { px: 1, py: 0.5, borderRight: '1px solid', borderBottom: '1px solid', borderColor: 'divider', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' } }}>
-          <thead><tr>{defs.map((c) => <Box component="th" key={c.header} sx={{ bgcolor: '#6D28D9', color: '#FFFFFF', fontWeight: 600, textAlign: 'left' }}>{c.header}</Box>)}</tr></thead>
+          <thead><tr>{defs.map((c) => <Box component="th" key={c.header} sx={{ bgcolor: ACCENT.violet, color: 'common.white', fontWeight: 600, textAlign: 'left' }}>{c.header}</Box>)}</tr></thead>
           <tbody>
             {data.map((r, i) => <tr key={i}>{defs.map((c) => { const v = c.value(r); return <Box component="td" key={c.header} sx={{ bgcolor: i % 2 ? 'action.hover' : 'transparent' }}>{typeof v === 'number' ? v.toFixed(1).replace(/\.0$/, '') : v || ' '}</Box>; })}</tr>)}
             {!data.length && <tr><Box component="td" colSpan={defs.length} sx={{ color: 'text.secondary' }}>ไม่มีข้อมูล</Box></tr>}

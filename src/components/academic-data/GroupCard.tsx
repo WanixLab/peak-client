@@ -5,6 +5,7 @@ import { Avatar, AvatarGroup, Box, Card, Divider, IconButton, Stack, Tooltip, Ty
 import { alpha } from '@mui/material/styles';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
+import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
 import { ACCENT } from '@/theme/accents';
 import { softCardHover } from '@/theme/surfaces';
 import { groupRoleColor, groupRolesConfig, type GroupRoleCode } from '@/config';
@@ -66,21 +67,28 @@ export function RoleSummary({ members }: { members: GroupMember[] }) {
   );
 }
 
-export function GroupActions({ group, onEdit, onDelete }: { group: GroupDto; onEdit: () => void; onDelete: () => void }) {
+/** `testId` prefix → `<testId>-view-button` / `<testId>-edit-button` / `<testId>-delete-button`. ไม่ส่ง onEdit/onDelete = ดูได้อย่างเดียว */
+export function GroupActions({ group, onView, onEdit, onDelete, testId }: { group: GroupDto; onView?: () => void; onEdit?: () => void; onDelete?: () => void; testId?: string }) {
   return (
     <Stack direction="row" sx={{ flexShrink: 0, mr: -0.75 }}>
-      <Tooltip title="แก้ไข">
-        <IconButton size="small" aria-label={`แก้ไขกลุ่ม ${group.name}`} onClick={onEdit}
+      {onView && <Tooltip title="ดูรายละเอียด">
+        <IconButton size="small" aria-label={`ดูรายละเอียดกลุ่ม ${group.name}`} data-testid={testId ? `${testId}-view-button` : undefined} onClick={onView}
+          sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}>
+          <VisibilityIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>}
+      {onEdit &&       <Tooltip title="แก้ไข">
+        <IconButton size="small" aria-label={`แก้ไขกลุ่ม ${group.name}`} data-testid={testId ? `${testId}-edit-button` : undefined} onClick={onEdit}
           sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.1) } }}>
           <EditIcon fontSize="small" />
         </IconButton>
-      </Tooltip>
-      <Tooltip title="ลบ">
-        <IconButton size="small" aria-label={`ลบกลุ่ม ${group.name}`} onClick={onDelete}
+      </Tooltip>}
+      {onDelete && <Tooltip title="ลบ">
+        <IconButton size="small" aria-label={`ลบกลุ่ม ${group.name}`} data-testid={testId ? `${testId}-delete-button` : undefined} onClick={onDelete}
           sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) } }}>
           <DeleteIcon fontSize="small" />
         </IconButton>
-      </Tooltip>
+      </Tooltip>}
     </Stack>
   );
 }

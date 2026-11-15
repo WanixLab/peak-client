@@ -82,7 +82,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
     void onSave({ field_id: sourceMode === 'field' ? fieldId : null, label: label.trim(), description: description.trim() || undefined, weight: num(weight), sort_order: initial?.sort_order ?? nextOrder, level_template_code: sourceMode === 'rubric' && !initial && levelTemplateCode ? levelTemplateCode : undefined });
   };
   return (
-    <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm" data-testid="criterion-editor-dialog">
       <DialogTitle sx={{ fontWeight: 600 }}>{initial ? 'แก้ไขหัวข้อเกณฑ์' : 'เพิ่มหัวข้อเกณฑ์'}</DialogTitle>
       <DialogContent dividers><Stack spacing={2.25} sx={{ pt: 0.5 }}>
         <Alert severity="info" icon={<modeMeta.Icon />}>
@@ -127,7 +127,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
                 </Box>
               );
             }}
-            renderInput={(params) => <TextField {...params} required label="ค้นหาและเลือกคำถามให้คะแนน" placeholder="พิมพ์ชื่อ Section หรือคำถาม" error={Boolean(errors.fieldId)} helperText={errors.fieldId} />}
+            renderInput={(params) => <TextField {...params} required label="ค้นหาและเลือกคำถามให้คะแนน" placeholder="พิมพ์ชื่อ Section หรือคำถาม" slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'data-testid': 'criterion-editor-field-input' } }} error={Boolean(errors.fieldId)} helperText={errors.fieldId} />}
           />
         ) : <Alert severity="warning">Version นี้ยังไม่มีคำถามที่เปิดให้คะแนน กรุณาเปิด “นำคำตอบข้อนี้ไปคิดคะแนน” ใน Form Builder แล้วกลับมาเพิ่มหัวข้อ</Alert> : (
           <Alert severity="info">หลังบันทึกหัวข้อ ให้เพิ่มระดับคะแนนอย่างน้อย 1 ระดับ ระบบจะใช้คะแนนจากระดับชุดเกณฑ์และไม่คำนวณคะแนนคำตอบซ้ำ</Alert>
@@ -137,8 +137,8 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
             คะแนนปัจจุบัน: {fieldScoreSummary(selectedField)} แก้ได้ที่ปุ่ม “ตั้งคะแนน” ในการ์ดหัวข้อหลังบันทึก
           </Alert>
         )}
-        <TextField label="ชื่อหัวข้อ" required placeholder="เช่น คุณภาพของผลงาน" value={label} onChange={(e) => setLabel(e.target.value)} error={Boolean(errors.label)} helperText={errors.label} slotProps={{ htmlInput: { maxLength: 500 } }} />
-        <TextField label="คำอธิบาย" placeholder="อธิบายสิ่งที่ต้องพิจารณาในหัวข้อนี้" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <TextField label="ชื่อหัวข้อ" required placeholder="เช่น คุณภาพของผลงาน" value={label} onChange={(e) => setLabel(e.target.value)} error={Boolean(errors.label)} helperText={errors.label} slotProps={{ htmlInput: { maxLength: 500, 'data-testid': 'criterion-editor-label-input' } }} />
+        <TextField label="คำอธิบาย" placeholder="อธิบายสิ่งที่ต้องพิจารณาในหัวข้อนี้" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} slotProps={{ htmlInput: { 'data-testid': 'criterion-editor-description-input' } }} />
         <TextField
           label="น้ำหนักหัวข้อในชุดเกณฑ์ (%)"
           required
@@ -146,7 +146,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
           value={weight}
           placeholder="เช่น 20"
           onChange={(e) => setWeight(e.target.value)}
-          slotProps={{ htmlInput: { min: 0, max: 100, step: 0.01 } }}
+          slotProps={{ htmlInput: { min: 0, max: 100, step: 0.01, 'data-testid': 'criterion-editor-weight-input' } }}
           error={Boolean(errors.weight)}
           helperText={errors.weight ?? `ยังเหลือน้ำหนักให้ใช้ได้อีก ${Number(Math.max(0, 100 - otherWeight).toFixed(2))}%`}
         />
@@ -157,15 +157,15 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
             <Grid container spacing={1.25} sx={{ mt: 0.25 }}>
               {levelTemplates.map((template) => {
                 const selected = levelTemplateCode === template.code;
-                return <Grid key={template.code} size={{ xs: 12, sm: 6 }}><Card variant="outlined" sx={{ height: '100%', borderColor: selected ? ACCENT.violet : 'divider', bgcolor: selected ? alpha(ACCENT.violet, 0.065) : 'transparent' }}><CardActionArea onClick={() => setLevelTemplateCode(selected ? '' : template.code)} sx={{ height: '100%', p: 1.5 }}><Stack direction="row" spacing={1.1} sx={{ alignItems: 'center' }}><Avatar sx={{ width: 34, height: 34, bgcolor: alpha(ACCENT.violet, 0.12), color: ACCENT.violet, fontSize: 13 }}>{template.level_count}</Avatar><Box sx={{ flexGrow: 1 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{template.name}</Typography><Typography variant="caption" color="text.secondary">สร้าง {template.level_count} ระดับ พร้อมแก้ไขต่อได้</Typography></Box>{selected && <CheckIcon sx={{ color: ACCENT.green }} />}</Stack></CardActionArea></Card></Grid>;
+                return <Grid key={template.code} size={{ xs: 12, sm: 6 }}><Card variant="outlined" sx={{ height: '100%', borderColor: selected ? ACCENT.violet : 'divider', bgcolor: selected ? alpha(ACCENT.violet, 0.065) : 'transparent' }}><CardActionArea data-testid="criterion-editor-level-template-option" onClick={() => setLevelTemplateCode(selected ? '' : template.code)} sx={{ height: '100%', p: 1.5 }}><Stack direction="row" spacing={1.1} sx={{ alignItems: 'center' }}><Avatar sx={{ width: 34, height: 34, bgcolor: alpha(ACCENT.violet, 0.12), color: ACCENT.violet, fontSize: 13 }}>{template.level_count}</Avatar><Box sx={{ flexGrow: 1 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{template.name}</Typography><Typography variant="caption" color="text.secondary">สร้าง {template.level_count} ระดับ พร้อมแก้ไขต่อได้</Typography></Box>{selected && <CheckIcon sx={{ color: ACCENT.green }} />}</Stack></CardActionArea></Card></Grid>;
               })}
             </Grid>
           </Box>
         )}
       </Stack></DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button variant="solid" color={ACCENT.red} onClick={onClose} disabled={saving}>ยกเลิก</Button>
-        <Button variant="solid" color={ACCENT.green} loading={saving} onClick={submit}>{sourceMode === 'rubric' && levelTemplateCode ? 'สร้างหัวข้อพร้อมระดับคะแนน' : 'บันทึกหัวข้อ'}</Button>
+        <Button variant="solid" color={ACCENT.red} data-testid="criterion-editor-cancel-button" onClick={onClose} disabled={saving}>ยกเลิก</Button>
+        <Button variant="solid" color={ACCENT.green} loading={saving} data-testid="criterion-editor-save-button" onClick={submit}>{sourceMode === 'rubric' && levelTemplateCode ? 'สร้างหัวข้อพร้อมระดับคะแนน' : 'บันทึกหัวข้อ'}</Button>
       </DialogActions>
     </Dialog>
   );

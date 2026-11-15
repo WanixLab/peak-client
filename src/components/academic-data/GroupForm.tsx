@@ -100,8 +100,8 @@ export default function GroupForm({
       </CardContent>
       </Card>
       <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'flex-end', mt: 3 }}>
-        <Button variant="solid" color={ACCENT.red} onClick={onClose} startIcon={CloseRoundedIcon}>ยกเลิก</Button>
-        <Button type="submit" color={ACCENT.green} startIcon={SaveOutlinedIcon}>บันทึกกลุ่ม</Button>
+        <Button variant="solid" color={ACCENT.red} onClick={onClose} startIcon={CloseRoundedIcon} data-testid="group-form-cancel-button">ยกเลิก</Button>
+        <Button type="submit" color={ACCENT.green} startIcon={SaveOutlinedIcon} data-testid="group-form-save-button">บันทึกกลุ่ม</Button>
       </Stack>
     </Box>
   );

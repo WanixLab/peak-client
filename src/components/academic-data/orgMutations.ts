@@ -5,11 +5,11 @@ import type { DepartmentDto, FacultyDto } from '@/models';
 export function buildOrgTree(faculties: FacultyDto[], departments: DepartmentDto[]): OrgUnit[] {
   return faculties.map((faculty) => ({
     id: faculty.id,
-    name: `${faculty.code} · ${faculty.name}`,
+    name: `${faculty.code} ${faculty.name}`,
     kind: 'faculty',
     children: departments
       .filter((department) => department.faculty.id === faculty.id)
-      .map((department) => ({ id: department.id, name: `${department.code} · ${department.name}`, kind: 'department' })),
+      .map((department) => ({ id: department.id, name: `${department.code} ${department.name}`, kind: 'department' })),
   }));
 }
 

@@ -16,8 +16,7 @@ import type {
   StudentImportTeamDto,
 } from '@/models/studentImport.model';
 import * as studentService from '@/services/studentService';
-import { useAppDispatch } from '@/redux/hooks';
-import { fetchStudents } from '@/redux/slices/studentSlice';
+import { CATEGORY_COLORS } from '@/config';
 
 interface StudentImportDialogProps {
   open: boolean;
@@ -39,7 +38,6 @@ const rowKey = (row: StudentImportRow) => `${row.rowNumber}-${row.code}`;
 const messagesOf = (result?: StudentImportResultRowDto) => result?.errors.map((error) => error.message) ?? [];
 
 export default function StudentImportDialog({ open, onClose, onImported }: StudentImportDialogProps) {
-  const dispatch = useAppDispatch();
   const parsedRowsRef = React.useRef<StudentImportReviewRow[]>([]);
 
   // ให้ server อ่านไฟล์ (รองรับไฟล์ที่ผ่าน Google Sheets/Numbers/LibreOffice) แล้วตรวจ (dry run)
@@ -79,8 +77,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
     } catch (cause) {
       throw new Error(errorMessage(cause));
     }
-    // โหลดรายการนักศึกษาใหม่ให้เสร็จก่อนแจ้งผล — ตารางและตัวเลขสรุปจะมีนักศึกษาที่นำเข้าแล้ว
-    await dispatch(fetchStudents());
+    // หน้ารายการโหลดหน้าปัจจุบันใหม่เอง (onImported) — ตารางและตัวเลขสรุปจะมีนักศึกษาที่นำเข้าแล้ว
     if (imported.succeeded) onImported?.();
 
     const resultByRow = new Map(imported.rows.map((result) => [result.row_number, result]));
@@ -102,7 +99,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
         username: result.username ?? row.username,
         temporary_password: result.temporary_password,
         status: 'created',
-        detail: 'สร้างบัญชีนักศึกษาใหม่ · ต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก',
+        detail: 'สร้างบัญชีนักศึกษาใหม่, ต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก',
       };
     });
     let resultDownloaded = true;
@@ -112,18 +109,19 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
       resultDownloaded = false;
       await alert.warning('นำเข้าข้อมูลแล้ว แต่ดาวน์โหลดผลลัพธ์ไม่สำเร็จ', errorMessage(cause));
     }
-    const summary = `เพิ่มนักศึกษาสำเร็จ ${imported.succeeded} รายการ${imported.failed ? ` · ไม่สำเร็จ ${imported.failed} รายการ` : ''}`;
+    const summary = `เพิ่มนักศึกษาสำเร็จ ${imported.succeeded} รายการ${imported.failed ? `, ไม่สำเร็จ ${imported.failed} รายการ` : ''}`;
     const passwordNote = resultDownloaded
       ? ' ดาวน์โหลดไฟล์ student-import-result.xlsx เพื่อดูผลและรหัสผ่านชั่วคราว (แสดงครั้งเดียว ไม่สามารถดูย้อนหลังได้)'
       : ' แต่ดาวน์โหลดไฟล์ผลลัพธ์ไม่สำเร็จ — รหัสผ่านชั่วคราวดูย้อนหลังไม่ได้ ให้รีเซ็ตรหัสผ่านจากหน้าจัดการผู้ใช้งาน';
     if (imported.failed) await alert.warning('นำเข้าข้อมูลเสร็จ (มีบางรายการไม่สำเร็จ)', summary + passwordNote);
     else await alert.success('นำเข้าข้อมูลสำเร็จ', summary + passwordNote);
     parsedRowsRef.current = [];
-  }, [dispatch, onImported]);
+  }, [onImported]);
 
   return (
     <ImportReviewDialog<StudentImportReviewRow>
       open={open}
+      testId="students-import"
       title="นำเข้านักศึกษา"
       description="เลือกไฟล์ Excel ระบบจะตรวจข้อมูลกับฐานข้อมูล แล้วเลือกนักศึกษาที่ต้องการเพิ่ม — แต่ละคนจะได้บัญชีผู้ใช้ประเภทนักศึกษาใหม่พร้อมรหัสผ่านชั่วคราว และเข้าทีมตามที่ระบุในไฟล์ (ทีมที่ยังไม่มีจะถูกสร้างใหม่)"
       parseFile={parseFile}
@@ -132,8 +130,8 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
       renderRow={(row) => (
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', py: 0.5 }}>
           <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.code || 'ไม่มีรหัส'} · {row.name || 'ไม่มีชื่อ'}</Typography>
-            <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} · {row.username || 'ไม่มีชื่อผู้ใช้'} · สาขา {row.departmentCode || '—'} · ปีที่เข้า {row.enrollYear || '—'}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.code || 'ไม่มีรหัส'} {row.name || 'ไม่มีชื่อ'}</Typography>
+            <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} {row.username || 'ไม่มีชื่อผู้ใช้'} สาขา {row.departmentCode || '—'} ปีที่เข้า {row.enrollYear || '—'}</Typography>
             {row.teams.length > 0 && (
               <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap', mt: 0.25 }}>
                 {row.teams.map((team) => (
@@ -141,7 +139,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
                     key={`${team.course_code}-${team.name}`}
                     size="sm"
                     variant="plain"
-                    color={team.is_new ? ACCENT.amber : ACCENT.violet}
+                    color={team.is_new ? CATEGORY_COLORS.info.NEW : CATEGORY_COLORS.info.COUNT}
                     label={describeImportTeam(team)}
                   />
                 ))}

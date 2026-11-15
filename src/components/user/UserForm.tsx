@@ -27,9 +27,20 @@ const ALLOWED_USER_TYPE_CODES = new Set([
 ]);
 const ALLOWED_STATUS_CODES = new Set(['ACTIVE', 'INACTIVE']);
 
-export function allowedUserTypes(userTypes: RefDto[]): RefDto[] {
-  return userTypes.filter((type) =>
-    ALLOWED_USER_TYPE_CODES.has(type.code?.toUpperCase() ?? ''),
+/**
+ * ชนิดผู้ใช้ที่เลือกได้ในฟอร์ม
+ * @param canAssign จาก usePagePermission().canAssignUserType — ตั้งได้เฉพาะชนิดที่ต่ำกว่าตัวเอง
+ * @param keepId ชนิดเดิมของบัญชีที่แก้อยู่ ให้คงไว้ในรายการเสมอ
+ */
+export function allowedUserTypes(
+  userTypes: RefDto[],
+  canAssign: (code: string | null | undefined) => boolean = () => true,
+  keepId?: string,
+): RefDto[] {
+  return userTypes.filter(
+    (type) =>
+      type.id === keepId ||
+      (ALLOWED_USER_TYPE_CODES.has(type.code?.toUpperCase() ?? '') && canAssign(type.code)),
   );
 }
 
@@ -91,6 +102,7 @@ export default function UserForm({
   requirePassword,
   disabled = false,
   onChange,
+  testId = 'user-form',
 }: {
   value: UserFormValue;
   statuses: StatusDto[];
@@ -98,6 +110,8 @@ export default function UserForm({
   requirePassword: boolean;
   disabled?: boolean;
   onChange: (value: UserFormValue) => void;
+  /** `data-testid` prefix for Playwright: fields get `<testId>-<field>-input` / `-select` / `-checkbox`. */
+  testId?: string;
 }) {
   const [touched, setTouched] = React.useState(false);
   const update = <K extends keyof UserFormValue>(key: K, nextValue: UserFormValue[K]) =>
@@ -119,10 +133,11 @@ export default function UserForm({
               disabled={disabled}
               value={value.name}
               placeholder="เช่น อ.ดร.อนงค์ วัฒนา"
+              inputProps={{ 'data-testid': `${testId}-name-input` }}
               onChange={(event) => update('name', event.target.value)}
               onBlur={() => setTouched(true)}
             />
-            <FormHelperText sx={helperSx}>
+            <FormHelperText sx={helperSx} data-testid={`${testId}-name-helper`}>
               {touched && !value.name.trim()
                 ? 'กรุณาระบุชื่อ-นามสกุล'
                 : 'ชื่อที่จะแสดงในระบบ'}
@@ -136,10 +151,11 @@ export default function UserForm({
                 disabled={disabled}
                 value={value.email}
                 placeholder="name@example.com"
+                inputProps={{ 'data-testid': `${testId}-email-input` }}
                 onChange={(event) => update('email', event.target.value)}
                 onBlur={() => setTouched(true)}
               />
-              <FormHelperText sx={helperSx}>
+              <FormHelperText sx={helperSx} data-testid={`${testId}-email-helper`}>
                 {touched && !isEmail(value.email)
                   ? 'กรุณาระบุอีเมลที่ถูกต้อง'
                   : 'ใช้สำหรับติดต่อและเข้าสู่ระบบ'}
@@ -151,10 +167,11 @@ export default function UserForm({
                 disabled={disabled}
                 value={value.username}
                 placeholder="เช่น anong.w"
+                inputProps={{ 'data-testid': `${testId}-username-input` }}
                 onChange={(event) => update('username', event.target.value)}
                 onBlur={() => setTouched(true)}
               />
-              <FormHelperText sx={helperSx}>
+              <FormHelperText sx={helperSx} data-testid={`${testId}-username-helper`}>
                 {touched && !value.username.trim()
                   ? 'กรุณาระบุชื่อผู้ใช้'
                   : 'ชื่อสำหรับเข้าสู่ระบบ'}
@@ -175,10 +192,11 @@ export default function UserForm({
                 disabled={disabled}
                 value={value.password}
                 placeholder="อย่างน้อย 8 ตัวอักษร"
+                inputProps={{ 'data-testid': `${testId}-password-input` }}
                 onChange={(event) => update('password', event.target.value)}
                 onBlur={() => setTouched(true)}
               />
-              <FormHelperText sx={helperSx}>
+              <FormHelperText sx={helperSx} data-testid={`${testId}-password-helper`}>
                 {touched && value.password.length < 8
                   ? 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'
                   : 'ผู้ใช้งานจะถูกขอให้เปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบ'}
@@ -192,6 +210,7 @@ export default function UserForm({
               <Select
                 disabled={disabled}
                 value={value.user_type_id}
+                SelectDisplayProps={{ 'data-testid': `${testId}-user-type-select` } as React.HTMLAttributes<HTMLDivElement>}
                 onChange={(event) => update('user_type_id', event.target.value)}
               >
                 {userTypes.map((type) => (
@@ -207,6 +226,7 @@ export default function UserForm({
               <Select
                 disabled={disabled}
                 value={value.status_code}
+                SelectDisplayProps={{ 'data-testid': `${testId}-status-select` } as React.HTMLAttributes<HTMLDivElement>}
                 onChange={(event) => update('status_code', event.target.value)}
               >
                 {statuses.map((status) => (
@@ -225,6 +245,7 @@ export default function UserForm({
               disabled={disabled}
               value={value.profile_url}
               placeholder="https://example.com/avatar.jpg"
+              inputProps={{ 'data-testid': `${testId}-profile-url-input` }}
               onChange={(event) => update('profile_url', event.target.value)}
             />
             <FormHelperText sx={helperSx}>ไม่บังคับ</FormHelperText>
@@ -235,6 +256,7 @@ export default function UserForm({
               <Checkbox
                 disabled={disabled}
                 checked={value.must_change_password}
+                slotProps={{ input: { 'data-testid': `${testId}-must-change-password-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }}
                 onChange={(event) => update('must_change_password', event.target.checked)}
               />
             }

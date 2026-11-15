@@ -49,15 +49,8 @@ import {
 } from '@/redux/slices/groupPermissionSlice';
 import type { GroupPermissionListItemDto } from '@/models';
 import * as groupPermissionService from '@/services/groupPermissionService';
+import { statusColor } from '@/config';
 
-/** Status chip colour by `statuses.code`; anything unknown reads as neutral. */
-const STATUS_COLORS: Record<string, string> = {
-  ACTIVE: ACCENT.green,
-  DRAFT: ACCENT.slate,
-  INACTIVE: ACCENT.gray,
-};
-
-const statusColor = (code: string | null) => STATUS_COLORS[code ?? ''] ?? ACCENT.gray;
 
 const STATUS_ICONS: Record<string, SvgIconComponent> = {
   ACTIVE: CheckCircleRoundedIcon,
@@ -73,7 +66,7 @@ const sameSet = (a: string[], b: string[]) =>
 
 export default function GroupPermissionPage() {
   const router = useRouter();
-  const { canManage, isViewOnly } = usePagePermission();
+  const { canCreate, canManage, canEditRecord, canDeleteRecord, isViewOnly } = usePagePermission();
   const dispatch = useAppDispatch();
   const groups = useAppSelector(selectGroupPermissions);
   const status = useAppSelector(selectGroupPermissionsStatus);
@@ -230,7 +223,7 @@ export default function GroupPermissionPage() {
         valueGetter: (_value, row) => row.summary.total_users,
         renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
-            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+            <Typography variant="body2" data-testid="group-permissions-row-members-count" sx={{ fontVariantNumeric: 'tabular-nums' }}>
               {params.row.summary.total_users}
             </Typography>
           </Stack>
@@ -245,7 +238,7 @@ export default function GroupPermissionPage() {
         valueGetter: (_value, row) => row.summary.total_menus,
         renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
-            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+            <Typography variant="body2" data-testid="group-permissions-row-menus-count" sx={{ fontVariantNumeric: 'tabular-nums' }}>
               {params.row.summary.total_menus}
             </Typography>
           </Stack>
@@ -263,6 +256,7 @@ export default function GroupPermissionPage() {
             <Chip
               size="sm"
               variant="plain"
+              testId="group-permissions-row-status-chip"
               color={statusColor(params.row.status.code)}
               icon={statusIcon(params.row.status.code)}
               label={params.row.status.name}
@@ -281,41 +275,63 @@ export default function GroupPermissionPage() {
         disableColumnMenu: true,
         align: 'center',
         headerAlign: 'center',
-        renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
+        renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => {
+          // กลุ่มระบบ หรือกลุ่มที่ตัวเองอยู่ แก้ไม่ได้ (server ตอบ can_manage)
+          const rowManageable = params.row.can_manage !== false;
+          if (!rowManageable) {
+            return (
+              <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
+                <Tooltip title={params.row.is_system ? 'กลุ่มระบบ แก้ได้เฉพาะผู้จัดการระบบ' : 'แก้กลุ่มที่ตัวเองอยู่ไม่ได้'}>
+                  <Typography variant="caption" color="text.disabled">แก้ไม่ได้</Typography>
+                </Tooltip>
+              </Stack>
+            );
+          }
+          return (
           <Stack direction="row" spacing={0.25} sx={{ height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+            {canEditRecord(params.row.created_by) && (
             <Tooltip title="เพิ่มคน">
               <IconButton
                 size="small"
+                data-testid="group-permissions-row-members-button"
                 onClick={() => void openMembers(params.row)}
                 sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}
               >
                 <PersonAddIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            )}
+            {canEditRecord(params.row.created_by) && (
             <Tooltip title="แก้ไข">
               <IconButton
                 size="small"
+                data-testid="group-permissions-row-edit-button"
                 onClick={() => goEdit(params.row.id)}
                 sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.amber, bgcolor: alpha(ACCENT.amber, 0.08) } }}
               >
                 <EditIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            )}
+            {canDeleteRecord(params.row.created_by) && !params.row.is_system && (
             <Tooltip title="ลบ">
               <IconButton
                 size="small"
+                data-testid="group-permissions-row-delete-button"
                 onClick={() => requestDelete(params.row)}
                 sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha('#ef4444', 0.08) } }}
               >
                 <DeleteIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            )}
           </Stack>
-        ),
+          );
+        },
       });
     }
     return base;
-  }, [canManage, goEdit, pagination.page, pagination.pageSize, requestDelete]);
+  }, [canManage, canEditRecord, canDeleteRecord, goEdit, pagination.page, pagination.pageSize, requestDelete]);
 
   if (status === 'idle' || (status === 'loading' && groups.length === 0)) return <PageSkeleton variant="list" />;
 
@@ -323,14 +339,15 @@ export default function GroupPermissionPage() {
     <>
       <Stack spacing={3}>
         <PageHeader
+          testId="group-permissions-header"
           eyebrow="สิทธิ์กลุ่มผู้ใช้"
           title="สิทธิ์กลุ่มผู้ใช้"
           icon={AdminPanelSettingsOutlinedIcon}
           description={isViewOnly
             ? 'ดูกลุ่มสิทธิ์ เมนู สมาชิก และขอบเขตการมองเห็น (สิทธิ์ดูอย่างเดียว)'
             : 'กำหนดกลุ่มสิทธิ์ — เมนูที่เข้าถึงได้ สมาชิกในกลุ่ม และขอบเขตคณะ/สาขาที่มองเห็น'}
-          actions={canManage ? (
-            <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={goAdd} fullWidth>
+          actions={canCreate ? (
+            <Button variant="solid" color="#ffffff" startIcon={AddIcon} data-testid="group-permissions-add-button" onClick={goAdd} fullWidth>
               เพิ่มกลุ่มสิทธิ์
             </Button>
           ) : undefined}
@@ -342,6 +359,7 @@ export default function GroupPermissionPage() {
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อกลุ่มสิทธิ์…' }}
         active={search.trim() !== ''}
         onReset={() => setSearch('')}
+        testId="group-permissions"
       />
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 1, sm: 1.5 } })}>
@@ -359,10 +377,11 @@ export default function GroupPermissionPage() {
           onPaginationModelChange={setPagination}
           columnHeaderHeight={64}
           noRowsLabel="ไม่พบกลุ่มสิทธิ์"
+          testId="group-permissions-table"
         />
       </Card>
 
-      <Dialog open={Boolean(memberTarget)} onClose={closeMembers} maxWidth="lg" fullWidth>
+      <Dialog open={Boolean(memberTarget)} onClose={closeMembers} maxWidth="lg" fullWidth data-testid="group-permissions-members-dialog">
         <DialogTitle>
           เพิ่มสมาชิก
           {memberTarget && (
@@ -387,10 +406,10 @@ export default function GroupPermissionPage() {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button variant="solid" color={ACCENT.red} onClick={closeMembers} disabled={saving}>
+          <Button variant="solid" color={ACCENT.red} data-testid="group-permissions-members-cancel-button" onClick={closeMembers} disabled={saving}>
             ยกเลิก
           </Button>
-          <Button variant="solid" color={ACCENT.green} onClick={saveMembers} disabled={saving || memberIds == null}>
+          <Button variant="solid" color={ACCENT.green} data-testid="group-permissions-members-save-button" onClick={saveMembers} disabled={saving || memberIds == null}>
             บันทึก
           </Button>
         </DialogActions>

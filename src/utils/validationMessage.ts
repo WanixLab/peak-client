@@ -47,15 +47,15 @@ const FIELD_LABELS: Record<string, string> = {
 
 const labelOf = (field: string) => FIELD_LABELS[field] ?? field;
 
-/** "rows.2.admission_year" → { prefix: 'รายการที่ 3 · ', field: 'admission_year' } */
+/** "rows.2.admission_year" → { prefix: 'รายการที่ 3 ', field: 'admission_year' } */
 function splitPath(path: string) {
   const parts = path.split('.');
   const field = parts.pop() ?? path;
   const prefix = parts
     .map((part, index) => (/^\d+$/.test(part) ? `${labelOf(parts[index - 1] ?? '')}ที่ ${Number(part) + 1}` : null))
     .filter(Boolean)
-    .join(' · ');
-  return { prefix: prefix ? `${prefix} · ` : '', field };
+    .join(', ');
+  return { prefix: prefix ? `${prefix} ` : '', field };
 }
 
 /** แบบข้อความของ class-validator → ภาษาไทย (`$f` = ชื่อ field, `$1`.. = ค่าที่จับได้) */

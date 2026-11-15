@@ -1,5 +1,7 @@
 'use client';
 
+import { usePagePermission } from '@/components/layout/PagePermission';
+import { useSession } from '@/hooks/useSession';
 import * as React from 'react';
 import {
   Box,
@@ -34,7 +36,6 @@ import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import { alert } from '@/components/alert/AlertProvider';
-import { useSession } from '@/hooks/useSession';
 import {
   mockSystemUpdates,
   systemUpdateCategoryLabels,
@@ -45,6 +46,7 @@ import {
 } from '@/data/systemUpdates';
 import { ACCENT } from '@/theme/accents';
 import { softCard, softCardHover } from '@/theme/surfaces';
+import { STATUS_COLORS } from '@/config';
 
 const categoryMeta: Record<
   SystemUpdateCategory,
@@ -57,9 +59,9 @@ const categoryMeta: Record<
 };
 
 const statusColor: Record<SystemUpdateStatus, string> = {
-  published: ACCENT.green,
-  scheduled: ACCENT.blue,
-  draft: ACCENT.gray,
+  published: STATUS_COLORS.status.PUBLISHED,
+  scheduled: STATUS_COLORS.status.SCHEDULED,
+  draft: STATUS_COLORS.status.DRAFT,
 };
 
 function sectionId(id: string) {
@@ -68,7 +70,8 @@ function sectionId(id: string) {
 
 export default function SystemUpdatesCenter() {
   const session = useSession();
-  const canManage = session.user?.userType?.code === 'SYSTEM_MANAGER';
+  // ประกาศอัปเดตระบบจัดการได้เฉพาะ SYSTEM_MANAGER
+  const { isSystemManager: canManage } = usePagePermission();
   const [updates, setUpdates] = React.useState<SystemUpdateItem[]>(mockSystemUpdates);
   const [search, setSearch] = React.useState('');
   const [category, setCategory] = React.useState<'all' | SystemUpdateCategory>('all');
@@ -126,7 +129,7 @@ export default function SystemUpdatesCenter() {
     const nextStatus = String(values.get('status')) as SystemUpdateStatus;
     const nextCategory = String(values.get('category')) as SystemUpdateCategory;
     const detailText = String(values.get('details') || '');
-    const now = '16 ส.ค. 2569 · เมื่อสักครู่';
+    const now = '16 ส.ค. 2569 เมื่อสักครู่';
     const nextItem: SystemUpdateItem = {
       id: editing?.id ?? `update-mock-${updates.length + 1}`,
       title: String(values.get('title') || ''),
@@ -161,7 +164,7 @@ export default function SystemUpdatesCenter() {
     setUpdates((current) =>
       current.map((item) =>
         item.id === update.id
-          ? { ...item, status: 'published', publishedAt: '16 ส.ค. 2569 · เมื่อสักครู่' }
+          ? { ...item, status: 'published', publishedAt: '16 ส.ค. 2569 เมื่อสักครู่' }
           : item,
       ),
     );
@@ -245,7 +248,7 @@ export default function SystemUpdatesCenter() {
                   กำหนดการถัดไป
                 </Typography>
                 <Typography sx={{ mt: 0.5, fontWeight: 600 }}>
-                  ปิดปรับปรุง 18 ส.ค. · 22:00–23:30 น.
+                  ปิดปรับปรุง 18 ส.ค. 22:00–23:30 น.
                 </Typography>
               </CardContent>
             </Card>

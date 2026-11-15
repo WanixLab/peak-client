@@ -9,6 +9,7 @@ import type {
   FacultyDepartmentDto,
   FacultyDto,
   FacultyWithDepartmentsDto,
+  OrganizationSummaryDto,
   UpdateDepartmentInput,
   UpdateFacultyInput,
 } from '@/models';
@@ -22,6 +23,10 @@ import type {
  * `selectDepartments` are derived from the tree for forms and validation.
  * The backend refuses to delete a faculty that still has active departments,
  * so no cascade is needed here.
+ *
+ * `summary` holds the student/course counts (`GET /faculties/with-departments/summary`),
+ * loaded separately with `fetchOrganizationSummary` so a slow count never
+ * holds back the tree.
  */
 
 export interface OrganizationState {
@@ -29,6 +34,9 @@ export interface OrganizationState {
   status: 'idle' | 'loading' | 'succeeded' | 'failed';
   error: string | null;
   saving: boolean;
+  summary: OrganizationSummaryDto | null;
+  summaryStatus: 'idle' | 'loading' | 'succeeded' | 'failed';
+  summaryError: string | null;
 }
 
 const initialState: OrganizationState = {
@@ -36,6 +44,9 @@ const initialState: OrganizationState = {
   status: 'idle',
   error: null,
   saving: false,
+  summary: null,
+  summaryStatus: 'idle',
+  summaryError: null,
 };
 
 function messageOf(err: unknown): string {
@@ -73,6 +84,19 @@ export const fetchFacultiesWithDepartments = createAsyncThunk<
 >('organization/fetch', async (_, { rejectWithValue }) => {
   try {
     return await organizationService.listFacultiesWithDepartments();
+  } catch (err) {
+    return rejectWithValue(messageOf(err));
+  }
+});
+
+/** GET /faculties/with-departments/summary — student/course totals, overall and per department. */
+export const fetchOrganizationSummary = createAsyncThunk<
+  OrganizationSummaryDto,
+  void,
+  { rejectValue: string }
+>('organization/fetchSummary', async (_, { rejectWithValue }) => {
+  try {
+    return await organizationService.summary();
   } catch (err) {
     return rejectWithValue(messageOf(err));
   }
@@ -176,6 +200,19 @@ const organizationSlice = createSlice({
         state.status = 'failed';
         state.error = action.payload ?? 'โหลดข้อมูลคณะ / ภาควิชาไม่สำเร็จ';
       })
+      // Summary counts
+      .addCase(fetchOrganizationSummary.pending, (state) => {
+        state.summaryStatus = 'loading';
+      })
+      .addCase(fetchOrganizationSummary.fulfilled, (state, action) => {
+        state.summaryStatus = 'succeeded';
+        state.summary = action.payload;
+        state.summaryError = null;
+      })
+      .addCase(fetchOrganizationSummary.rejected, (state, action) => {
+        state.summaryStatus = 'failed';
+        state.summaryError = action.payload ?? 'โหลดยอดสรุปไม่สำเร็จ';
+      })
       // Faculties
       .addCase(createFaculty.fulfilled, (state, action) => {
         state.saving = false;
@@ -257,5 +294,7 @@ export const selectDepartments = createSelector(
 export const selectOrganizationStatus = (state: RootState) => state.organization.status;
 export const selectOrganizationError = (state: RootState) => state.organization.error;
 export const selectOrganizationSaving = (state: RootState) => state.organization.saving;
+export const selectOrganizationSummary = (state: RootState) => state.organization.summary;
+export const selectOrganizationSummaryError = (state: RootState) => state.organization.summaryError;
 
 export default organizationSlice.reducer;

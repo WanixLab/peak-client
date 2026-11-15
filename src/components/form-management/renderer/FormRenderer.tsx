@@ -34,6 +34,8 @@ export interface FormRendererStyles {
 }
 
 const FormStyleContext = React.createContext<FormRendererStyles>({});
+/** เลขส่วนแรกที่แสดง — ใช้เมื่อแสดงบางส่วนของฟอร์ม ให้เลขส่วนตรงกับฟอร์มเต็ม */
+const SectionOffsetContext = React.createContext(0);
 
 export interface FormRendererProps {
   draft: FormDraft;
@@ -49,6 +51,8 @@ export interface FormRendererProps {
   showProgress?: boolean;
   beforeForm?: React.ReactNode;
   afterForm?: React.ReactNode;
+  /** เลขของส่วนแรก (ค่าเริ่มต้น 1) เมื่อ draft เป็นเพียงบางส่วนของฟอร์ม */
+  firstSectionNumber?: number;
 }
 
 function translateErrors(errors: RJSFValidationError[]): RJSFValidationError[] {
@@ -77,6 +81,7 @@ function FormObjectTemplate({
   fieldPathId,
 }: ObjectFieldTemplateProps) {
   const { section: sectionSx = [] } = React.useContext(FormStyleContext);
+  const sectionOffset = React.useContext(SectionOffsetContext);
   const visibleProperties = properties.filter((property) => !property.hidden);
   const isRoot = fieldPathId.path.length === 0;
   if (isRoot) {
@@ -84,7 +89,7 @@ function FormObjectTemplate({
   }
 
   const pathPart = String(fieldPathId.path.at(-1) ?? '');
-  const sectionNumber = Number(pathPart.match(/\d+/)?.[0] ?? 1);
+  const sectionNumber = Number(pathPart.match(/\d+/)?.[0] ?? 1) + sectionOffset;
   return (
     <Paper
       data-form-section={pathPart}
@@ -150,6 +155,8 @@ function FormFieldTemplate({
     <Box
       className={classNames}
       style={style}
+      // `id` is the RJSF field id (root_<section>_<field_code>) — stable per question.
+      data-testid={`form-question-${id}`}
       sx={[{ px: { xs: 2.5, sm: 4 }, py: { xs: 2.5, sm: 3 } }, ...(Array.isArray(questionSx) ? questionSx : [questionSx])]}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', mb: rawDescription ? 0.5 : 1.75 }}>
@@ -205,7 +212,7 @@ const FORM_TEMPLATES = {
 export default function FormRenderer({
   draft, formData, onChange, readOnly = false,
   surfaceProps, styles = {}, showHeader = true, showProgress = !readOnly,
-  beforeForm, afterForm,
+  beforeForm, afterForm, firstSectionNumber = 1,
 }: FormRendererProps) {
   const headerSx = styles.header ?? [];
   const { schema, uiSchema } = React.useMemo(() => toRjsfSchema(draft, formData), [draft, formData]);
@@ -217,6 +224,7 @@ export default function FormRenderer({
   const progress = fieldCount ? (answeredCount / fieldCount) * 100 : 0;
 
   return (
+    <SectionOffsetContext.Provider value={firstSectionNumber - 1}>
     <FormStyleContext.Provider value={styles}>
       <FormSurface {...surfaceProps}>
         <Stack spacing={2}>
@@ -293,5 +301,6 @@ export default function FormRenderer({
         </Stack>
       </FormSurface>
     </FormStyleContext.Provider>
+    </SectionOffsetContext.Provider>
   );
 }

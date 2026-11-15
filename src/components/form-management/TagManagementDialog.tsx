@@ -201,12 +201,13 @@ export default function TagManagementDialog({
         color={color}
         startIcon={SellOutlinedIcon}
         onClick={handleOpen}
+        data-testid="tags-manage-button"
         fullWidth
       >
         จัดการแท็ก
       </Button>
 
-      <Dialog open={open} onClose={handleClose} fullWidth maxWidth="md">
+      <Dialog open={open} onClose={handleClose} fullWidth maxWidth="md" data-testid="tags-dialog">
         <DialogTitle sx={{ px: { xs: 2, sm: 3 }, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <Box sx={{ width: 40, height: 40, display: 'grid', placeItems: 'center', borderRadius: 2.25, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
@@ -226,6 +227,7 @@ export default function TagManagementDialog({
               onClick={handleClose}
               disabled={saving || Boolean(deletingId)}
               aria-label="ปิด"
+              data-testid="tags-close-icon-button"
             />
           </Stack>
         </DialogTitle>
@@ -240,12 +242,13 @@ export default function TagManagementDialog({
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="ค้นหาจากชื่อหรือคำอธิบายแท็ก"
                   slotProps={{
+                    htmlInput: { 'data-testid': 'tags-search-input' },
                     input: {
                       startAdornment: <InputAdornment position="start"><SearchRoundedIcon color="action" /></InputAdornment>,
                     },
                   }}
                 />
-                <Button variant="solid" color={ACCENT.green} startIcon={AddRoundedIcon} onClick={beginCreate} disabled={saving} style={{ flexShrink: 0 }}>
+                <Button variant="solid" color={ACCENT.green} startIcon={AddRoundedIcon} data-testid="tags-add-button" onClick={beginCreate} disabled={saving} style={{ flexShrink: 0 }}>
                   แท็กใหม่
                 </Button>
               </Stack>
@@ -271,7 +274,7 @@ export default function TagManagementDialog({
                     }}
                   >
                     <Stack spacing={2}>
-                  {editorError && <Alert severity="error">{editorError}</Alert>}
+                  {editorError && <Alert severity="error" data-testid="tags-editor-error">{editorError}</Alert>}
                   <TextField
                     autoFocus
                     label="ชื่อแท็ก"
@@ -282,7 +285,7 @@ export default function TagManagementDialog({
                     fullWidth
                     error={Boolean(fieldErrors.name)}
                     helperText={fieldErrors.name}
-                    slotProps={{ htmlInput: { maxLength: 500 } }}
+                    slotProps={{ htmlInput: { maxLength: 500, 'data-testid': 'tags-name-input' } }}
                   />
                   <TextField
                     label="คำอธิบาย (ไม่บังคับ)"
@@ -292,6 +295,7 @@ export default function TagManagementDialog({
                     minRows={2}
                     fullWidth
                     placeholder="แท็กนี้ใช้กับแบบฟอร์มลักษณะใด"
+                    slotProps={{ htmlInput: { 'data-testid': 'tags-description-input' } }}
                   />
 
                     </Stack>
@@ -328,8 +332,8 @@ export default function TagManagementDialog({
 
                   </Box>
                   <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                    <Button variant="solid" color={ACCENT.red} onClick={() => setEditor(null)} disabled={saving}>ยกเลิก</Button>
-                    <Button variant="solid" color={ACCENT.green} onClick={() => void save()} loading={saving}>
+                    <Button variant="solid" color={ACCENT.red} data-testid="tags-editor-cancel-button" onClick={() => setEditor(null)} disabled={saving}>ยกเลิก</Button>
+                    <Button variant="solid" color={ACCENT.green} data-testid="tags-editor-save-button" onClick={() => void save()} loading={saving}>
                       {editor.mode === 'create' ? 'สร้างแท็ก' : 'บันทึกการแก้ไข'}
                     </Button>
                   </Stack>
@@ -344,7 +348,7 @@ export default function TagManagementDialog({
               </Typography>
 
               {loadError ? (
-                <Alert severity="error" action={<Button size="sm" variant="ghost" color={ACCENT.red} onClick={() => void load()}>ลองอีกครั้ง</Button>}>{loadError}</Alert>
+                <Alert severity="error" action={<Button size="sm" variant="ghost" color={ACCENT.red} data-testid="tags-retry-button" onClick={() => void load()}>ลองอีกครั้ง</Button>}>{loadError}</Alert>
               ) : loading && tags.length === 0 ? (
                 <Stack spacing={1.5} sx={{ alignItems: 'center', py: 6 }}>
                   <CircularProgress size={30} />
@@ -366,6 +370,7 @@ export default function TagManagementDialog({
                     return (
                       <Box
                         key={tag.id}
+                        data-testid="tags-row"
                         sx={{
                           px: 1.75,
                           py: 1.25,
@@ -379,7 +384,7 @@ export default function TagManagementDialog({
                       >
                         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                           <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                            <TagLabel name={tag.name} maxWidth="100%" />
+                            <TagLabel name={tag.name} maxWidth="100%" testId="tags-row-name" />
                             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, overflowWrap: 'anywhere' }}>
                               {tag.description || 'ไม่มีคำอธิบาย'}
                             </Typography>
@@ -387,10 +392,10 @@ export default function TagManagementDialog({
                           {deleting ? <CircularProgress size={20} /> : (
                             <Stack direction="row">
                               <Tooltip title="แก้ไขแท็ก">
-                                <Button variant="quiet" iconOnly color={ACCENT.amber} startIcon={EditOutlinedIcon} onClick={() => beginEdit(tag)} disabled={saving || Boolean(deletingId)} aria-label={`แก้ไขแท็ก ${tag.name}`} />
+                                <Button variant="quiet" iconOnly color={ACCENT.amber} startIcon={EditOutlinedIcon} data-testid="tags-row-edit-button" onClick={() => beginEdit(tag)} disabled={saving || Boolean(deletingId)} aria-label={`แก้ไขแท็ก ${tag.name}`} />
                               </Tooltip>
                               <Tooltip title="ลบแท็ก">
-                                <Button variant="ghost" iconOnly color={ACCENT.red} startIcon={DeleteOutlineRoundedIcon} onClick={() => void remove(tag)} disabled={saving || Boolean(deletingId)} aria-label={`ลบแท็ก ${tag.name}`} />
+                                <Button variant="ghost" iconOnly color={ACCENT.red} startIcon={DeleteOutlineRoundedIcon} data-testid="tags-row-delete-button" onClick={() => void remove(tag)} disabled={saving || Boolean(deletingId)} aria-label={`ลบแท็ก ${tag.name}`} />
                               </Tooltip>
                             </Stack>
                           )}
@@ -403,7 +408,7 @@ export default function TagManagementDialog({
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
-          <Button variant="solid" color={ACCENT.slate} onClick={handleClose} disabled={saving || Boolean(deletingId)}>ปิดหน้าต่าง</Button>
+          <Button variant="solid" color={ACCENT.slate} data-testid="tags-close-button" onClick={handleClose} disabled={saving || Boolean(deletingId)}>ปิดหน้าต่าง</Button>
         </DialogActions>
       </Dialog>
     </>

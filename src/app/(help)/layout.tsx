@@ -65,7 +65,7 @@ export default function HelpLayout({ children }: { children: React.ReactNode }) 
             sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
           >
             <Typography variant="caption" color="text.secondary">
-              © 2026 {appConfig.shortName} · ศูนย์ช่วยเหลือผู้ใช้งาน
+              © 2026 {appConfig.shortName} ศูนย์ช่วยเหลือผู้ใช้งาน
             </Typography>
             <Typography variant="caption" color="text.secondary">
               เวลาทำการ จ.–ศ. 08:30–16:30 น.

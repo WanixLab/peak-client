@@ -348,9 +348,9 @@ export default function Header() {
                         sx={{ display: "block", mt: 0.25 }}
                       >
                         {systemUpdateCategoryLabels[update.category]}
-                        {update.version ? ` · ${update.version}` : ""}
+                        {update.version ? `, ${update.version}` : ""}
                         {update.publishedAt
-                          ? ` · ${update.publishedAt.split(" · ")[0]}`
+                          ? `, ${update.publishedAt.split(" ").slice(0, 3).join(" ")}`
                           : ""}
                       </Typography>
                     </Box>
@@ -677,7 +677,7 @@ export default function Header() {
                         variant="caption"
                         sx={{ display: "block", mt: 0.5, color }}
                       >
-                        {notificationCategoryLabels[notification.category]} ·{" "}
+                        {notificationCategoryLabels[notification.category]}{" "}
                         {notification.createdAt}
                       </Typography>
                     </Box>

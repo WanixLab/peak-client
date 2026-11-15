@@ -10,12 +10,13 @@ import { appConfig, resolveIcon, type MenuItem } from '@/config';
 import { ACTIVE_STATUS_CODE, type UserMenuNodeDto, type UserPermissionDto } from '@/models';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { logoutUser } from '@/redux/slices/authSlice';
-import { ApiError } from '@/services/apiClient';
+import { ApiError, PERMISSION_STALE_EVENT } from '@/services/apiClient';
 import * as groupPermissionService from '@/services/groupPermissionService';
 import { readCachedPermission, writeCachedPermission } from '@/lib/permissionCache';
 import {
   findPermissionFallbackPath,
   normalizeMenuPath,
+  isSystemManager,
   resolvePagePermission,
 } from './menuPermissionAccess';
 
@@ -132,6 +133,19 @@ export default function MenuPermission({ children }: { children: React.ReactNode
     router.replace(appConfig.routes.login);
   }, [dispatch, router]);
 
+  // API ตอบ 403 → สิทธิ์ที่ถืออยู่อาจเก่า: โหลดใหม่ (เว้นระยะกันยิงรัว)
+  React.useEffect(() => {
+    let last = 0;
+    const onStale = () => {
+      const now = Date.now();
+      if (now - last < 5000) return;
+      last = now;
+      setRetry((value) => value + 1);
+    };
+    window.addEventListener(PERMISSION_STALE_EVENT, onStale);
+    return () => window.removeEventListener(PERMISSION_STALE_EVENT, onStale);
+  }, []);
+
   React.useEffect(() => {
     if (!userId) return;
 
@@ -165,12 +179,14 @@ export default function MenuPermission({ children }: { children: React.ReactNode
   const currentError =
     error && error.userId === userId && error.retry === retry ? error.message : null;
   const currentPermission = permission?.user_id === userId ? permission : null;
+  // SYSTEM_MANAGER ไม่ต้องอยู่ในกลุ่มสิทธิ์
   const hasActiveGroup = Boolean(
     currentPermission &&
-      currentPermission.groups.length > 0 &&
+      (isSystemManager(currentPermission) ||
+        (currentPermission.groups.length > 0 &&
       currentPermission.groups.every(
-        (group) => group.status.code?.toUpperCase() === ACTIVE_STATUS_CODE,
-      ),
+          (group) => group.status.code?.toUpperCase() === ACTIVE_STATUS_CODE,
+        ))),
   );
   const items =
     currentPermission && hasActiveGroup ? currentPermission.menus.map(toMenuItem) : [];
@@ -231,7 +247,7 @@ export default function MenuPermission({ children }: { children: React.ReactNode
     return (
       <Box sx={{ display: 'grid', minHeight: '100vh', placeItems: 'center', p: 3 }}>
         <Stack spacing={2} sx={{ width: '100%', maxWidth: 520, alignItems: 'center' }}>
-          <Alert severity="warning" sx={{ width: '100%' }}>
+          <Alert severity="warning" data-testid="permission-denied-message" sx={{ width: '100%' }}>
             คุณไม่มีสิทธิ์เข้าถึงหน้านี้ และไม่พบเมนูอื่นที่บัญชีนี้ได้รับสิทธิ์
           </Alert>
           <Button

@@ -1,38 +1,32 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import * as React from 'react';
 import { usePathname } from 'next/navigation';
 import { useMenuPermission } from './MenuPermission';
-import {
-  resolvePagePermission,
-  type PagePermissionAccess,
-} from './menuPermissionAccess';
-
-export interface PagePermissionProps {
-  /** Menu path from the permission API. Defaults to the current pathname. */
-  menuPath?: string;
-  children: (permission: PagePermissionAccess) => ReactNode;
-}
+import { resolvePagePermission, type PagePermissionAccess } from './menuPermissionAccess';
 
 /**
- * Render-prop component for page-level action permissions.
+ * ทางเดียวที่หน้าจอใช้ตรวจสิทธิ์ — ทุกหน้าใช้ hook นี้ ไม่อ่าน permission เอง
  *
- * @example
- * <PagePermission menuPath="/permission-management/user">
- *   {({ canManage, isViewOnly }) => canManage ? <AddButton /> : null}
- * </PagePermission>
+ * - `canView` / `canCreate` / `canEdit` / `canDelete` ซ่อนหรือปิดปุ่มตาม action ของเมนู
+ *   (MANAGE ครอบคลุมทุก action)
+ * - ปุ่มรายแถวใช้ `canEditRecord(row.created_by)` / `canDeleteRecord(row.created_by)`
+ *   CREATE แก้/ลบได้เฉพาะของตัวเอง, EDIT แก้ทุกแถว (ลบได้เฉพาะของตัวเอง), DELETE ลบทุกแถว
+ * - `can('CODE')` สำหรับ action ใหม่ที่ยังไม่มี flag
+ * - `canManage` = มีสิทธิ์เขียนอย่างใดอย่างหนึ่ง, `isViewOnly` = ดูได้อย่างเดียว
+ * - `scope` = คณะ/สาขาที่เห็นได้ เช่น `scope.filterByDepartment(rows, (r) => r.department.id)`
+ * - `isSystemManager` = SYSTEM_MANAGER (ได้ทุก action และ `scope.all` เสมอ)
+ * - สิทธิ์รายแถว (เช่นแก้ผู้ใช้ที่อำนาจสูงกว่าไม่ได้) มาจาก `can_manage` ของแต่ละแถวใน API
+ *
+ * @param menuPath path ของเมนู — ไม่ระบุ = หน้าปัจจุบัน
  */
-export default function PagePermission({ menuPath, children }: PagePermissionProps) {
-  const pathname = usePathname();
-  const { permission } = useMenuPermission();
-  return <>{children(resolvePagePermission(permission, menuPath ?? pathname))}</>;
-}
-
-/** Hook alternative for pages that need the booleans in several places. */
 export function usePagePermission(menuPath?: string): PagePermissionAccess {
   const pathname = usePathname();
   const { permission } = useMenuPermission();
-  return resolvePagePermission(permission, menuPath ?? pathname);
+  const path = menuPath ?? pathname;
+  // memo ไว้ให้ `can` / `canAssignUserType` คงที่ ใส่ใน deps ของ effect ได้
+  return React.useMemo(() => resolvePagePermission(permission, path), [permission, path]);
 }
 
-export type { PagePermissionAccess } from './menuPermissionAccess';
+export { MENU_ACTION } from './menuPermissionAccess';
+export type { DataScopeAccess, MenuActionCode, PagePermissionAccess } from './menuPermissionAccess';

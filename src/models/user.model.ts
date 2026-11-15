@@ -12,6 +12,8 @@ export interface SystemUserDto {
   status: RefDto;
   /** นักศึกษา / อาจารย์ / เจ้าหน้าที่ … — the "add by type" tab groups on this. */
   user_type: RefDto;
+  /** ผู้เรียกจัดการบัญชีนี้ได้ไหมตามลำดับอำนาจ SYSTEM_MANAGER > ADMIN > อื่นๆ (ไม่นับสิทธิ์เมนู) */
+  can_manage?: boolean;
   failed_login_attempts: number;
   locked_until: string | null;
   last_login_at: string | null;

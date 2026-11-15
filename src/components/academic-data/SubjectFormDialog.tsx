@@ -106,19 +106,20 @@ export default function SubjectFormDialog({
       isDirty={isDirty}
       onClose={onClose}
       icon={MenuBookIcon}
+      testId="course-form"
       title={initial ? 'แก้ไขวิชา' : 'เพิ่มวิชา'}
       subtitle={
         initial ? 'ปรับปรุงรายละเอียดและการตั้งค่ารายวิชา' : 'กรอกรายละเอียดเพื่อสร้างรายวิชาใหม่'
       }
       actions={(close) => (
         <>
-          <Button variant="solid" color={ACCENT.red} disabled={isSubmitting} onClick={close} startIcon={CloseRoundedIcon}>
+          <Button variant="solid" color={ACCENT.red} disabled={isSubmitting} onClick={close} startIcon={CloseRoundedIcon} data-testid="course-form-cancel-button">
             ยกเลิก
           </Button>
-          <Button variant="outlined" color={ACCENT.green} disabled={isSubmitting} onClick={saveDraft} startIcon={SaveOutlinedIcon}>
+          <Button variant="outlined" color={ACCENT.green} disabled={isSubmitting} onClick={saveDraft} startIcon={SaveOutlinedIcon} data-testid="course-form-save-draft-button">
             บันทึกฉบับร่าง
           </Button>
-          <Button variant="solid" color={ACCENT.green} loading={isSubmitting} onClick={submit} startIcon={SaveOutlinedIcon}>
+          <Button variant="solid" color={ACCENT.green} loading={isSubmitting} onClick={submit} startIcon={SaveOutlinedIcon} data-testid="course-form-save-button">
             บันทึก
           </Button>
         </>

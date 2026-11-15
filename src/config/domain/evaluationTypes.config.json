@@ -1,0 +1,6 @@
+{
+  "SELF": { "label": "ประเมินตนเอง", "color": "#8B5CF6" },
+  "PEER": { "label": "เพื่อนประเมิน", "color": "#3B82F6" },
+  "ADVISOR": { "label": "อาจารย์ที่ปรึกษา", "color": "#06B6D4" },
+  "COMMITTEE": { "label": "คณะกรรมการ", "color": "#F97316" }
+}

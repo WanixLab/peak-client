@@ -9,6 +9,7 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
+import { usePagePermission } from '@/components/layout/PagePermission';
 import UserForm, {
   allowedUserStatuses,
   allowedUserTypes,
@@ -34,6 +35,7 @@ export default function AddUserPage() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const back = () => router.push('/permission-management/user');
+  const { canAssignUserType } = usePagePermission('/permission-management/user');
 
   React.useEffect(() => {
     let current = true;
@@ -41,7 +43,7 @@ export default function AddUserPage() {
       .then(([statusRows, typeRows]) => {
         if (!current) return;
         const selectableStatuses = allowedUserStatuses(statusRows);
-        const selectableTypes = allowedUserTypes(typeRows);
+        const selectableTypes = allowedUserTypes(typeRows, canAssignUserType);
         setStatuses(selectableStatuses);
         setUserTypes(selectableTypes);
         setForm((value) => ({
@@ -62,7 +64,7 @@ export default function AddUserPage() {
     return () => {
       current = false;
     };
-  }, []);
+  }, [canAssignUserType]);
 
   const leave = async () => {
     if (await confirmLeave()) back();
@@ -113,6 +115,7 @@ export default function AddUserPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
+        testId="user-form-header"
         title="เพิ่มผู้ใช้งาน"
         description="กำหนดข้อมูลบัญชี ประเภทผู้ใช้งาน และสถานะ"
         actions={
@@ -120,6 +123,7 @@ export default function AddUserPage() {
             variant="soft"
             color="#ffffff"
             startIcon={ArrowBackIcon}
+            data-testid="user-add-back-button"
             onClick={() => void leave()}
           >
             กลับหน้ารายการผู้ใช้งาน
@@ -137,9 +141,10 @@ export default function AddUserPage() {
             requirePassword
             disabled={saving}
             onChange={setForm}
+            testId="user-add-form"
           />
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={saving} onClick={() => void leave()}>
+            <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={saving} data-testid="user-add-cancel-button" onClick={() => void leave()}>
               ยกเลิก
             </Button>
             <Button
@@ -147,6 +152,7 @@ export default function AddUserPage() {
               color={ACCENT.green}
               startIcon={SaveOutlinedIcon}
               loading={saving}
+              data-testid="user-add-save-button"
               onClick={() => void save()}
             >
               บันทึก

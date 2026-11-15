@@ -55,6 +55,7 @@ import {
   type SupportTicket,
   type TicketStatus,
 } from '@/data/support';
+import { STATUS_COLORS } from '@/config';
 
 const iconByName: Record<SupportIconName, typeof MenuBookOutlinedIcon> = {
   guide: MenuBookOutlinedIcon,
@@ -66,9 +67,9 @@ const iconByName: Record<SupportIconName, typeof MenuBookOutlinedIcon> = {
 };
 
 const ticketStatusColor: Record<TicketStatus, { color: string; background: string }> = {
-  'กำลังตรวจสอบ': { color: ACCENT.blue, background: alpha(ACCENT.blue, 0.1) },
-  'รอข้อมูลเพิ่มเติม': { color: ACCENT.amber, background: alpha(ACCENT.amber, 0.1) },
-  'แก้ไขแล้ว': { color: ACCENT.green, background: alpha(ACCENT.green, 0.1) },
+  'กำลังตรวจสอบ': { color: STATUS_COLORS.ticket.REVIEWING, background: alpha(STATUS_COLORS.ticket.REVIEWING, 0.1) },
+  'รอข้อมูลเพิ่มเติม': { color: STATUS_COLORS.ticket.WAITING_INFO, background: alpha(STATUS_COLORS.ticket.WAITING_INFO, 0.1) },
+  'แก้ไขแล้ว': { color: STATUS_COLORS.ticket.RESOLVED, background: alpha(STATUS_COLORS.ticket.RESOLVED, 0.1) },
 };
 
 function scrollToSection(id: string) {
@@ -494,7 +495,7 @@ export default function SupportCenter() {
                     </Stack>
                     <Typography sx={{ fontWeight: 600, mt: 1 }}>{ticket.title}</Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {ticket.category} · {ticket.updatedAt}
+                      {ticket.category} {ticket.updatedAt}
                     </Typography>
                   </Box>
                 );

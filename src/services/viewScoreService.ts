@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient';
-import type { ApiEnvelope, EvaluationSeriesDto, PagedResult, ScoreExportDto, ScoreReportDto, ViewScoreDetailDto, ViewScoreSummaryDto, ViewScoreSummaryQuery, ViewScoresDto } from '@/models';
+import type { ApiEnvelope, FormVersionDetailDto, EvaluationSeriesDto, PagedResult, ScoreExportDto, ScoreReportDto, ViewScoreDetailDto, ViewScoreSummaryDto, ViewScoreSummaryQuery, ViewScoresDto } from '@/models';
 
 /** View-scores service — `/view-score`. */
 
@@ -91,4 +91,13 @@ export type ExportScope =
  */
 export async function exportFile(scope: ExportScope, options: ExportOptions = {}): Promise<Blob> {
   return apiClient.postBlob('/view-score/export', { ...scope, ...options });
+}
+
+/**
+ * GET /view-score/form-versions/:id (or `/view-score/my/form-versions/:id` for my-scores)
+ * — the form schema an assignment uses, so answers render like the form preview.
+ */
+export async function getFormVersion(id: string, scope: 'all' | 'my' = 'all'): Promise<FormVersionDetailDto> {
+  const response = await apiClient.get<ApiEnvelope<FormVersionDetailDto>>(scope === 'my' ? `/view-score/my/form-versions/${id}` : `/view-score/form-versions/${id}`);
+  return response.data;
 }

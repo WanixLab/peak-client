@@ -23,6 +23,7 @@ import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import GradeOutlinedIcon from '@mui/icons-material/GradeOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import RuleOutlinedIcon from '@mui/icons-material/RuleOutlined';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import Button from '@/components/common/Button';
@@ -86,13 +87,15 @@ function PersonRow({ name, url, extra }: { name: string; url?: string | null; ex
   );
 }
 
-export default function DetailDialog({ a, onClose, onViewSeries, onViewResults }: {
+export default function DetailDialog({ a, onClose, onViewSeries, onViewResults, onManage }: {
   a: EvaluatorAssignmentDto | null;
   onClose: () => void;
   /** เปิดคะแนนรวมทุกครั้งของชุดการประเมินที่งานนี้สังกัด */
   onViewSeries?: (seriesId: string) => void;
   /** เปิดผลคะแนนของงานนี้ (รายผู้ถูกประเมิน) */
   onViewResults?: (a: EvaluatorAssignmentDto) => void;
+  /** เปิดหน้าติดตามผู้ประเมิน ปิดงวด ประกาศผล และคำร้อง */
+  onManage?: (a: EvaluatorAssignmentDto) => void;
 }) {
   if (!a) return null;
   // server เก่าไม่ส่งตัวเลขเหล่านี้ -> อนุมานจากงานที่ส่งแล้ว เพื่อไม่ปิดปุ่มผิด
@@ -190,6 +193,11 @@ export default function DetailDialog({ a, onClose, onViewSeries, onViewResults }
                   >
                     ดูผลคะแนน
                   </Button>
+                  {onManage && (
+                    <Button size="sm" variant="soft" color={ACCENT_MAIN} startIcon={FactCheckOutlinedIcon} data-testid="assignment-detail-manage-button" onClick={() => onManage(a)}>
+                      ติดตามและประกาศผล
+                    </Button>
+                  )}
                 </Stack>
               )}
             </Box>

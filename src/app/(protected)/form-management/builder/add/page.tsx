@@ -131,6 +131,7 @@ export default function AddFormBuilderPage() {
     return (
       <Stack spacing={2.5}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title="สร้างแบบฟอร์ม"
           description="หน้านี้ใช้สำหรับสร้างโครงสร้างแบบฟอร์ม"
@@ -142,6 +143,7 @@ export default function AddFormBuilderPage() {
             <Button
               variant="ghost"
               color={ACCENT.amber}
+              data-testid="builder-add-forbidden-back-button"
               onClick={() => router.replace("/form-management/forms")}
             >
               กลับหน้ารายการ
@@ -164,6 +166,7 @@ export default function AddFormBuilderPage() {
     return (
       <Stack spacing={2}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title={`สร้าง${noun}`}
           description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
@@ -175,6 +178,7 @@ export default function AddFormBuilderPage() {
             <Button
               variant="ghost"
               color={ACCENT.red}
+              data-testid="builder-add-retry-button"
               onClick={() => dispatch(fetchFormBuilderLookups())}
             >
               ลองใหม่
@@ -199,6 +203,7 @@ export default function AddFormBuilderPage() {
       />
       <Stack spacing={2.5}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title={`สร้าง${noun}`}
           description={
@@ -214,6 +219,7 @@ export default function AddFormBuilderPage() {
                 icon={VisibilityOutlinedIcon}
                 onClick={openPreview}
                 disabled={!stats.fieldCount}
+                testId="builder-add-preview-button"
               >
                 ตัวอย่างแบบฟอร์ม
               </HeaderAction>
@@ -222,6 +228,7 @@ export default function AddFormBuilderPage() {
                 icon={SaveOutlinedIcon}
                 onClick={save}
                 loading={saving}
+                testId="builder-add-save-button"
               >
                 {draft.is_template ? "บันทึกแม่แบบฉบับร่าง" : "บันทึกฉบับร่าง"}
               </HeaderAction>
@@ -235,6 +242,7 @@ export default function AddFormBuilderPage() {
                   )
                 }
                 disabled={saving}
+                testId="builder-add-back-button"
               />
             </HeaderActionGroup>
           }

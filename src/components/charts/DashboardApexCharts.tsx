@@ -6,6 +6,9 @@ import { Box } from '@mui/material';
 import { useColorScheme, useTheme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import ApexChart from './ApexChart';
+import { axisTitle } from './axisTitle';
+import { statusTones } from '@/config';
+import ChartLegend from './ChartLegend';
 
 const sharedChart = (fontFamily?: string): ApexOptions['chart'] => ({
   background: 'transparent',
@@ -16,23 +19,14 @@ const sharedChart = (fontFamily?: string): ApexOptions['chart'] => ({
 });
 
 /**
- * ชุดสีกราฟของระบบ แยกตามหน้าที่ของสี:
- * - `series`  สีแยกชุดข้อมูล (ลำดับคงที่: ม่วงหลัก → ฟ้าอมเขียว)
- * - `status`  สีสถานะที่สงวนไว้ (เสร็จ / กำลังทำ / รอ-ใกล้ครบ / เลยกำหนด) ห้ามใช้เป็นสีชุดข้อมูลทั่วไป
- * - `neutral` สีของงานที่ยังไม่มีข้อมูลหรือยังไม่เริ่ม
- * ทุกชุดผ่านการตรวจ CVD/ความต่างสี/คอนทราสต์ แยกกันทั้งโหมดสว่างและโหมดมืด
+ * ชุดสีกราฟ: สีสถานะดึงจาก `STATUS_TONES` (src/config/theme/statusColors.ts) ที่เดียวกับ chip
+ * - `series` สีแยกชุดข้อมูลที่ไม่ใช่สถานะ (ม่วงหลัก, ฟ้าอมเขียว)
+ * - `status` done / active / scheduled / warning / critical / closed
+ * - `neutral` ยังไม่เริ่ม / ยังไม่มีข้อมูล
  */
-const CHART_COLORS = {
-  light: {
-    series: ['#6D28D9', '#0891B2'],
-    status: { done: '#10B981', active: '#3B82F6', warning: '#F59E0B', critical: '#EF4444' },
-    neutral: '#94A3B8',
-  },
-  dark: {
-    series: ['#A78BFA', '#22D3EE'],
-    status: { done: '#34D399', active: '#60A5FA', warning: '#FBBF24', critical: '#F87171' },
-    neutral: '#64748B',
-  },
+const SERIES_COLORS = {
+  light: ['#6D28D9', '#0891B2'],
+  dark: ['#A78BFA', '#22D3EE'],
 } as const;
 
 export function useChartPalette() {
@@ -40,13 +34,16 @@ export function useChartPalette() {
   const resolvedMode = mode === 'system' ? systemMode : mode;
   return React.useMemo(() => {
     const dark = resolvedMode === 'dark';
+    const tones = statusTones(dark ? 'dark' : 'light');
     return {
       mode: dark ? 'dark' as const : 'light' as const,
       textPrimary: dark ? '#F1F0F7' : '#1E293B',
       textSecondary: dark ? '#A19CB8' : '#64748B',
       paper: dark ? '#171427' : '#FFFFFF',
-      grid: dark ? '#2A2640' : '#E2E8F0',
-      ...CHART_COLORS[dark ? 'dark' : 'light'],
+      grid: dark ? '#3D3858' : '#D5DCE6',
+      series: SERIES_COLORS[dark ? 'dark' : 'light'],
+      status: { done: tones.success, active: tones.active, scheduled: tones.scheduled, warning: tones.warning, critical: tones.danger, closed: tones.closed },
+      neutral: tones.pending,
     };
   }, [resolvedMode]);
 }
@@ -69,7 +66,8 @@ export function WeeklyActivityChart({
 
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { ...sharedChart(theme.typography.fontFamily), type: 'area' },
-    colors: [...chartPalette.series],
+    // ส่งแล้ว = เขียว (เสร็จ), เริ่มทำ = ฟ้า (กำลังทำ) ให้สองเส้นต่างกันชัด
+    colors: [chartPalette.status.done, chartPalette.status.active],
     stroke: { curve: 'smooth', width: 2 },
     fill: { type: 'solid', opacity: [0.1, 0.06] },
     markers: {
@@ -85,6 +83,7 @@ export function WeeklyActivityChart({
       padding: { left: 4, right: 12, top: 0, bottom: 0 },
     },
     xaxis: {
+      title: axisTitle('ช่วงเวลา', chartPalette.textSecondary),
       categories: data.map((point) => point.label),
       labels: { style: { colors: chartPalette.textSecondary, fontSize: '11px' } },
       axisBorder: { show: false },
@@ -92,6 +91,7 @@ export function WeeklyActivityChart({
       tooltip: { enabled: false },
     },
     yaxis: {
+      title: axisTitle('จำนวนงาน', chartPalette.textSecondary),
       min: 0,
       forceNiceScale: true,
       tickAmount: 4,
@@ -100,15 +100,7 @@ export function WeeklyActivityChart({
         style: { colors: chartPalette.textSecondary, fontSize: '11px' },
       },
     },
-    legend: {
-      show: true,
-      position: 'top',
-      horizontalAlign: 'right',
-      fontSize: '12px',
-      labels: { colors: chartPalette.textSecondary },
-      markers: { size: 6, shape: 'circle' },
-      itemMargin: { horizontal: 12 },
-    },
+    legend: { show: false },
     tooltip: {
       theme: chartPalette.mode,
       shared: true,
@@ -119,7 +111,7 @@ export function WeeklyActivityChart({
   }), [chartPalette, data, theme.typography.fontFamily]);
 
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box sx={{ width: '100%', flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
       <ApexChart
         type="area"
         options={options}
@@ -130,6 +122,10 @@ export function WeeklyActivityChart({
         height={height}
         width="100%"
       />
+      <ChartLegend items={[
+        { label: 'ส่งแล้ว', color: chartPalette.status.done },
+        { label: 'เริ่มทำ', color: chartPalette.status.active },
+      ]} />
     </Box>
   );
 }
@@ -202,7 +198,7 @@ export function TaskStatusDonut({
   }), [centerValue, chartPalette, segments, theme.typography.fontFamily]);
 
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box sx={{ width: '100%', flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
       <ApexChart
         type="donut"
         options={options}
@@ -220,15 +216,19 @@ export interface CourseProgressDatum {
   color: string;
 }
 
+/** `data` = เฉพาะหน้าปัจจุบันจาก API, `footer` = แถบเปลี่ยนหน้า */
 export function CourseProgressChart({
   data,
-  height = 320,
+  height,
+  footer,
 }: {
   data: CourseProgressDatum[];
   height?: number;
+  footer?: React.ReactNode;
 }) {
   const theme = useTheme();
   const chartPalette = useChartPalette();
+  const chartHeight = height ?? Math.max(data.length, 3) * 44 + 100;
 
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { ...sharedChart(theme.typography.fontFamily), type: 'bar' },
@@ -251,16 +251,28 @@ export function CourseProgressChart({
       style: { colors: [chartPalette.textPrimary], fontSize: '11px', fontWeight: 600 },
       background: { enabled: false },
     },
-    grid: { show: false, padding: { left: 8, right: 28, top: -12, bottom: -12 } },
+    grid: {
+      borderColor: chartPalette.grid,
+      strokeDashArray: 5,
+      xaxis: { lines: { show: true } },
+      yaxis: { lines: { show: false } },
+      padding: { left: 8, right: 28, top: -8, bottom: 0 },
+    },
     xaxis: {
+      title: axisTitle('ความคืบหน้า (%)', chartPalette.textSecondary),
       categories: data.map((item) => item.label),
       min: 0,
       max: 100,
-      labels: { show: false },
+      tickAmount: 4,
+      labels: {
+        formatter: (value) => `${Math.round(Number(value))}%`,
+        style: { colors: chartPalette.textSecondary, fontSize: '11px' },
+      },
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
     yaxis: {
+      title: axisTitle('รายวิชา', chartPalette.textSecondary),
       labels: {
         maxWidth: 90,
         style: { colors: chartPalette.textPrimary, fontSize: '12px', fontWeight: 600 },
@@ -273,14 +285,20 @@ export function CourseProgressChart({
   }), [chartPalette, data, theme.typography.fontFamily]);
 
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box sx={{ width: '100%', flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
       <ApexChart
         type="bar"
         options={options}
         series={[{ name: 'ความคืบหน้า', data: data.map((item) => item.value) }]}
-        height={height}
+        height={chartHeight}
         width="100%"
       />
+      <ChartLegend items={[
+        { label: 'ตั้งแต่ 50% ขึ้นไป', color: chartPalette.status.done },
+        { label: 'ต่ำกว่า 50%', color: chartPalette.status.warning },
+        { label: 'ยังไม่มีงานเสร็จ', color: chartPalette.neutral },
+      ]} />
+      {footer}
     </Box>
   );
 }
@@ -291,19 +309,27 @@ export interface EvaluatorWorkloadDatum {
   inProgress: number;
 }
 
+/** `max` = งานค้างสูงสุดของทุกหน้า (จาก API) ให้สเกลแกน X เท่ากันทุกหน้า */
 export function EvaluatorWorkloadChart({
   data,
-  height = 320,
+  max,
+  height,
+  footer,
 }: {
   data: EvaluatorWorkloadDatum[];
+  max: number;
   height?: number;
+  footer?: React.ReactNode;
 }) {
   const theme = useTheme();
   const chartPalette = useChartPalette();
+  const chartHeight = height ?? Math.max(data.length, 3) * 44 + 100;
+  // แกน X ใช้ค่าสูงสุดของทุกหน้า เพื่อเทียบความยาวแท่งข้ามหน้าได้
+  const xMax = Math.max(4, Math.ceil(max / 4 + 0.25) * 4);
 
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { ...sharedChart(theme.typography.fontFamily), type: 'bar', stacked: true },
-    colors: [chartPalette.status.warning, chartPalette.status.active],
+    colors: [chartPalette.neutral, chartPalette.status.active],
     plotOptions: {
       bar: {
         horizontal: true,
@@ -320,45 +346,55 @@ export function EvaluatorWorkloadChart({
       dropShadow: { enabled: false },
     },
     stroke: { width: 2, colors: [chartPalette.paper] },
-    grid: { show: false, padding: { left: 8, right: 8, top: -10, bottom: -10 } },
+    grid: {
+      borderColor: chartPalette.grid,
+      strokeDashArray: 5,
+      xaxis: { lines: { show: true } },
+      yaxis: { lines: { show: false } },
+      padding: { left: 8, right: 16, top: -8, bottom: 0 },
+    },
     xaxis: {
+      title: axisTitle('จำนวนงาน', chartPalette.textSecondary),
       categories: data.map((item) => item.label),
       min: 0,
-      labels: { show: false },
+      max: xMax,
+      tickAmount: 4,
+      labels: {
+        formatter: (value) => String(Math.round(Number(value))),
+        style: { colors: chartPalette.textSecondary, fontSize: '11px' },
+      },
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
     yaxis: {
+      title: axisTitle('ผู้ประเมิน', chartPalette.textSecondary),
       labels: {
         maxWidth: 150,
         style: { colors: chartPalette.textPrimary, fontSize: '11px', fontWeight: 600 },
       },
     },
-    legend: {
-      show: true,
-      position: 'top',
-      horizontalAlign: 'right',
-      fontSize: '12px',
-      labels: { colors: chartPalette.textSecondary },
-      markers: { size: 6, shape: 'circle' },
-      itemMargin: { horizontal: 10 },
-    },
+    legend: { show: false },
     tooltip: { theme: chartPalette.mode, y: { formatter: (value) => `${value} งาน` } },
     theme: { mode: chartPalette.mode },
-  }), [chartPalette, data, theme.typography.fontFamily]);
+  }), [chartPalette, data, theme.typography.fontFamily, xMax]);
 
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box sx={{ width: '100%', flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
       <ApexChart
         type="bar"
         options={options}
         series={[
           { name: 'ยังไม่เริ่ม', data: data.map((item) => item.waiting) },
-          { name: 'กำลังทำ', data: data.map((item) => item.inProgress) },
+          { name: 'กำลังประเมิน', data: data.map((item) => item.inProgress) },
         ]}
-        height={height}
+        height={chartHeight}
         width="100%"
       />
+      <ChartLegend items={[
+        { label: 'ยังไม่เริ่ม', color: chartPalette.neutral },
+        { label: 'กำลังประเมิน', color: chartPalette.status.active },
+      ]} />
+      {footer}
     </Box>
   );
 }
@@ -370,15 +406,43 @@ export interface AssignmentTimelineDatum {
   color: string;
 }
 
+const thaiDayMonth = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short' });
+const thaiMonthYear = new Intl.DateTimeFormat('th-TH', { month: 'short', year: '2-digit' });
+const thaiFullDate = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const TIMELINE_ROW = 34;
+
+/** `data` = งานในหน้าปัจจุบัน; `rangeStart`/`rangeEnd` = ช่วงวันที่ของทุกหน้า (จาก API) ให้แกน X เดียวกันทุกหน้า */
 export function AssignmentTimelineChart({
-  data,
-  height = 330,
+  data: visible,
+  now,
+  rangeStart,
+  rangeEnd,
+  legend,
+  footer,
 }: {
   data: AssignmentTimelineDatum[];
-  height?: number;
+  now?: number;
+  rangeStart?: number;
+  rangeEnd?: number;
+  /** วางใต้กราฟ เหนือตัวเปลี่ยนหน้า */
+  legend?: React.ReactNode;
+  footer?: React.ReactNode;
 }) {
   const theme = useTheme();
   const chartPalette = useChartPalette();
+  const height = Math.max(visible.length, 3) * TIMELINE_ROW + 90;
+
+  const range = React.useMemo(() => {
+    const starts = [...visible.map((item) => item.start), ...(rangeStart ? [rangeStart] : [])];
+    const ends = [...visible.map((item) => item.end), ...(rangeEnd ? [rangeEnd] : [])];
+    if (now) { starts.push(now); ends.push(now); }
+    const min = Math.min(...starts);
+    const max = Math.max(...ends);
+    const pad = Math.max((max - min) * 0.03, 86_400_000);
+    return { min: min - pad, max: max + pad, long: max - min > 120 * 86_400_000 };
+  }, [visible, now, rangeStart, rangeEnd]);
 
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { ...sharedChart(theme.typography.fontFamily), type: 'rangeBar' },
@@ -392,48 +456,73 @@ export function AssignmentTimelineChart({
         rangeBarGroupRows: true,
       },
     },
-    colors: data.map((item) => item.color),
+    colors: visible.map((item) => item.color),
     dataLabels: { enabled: false },
     grid: {
       borderColor: chartPalette.grid,
       strokeDashArray: 5,
       xaxis: { lines: { show: true } },
       yaxis: { lines: { show: false } },
-      padding: { left: 4, right: 12, top: -8, bottom: -4 },
+      padding: { left: 4, right: 16, top: -8, bottom: -4 },
     },
+    annotations: now ? {
+      xaxis: [{
+        x: now,
+        borderColor: chartPalette.status.critical,
+        strokeDashArray: 4,
+        label: {
+          text: 'วันนี้',
+          orientation: 'horizontal',
+          borderColor: chartPalette.status.critical,
+          style: { background: chartPalette.status.critical, color: '#fff', fontSize: '10px', fontWeight: 600 },
+        },
+      }],
+    } : undefined,
     xaxis: {
+      title: axisTitle('วันที่', chartPalette.textSecondary),
       type: 'datetime',
+      min: range.min,
+      max: range.max,
+      tickAmount: 6,
       labels: {
         datetimeUTC: false,
-        format: 'dd MMM',
+        formatter: (value) => (range.long ? thaiMonthYear : thaiDayMonth).format(new Date(Number(value))),
         style: { colors: chartPalette.textSecondary, fontSize: '11px' },
       },
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
     yaxis: {
+      title: axisTitle('งานประเมิน', chartPalette.textSecondary),
       labels: {
-        maxWidth: 210,
-        style: { colors: chartPalette.textPrimary, fontSize: '11px', fontWeight: 600 },
+        maxWidth: 220,
+        style: { colors: chartPalette.textPrimary, fontSize: '12px', fontWeight: 600 },
       },
     },
     legend: { show: false },
     tooltip: {
       theme: chartPalette.mode,
-      x: { format: 'dd MMM yyyy' },
+      custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
+        const item = visible[dataPointIndex];
+        if (!item) return '';
+        return `<div style="padding:8px 10px;font-size:12px;max-width:280px">`
+          + `<div style="font-weight:600;margin-bottom:4px;white-space:normal">${escapeHtml(item.label)}</div>`
+          + `<div>${thaiFullDate.format(new Date(item.start))} ถึง ${thaiFullDate.format(new Date(item.end))}</div></div>`;
+      },
     },
     states: { active: { filter: { type: 'none' } } },
     theme: { mode: chartPalette.mode },
-  }), [chartPalette, data, theme.typography.fontFamily]);
+  }), [chartPalette, now, range, theme.typography.fontFamily, visible]);
 
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box sx={{ width: '100%', flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
       <ApexChart
+        key={visible.map((item) => item.label).join('|')}
         type="rangeBar"
         options={options}
         series={[{
           name: 'ช่วงประเมิน',
-          data: data.map((item) => ({
+          data: visible.map((item) => ({
             x: item.label,
             y: [item.start, item.end],
             fillColor: item.color,
@@ -442,6 +531,8 @@ export function AssignmentTimelineChart({
         height={height}
         width="100%"
       />
+      {legend}
+      {footer}
     </Box>
   );
 }

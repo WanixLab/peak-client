@@ -1,8 +1,9 @@
 'use client';
 
+import PageSkeleton from '@/components/common/PageSkeleton';
 import * as React from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Alert, Autocomplete, Box, CircularProgress, FormControl, FormHelperText, FormLabel, Stack, TextField } from '@mui/material';
+import { Alert, Autocomplete, FormControl, FormHelperText, FormLabel, Stack, TextField } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import GroupsIcon from '@mui/icons-material/Groups';
 import Button from '@/components/common/Button';
@@ -13,11 +14,20 @@ import * as groupService from '@/services/groupService';
 import * as userService from '@/services/userService';
 import GroupForm, { type GroupFormValues } from './GroupForm';
 import type { MemberCandidate } from './StudentMembersPicker';
-import { ALL_COURSES, useGroups } from './GroupsProvider';
-import { helperSx, labelSx } from './formKit';
+import { FormTestIdProvider, helperSx, labelSx, withInputTestId } from './formKit';
 import { alert } from '@/components/alert/AlertProvider';
 import { confirmLeave } from '@/utils/confirmLeave';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  ALL_COURSES,
+  fetchGroupableCourses,
+  selectGroupableCourses,
+  selectGroupableCoursesError,
+  selectGroupableCoursesStatus,
+  selectGroupSubjectId,
+  setGroupSubjectId,
+} from '@/redux/slices/groupSlice';
 
 const ROLE_CODES: GroupMemberRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
 const toRoleCode = (code: string): GroupMemberRoleCode =>
@@ -46,7 +56,15 @@ export default function GroupEditorPage() {
   const params = useParams<{ groupId?: string; subjectId?: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { courses, coursesLoaded, coursesError, subjectId, setSubjectId } = useGroups();
+  const dispatch = useAppDispatch();
+  const courses = useAppSelector(selectGroupableCourses);
+  const coursesStatus = useAppSelector(selectGroupableCoursesStatus);
+  const coursesError = useAppSelector(selectGroupableCoursesError);
+  const subjectId = useAppSelector(selectGroupSubjectId);
+  const coursesLoaded = coursesStatus === 'succeeded' || coursesStatus === 'failed';
+  React.useEffect(() => {
+    void dispatch(fetchGroupableCourses());
+  }, [dispatch]);
   const initialCourseId = decodeURIComponent(params.subjectId ?? searchParams.get('course') ?? (subjectId === ALL_COURSES ? '' : subjectId));
   const groupId = params.groupId ? decodeURIComponent(params.groupId) : undefined;
   const [pickedCourseId, setPickedCourseId] = React.useState<string>();
@@ -75,7 +93,7 @@ export default function GroupEditorPage() {
   }, [initialCourseId, groupId]);
 
   const back = () => {
-    if (subject) setSubjectId(subject.id);
+    if (subject) dispatch(setGroupSubjectId(subject.id));
     router.push('/academic-data/groups');
   };
   const leave = async () => { if (await confirmLeave()) back(); };
@@ -116,7 +134,7 @@ export default function GroupEditorPage() {
   };
 
   if (!coursesLoaded || (!loaded && !coursesError)) {
-    return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
+    return <PageSkeleton variant="form" />;
   }
 
   const error = coursesError ?? loadError;
@@ -135,18 +153,19 @@ export default function GroupEditorPage() {
         clearText="ล้างรายวิชา"
         openText="เลือกรายวิชา"
         closeText="ปิด"
-        renderInput={(inputParams) => <TextField {...inputParams} placeholder="ค้นหาด้วยรหัสวิชาหรือชื่อรายวิชา" />}
+        renderInput={(inputParams) => <TextField {...withInputTestId(inputParams, 'group-form-course-input')} placeholder="ค้นหาด้วยรหัสวิชาหรือชื่อรายวิชา" />}
       />
       <FormHelperText sx={helperSx}>เลือกสมาชิกได้จากผู้ใช้ทุกคนในระบบ — 1 คนอยู่ได้หลายกลุ่ม</FormHelperText>
     </FormControl>
   );
   return (
-    <Stack spacing={2.5}>
+    <FormTestIdProvider value="group-form">
+    <Stack spacing={2.5} data-testid="group-form">
       <PageHeader title={groupId ? 'แก้ไขกลุ่ม' : 'เพิ่มกลุ่มใหม่'} icon={GroupsIcon}
         eyebrow="ข้อมูลวิชาการ"
         description="ตั้งชื่อกลุ่ม เลือกสมาชิก และกำหนดบทบาทสำหรับการทำงานร่วมกัน"
         actions={
-          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave}>กลับหน้ารายการ</Button>
+          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave} data-testid="group-form-back-button">กลับหน้ารายการ</Button>
         } />
       {error ? <Alert severity="error">{error}</Alert> : missing ? <Alert severity="warning">ไม่พบกลุ่มหรือรายวิชาที่ต้องการ</Alert> : (
         <GroupForm key={group?.id ?? subject?.id ?? 'new'}
@@ -165,5 +184,6 @@ export default function GroupEditorPage() {
           } : undefined} />
       )}
     </Stack>
+    </FormTestIdProvider>
   );
 }

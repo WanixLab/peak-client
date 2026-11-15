@@ -2,9 +2,11 @@
 
 import * as React from 'react';
 import { Box } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+
 import type { ApexOptions } from 'apexcharts';
 import ApexChart from './ApexChart';
+import { axisTitle } from './axisTitle';
+import { useChartPalette } from './DashboardApexCharts';
 
 export interface TrendPoint {
   label: string;
@@ -21,18 +23,24 @@ export default function TrendLineChart({
   min = 0,
   max = 100,
   height = 260,
+  xTitle,
+  yTitle,
 }: {
+  /** Axis titles — what each axis measures. */
+  xTitle?: string;
+  yTitle?: string;
   points: TrendPoint[];
   color: string;
   min?: number;
   max?: number;
   height?: number;
 }) {
-  const theme = useTheme();
+  const chart = useChartPalette();
 
   const options = React.useMemo<ApexOptions>(
     () => ({
       chart: {
+        fontFamily: 'inherit',
         type: 'area',
         background: 'transparent',
         toolbar: { show: false },
@@ -54,30 +62,32 @@ export default function TrendLineChart({
       markers: {
         size: 4,
         colors: [color],
-        strokeColors: theme.palette.background.paper,
+        strokeColors: chart.paper,
         strokeWidth: 2,
         hover: { size: 6 },
       },
-      grid: { borderColor: theme.palette.divider, strokeDashArray: 4 },
+      grid: { borderColor: chart.grid, strokeDashArray: 4 },
       xaxis: {
+        ...(xTitle ? { title: axisTitle(xTitle, chart.textSecondary) } : {}),
         categories: points.map((p) => p.label),
-        labels: { style: { colors: theme.palette.text.secondary } },
+        labels: { style: { colors: chart.textSecondary } },
         axisBorder: { show: false },
         axisTicks: { show: false },
       },
       yaxis: {
+        ...(yTitle ? { title: axisTitle(yTitle, chart.textSecondary) } : {}),
         min,
         max,
         labels: {
           formatter: (v) => String(Math.round(v)),
-          style: { colors: theme.palette.text.secondary },
+          style: { colors: chart.textSecondary },
         },
       },
       legend: { show: false },
-      tooltip: { theme: theme.palette.mode },
-      theme: { mode: theme.palette.mode },
+      tooltip: { theme: chart.mode },
+      theme: { mode: chart.mode },
     }),
-    [points, color, min, max, theme.palette.mode, theme.palette.text, theme.palette.divider, theme.palette.background.paper],
+    [points, color, min, max, chart, xTitle, yTitle],
   );
 
   return (

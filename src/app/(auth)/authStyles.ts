@@ -10,7 +10,7 @@ import type { SystemStyleObject } from '@mui/system';
  * every nested element — inputs, links, helper text — just reads a variable and
  * both schemes share a single set of style rules.
  *
- * Accent colours come from `src/config/theme.config.json`: primary #6D28D9 in
+ * Accent colours come from `src/config/theme/theme.config.json`: primary #6D28D9 in
  * light, lightened to #c4b5fd in dark so it stays readable on the dark glass.
  */
 export const glassCard = (theme: Theme): SystemStyleObject<Theme> => {

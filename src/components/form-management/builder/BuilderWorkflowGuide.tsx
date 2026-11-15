@@ -126,6 +126,7 @@ export default function BuilderWorkflowGuide({
             <ButtonBase
               onClick={() => setShowTips((open) => !open)}
               aria-expanded={showTips}
+              data-testid="builder-guide-tips-toggle"
               sx={{
                 gap: 0.75, px: 1.25, py: 0.75, borderRadius: 1.25, typography: "body2", fontWeight: 600,
                 color: "#a16207", bgcolor: alpha(ACCENT.amber, showTips ? 0.16 : 0.1),

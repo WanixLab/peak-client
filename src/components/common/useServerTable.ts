@@ -23,10 +23,19 @@ export interface ServerTablePage<T> {
  *
  * Spread `gridProps` onto `DataTable`.
  */
+/**
+ * Optional store for responses (e.g. in redux) — a request already answered once
+ * shows its last result at once while the fresh one loads in the background.
+ */
+export interface ServerTableCache<R> {
+  read: (key: string) => R | undefined;
+  write: (key: string, result: R) => void;
+}
+
 export function useServerTable<R extends ServerTablePage<unknown>>(
   fetchPage: (query: ServerTableQuery) => Promise<R>,
   filters: unknown,
-  { pageSize = 10, defaultSort = [] as GridSortModel } = {},
+  { pageSize = 10, defaultSort = [] as GridSortModel, cache }: { pageSize?: number; defaultSort?: GridSortModel; cache?: ServerTableCache<R> } = {},
 ) {
   type Row = R['items'][number];
   const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize });
@@ -34,8 +43,10 @@ export function useServerTable<R extends ServerTablePage<unknown>>(
   const [loaded, setLoaded] = React.useState<{ key: string; result: R | null; error: string } | null>(null);
   const [reloadKey, setReloadKey] = React.useState(0);
   const fetchRef = React.useRef(fetchPage);
+  const cacheRef = React.useRef(cache);
   React.useEffect(() => {
     fetchRef.current = fetchPage;
+    cacheRef.current = cache;
   });
 
   // ตัวกรองเปลี่ยน → กลับไปหน้าแรก (ปรับ state ระหว่าง render ตามแบบ "previous value")
@@ -47,7 +58,9 @@ export function useServerTable<R extends ServerTablePage<unknown>>(
   }
 
   const sort = sortModel[0]?.sort ? sortModel[0] : undefined;
-  const requestKey = JSON.stringify([pagination.page, pagination.pageSize, sort?.field, sort?.sort, filterKey, reloadKey]);
+  const cacheKey = JSON.stringify([pagination.page, pagination.pageSize, sort?.field, sort?.sort, filterKey]);
+  const requestKey = JSON.stringify([cacheKey, reloadKey]);
+  const cached = cache?.read(cacheKey);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -59,7 +72,9 @@ export function useServerTable<R extends ServerTablePage<unknown>>(
         sort_dir: sort?.sort ?? undefined,
       })
       .then((result) => {
-        if (!cancelled) setLoaded({ key: requestKey, result, error: '' });
+        if (cancelled) return;
+        setLoaded({ key: requestKey, result, error: '' });
+        cacheRef.current?.write(cacheKey, result);
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -78,8 +93,10 @@ export function useServerTable<R extends ServerTablePage<unknown>>(
   }, [requestKey]);
 
   const reload = React.useCallback(() => setReloadKey((key) => key + 1), []);
-  const result = loaded?.result ?? null;
-  const loading = loaded?.key !== requestKey;
+  const fresh = loaded?.key === requestKey;
+  // not answered yet → the cached answer of the same request (if any), else the previous page
+  const result = (fresh ? loaded.result : cached ?? loaded?.result) ?? null;
+  const loading = !fresh && !cached;
   const rows = (result?.items ?? []) as Row[];
 
   return {
@@ -88,7 +105,7 @@ export function useServerTable<R extends ServerTablePage<unknown>>(
     total: result?.total_count ?? 0,
     loading,
     /** true only before the first response arrives — show PageSkeleton then */
-    initialLoading: loaded === null,
+    initialLoading: loaded === null && !cached,
     error: loaded?.error ?? '',
     reload,
     pagination,

@@ -19,6 +19,11 @@ import { alpha } from '@mui/material/styles';
 export interface DataTableProps<R extends GridValidRowModel> extends DataGridProps<R> {
   /** Empty-state text — Thai, and specific to what the list holds. */
   noRowsLabel: string;
+  /**
+   * `data-testid` on the grid root for Playwright. (A plain `data-testid`
+   * prop is dropped — DataGrid only forwards `slotProps.root` to the DOM.)
+   */
+  testId?: string;
 }
 
 export default function DataTable<R extends GridValidRowModel>({
@@ -30,6 +35,7 @@ export default function DataTable<R extends GridValidRowModel>({
   initialState,
   slotProps,
   localeText,
+  testId,
   ...props
 }: DataTableProps<R>) {
   return (
@@ -45,6 +51,7 @@ export default function DataTable<R extends GridValidRowModel>({
       localeText={{ ...thaiGridLocaleText, noRowsLabel, paginationRowsPerPage: 'แถวต่อหน้า:', ...localeText }}
       slotProps={{
         ...slotProps,
+        root: { ...slotProps?.root, ...(testId ? { 'data-testid': testId } : {}) },
         pagination: {
           showFirstButton: true,
           showLastButton: true,

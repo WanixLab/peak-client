@@ -11,9 +11,12 @@ export type ViewMode = 'card' | 'list';
 export default function ViewModeToggle({
   value,
   onChange,
+  testId,
 }: {
   value: ViewMode;
   onChange: (value: ViewMode) => void;
+  /** `data-testid` prefix for Playwright: buttons get `<testId>-card-button` / `<testId>-list-button`. */
+  testId?: string;
 }) {
   return (
     <ToggleButtonGroup
@@ -49,12 +52,12 @@ export default function ViewModeToggle({
       })}
     >
       <Tooltip title="แสดงแบบการ์ด">
-        <ToggleButton value="card" aria-label="แสดงแบบการ์ด">
+        <ToggleButton value="card" aria-label="แสดงแบบการ์ด" data-testid={testId ? `${testId}-card-button` : undefined}>
           <GridViewRoundedIcon fontSize="small" />
         </ToggleButton>
       </Tooltip>
       <Tooltip title="แสดงแบบรายการ">
-        <ToggleButton value="list" aria-label="แสดงแบบรายการ">
+        <ToggleButton value="list" aria-label="แสดงแบบรายการ" data-testid={testId ? `${testId}-list-button` : undefined}>
           <ViewListRoundedIcon fontSize="small" />
         </ToggleButton>
       </Tooltip>

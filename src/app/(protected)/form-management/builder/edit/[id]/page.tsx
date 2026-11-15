@@ -196,6 +196,7 @@ export default function EditFormBuilderPage() {
     return (
       <Stack spacing={2.5}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description="หน้านี้ใช้สำหรับแก้ไขโครงสร้างแบบฟอร์ม"
@@ -207,6 +208,7 @@ export default function EditFormBuilderPage() {
             <Button
               variant="ghost"
               color={ACCENT.amber}
+              data-testid="builder-edit-forbidden-back-button"
               onClick={() => router.replace("/form-management/forms")}
             >
               กลับหน้ารายการ
@@ -229,6 +231,7 @@ export default function EditFormBuilderPage() {
     return (
       <Stack spacing={2}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
@@ -241,6 +244,7 @@ export default function EditFormBuilderPage() {
               <Button
                 variant="ghost"
                 color={ACCENT.red}
+                data-testid="builder-edit-error-back-button"
                 onClick={() => router.replace(backHref)}
               >
                 กลับหน้ารายละเอียด
@@ -249,6 +253,7 @@ export default function EditFormBuilderPage() {
               <Button
                 variant="ghost"
                 color={ACCENT.red}
+                data-testid="builder-edit-retry-button"
                 onClick={() => dispatch(fetchFormBuilderLookups())}
               >
                 ลองใหม่
@@ -274,11 +279,12 @@ export default function EditFormBuilderPage() {
       />
       <Stack spacing={2.5}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description={
             source
-              ? `กำลังแก้ไข v${source.version.version_no} · ฉบับร่างที่ยังไม่เผยแพร่`
+              ? `กำลังแก้ไข v${source.version.version_no} ฉบับร่างที่ยังไม่เผยแพร่`
               : "ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
           }
           icon={DynamicFormOutlinedIcon}
@@ -288,6 +294,7 @@ export default function EditFormBuilderPage() {
                 variant="soft"
                 color="#ffffff"
                 startIcon={ArrowBackIcon}
+                data-testid="builder-edit-back-button"
                 onClick={() => void navigateAway(backHref)}
                 disabled={saving}
               >
@@ -297,6 +304,7 @@ export default function EditFormBuilderPage() {
                 variant="outlined"
                 color="#ffffff"
                 startIcon={VisibilityOutlinedIcon}
+                data-testid="builder-edit-preview-button"
                 onClick={openPreview}
                 disabled={!stats.fieldCount}
               >
@@ -306,6 +314,7 @@ export default function EditFormBuilderPage() {
                 variant="solid"
                 color={ACCENT.green}
                 startIcon={SaveOutlinedIcon}
+                data-testid="builder-edit-save-button"
                 onClick={save}
                 loading={saving}
               >
