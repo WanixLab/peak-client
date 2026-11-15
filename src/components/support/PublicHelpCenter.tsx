@@ -134,7 +134,7 @@ export default function PublicHelpCenter() {
                 }}
               />
               <Box>
-                <Typography variant="h2" sx={{ fontWeight: 700, maxWidth: 760 }}>
+                <Typography variant="h2" data-testid="help-title" sx={{ fontWeight: 700, maxWidth: 760 }}>
                   เข้าสู่ระบบไม่ได้? เราพร้อมช่วยคุณ
                 </Typography>
                 <Typography sx={{ mt: 1.25, color: 'rgba(255,255,255,.82)', maxWidth: 720 }}>
@@ -193,6 +193,7 @@ export default function PublicHelpCenter() {
                   </Stack>
                   <Button
                     variant="contained"
+                    data-testid="help-contact-button"
                     onClick={scrollToContact}
                     sx={{ bgcolor: '#fff', color: 'primary.main', '&:hover': { bgcolor: 'rgba(255,255,255,.9)' } }}
                   >

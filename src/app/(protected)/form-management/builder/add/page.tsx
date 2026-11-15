@@ -131,6 +131,7 @@ export default function AddFormBuilderPage() {
     return (
       <Stack spacing={2.5}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title="สร้างแบบฟอร์ม"
           description="หน้านี้ใช้สำหรับสร้างโครงสร้างแบบฟอร์ม"
@@ -165,6 +166,7 @@ export default function AddFormBuilderPage() {
     return (
       <Stack spacing={2}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title={`สร้าง${noun}`}
           description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
@@ -201,6 +203,7 @@ export default function AddFormBuilderPage() {
       />
       <Stack spacing={2.5}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title={`สร้าง${noun}`}
           description={

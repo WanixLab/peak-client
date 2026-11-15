@@ -137,7 +137,7 @@ export default function UserForm({
               onChange={(event) => update('name', event.target.value)}
               onBlur={() => setTouched(true)}
             />
-            <FormHelperText sx={helperSx}>
+            <FormHelperText sx={helperSx} data-testid={`${testId}-name-helper`}>
               {touched && !value.name.trim()
                 ? 'กรุณาระบุชื่อ-นามสกุล'
                 : 'ชื่อที่จะแสดงในระบบ'}
@@ -155,7 +155,7 @@ export default function UserForm({
                 onChange={(event) => update('email', event.target.value)}
                 onBlur={() => setTouched(true)}
               />
-              <FormHelperText sx={helperSx}>
+              <FormHelperText sx={helperSx} data-testid={`${testId}-email-helper`}>
                 {touched && !isEmail(value.email)
                   ? 'กรุณาระบุอีเมลที่ถูกต้อง'
                   : 'ใช้สำหรับติดต่อและเข้าสู่ระบบ'}
@@ -171,7 +171,7 @@ export default function UserForm({
                 onChange={(event) => update('username', event.target.value)}
                 onBlur={() => setTouched(true)}
               />
-              <FormHelperText sx={helperSx}>
+              <FormHelperText sx={helperSx} data-testid={`${testId}-username-helper`}>
                 {touched && !value.username.trim()
                   ? 'กรุณาระบุชื่อผู้ใช้'
                   : 'ชื่อสำหรับเข้าสู่ระบบ'}
@@ -196,7 +196,7 @@ export default function UserForm({
                 onChange={(event) => update('password', event.target.value)}
                 onBlur={() => setTouched(true)}
               />
-              <FormHelperText sx={helperSx}>
+              <FormHelperText sx={helperSx} data-testid={`${testId}-password-helper`}>
                 {touched && value.password.length < 8
                   ? 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'
                   : 'ผู้ใช้งานจะถูกขอให้เปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบ'}

@@ -29,6 +29,8 @@ export interface PageHeaderProps {
   actionsSurface?: 'glass' | 'none';
   /** ให้กลุ่มปุ่มชิดขวาและขึ้นบรรทัดใหม่เมื่อพื้นที่ไม่พอ */
   wrapActions?: boolean;
+  /** `data-testid` prefix for Playwright: title `<testId>-title`, description `<testId>-description`. */
+  testId?: string;
 }
 
 /**
@@ -48,6 +50,7 @@ export default function PageHeader({
   compact = false,
   actionsSurface = 'glass',
   wrapActions = false,
+  testId,
 }: PageHeaderProps) {
   const content = (
     <Stack
@@ -96,6 +99,7 @@ export default function PageHeader({
           )}
           <Typography
             variant={compact ? 'h5' : 'h4'}
+            data-testid={testId ? `${testId}-title` : undefined}
             sx={{
               fontWeight: HEADER.titleWeight,
               letterSpacing: '-0.02em',
@@ -111,6 +115,7 @@ export default function PageHeader({
           {description && (
             <Typography
               variant={compact ? 'body2' : 'body1'}
+              data-testid={testId ? `${testId}-description` : undefined}
               sx={{
                 mt: 0.5,
                 maxWidth: 760,

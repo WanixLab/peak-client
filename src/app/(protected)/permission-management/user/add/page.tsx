@@ -115,6 +115,7 @@ export default function AddUserPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
+        testId="user-form-header"
         title="เพิ่มผู้ใช้งาน"
         description="กำหนดข้อมูลบัญชี ประเภทผู้ใช้งาน และสถานะ"
         actions={

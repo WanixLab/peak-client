@@ -556,6 +556,7 @@ export default function FormDetailPage() {
     return (
       <Stack spacing={2.5}>
         <PageHeader
+          testId="form-detail-header"
           title="ไม่พบแบบฟอร์ม"
           description="ไม่สามารถเปิดรายละเอียดแบบฟอร์มรายการนี้ได้"
           variant="plain"
@@ -668,6 +669,7 @@ export default function FormDetailPage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader
+        testId="form-detail-header"
         eyebrow="รายละเอียดแบบฟอร์ม"
         compact
         title={form.name}

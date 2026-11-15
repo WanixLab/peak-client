@@ -55,7 +55,7 @@ export default function GroupInfoSection({
             inputProps={{ 'data-testid': 'group-form-name-input' }}
             autoFocus
           />
-          <FormHelperText sx={helperSx}>
+          <FormHelperText sx={helperSx} data-testid="group-form-name-helper">
             {errors.name?.message ?? 'ชื่อที่จะแสดงในรายการกลุ่มสิทธิ์'}
           </FormHelperText>
         </FormControl>

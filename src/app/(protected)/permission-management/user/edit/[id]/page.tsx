@@ -123,7 +123,7 @@ export default function EditUserPage() {
   if (loadError || !user) {
     return (
       <Stack spacing={3}>
-        <PageHeader title="แก้ไขผู้ใช้งาน" />
+        <PageHeader testId="user-form-header" title="แก้ไขผู้ใช้งาน" />
         <Alert severity="error">{loadError ?? 'ไม่พบผู้ใช้งานที่ต้องการแก้ไข'}</Alert>
         <Box>
           <Button
@@ -142,6 +142,7 @@ export default function EditUserPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
+        testId="user-form-header"
         title="แก้ไขผู้ใช้งาน"
         description={user.name}
         actions={

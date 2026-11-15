@@ -196,6 +196,7 @@ export default function EditFormBuilderPage() {
     return (
       <Stack spacing={2.5}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description="หน้านี้ใช้สำหรับแก้ไขโครงสร้างแบบฟอร์ม"
@@ -230,6 +231,7 @@ export default function EditFormBuilderPage() {
     return (
       <Stack spacing={2}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
@@ -277,6 +279,7 @@ export default function EditFormBuilderPage() {
       />
       <Stack spacing={2.5}>
         <PageHeader
+          testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
           title="แก้ไขแบบฟอร์ม"
           description={

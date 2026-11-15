@@ -223,7 +223,7 @@ export default function GroupPermissionPage() {
         valueGetter: (_value, row) => row.summary.total_users,
         renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
-            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+            <Typography variant="body2" data-testid="group-permissions-row-members-count" sx={{ fontVariantNumeric: 'tabular-nums' }}>
               {params.row.summary.total_users}
             </Typography>
           </Stack>
@@ -238,7 +238,7 @@ export default function GroupPermissionPage() {
         valueGetter: (_value, row) => row.summary.total_menus,
         renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center', alignItems: 'center' }}>
-            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+            <Typography variant="body2" data-testid="group-permissions-row-menus-count" sx={{ fontVariantNumeric: 'tabular-nums' }}>
               {params.row.summary.total_menus}
             </Typography>
           </Stack>
@@ -256,6 +256,7 @@ export default function GroupPermissionPage() {
             <Chip
               size="sm"
               variant="plain"
+              testId="group-permissions-row-status-chip"
               color={statusColor(params.row.status.code)}
               icon={statusIcon(params.row.status.code)}
               label={params.row.status.name}
@@ -338,6 +339,7 @@ export default function GroupPermissionPage() {
     <>
       <Stack spacing={3}>
         <PageHeader
+          testId="group-permissions-header"
           eyebrow="สิทธิ์กลุ่มผู้ใช้"
           title="สิทธิ์กลุ่มผู้ใช้"
           icon={AdminPanelSettingsOutlinedIcon}
