@@ -19,7 +19,7 @@ export default function ThemeToggle() {
   // Until the scheme is known, render a disabled placeholder.
   if (!mode) {
     return (
-      <IconButton color="inherit" aria-label="เปลี่ยนธีม" disabled>
+      <IconButton color="inherit" aria-label="เปลี่ยนธีม" data-testid="theme-toggle-button" disabled>
         <DarkModeIcon />
       </IconButton>
     );
@@ -30,6 +30,7 @@ export default function ThemeToggle() {
       <IconButton
         color="inherit"
         aria-label={isDark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
+        data-testid="theme-toggle-button"
         onClick={() => setMode(isDark ? 'light' : 'dark')}
       >
         {isDark ? <LightModeIcon /> : <DarkModeIcon />}

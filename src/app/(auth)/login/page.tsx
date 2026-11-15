@@ -275,7 +275,7 @@ export default function LoginPage() {
               filter: 'drop-shadow(0 8px 22px rgba(109, 40, 217, 0.35))',
             }}
           />
-          <Typography variant="h5" sx={{ fontWeight: 700, color: 'var(--auth-card-text)' }}>
+          <Typography variant="h5" data-testid="login-title" sx={{ fontWeight: 700, color: 'var(--auth-card-text)' }}>
             ยินดีต้อนรับกลับ
           </Typography>
           <Typography variant="body2" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -289,6 +289,7 @@ export default function LoginPage() {
               <Alert
                 severity="error"
                 variant="outlined"
+                data-testid="login-error"
                 sx={(theme) => ({
                   borderRadius: 1.5,
                   color: 'var(--auth-card-danger)',
@@ -316,6 +317,7 @@ export default function LoginPage() {
               helperText={errors.identifier?.message}
               sx={fieldSx}
               slotProps={{
+                htmlInput: { 'data-testid': 'login-identifier-input' },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -335,6 +337,7 @@ export default function LoginPage() {
               helperText={errors.password?.message}
               sx={fieldSx}
               slotProps={{
+                htmlInput: { 'data-testid': 'login-password-input' },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -348,6 +351,7 @@ export default function LoginPage() {
                         edge="end"
                         size="small"
                         aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                        data-testid="login-toggle-password-button"
                         sx={{ color: 'var(--auth-card-muted)' }}
                       >
                         {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -364,6 +368,7 @@ export default function LoginPage() {
                 control={
                   <Checkbox
                     size="small"
+                    slotProps={{ input: { 'data-testid': 'login-remember-checkbox' } as React.InputHTMLAttributes<HTMLInputElement> }}
                     sx={{
                       color: 'var(--auth-card-muted)',
                       '&.Mui-checked': { color: 'var(--auth-card-accent)' },
@@ -380,6 +385,7 @@ export default function LoginPage() {
               <MuiLink
                 component={Link}
                 href="/help#login-help"
+                data-testid="login-forgot-password-link"
                 variant="body2"
                 underline="hover"
                 sx={{ color: 'var(--auth-card-accent)', fontWeight: 500 }}
@@ -390,6 +396,7 @@ export default function LoginPage() {
 
             <Button
               type="submit"
+              data-testid="login-submit-button"
               variant="contained"
               size="large"
               fullWidth
@@ -447,6 +454,7 @@ export default function LoginPage() {
           <MuiLink
             component={Link}
             href="/help"
+            data-testid="login-support-link"
             underline="hover"
             sx={{ color: 'var(--auth-card-accent)', fontWeight: 600 }}
           >
