@@ -10,16 +10,19 @@ export default function TagLabel({
   color = ACCENT.cyan,
   size = 'sm',
   maxWidth = 140,
+  testId,
 }: {
   name: string;
   color?: string;
   size?: 'sm' | 'md';
   maxWidth?: number | string;
+  testId?: string;
 }) {
   const height = size === 'md' ? 28 : 22;
   return (
     <Box
       component="span"
+      data-testid={testId}
       sx={{
         position: 'relative',
         display: 'inline-flex',
