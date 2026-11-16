@@ -1,28 +1,36 @@
 # ==============================================================================
-# docker-compose.dev.yml  (โหมดพัฒนา)
+# docker-compose.dev.yml  (DEV บน dekdee2)
 # ------------------------------------------------------------------------------
-# ไว้ทำอะไร : รัน dev server พร้อม hot reload โดย mount โค้ดจากเครื่องเข้าไป
-# ใช้ตอนไหน : ระหว่างพัฒนา อยากแก้โค้ดแล้วเห็นผลทันทีโดยไม่ต้อง build image
-# หมายเหตุ  : โหมดนี้ "ไม่ build" เป็น image ของแอป แต่รันโค้ดตรง ๆ บน node
-#             image เลยเป็น node:22-alpine (ตัว runtime) ไม่ใช่ wanix-client:*
-# คำสั่ง    : docker compose -f docker-compose.dev.yml up
+# ไว้ทำอะไร : environment DEV บน server กลาง ไว้ลองโค้ดล่าสุดก่อนขึ้น UAT
+# หมายเหตุ  : build เป็น image แบบเดียวกับ uat/prod (ไม่ใช้ next dev + hot reload)
+#             เพราะบน dekdee2 file watcher ของ Turbopack เปิดไฟล์จนเกินเพดาน
+#             (No file descriptors available) และต้อง npm ci ใหม่ทุกครั้งที่ start
+#             พัฒนาบนเครื่องตัวเองให้ใช้ `npm run dev` ตรง ๆ แทน
+# image     : wanix-client:dev   (host :9152, API :9153)
+# คำสั่ง    : docker compose -f docker-compose.dev.yml up -d --build
 # ==============================================================================
 name: wanix-client-dev   # แยก project ต่อ env ไม่งั้น up env หนึ่งจะทับ container ของอีก env
 services:
   app:
-    image: node:22-alpine
+    build:
+      context: .
+      target: runner
+      args:
+        NEXT_PUBLIC_APP_ENV: dev                       # เลือกชุดค่าใน app.setting.json
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}  # ว่าง = ใช้ค่าใน app.setting.json
+    image: wanix-client:dev
     container_name: wanix-client-dev
     # ใช้ bridge เดิมของ docker แทนการสร้าง network ใหม่ — address pool บน dekdee2 เต็ม
     network_mode: bridge
-    working_dir: /app
-    command: sh -c "npm ci && npm run dev"
     ports:
-      - "9152:3000"               # เข้าใช้งานที่ host :9152
+      - "9152:3000"             # เข้าใช้งานที่ host :9152
     environment:
-      NODE_ENV: development
-      NEXT_PUBLIC_APP_ENV: dev                       # เลือกชุดค่าใน app.setting.json
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}  # ว่าง = ใช้ค่าใน app.setting.json
-      WATCHPACK_POLLING: "true"   # ให้ file watcher ทำงานผ่าน volume บน Docker
-    volumes:
-      - .:/app                    # mount โค้ดจริงเข้าไป -> แก้แล้ว reload ทันที
-      - /app/node_modules         # กัน node_modules ในเครื่องทับของใน container
+      NODE_ENV: production
+      NEXT_PUBLIC_APP_ENV: dev
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
