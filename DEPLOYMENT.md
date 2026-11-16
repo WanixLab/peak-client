@@ -49,4 +49,4 @@ docker compose --env-file .env.production -f docker-compose.prod.yml up -d --bui
 | `docker-compose.uat.yml` | UAT/staging |
 | `docker-compose.prod.yml` | production บน dekdee2 |
 
-ทุกไฟล์ publish ที่ host `:9110` — uat กับ prod จึงรันพร้อมกันบนเครื่องเดียวไม่ได้
+พอร์ตแยกตาม env บน dekdee2 จึงรันพร้อมกันได้: PROD client `:9110` / server `:9111`, UAT client `:9150` / server `:9151`, DEV client `:9152` / server `:9153`

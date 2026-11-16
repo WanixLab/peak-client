@@ -96,8 +96,8 @@ npm run typecheck    # tsc --noEmit
 | -------------------------- | --------------------------------------------------- |
 | `Dockerfile`               | multi-stage build → minimal standalone runtime      |
 | `docker-compose.yml`       | production image on `:9110`                          |
-| `docker-compose.dev.yml`   | dev server with hot reload on `:9110`                |
-| `docker-compose.uat.yml`   | UAT/staging on `:9110`                               |
+| `docker-compose.dev.yml`   | dev server with hot reload on `:9152` (API `:9153`)  |
+| `docker-compose.uat.yml`   | UAT/staging on `:9150` (API `:9151`)                |
 | `docker-compose.prod.yml`  | production deploy on `:9110`                         |
 
-All compose files publish the client on host `:9110` and expect the API on host `:9111`.
+Prod uses client `:9110` / API `:9111`, UAT `:9150` / `:9151`, dev `:9152` / `:9153`.

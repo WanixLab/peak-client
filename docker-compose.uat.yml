@@ -3,23 +3,25 @@
 # ------------------------------------------------------------------------------
 # ไว้ทำอะไร : deploy ขึ้น environment UAT/staging ไว้ให้ทีม/ลูกค้าทดสอบ
 # ใช้ตอนไหน : ก่อนขึ้น production จริง อยากให้คนอื่นเข้ามาลองใช้บน server กลาง
-# image     : wanix-client:uat   (host :9110 — ชนกับ prod ถ้ารันพร้อมกันบนเครื่องเดียว)
+# image     : wanix-client:uat   (host :9150, API :9151)
 # คำสั่ง    : docker compose -f docker-compose.uat.yml up -d --build
 # ==============================================================================
+name: wanix-client-uat   # แยก project ต่อ env ไม่งั้น up env หนึ่งจะทับ container ของอีก env
 services:
   app:
     build:
       context: .
       target: runner
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:9111/api}
+        NEXT_PUBLIC_APP_ENV: uat                       # เลือกชุดค่าใน app.setting.json
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}  # ว่าง = ใช้ค่าใน app.setting.json
     image: wanix-client:uat
     container_name: wanix-client-uat
     ports:
-      - "9110:3000"             # เข้าใช้งานที่ host :9110
+      - "9150:3000"             # เข้าใช้งานที่ host :9150
     environment:
       NODE_ENV: production
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:9111/api}
+      NEXT_PUBLIC_APP_ENV: uat
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]

@@ -35,7 +35,7 @@ import AssignmentIcon from '@mui/icons-material/AssignmentOutlined';
 import SchoolIcon from '@mui/icons-material/SchoolOutlined';
 import LabelIcon from '@mui/icons-material/LabelOutlined';
 
-import appConfigJson from './app/app.config.json';
+import appSettingJson from '../../app.setting.json';
 import layoutConfigJson from './layout/layout.config.json';
 import themeConfigJson from './theme/theme.config.json';
 import componentsConfigJson from './components/components.config.json';
@@ -51,14 +51,42 @@ import evaluationTypesConfigJson from './domain/evaluationTypes.config.json';
  */
 
 // --- App config -----------------------------------------------------------
+// app.setting.json (repo root) holds app/api/auth/routes plus per-env
+// overrides under `environments`. NEXT_PUBLIC_APP_ENV picks the env at build
+// time; NEXT_PUBLIC_API_URL (if set) still wins for api.baseUrl.
+
+export const APP_ENVS = ['local', 'dev', 'uat', 'production'] as const;
+export type AppEnv = (typeof APP_ENVS)[number];
+
+const rawAppEnv = process.env.NEXT_PUBLIC_APP_ENV ?? '';
+const appEnv: AppEnv = (APP_ENVS as readonly string[]).includes(rawAppEnv)
+  ? (rawAppEnv as AppEnv)
+  : 'local';
+
+const { environments, app: appInfo, ...appBase } = appSettingJson;
+
+interface AppEnvOverride {
+  api?: Partial<typeof appBase.api>;
+  auth?: Partial<typeof appBase.auth>;
+  routes?: Partial<typeof appBase.routes>;
+}
+
+const envOverride: AppEnvOverride =
+  (environments as Record<string, AppEnvOverride>)[appEnv] ?? {};
 
 export const appConfig = {
-  ...appConfigJson,
+  ...appInfo,
+  env: appEnv,
   api: {
-    ...appConfigJson.api,
-    // Allow an env override while keeping the JSON value as the default.
-    baseUrl: process.env.NEXT_PUBLIC_API_URL ?? appConfigJson.api.baseUrl,
+    ...appBase.api,
+    ...envOverride.api,
+    baseUrl:
+      process.env.NEXT_PUBLIC_API_URL ||
+      envOverride.api?.baseUrl ||
+      appBase.api.baseUrl,
   },
+  auth: { ...appBase.auth, ...envOverride.auth },
+  routes: { ...appBase.routes, ...envOverride.routes },
 };
 
 export type AppConfig = typeof appConfig;
