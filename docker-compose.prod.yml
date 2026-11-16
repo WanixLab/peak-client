@@ -2,19 +2,22 @@
 # docker-compose.prod.yml  (production จริง)
 # ------------------------------------------------------------------------------
 # ไว้ทำอะไร : deploy ขึ้น server production จริง
-# ใช้ตอนไหน : ตอนขึ้นใช้งานจริง — restart: always และ "ต้อง" กำหนด
-#             NEXT_PUBLIC_API_URL เอง (ไม่มี fallback เพื่อกันลืมตั้งค่า)
+# ใช้ตอนไหน : ตอนขึ้นใช้งานจริง — restart: always
+#             API URL มาจาก app.setting.json > environments.production
+#             (ตั้ง NEXT_PUBLIC_API_URL ใน .env ถ้าต้องการทับ)
 # image     : wanix-client:prod
 # คำสั่ง    : docker compose --env-file .env.production \
 #               -f docker-compose.prod.yml up -d --build
 # ==============================================================================
+name: wanix-client-prod   # แยก project ต่อ env ไม่งั้น up env หนึ่งจะทับ container ของอีก env
 services:
   app:
     build:
       context: .
       target: runner
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}   # ฝังลง bundle ตอน build
+        NEXT_PUBLIC_APP_ENV: production                # เลือกชุดค่าใน app.setting.json
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}  # ว่าง = ใช้ค่าใน app.setting.json
     image: wanix-client:prod
     container_name: wanix-client-prod
     # ใช้ bridge เดิมของ docker แทนการสร้าง network ใหม่ — address pool บน dekdee2 เต็ม
@@ -23,7 +26,7 @@ services:
       - "9110:3000"             # เข้าใช้งานที่ host :9110
     environment:
       NODE_ENV: production
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}   # ไม่มี default -> ต้องตั้งเอง
+      NEXT_PUBLIC_APP_ENV: production
     restart: always
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
