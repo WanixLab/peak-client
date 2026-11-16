@@ -17,6 +17,8 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}  # ว่าง = ใช้ค่าใน app.setting.json
     image: wanix-client:uat
     container_name: wanix-client-uat
+    # ใช้ bridge เดิมของ docker แทนการสร้าง network ใหม่ — address pool บน dekdee2 เต็ม
+    network_mode: bridge
     ports:
       - "9150:3000"             # เข้าใช้งานที่ host :9150
     environment:

@@ -12,6 +12,8 @@ services:
   app:
     image: node:22-alpine
     container_name: wanix-client-dev
+    # ใช้ bridge เดิมของ docker แทนการสร้าง network ใหม่ — address pool บน dekdee2 เต็ม
+    network_mode: bridge
     working_dir: /app
     command: sh -c "npm ci && npm run dev"
     ports:

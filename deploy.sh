@@ -35,7 +35,12 @@ deploy_one() {
   [ -f "$env_file" ] && args=(--env-file "$env_file" "${args[@]}")
 
   echo "==> [$env] build + start (ใช้เวลา 2-5 นาที)"
-  docker compose "${args[@]}" up -d --build
+  # compose ล้ม (เช่นชื่อ container ชน, network เต็ม) ต้องหยุด env นี้ทันที
+  # ไม่งั้น health check ด้านล่างอาจไปเจอ container ตัวเก่าแล้วรายงานว่าผ่าน
+  if ! docker compose "${args[@]}" up -d --build --remove-orphans; then
+    echo "[$env] docker compose up ล้มเหลว" >&2
+    return 1
+  fi
 
   echo "==> [$env] รอหน้าเว็บตอบ"
   for i in $(seq 1 36); do
