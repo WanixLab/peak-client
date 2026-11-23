@@ -15,15 +15,18 @@ export default function WizardNotice({
   icon: Icon,
   title,
   children,
+  testId,
 }: {
+  /** `data-testid` for Playwright: the notice gets `<testId>`, its title `<testId>-title`. */
+  testId?: string;
   tone: NoticeTone;
   icon: IconType;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <Alert severity={tone} icon={<Icon fontSize="inherit" />} sx={{ alignItems: 'flex-start' }}>
-      <Typography variant="subtitle2" sx={{ color: 'inherit' }}>{title}</Typography>
+    <Alert severity={tone} icon={<Icon fontSize="inherit" />} sx={{ alignItems: 'flex-start' }} data-testid={testId}>
+      <Typography variant="subtitle2" sx={{ color: 'inherit' }} data-testid={testId ? `${testId}-title` : undefined}>{title}</Typography>
       <Typography component="div" variant="body2" sx={{ color: 'inherit' }}>{children}</Typography>
     </Alert>
   );

@@ -193,6 +193,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
         description="กรุณารอสักครู่ และอย่าปิดหรือออกจากหน้านี้"
       />
       <PageHeader
+        testId="evaluation-workspace"
         title={task.assignment.title}
         eyebrow={task.is_mine ? 'การประเมินของฉัน' : 'รายละเอียดการประเมิน'}
         icon={AssignmentTurnedInOutlinedIcon}
@@ -201,10 +202,10 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
           : readOnly
             ? 'ดูรายละเอียดแบบประเมินและคำตอบที่บันทึกไว้'
             : 'ให้คะแนนตามเกณฑ์ บันทึกร่างไว้ทำต่อได้ และกดส่งเมื่อตอบครบแล้ว'}
-        actions={<Button variant="solid" color="#ffffff" startIcon={ArrowBackRoundedIcon} onClick={goBack}>{backLabel}</Button>}
+        actions={<Button variant="solid" color="#ffffff" startIcon={ArrowBackRoundedIcon} onClick={goBack} data-testid="evaluation-workspace-back-button">{backLabel}</Button>}
       />
 
-      {(loadError || saveError) && <Alert severity="error">{saveError || loadError}</Alert>}
+      {(loadError || saveError) && <Alert severity="error" data-testid="evaluation-workspace-error">{saveError || loadError}</Alert>}
 
       {/* ระหว่างทำ: แค่เส้นความคืบหน้าบาง ๆ ติดด้านบน — ปุ่มบันทึก/ส่งอยู่ท้ายฟอร์ม */}
       {!locked && <Box sx={{ position: 'sticky', top: { xs: 64, md: 76 }, zIndex: 5, py: 0.75, bgcolor: 'background.default' }}>
@@ -226,13 +227,13 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
                 </Avatar>
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'ผู้รับการประเมิน'}</Typography>
-                  <Typography variant="h6" sx={{ lineHeight: 1.3, overflowWrap: 'anywhere' }}>{task.target.name}</Typography>
+                  <Typography variant="h6" sx={{ lineHeight: 1.3, overflowWrap: 'anywhere' }} data-testid="evaluation-workspace-target">{task.target.name}</Typography>
                   {task.target.code && <Typography variant="body2" color="text.secondary">{task.target.code}</Typography>}
                 </Box>
               </Stack>
               <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, flexShrink: 0 }}>
                 <Chip variant="plain" label={task.category} color={task.color} />
-                <Chip variant="plain" label={status[0]} color={status[1]} icon={status[2]} />
+                <Chip variant="plain" label={status[0]} color={status[1]} icon={status[2]} testId="evaluation-workspace-status" />
               </Stack>
             </Stack>
 
@@ -255,7 +256,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
             {note && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: { xs: 2.5, sm: 3 }, py: 1.75, borderTop: '1px solid', borderColor: 'divider', bgcolor: alpha(note.color, 0.05), justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
               <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
                 <note.icon sx={{ fontSize: 20, color: note.color, flexShrink: 0 }} />
-                <Typography variant="body2" sx={{ color: 'text.primary' }}>{note.text}</Typography>
+                <Typography variant="body2" sx={{ color: 'text.primary' }} data-testid="evaluation-workspace-note">{note.text}</Typography>
               </Stack>
               {note.action}
             </Stack>}
@@ -297,14 +298,14 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
           {!readOnly && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', px: 0.5 }}>
             <Typography variant="body2" color="text.secondary">คำถามที่มี * จำเป็นต้องตอบ ส่วนคำถามอื่นเว้นได้</Typography>
             <Stack direction="row" spacing={1}>
-              <Button variant="soft" color={ACCENT.violet} startIcon={SaveOutlinedIcon} loading={saving} onClick={() => void save(false)}>บันทึกร่าง</Button>
-              <Button variant="solid" color={ACCENT.green} startIcon={SendRoundedIcon} disabled={saving} onClick={requestSubmit}>ส่งการประเมิน</Button>
+              <Button variant="soft" color={ACCENT.violet} startIcon={SaveOutlinedIcon} loading={saving} onClick={() => void save(false)} data-testid="evaluation-workspace-save-draft-button">บันทึกร่าง</Button>
+              <Button variant="solid" color={ACCENT.green} startIcon={SendRoundedIcon} disabled={saving} onClick={requestSubmit} data-testid="evaluation-workspace-submit-button">ส่งการประเมิน</Button>
             </Stack>
           </Stack>}
         </Stack>
 
-      <Dialog open={confirmSubmit} onClose={() => setConfirmSubmit(false)} fullWidth maxWidth="xs" aria-labelledby="submit-evaluation-title">
-        <DialogTitle id="submit-evaluation-title">{unscored.length ? 'คุณยังให้คะแนนไม่ครบทุกข้อ' : 'พร้อมส่งการประเมินแล้ว?'}</DialogTitle>
+      <Dialog open={confirmSubmit} onClose={() => setConfirmSubmit(false)} fullWidth maxWidth="xs" aria-labelledby="submit-evaluation-title" data-testid="evaluation-submit-dialog">
+        <DialogTitle id="submit-evaluation-title" data-testid="evaluation-submit-dialog-title">{unscored.length ? 'คุณยังให้คะแนนไม่ครบทุกข้อ' : 'พร้อมส่งการประเมินแล้ว?'}</DialogTitle>
         <DialogContent><Stack spacing={2}>
           {unscored.length ? <Alert severity="warning">
             <Typography variant="body2" sx={{ mb: 0.75 }}>ยังไม่ได้ให้คะแนน {unscored.length} ข้อ — ถ้าส่งเลย ข้อเหล่านี้จะนับเป็น 0 คะแนน</Typography>
@@ -322,9 +323,9 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
         </Stack></DialogContent>
         <DialogActions sx={{ p: 2.5 }}>
           {unscored.length
-            ? <Button variant="soft" color={ACCENT.slate} disabled={saving} onClick={() => { setConfirmSubmit(false); jumpToSection(unscored[0].section); }}>กลับไปให้คะแนนให้ครบ</Button>
-            : <Button variant="soft" color={ACCENT.slate} disabled={saving} onClick={() => setConfirmSubmit(false)}>กลับไปตรวจสอบ</Button>}
-          <Button variant="solid" color={ACCENT.green} disabled={readOnly} loading={saving} onClick={() => void save(true)} startIcon={SendRoundedIcon}>{unscored.length ? 'ส่งเลย' : 'ยืนยันส่ง'}</Button>
+            ? <Button variant="soft" color={ACCENT.slate} disabled={saving} onClick={() => { setConfirmSubmit(false); jumpToSection(unscored[0].section); }} data-testid="evaluation-submit-dialog-back-button">กลับไปให้คะแนนให้ครบ</Button>
+            : <Button variant="soft" color={ACCENT.slate} disabled={saving} onClick={() => setConfirmSubmit(false)} data-testid="evaluation-submit-dialog-back-button">กลับไปตรวจสอบ</Button>}
+          <Button variant="solid" color={ACCENT.green} disabled={readOnly} loading={saving} onClick={() => void save(true)} startIcon={SendRoundedIcon} data-testid="evaluation-submit-dialog-confirm-button">{unscored.length ? 'ส่งเลย' : 'ยืนยันส่ง'}</Button>
         </DialogActions>
       </Dialog>
       <Dialog open={confirmResubmit} onClose={() => setConfirmResubmit(false)} fullWidth maxWidth="xs" aria-labelledby="resubmit-evaluation-title">
@@ -350,7 +351,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
         <DialogContent>กลับไปบันทึกร่างก่อนออก เพื่อเก็บคำตอบไว้ทำต่อ</DialogContent>
         <DialogActions sx={{ p: 2 }}><Button variant="solid" color={ACCENT.red} onClick={() => router.push(backPath)}>ออกโดยไม่บันทึก</Button><Button variant="solid" color={ACCENT.green} onClick={() => setConfirmLeave(false)}>กลับไปทำต่อ</Button></DialogActions>
       </Dialog>
-      <Snackbar open={Boolean(notice)} autoHideDuration={4000} onClose={() => setNotice('')} message={notice} />
+      <Snackbar open={Boolean(notice)} autoHideDuration={4000} onClose={() => setNotice('')} message={notice} data-testid="evaluation-workspace-notice" />
     </Stack>
   );
 }

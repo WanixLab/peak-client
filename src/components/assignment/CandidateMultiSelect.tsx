@@ -31,7 +31,10 @@ export default function CandidateMultiSelect({
   value,
   color,
   onChange,
+  testId,
 }: {
+  /** `data-testid` for Playwright: the input gets `<testId>-input`. */
+  testId?: string;
   label: string;
   helperText: string;
   placeholder: string;
@@ -67,6 +70,7 @@ export default function CandidateMultiSelect({
                 component="li"
                 key={key}
                 {...optionProps}
+                data-testid="select-option"
                 sx={{ display: 'flex', alignItems: 'center', gap: 1.25, py: 1 }}
               >
                 <Checkbox
@@ -92,6 +96,7 @@ export default function CandidateMultiSelect({
           renderInput={(params) => (
             <TextField
               {...params}
+              slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, ...(testId ? { 'data-testid': `${testId}-input` } : {}) } }}
               placeholder={value.length === 0 ? placeholder : undefined}
             />
           )}

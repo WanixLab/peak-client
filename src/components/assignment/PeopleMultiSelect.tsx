@@ -52,6 +52,7 @@ export default function PeopleMultiSelect({
                 component="li"
                 key={key}
                 {...optionProps}
+                data-testid="select-option"
                 sx={{ display: 'flex', alignItems: 'center', gap: 1.25, py: 1 }}
               >
                 <Checkbox
