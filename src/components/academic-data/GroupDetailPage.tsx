@@ -64,13 +64,13 @@ export default function GroupDetailPage() {
 
   if (!loaded) return <PageSkeleton variant="detail" />;
   if (loadError || !group) {
-    return <Stack spacing={2}><Alert severity="warning">{loadError ?? 'ไม่พบกลุ่ม'}</Alert><Button onClick={back} data-testid="group-detail-back-button">กลับหน้ารายการ</Button></Stack>;
+    return <Stack spacing={2}><Alert severity="warning" data-testid="group-detail-not-found-message">{loadError ?? 'ไม่พบกลุ่ม'}</Alert><Button onClick={back} data-testid="group-detail-back-button">กลับหน้ารายการ</Button></Stack>;
   }
 
   const members = [...group.members].sort((a, b) => ROLE_ORDER.indexOf(a.role.code as GroupRoleCode) - ROLE_ORDER.indexOf(b.role.code as GroupRoleCode));
 
   return <Stack spacing={2.5}>
-    <PageHeader title="รายละเอียดกลุ่ม" eyebrow="ข้อมูลวิชาการ" icon={GroupsIcon} gradientTo={ACCENT.violet} description="ข้อมูลกลุ่มและสมาชิก"
+    <PageHeader testId="group-detail" title="รายละเอียดกลุ่ม" eyebrow="ข้อมูลวิชาการ" icon={GroupsIcon} gradientTo={ACCENT.violet} description="ข้อมูลกลุ่มและสมาชิก"
       actions={<Stack direction="row" spacing={1}>
         <Button variant="soft" color="#ffffff" startIcon={BackIcon} onClick={back} data-testid="group-detail-back-button">กลับหน้ารายการ</Button>
         {canManage && <Button color="#ffffff" startIcon={EditIcon} data-testid="group-detail-edit-button"
@@ -83,11 +83,11 @@ export default function GroupDetailPage() {
             <GroupsIcon sx={{ fontSize: 40 }} />
           </Avatar>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6" sx={{ overflowWrap: 'anywhere' }}>{group.name}</Typography>
-            <Typography color="text.secondary" variant="body2">{group.course.code} {group.course.name}</Typography>
+            <Typography variant="h6" sx={{ overflowWrap: 'anywhere' }} data-testid="group-detail-name">{group.name}</Typography>
+            <Typography color="text.secondary" variant="body2" data-testid="group-detail-course">{group.course.code} {group.course.name}</Typography>
             <Stack direction="row" spacing={0.75} useFlexGap sx={{ mt: 0.75, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <Chip size="sm" variant="plain" label={`${group.members.length} คน`} color={ACCENT.violet} />
-              <Chip size="sm" variant="plain" label={group.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'} color={group.is_active ? ACCENT.green : ACCENT.gray} />
+              <Chip size="sm" variant="plain" label={`${group.members.length} คน`} color={ACCENT.violet} testId="group-detail-member-count" />
+              <Chip size="sm" variant="plain" testId="group-detail-status" label={group.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'} color={group.is_active ? ACCENT.green : ACCENT.gray} />
             </Stack>
           </Box>
         </Stack>
@@ -117,12 +117,12 @@ export default function GroupDetailPage() {
                   {memberName(m).slice(0, 1)}
                 </Avatar>
                 <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{memberName(m)}</Typography>
-                  <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap data-testid="group-detail-member-name">{memberName(m)}</Typography>
+                  <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }} data-testid="group-detail-member-position">
                     {memberCode(m)}{m.position ? `, ${m.position}` : ''}
                   </Typography>
                 </Box>
-                <Chip size="sm" color={color} label={roleLabel(m.role.code)} />
+                <Chip size="sm" color={color} label={roleLabel(m.role.code)} testId="group-detail-member-role" />
               </Stack>;
             })}
           </Stack>

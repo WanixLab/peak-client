@@ -34,7 +34,7 @@ const formatDateTime = (value: string | null | undefined) =>
 /** รายการ "หัวข้อ: ค่า" ในการ์ด — ค่าว่างแสดงเป็น — */
 function InfoList({ items }: { items: [string, React.ReactNode][] }) {
   return (
-    <Grid container spacing={2}>
+    <Grid container spacing={2} data-testid="student-detail-info">
       {items.map(([label, value]) => (
         <Grid key={label} size={{ xs: 12, sm: 6 }}>
           <Typography variant="caption" color="text.secondary">{label}</Typography>
@@ -89,14 +89,14 @@ export default function StudentDetailPage() {
 
   if (!loaded) return <PageSkeleton variant="detail" />;
   if (loadError || !student) {
-    return <Stack spacing={2}><Alert severity="warning">{loadError ?? 'ไม่พบนักศึกษา'}</Alert><Button onClick={back} data-testid="student-detail-back-button">กลับหน้ารายการ</Button></Stack>;
+    return <Stack spacing={2}><Alert severity="warning" data-testid="student-detail-not-found-message">{loadError ?? 'ไม่พบนักศึกษา'}</Alert><Button onClick={back} data-testid="student-detail-back-button">กลับหน้ารายการ</Button></Stack>;
   }
 
   const studentTypeColor = userTypeColor('STUDENT');
   const studentActive = student.status.code.toUpperCase() === 'ACTIVE';
 
   return <Stack spacing={2.5}>
-    <PageHeader title="รายละเอียดนักศึกษา" eyebrow="ข้อมูลวิชาการ" icon={PersonIcon} description="ข้อมูลนักศึกษา"
+    <PageHeader testId="student-detail" title="รายละเอียดนักศึกษา" eyebrow="ข้อมูลวิชาการ" icon={PersonIcon} description="ข้อมูลนักศึกษา"
       actions={<Stack direction="row" spacing={1}><Button variant="soft" color="#ffffff" startIcon={BackIcon} onClick={back} data-testid="student-detail-back-button">กลับหน้ารายการ</Button>{canManage && <Button color="#ffffff" startIcon={EditIcon} data-testid="student-detail-edit-button" onClick={() => router.push(`/academic-data/students/edit/${encodeURIComponent(student.id)}`)}>แก้ไขนักศึกษา</Button>}</Stack>} />
     <Grid container spacing={2.5}>
       <Grid size={{ xs: 12, lg: 4 }}><Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
@@ -118,12 +118,12 @@ export default function StudentDetailPage() {
             {student.name.slice(0, 1)}
           </Avatar>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6">{student.name}</Typography>
-            <Typography color="text.secondary" variant="body2">รหัสนักศึกษา {student.student_code}</Typography>
+            <Typography variant="h6" data-testid="student-detail-name">{student.name}</Typography>
+            <Typography color="text.secondary" variant="body2" data-testid="student-detail-code">รหัสนักศึกษา {student.student_code}</Typography>
             <Stack direction="row" spacing={0.75} useFlexGap sx={{ mt: 0.75, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
               <Chip size="sm" variant="plain" label="นักศึกษา" color={studentTypeColor} />
-              <Chip size="sm" variant="plain" label={`เข้าศึกษาปี ${toBeYear(student.admission_year)}`} color={ACCENT.violet} />
-              <Chip size="sm" variant="plain" label={student.status.name} color={studentActive ? ACCENT.green : ACCENT.gray} />
+              <Chip size="sm" variant="plain" label={`เข้าศึกษาปี ${toBeYear(student.admission_year)}`} color={ACCENT.violet} testId="student-detail-admission-year" />
+              <Chip size="sm" variant="plain" testId="student-detail-status" label={student.status.name} color={studentActive ? ACCENT.green : ACCENT.gray} />
             </Stack>
           </Box>
         </Stack>
@@ -154,15 +154,15 @@ export default function StudentDetailPage() {
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
             <GroupsIcon sx={{ color: ACCENT.violet }} />
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>กลุ่มเรียน / ทีม</Typography>
-            <Chip size="sm" label={`${new Set(student.groups.map((group) => group.id)).size} กลุ่ม`} color={ACCENT.violet} />
+            <Chip size="sm" label={`${new Set(student.groups.map((group) => group.id)).size} กลุ่ม`} color={ACCENT.violet} testId="student-detail-group-count" />
           </Stack>
-          {!student.groups.length ? <Alert severity="info">นักศึกษายังไม่ได้อยู่ในทีมใด</Alert> : <Stack spacing={2}>{student.groups.map((membership) => {
+          {!student.groups.length ? <Alert severity="info" data-testid="student-detail-no-group-message">นักศึกษายังไม่ได้อยู่ในทีมใด</Alert> : <Stack spacing={2}>{student.groups.map((membership) => {
             const detail = groupDetails.get(`${membership.course.id}:${membership.id}`);
             const role = roleOf(membership.role.code);
             return <Box key={`${membership.course.id}:${membership.id}`} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.25, p: 2 }}>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
                 <Box>
-                  <Typography variant="subtitle2">{membership.name}</Typography>
+                  <Typography variant="subtitle2" data-testid="student-detail-group-name">{membership.name}</Typography>
                   <Typography variant="body2" color="text.secondary">{membership.course.code} {membership.course.name}</Typography>
                 </Box>
                 <Chip size="sm" color={role.color} label={role.label} />

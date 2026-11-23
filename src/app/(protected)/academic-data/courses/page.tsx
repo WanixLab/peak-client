@@ -160,6 +160,7 @@ export default function CoursesPage() {
             <Chip
               size="sm"
               label={params.row.course_code}
+              testId="courses-row-code"
               variant="plain"
               color={CATEGORY_COLORS.info.CODE}
             />
@@ -190,7 +191,7 @@ export default function CoursesPage() {
               <MenuBookIcon sx={{ fontSize: 18 }} />
             </Avatar>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" noWrap>
+              <Typography variant="body2" noWrap data-testid="courses-row-name">
                 {params.row.name}
               </Typography>
 
@@ -227,6 +228,7 @@ export default function CoursesPage() {
                 size="sm"
                 label={meta.label}
                 color={meta.color}
+                testId="courses-row-assessment-type"
                 variant="plain"
               />
             </Stack>
@@ -241,7 +243,7 @@ export default function CoursesPage() {
         renderCell: (params: GridRenderCellParams<Subject>) => (
           <Stack sx={{ height: "100%", justifyContent: "center", minWidth: 0, width: "100%" }}>
             <Tooltip title={params.row.description || ""}>
-              <Typography variant="body2" color="text.secondary" noWrap>
+              <Typography variant="body2" color="text.secondary" noWrap data-testid="courses-row-description">
                 {params.row.description?.trim() || "—"}
               </Typography>
             </Tooltip>
@@ -258,6 +260,7 @@ export default function CoursesPage() {
             <Chip
               size="sm"
               label="เผยแพร่แล้ว"
+              testId="courses-row-status"
               color={STATUS_COLORS.status.PUBLISHED}
               variant="plain"
             />
@@ -265,6 +268,7 @@ export default function CoursesPage() {
             <Chip
               size="sm"
               label="ฉบับร่าง"
+              testId="courses-row-status"
               color={STATUS_COLORS.status.DRAFT}
               variant="plain"
             />
@@ -348,6 +352,7 @@ export default function CoursesPage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader
+        testId="courses-header"
         eyebrow="ข้อมูลวิชาการ"
         icon={MenuBookIcon}
         gradientTo={ACCENT.violet}
@@ -363,6 +368,7 @@ export default function CoursesPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="courses-total-kpi"
             label="วิชาทั้งหมด"
             value={summary.total}
             icon={MenuBookIcon}
@@ -371,6 +377,7 @@ export default function CoursesPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="courses-published-kpi"
             label="เผยแพร่แล้ว"
             value={summary.published}
             icon={CheckCircleIcon}
@@ -379,6 +386,7 @@ export default function CoursesPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="courses-group-mode-kpi"
             label="ประเมินเป็นกลุ่ม"
             value={summary.groupMode}
             icon={GroupsIcon}
@@ -388,6 +396,7 @@ export default function CoursesPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="courses-drafts-kpi"
             label="รายวิชาฉบับร่าง"
             value={summary.drafts}
             icon={DraftIcon}
@@ -407,7 +416,7 @@ export default function CoursesPage() {
             mb: 2,
           }}
         >
-          <Typography variant="subtitle2">
+          <Typography variant="subtitle2" data-testid="courses-total">
             รายการรายวิชา {totalCount} รายการ
           </Typography>
           <FilterBar

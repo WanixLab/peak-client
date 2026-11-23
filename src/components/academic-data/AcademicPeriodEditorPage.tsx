@@ -70,7 +70,7 @@ export default function AcademicPeriodEditorPage({ mode, semester = false }: {
     : years.find((item) => item.id === id);
   if ((mode === 'edit' || semester) && !initial) {
     return <Stack spacing={2}>
-      <Alert severity="warning">ไม่พบปีการศึกษาที่ต้องการ</Alert>
+      <Alert severity="warning" data-testid="academic-period-form-not-found-message">ไม่พบปีการศึกษาที่ต้องการ</Alert>
       <Button data-testid="academic-period-form-back-button" onClick={() => router.push('/academic-data/academic-period')}>กลับหน้ารายการ</Button>
     </Stack>;
   }
@@ -141,6 +141,7 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
     <FormTestIdProvider value="academic-period-form">
     <Stack spacing={3} data-testid="academic-period-form">
       <PageHeader
+        testId="academic-period-form"
         title={initial ? 'แก้ไขปีการศึกษา / ภาคเรียน' : 'เพิ่มปีการศึกษา / ภาคเรียน'}
         description="จัดการปีการศึกษาและภาคเรียนทั้งหมดในหน้าเดียว แล้วบันทึกพร้อมกัน"
         icon={SchoolIcon}
@@ -163,7 +164,7 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
               <Box>
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>02 ภาคเรียนในปีการศึกษา</Typography>
-                  <Chip size="sm" variant="plain" color={ACCENT.green} label={`${fields.length} รายการ`} />
+                  <Chip size="sm" variant="plain" color={ACCENT.green} label={`${fields.length} รายการ`} testId="academic-period-form-semester-count" />
                 </Stack>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>กำหนดภาคเรียนและช่วงวันที่ หรือเพิ่มภาคเรียนภายหลังได้</Typography>
               </Box>
@@ -180,13 +181,13 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
                     เพิ่มภาคเรียน
                   </Button>
                 ) : (
-                  <Chip variant="plain" color={ACCENT.green} icon={SchoolIcon} label="เพิ่มครบทุกภาคเรียนแล้ว" />
+                  <Chip variant="plain" color={ACCENT.green} icon={SchoolIcon} label="เพิ่มครบทุกภาคเรียนแล้ว" testId="academic-period-form-all-semesters-added" />
                 )}
               </Box>
             </Stack>
             <Divider sx={{ mb: 2.5 }} />
             <Stack spacing={2}>
-              {fields.length === 0 && <Alert severity="info">ยังไม่มีภาคเรียน สามารถบันทึกปีการศึกษาไว้ก่อน แล้วกลับมาเพิ่มภาคเรียนภายหลัง</Alert>}
+              {fields.length === 0 && <Alert severity="info" data-testid="academic-period-form-no-semesters-message">ยังไม่มีภาคเรียน สามารถบันทึกปีการศึกษาไว้ก่อน แล้วกลับมาเพิ่มภาคเรียนภายหลัง</Alert>}
               {fields.map((field, index) => (
                 <Box key={field.id} data-testid={`academic-period-form-semesters-${index}`} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.25, p: { xs: 2, sm: 2.5 } }}>
                   <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 2 }}>

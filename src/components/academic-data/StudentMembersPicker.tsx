@@ -205,7 +205,7 @@ export default function StudentMembersPicker({
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
               เลือกสมาชิก
             </Typography>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" data-testid={`${tid}-selected-count`}>
               เลือกแล้ว {memberships.length} คน จาก {students.length} คน
             </Typography>
           </Box>

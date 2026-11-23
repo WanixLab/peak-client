@@ -54,7 +54,7 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
   const department = departments.find((item) => item.id === id);
   if (mode === 'edit' && !faculty && !department) {
     return <Stack spacing={2}>
-      <Alert severity="warning">ไม่พบหน่วยงานที่ต้องการ</Alert>
+      <Alert severity="warning" data-testid="organization-form-not-found-message">ไม่พบหน่วยงานที่ต้องการ</Alert>
       <Button onClick={back} data-testid="organization-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }

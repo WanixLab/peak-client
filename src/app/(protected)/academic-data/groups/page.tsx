@@ -145,9 +145,9 @@ export default function GroupsPage() {
         minWidth: 220,
         renderCell: ({ row }: GridRenderCellParams<GroupDto>) => (
           <Stack sx={{ minWidth: 0, justifyContent: "center", gap: 0.25, height: "100%" }}>
-            <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.4 }}>{row.name}</Typography>
+            <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.4 }} data-testid="groups-row-name">{row.name}</Typography>
             {allCourses && (
-              <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.3 }}>
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.3 }} data-testid="groups-row-course">
                 {row.course.code} {row.course.name}
               </Typography>
             )}
@@ -183,7 +183,7 @@ export default function GroupsPage() {
         headerAlign: "center",
         valueGetter: (_value, row) => row.members.length,
         renderCell: ({ row }: GridRenderCellParams<GroupDto>) => (
-          <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }}>{row.members.length} คน</Typography>
+          <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }} data-testid="groups-row-member-count">{row.members.length} คน</Typography>
         ),
       },
     ];
@@ -213,6 +213,7 @@ export default function GroupsPage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader
+        testId="groups-header"
         title="กลุ่ม / ทีม"
         description="จัดการทีม สมาชิก และบทบาทสำหรับแต่ละรายวิชา"
         eyebrow="ข้อมูลวิชาการ"
@@ -226,6 +227,7 @@ export default function GroupsPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="groups-total-kpi"
             label={allCourses ? "กลุ่มทั้งหมด" : "กลุ่มในวิชานี้"}
             value={summary.totalGroups}
             icon={GroupsIcon}
@@ -234,6 +236,7 @@ export default function GroupsPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="groups-courses-kpi"
             label="วิชาที่ใช้กลุ่ม"
             value={summary.groupableSubjects}
             icon={MenuBookIcon}
@@ -242,6 +245,7 @@ export default function GroupsPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="groups-members-kpi"
             label="สมาชิกที่อยู่ในกลุ่ม"
             value={summary.membersGrouped}
             icon={PeopleIcon}
@@ -250,6 +254,7 @@ export default function GroupsPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="groups-average-size-kpi"
             label="ขนาดกลุ่มเฉลี่ย"
             value={summary.avgSize}
             icon={BarChartIcon}
@@ -262,7 +267,7 @@ export default function GroupsPage() {
       <FilterBar
         testId="groups"
         align="right"
-        leading={<Typography variant="subtitle2">รายการกลุ่ม {totalCount} รายการ</Typography>}
+        leading={<Typography variant="subtitle2" data-testid="groups-total">รายการกลุ่ม {totalCount} รายการ</Typography>}
         search={{ value: search, onChange: setSearch, placeholder: "ค้นหาชื่อกลุ่ม…" }}
         filters={[{
           key: "subject",
@@ -282,7 +287,7 @@ export default function GroupsPage() {
       {coursesError && <Alert severity="error">{coursesError}</Alert>}
       {error && <Alert severity="error">{error}</Alert>}
       {coursesStatus === "succeeded" && courses.length === 0 && (
-        <Alert severity="info">ยังไม่มีรายวิชาที่ประเมินแบบกลุ่ม — ตั้งรูปแบบการประเมินของรายวิชาเป็น “เป็นกลุ่ม” หรือ “ได้ทั้งสองแบบ” ก่อน</Alert>
+        <Alert severity="info" data-testid="groups-no-course-message">ยังไม่มีรายวิชาที่ประเมินแบบกลุ่ม — ตั้งรูปแบบการประเมินของรายวิชาเป็น “เป็นกลุ่ม” หรือ “ได้ทั้งสองแบบ” ก่อน</Alert>
       )}
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 1, sm: 1.5 } })}>
