@@ -78,15 +78,18 @@ function Panel({
   caption,
   action,
   children,
+  testId,
 }: {
   eyebrow: string;
   title: string;
   caption?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
+  /** `data-testid` for Playwright: the panel gets `<testId>`, the caption `<testId>-caption`. */
+  testId?: string;
 }) {
   return (
-    <Card sx={{ height: '100%', borderRadius: 1.5, overflow: 'hidden', border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
+    <Card data-testid={testId} sx={{ height: '100%', borderRadius: 1.5, overflow: 'hidden', border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
       <CardContent sx={{ p: { xs: 2, sm: 2.5 }, height: '100%', display: 'flex', flexDirection: 'column', '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
         <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
           <Box sx={{ minWidth: 0 }}>
@@ -94,7 +97,7 @@ function Panel({
               {eyebrow}
             </Typography>
             <Typography variant="h6" sx={{ mt: 0.35, fontWeight: 600 }}>{title}</Typography>
-            {caption && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.3 }}>{caption}</Typography>}
+            {caption && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.3 }} data-testid={testId ? `${testId}-caption` : undefined}>{caption}</Typography>}
           </Box>
           {action && <Box sx={{ flexShrink: 0 }}>{action}</Box>}
         </Stack>
@@ -114,17 +117,17 @@ function UrgentItem({ item, index }: { item: DashboardUrgentItemDto; index: numb
   const progress = percent(item.completed, item.total);
 
   return (
-    <Stack direction="row" spacing={1.25} sx={{ py: 1.35, alignItems: 'flex-start' }}>
+    <Stack direction="row" spacing={1.25} sx={{ py: 1.35, alignItems: 'flex-start' }} data-testid="dashboard-urgent-item">
       <Box sx={{ width: 30, height: 30, borderRadius: 2.25, display: 'grid', placeItems: 'center', bgcolor: alpha(color, 0.12), color, fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
         {index + 1}
       </Box>
       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{item.title}</Typography>
-          <Chip size="sm" variant="soft" color={color} label={dueLabel} />
+          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }} data-testid="dashboard-urgent-item-title">{item.title}</Typography>
+          <Chip size="sm" variant="soft" color={color} label={dueLabel} testId="dashboard-urgent-item-due" />
         </Stack>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.65 }}>
-          <Typography variant="caption" color="text.secondary">{item.course_code}</Typography>
+          <Typography variant="caption" color="text.secondary" data-testid="dashboard-urgent-item-course">{item.course_code}</Typography>
           <Box sx={{ flexGrow: 1 }}>
             <LinearProgress
               variant="determinate"
@@ -132,7 +135,7 @@ function UrgentItem({ item, index }: { item: DashboardUrgentItemDto; index: numb
               sx={{ height: 5, borderRadius: 99, bgcolor: alpha(color, theme.palette.mode === 'dark' ? 0.2 : 0.1), '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 99 } }}
             />
           </Box>
-          <Typography variant="caption" sx={{ fontWeight: 600, minWidth: 46, textAlign: 'right' }}>ค้าง {item.pending}</Typography>
+          <Typography variant="caption" sx={{ fontWeight: 600, minWidth: 46, textAlign: 'right' }} data-testid="dashboard-urgent-item-pending">ค้าง {item.pending}</Typography>
         </Stack>
       </Box>
     </Stack>
@@ -141,7 +144,7 @@ function UrgentItem({ item, index }: { item: DashboardUrgentItemDto; index: numb
 
 function EmptyChart({ text }: { text: string }) {
   return (
-    <Stack sx={{ height: 300, alignItems: 'center', justifyContent: 'center' }}>
+    <Stack sx={{ height: 300, alignItems: 'center', justifyContent: 'center' }} data-testid="dashboard-empty-chart">
       <CheckCircleRoundedIcon sx={{ fontSize: 38, color: 'text.disabled' }} />
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{text}</Typography>
     </Stack>
@@ -240,16 +243,18 @@ export default function DashboardPage() {
   return (
     <Stack spacing={2.5} sx={{ minWidth: 0 }}>
       <PageHeader
+        testId="dashboard-header"
         eyebrow={`ศูนย์ควบคุมการประเมิน, ข้อมูล ณ ${refreshedAt ? dateFormat.format(refreshedAt) : '—'}`}
         title="แดชบอร์ดการประเมิน"
         icon={AutoGraphOutlinedIcon}
         description="มองเห็นจังหวะการส่งงาน กำหนดส่ง และภาระผู้ประเมิน เพื่อจัดการงานที่ต้องลงมือก่อน"
-        actions={<Button variant="soft" color="#ffffff" startIcon={RefreshIcon} disabled={loading} onClick={reload}>รีเฟรช</Button>}
+        actions={<Button variant="soft" color="#ffffff" startIcon={RefreshIcon} disabled={loading} onClick={reload} data-testid="dashboard-refresh-button">รีเฟรช</Button>}
       />
       {loading && <LinearProgress aria-label="กำลังรีเฟรชข้อมูล" sx={{ height: 3, borderRadius: 99 }} />}
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <Alert severity="error" data-testid="dashboard-error">{error}</Alert>}
 
       <FilterBar
+        testId="dashboard"
         filters={[
           { key: 'faculty', label: 'คณะ', value: facultyId, onChange: setFacultyId, minWidth: 220, options: [{ value: 'all', label: 'ทุกคณะ' }, ...(options.data?.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name }))] },
           { key: 'status', label: 'สถานะงาน', value: assignmentStatus, onChange: setAssignmentStatus, minWidth: 160, options: [{ value: 'all', label: 'ทุกสถานะ' }, ...REPORT_ASSIGNMENT_STATUSES.map((status) => ({ value: status, label: ASSIGNMENT_STATUS_META[status].label }))] },
@@ -258,32 +263,32 @@ export default function DashboardPage() {
         active={filtersActive}
         align="right"
         onReset={() => { setFacultyId('all'); setAssignmentStatus('all'); setEvaluationType('all'); }}
-        leading={<Typography variant="body2" sx={{ fontWeight: 700 }}>{k?.assignment_count ?? 0} งานมอบหมาย</Typography>}
+        leading={<Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="dashboard-assignment-count">{k?.assignment_count ?? 0} งานมอบหมาย</Typography>}
       />
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard variant="large" label="ความคืบหน้ารวม" value={`${aggregate.progress}%`} caption={`เสร็จแล้ว ${aggregate.completed} จาก ${aggregate.total} task`} icon={DonutLargeOutlinedIcon} color={palette.status.done} />
+          <KpiCard testId="dashboard-progress-kpi" variant="large" label="ความคืบหน้ารวม" value={`${aggregate.progress}%`} caption={`เสร็จแล้ว ${aggregate.completed} จาก ${aggregate.total} task`} icon={DonutLargeOutlinedIcon} color={palette.status.done} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard variant="large" label="งานค้างประเมิน" value={aggregate.pending} caption={`กำลังประเมิน ${aggregate.inProgress} ยังไม่เริ่ม ${aggregate.waiting}`} icon={PendingActionsOutlinedIcon} color={palette.status.active} />
+          <KpiCard testId="dashboard-pending-kpi" variant="large" label="งานค้างประเมิน" value={aggregate.pending} caption={`กำลังประเมิน ${aggregate.inProgress} ยังไม่เริ่ม ${aggregate.waiting}`} icon={PendingActionsOutlinedIcon} color={palette.status.active} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard variant="large" label="เลยกำหนด" value={aggregate.overdue} caption={aggregate.overdue > 0 ? 'ต้องติดตามผู้ประเมินทันที' : 'ไม่มีรายการเลยกำหนด'} icon={ReportProblemOutlinedIcon} color={palette.status.critical} />
+          <KpiCard testId="dashboard-overdue-kpi" variant="large" label="เลยกำหนด" value={aggregate.overdue} caption={aggregate.overdue > 0 ? 'ต้องติดตามผู้ประเมินทันที' : 'ไม่มีรายการเลยกำหนด'} icon={ReportProblemOutlinedIcon} color={palette.status.critical} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard variant="large" label="ครบกำหนดใน 7 วัน" value={aggregate.dueSoon} caption="นับเฉพาะ task ที่ยังไม่เสร็จ" icon={ScheduleOutlinedIcon} color={palette.status.warning} />
+          <KpiCard testId="dashboard-due-soon-kpi" variant="large" label="ครบกำหนดใน 7 วัน" value={aggregate.dueSoon} caption="นับเฉพาะ task ที่ยังไม่เสร็จ" icon={ScheduleOutlinedIcon} color={palette.status.warning} />
         </Grid>
       </Grid>
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
-          <Panel eyebrow="กิจกรรม" title="จังหวะการทำแบบประเมิน" caption="จำนวน task ที่เริ่มทำและส่ง response ในแต่ละสัปดาห์">
+          <Panel testId="dashboard-weekly-panel" eyebrow="กิจกรรม" title="จังหวะการทำแบบประเมิน" caption="จำนวน task ที่เริ่มทำและส่ง response ในแต่ละสัปดาห์">
             <WeeklyActivityChart data={weeklyActivity} height={295} />
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
-          <Panel eyebrow="สถานะงาน" title="สถานะงานทั้งหมด" caption={`${aggregate.total} task ในมุมมองนี้`}>
+          <Panel testId="dashboard-status-panel" eyebrow="สถานะงาน" title="สถานะงานทั้งหมด" caption={`${aggregate.total} task ในมุมมองนี้`}>
             <TaskStatusDonut segments={statusSegments} centerValue={`${aggregate.progress}%`} height={285} />
             <ChartLegend items={statusSegments.map((segment) => ({
               label: `${segment.label} ${segment.value} (${percent(segment.value, aggregate.total)}%)`,
@@ -295,7 +300,7 @@ export default function DashboardPage() {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
-          <Panel eyebrow="กำหนดการ" title="ไทม์ไลน์งานประเมิน" caption="ช่วงเปิดประเมินของแต่ละงาน เรียงตามวันครบกำหนด">
+          <Panel testId="dashboard-timeline-panel" eyebrow="กำหนดการ" title="ไทม์ไลน์งานประเมิน" caption="ช่วงเปิดประเมินของแต่ละงาน เรียงตามวันครบกำหนด">
             {(timeline.data?.total ?? 0) > 0 ? (
               <AssignmentTimelineChart
                 data={timelineItems}
@@ -316,10 +321,11 @@ export default function DashboardPage() {
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
           <Panel
+            testId="dashboard-urgent-panel"
             eyebrow="งานที่ต้องดำเนินการ"
             title="รายการที่ต้องจัดการ"
             caption="เรียงตามความเร่งด่วนและจำนวนงานค้าง"
-            action={<MuiLink component={Link} href="/evaluation/assignment" underline="none" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.4, color: 'primary.main', fontSize: 12, fontWeight: 600 }}>ดูทั้งหมด <ArrowOutwardIcon sx={{ fontSize: 14 }} /></MuiLink>}
+            action={<MuiLink component={Link} href="/evaluation/assignment" data-testid="dashboard-urgent-view-all-link" underline="none" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.4, color: 'primary.main', fontSize: 12, fontWeight: 600 }}>ดูทั้งหมด <ArrowOutwardIcon sx={{ fontSize: 14 }} /></MuiLink>}
           >
             {(urgent.data?.total ?? 0) > 0 ? (
               <>
@@ -335,12 +341,12 @@ export default function DashboardPage() {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 6 }}>
-          <Panel eyebrow="ภาพรวมรายวิชา" title="ความคืบหน้ารายวิชา" caption="เปอร์เซ็นต์ task ที่เสร็จสิ้น เรียงจากน้อยไปมาก">
+          <Panel testId="dashboard-courses-panel" eyebrow="ภาพรวมรายวิชา" title="ความคืบหน้ารายวิชา" caption="เปอร์เซ็นต์ task ที่เสร็จสิ้น เรียงจากน้อยไปมาก">
             {(courses.data?.total ?? 0) > 0 ? <CourseProgressChart data={courseProgress} footer={<ServerPagination state={coursePage} data={courses.data} unit="รายวิชา" />} /> : <EmptyChart text="ไม่มีข้อมูลรายวิชา" />}
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 6 }}>
-          <Panel eyebrow="ภาระงาน" title="ภาระงานผู้ประเมิน" caption="แยก task ที่ยังไม่เริ่มและกำลังดำเนินการ">
+          <Panel testId="dashboard-workload-panel" eyebrow="ภาระงาน" title="ภาระงานผู้ประเมิน" caption="แยก task ที่ยังไม่เริ่มและกำลังดำเนินการ">
             {(workload.data?.total ?? 0) > 0 ? <EvaluatorWorkloadChart data={evaluatorWorkload} max={workload.data?.max ?? 0} footer={<ServerPagination state={workloadPage} data={workload.data} unit="คน" />} /> : <EmptyChart text="ผู้ประเมินส่งงานครบแล้ว" />}
           </Panel>
         </Grid>
