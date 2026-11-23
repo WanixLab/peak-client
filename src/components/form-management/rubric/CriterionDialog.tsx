@@ -115,7 +115,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
                 ? `${field.minScore ?? '–'}–${field.maxScore ?? '–'} คะแนน`
                 : null;
               return (
-                <Box component="li" key={key} {...optionProps} sx={{ alignItems: 'flex-start !important', gap: 1.25, py: '10px !important' }}>
+                <Box component="li" key={key} {...optionProps} data-testid="select-option" sx={{ alignItems: 'flex-start !important', gap: 1.25, py: '10px !important' }}>
                   <Avatar sx={{ width: 32, height: 32, mt: 0.15, bgcolor: alpha(ACCENT.cyan, 0.11), color: ACCENT.cyan }}><FormulaIcon sx={{ fontSize: 17 }} /></Avatar>
                   <Box sx={{ minWidth: 0 }}>
                     <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'normal', lineHeight: 1.45 }}>{field.label}</Typography>

@@ -113,7 +113,7 @@ function FacultyCard({
                 '&:hover': facChecked ? {} : { borderColor: 'primary.main' },
               })}
             >
-              <Checkbox size="small" sx={{ p: 0, pointerEvents: 'none' }} checked={depChecked} disabled={facChecked} />
+              <Checkbox size="small" sx={{ p: 0, pointerEvents: 'none' }} checked={depChecked} disabled={facChecked} slotProps={{ input: { 'data-testid': 'group-scope-department-checkbox' } as React.InputHTMLAttributes<HTMLInputElement> }} />
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="body2" noWrap>
                   {dep.name}

@@ -210,7 +210,7 @@ function UsersGrid({
           rows={rows}
           columns={columns}
           getRowId={(row) => row.id}
-          slotProps={{ root: { 'data-testid': 'group-members-users-table' } as React.HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string> }}
+          slotProps={{ root: { 'data-testid': 'group-members-users-table' } as React.HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string>, row: { 'data-testid': 'group-members-users-table-row' } as React.HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string> }}
           onRowClick={(params) => onToggleUser(params.row.id)}
           disableRowSelectionOnClick
           disableColumnMenu
