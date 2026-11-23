@@ -1,4 +1,7 @@
+import * as React from 'react';
 import { createTheme } from '@mui/material/styles';
+import type { AutocompleteProps } from '@mui/material/Autocomplete';
+import type { MenuItemProps } from '@mui/material/MenuItem';
 import { thaiGridLocaleText } from './dataGrid';
 import type {} from '@mui/x-data-grid/themeAugmentation';
 import { componentsConfig, themeConfig } from '@/config';
@@ -85,6 +88,18 @@ export const theme = createTheme({
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
+    },
+    // ตัวเลือกของ Select / เมนูทุกตัว และของ Autocomplete ที่ไม่ได้วาดตัวเลือกเอง มี test id เดียวกัน (Playwright: select-option)
+    MuiMenuItem: {
+      defaultProps: { 'data-testid': 'select-option' } as Partial<MenuItemProps>,
+    },
+    MuiAutocomplete: {
+      defaultProps: {
+        renderOption: (props, option, _state, ownerState) => {
+          const { key, ...optionProps } = props as React.HTMLAttributes<HTMLLIElement> & { key: React.Key };
+          return React.createElement('li', { key, ...optionProps, 'data-testid': 'select-option' }, ownerState.getOptionLabel(option));
+        },
+      } as Partial<AutocompleteProps<unknown, boolean, boolean, boolean>>,
     },
     MuiAppBar: {
       defaultProps: { color: 'default', elevation: 0 },

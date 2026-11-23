@@ -29,6 +29,7 @@ export default function ErrorScreen({
   return (
     <Box
       role="alert"
+      data-testid="error-screen"
       sx={(theme) => ({
         position: 'relative',
         boxSizing: 'border-box',

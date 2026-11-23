@@ -436,7 +436,7 @@ function SeriesPicker({ groups, value, onChange, sx, testId }: { groups: Evaluat
       renderOption={(props, option) => {
         const { key, ...rest } = props;
         return (
-          <li key={key} {...rest}>
+          <li key={key} {...rest} data-testid="select-option">
             <Box>
               <Typography variant="body2" sx={{ fontWeight: 500 }}>{option.name}</Typography>
               <Typography variant="caption" color="text.secondary">ประเมินแล้ว {option.round_count}/{option.total_rounds ?? '—'} รอบ</Typography>

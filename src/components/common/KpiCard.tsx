@@ -41,6 +41,8 @@ export interface KpiCardProps {
   /** Trailing slot pinned top-right (e.g. a menu button). */
   action?: ReactNode;
   onClick?: () => void;
+  /** `data-testid` for Playwright: the card gets `<testId>`, the value `<testId>-value`, the caption `<testId>-caption`. */
+  testId?: string;
 }
 
 /** Coloured delta with a trend arrow and optional period text. */
@@ -94,6 +96,7 @@ export default function KpiCard({
   iconStyle = 'soft',
   action,
   onClick,
+  testId,
 }: KpiCardProps) {
   const theme = useTheme();
   const accent = color ?? theme.palette.primary.main;
@@ -140,6 +143,7 @@ export default function KpiCard({
         role={interactive ? 'button' : undefined}
         tabIndex={interactive ? 0 : undefined}
         onKeyDown={keyHandler}
+        data-testid={testId}
         sx={{ ...cardSx, p: 1.75 }}
       >
         {action && <Box sx={{ position: 'absolute', top: 6, right: 6 }}>{action}</Box>}
@@ -162,7 +166,7 @@ export default function KpiCard({
               {label}
             </Typography>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-              <Typography sx={{ fontSize: KPI.valueFontSize.compact, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums' }}>
+              <Typography data-testid={testId ? `${testId}-value` : undefined} sx={{ fontSize: KPI.valueFontSize.compact, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums' }}>
                 {value}
               </Typography>
               {delta && <DeltaLine delta={delta} size="sm" />}
@@ -180,6 +184,7 @@ export default function KpiCard({
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       onKeyDown={keyHandler}
+      data-testid={testId}
       sx={{ ...cardSx, p: 2.5 }}
     >
       {action && <Box sx={{ position: 'absolute', top: 8, right: 8 }}>{action}</Box>}
@@ -204,14 +209,14 @@ export default function KpiCard({
       </Stack>
 
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'baseline', flexWrap: 'wrap', mt: 1.5 }}>
-        <Typography sx={{ fontSize: KPI.valueFontSize.large, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
+        <Typography data-testid={testId ? `${testId}-value` : undefined} sx={{ fontSize: KPI.valueFontSize.large, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
           {value}
         </Typography>
         {delta && <DeltaLine delta={delta} />}
       </Stack>
 
       {caption && (
-        <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.75, minWidth: 0 }}>
+        <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.75, minWidth: 0 }} data-testid={testId ? `${testId}-caption` : undefined}>
           {caption}
         </Typography>
       )}

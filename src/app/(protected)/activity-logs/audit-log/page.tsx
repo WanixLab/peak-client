@@ -141,9 +141,9 @@ function initials(name: string): string {
 /** บรรทัดในเซลล์ตาราง: กัน line-height ของ DataGrid (= ความสูงแถว) ทำให้ข้อความเหลื่อม */
 const cellLine = { display: 'block', lineHeight: 1.4 } as const;
 
-function ResultChip({ log }: { log: AuditLogDto }) {
+function ResultChip({ log, testId }: { log: AuditLogDto; testId?: string }) {
   const meta = RESULT_META[resultOf(log)];
-  return <Chip size="sm" variant="plain" color={meta.color} icon={meta.icon} label={meta.label} />;
+  return <Chip size="sm" variant="plain" color={meta.color} icon={meta.icon} label={meta.label} testId={testId} />;
 }
 
 function ActionIcon({ action, size = 36 }: { action: string; size?: number }) {
@@ -297,6 +297,7 @@ function AuditDetailDialog({
     <Dialog
       open={open}
       onClose={onClose}
+      data-testid="audit-log-detail-dialog"
       fullWidth
       maxWidth="sm"
       scroll="paper"
@@ -308,13 +309,13 @@ function AuditDetailDialog({
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
             <ActionIcon action={log.action_type} size={44} />
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{log.event_name}</Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3, overflowWrap: 'anywhere' }} data-testid="audit-log-detail-event">{log.event_name}</Typography>
+              <Typography variant="body2" color="text.secondary" data-testid="audit-log-detail-module">
                 {log.module_name ?? log.module_code}
               </Typography>
               <Stack direction="row" sx={{ mt: 1, gap: 0.5, flexWrap: 'wrap' }}>
-                <ResultChip log={log} />
-                <Chip size="sm" variant="plain" color={action!.color} label={action!.label} />
+                <ResultChip log={log} testId="audit-log-detail-result" />
+                <Chip size="sm" variant="plain" color={action!.color} label={action!.label} testId="audit-log-detail-action" />
               </Stack>
             </Box>
           </Stack>
@@ -343,12 +344,12 @@ function AuditDetailDialog({
               >
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>{result.hint}</Typography>
                 {log.description && (
-                  <Typography variant="body2" sx={{ mt: 0.25, overflowWrap: 'anywhere' }}>{log.description}</Typography>
+                  <Typography variant="body2" sx={{ mt: 0.25, overflowWrap: 'anywhere' }} data-testid="audit-log-detail-description">{log.description}</Typography>
                 )}
               </Alert>
             )}
             {resultOf(log) === 'SUCCESS' && log.description && (
-              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7, overflowWrap: 'anywhere' }}>
+              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7, overflowWrap: 'anywhere' }} data-testid="audit-log-detail-description">
                 {log.description}
               </Typography>
             )}
@@ -357,7 +358,7 @@ function AuditDetailDialog({
               <Stack direction="row" spacing={1.5} sx={[panelSx, { p: 1.75, alignItems: 'center' }]}>
                 <ActorAvatar log={log} size={40} />
                 <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{log.actor_name ?? 'ระบบ'}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap data-testid="audit-log-detail-actor">{log.actor_name ?? 'ระบบ'}</Typography>
                   <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
                     {log.actor_user?.email ?? (log.actor_type === 'SYSTEM' ? 'งานอัตโนมัติของระบบ' : '—')}
                   </Typography>
@@ -367,6 +368,7 @@ function AuditDetailDialog({
                   variant="plain"
                   color={log.actor_type === 'SYSTEM' ? CATEGORY_COLORS.userType.SYSTEM : userTypeColor(log.actor_user?.user_type_code)}
                   label={actorTypeLabel(log)}
+                  testId="audit-log-detail-actor-type"
                 />
               </Stack>
             </Section>
@@ -385,11 +387,11 @@ function AuditDetailDialog({
                 <InfoRow label="รายการที่เกี่ยวข้อง">
                   <Typography variant="body2">{log.entity_type ?? '—'}</Typography>
                   {log.entity_id && (
-                    <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>{log.entity_id}</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }} data-testid="audit-log-detail-entity-id">{log.entity_id}</Typography>
                   )}
                 </InfoRow>
                 <InfoRow label="รหัสเหตุการณ์" last>
-                  <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: 13 }}>{log.event_code}</Typography>
+                  <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: 13 }} data-testid="audit-log-detail-event-code">{log.event_code}</Typography>
                 </InfoRow>
               </Box>
             </Section>
@@ -406,7 +408,7 @@ function AuditDetailDialog({
         <Typography variant="caption" color="text.disabled" sx={{ flex: 1, fontFamily: 'monospace' }}>
           {log ? `#${log.id}` : ''}
         </Typography>
-        <Button variant="solid" color={ACCENT.red} onClick={onClose}>ปิด</Button>
+        <Button variant="solid" color={ACCENT.red} onClick={onClose} data-testid="audit-log-detail-close-button">ปิด</Button>
       </DialogActions>
     </Dialog>
   );
@@ -542,8 +544,8 @@ export default function AuditLogPage() {
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}>
           <ActionIcon action={params.row.action_type} />
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" noWrap sx={{ ...cellLine, fontWeight: 600 }}>{params.row.event_name}</Typography>
-            <Typography variant="caption" color="text.secondary" noWrap sx={cellLine}>
+            <Typography variant="body2" noWrap sx={{ ...cellLine, fontWeight: 600 }} data-testid="audit-log-row-event">{params.row.event_name}</Typography>
+            <Typography variant="caption" color="text.secondary" noWrap sx={cellLine} data-testid="audit-log-row-module">
               {params.row.module_name ?? params.row.module_code}
             </Typography>
           </Box>
@@ -558,7 +560,7 @@ export default function AuditLogPage() {
         const meta = actionMeta(params.row.action_type);
         return (
           <Stack sx={{ justifyContent: 'center', height: '100%' }}>
-            <Box><Chip size="sm" variant="plain" color={meta.color} label={meta.label} /></Box>
+            <Box><Chip size="sm" variant="plain" color={meta.color} label={meta.label} testId="audit-log-row-action" /></Box>
           </Stack>
         );
       },
@@ -572,10 +574,11 @@ export default function AuditLogPage() {
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}>
           <ActorAvatar log={params.row} />
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" noWrap sx={{ ...cellLine, fontWeight: 600 }}>{params.row.actor_name ?? 'ระบบ'}</Typography>
+            <Typography variant="body2" noWrap sx={{ ...cellLine, fontWeight: 600 }} data-testid="audit-log-row-actor">{params.row.actor_name ?? 'ระบบ'}</Typography>
             <Typography
               variant="caption"
               noWrap
+              data-testid="audit-log-row-actor-type"
               sx={{
                 ...cellLine,
                 fontWeight: 600,
@@ -601,7 +604,7 @@ export default function AuditLogPage() {
       renderCell: (params: GridRenderCellParams<AuditLogDto>) => (
         <Tooltip title={RESULT_META[resultOf(params.row)].hint} placement="top">
           <Stack sx={{ justifyContent: 'center', height: '100%' }}>
-            <Box><ResultChip log={params.row} /></Box>
+            <Box><ResultChip log={params.row} testId="audit-log-row-result" /></Box>
           </Stack>
         </Tooltip>
       ),
@@ -637,6 +640,7 @@ export default function AuditLogPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
+        testId="audit-log-header"
         title="บันทึกการตรวจสอบ (Audit Log)"
         description={canViewAll ? 'ติดตามกิจกรรมทั้งหมดที่เกิดขึ้นภายในระบบ' : 'ติดตามกิจกรรมที่เกิดจากบัญชีของคุณ'}
       />
@@ -644,6 +648,7 @@ export default function AuditLogPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
+            testId="audit-log-total-kpi"
             label="ทั้งหมด"
             value={summary.total.toLocaleString('th-TH')}
             caption="เหตุการณ์ตามตัวกรอง"
@@ -659,6 +664,7 @@ export default function AuditLogPage() {
             <Grid key={key} size={{ xs: 12, sm: 6, lg: 3 }}>
               <Box sx={kpiSx(key)}>
                 <KpiCard
+                  testId={`audit-log-${key.toLowerCase()}-kpi`}
                   label={meta.label}
                   value={value.toLocaleString('th-TH')}
                   caption={meta.hint}
@@ -674,13 +680,14 @@ export default function AuditLogPage() {
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 2.5 } })}>
         <FilterBar
+          testId="audit-log"
           disableCard
           align="right"
           leading={(
             <Stack spacing={0.25}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <Typography variant="subtitle2">พบ {summary.total.toLocaleString('th-TH')} รายการ</Typography>
-                {!canViewAll && <Chip size="sm" variant="plain" color={ACCENT.blue} label="เฉพาะบันทึกของคุณ" />}
+                <Typography variant="subtitle2" data-testid="audit-log-total">พบ {summary.total.toLocaleString('th-TH')} รายการ</Typography>
+                {!canViewAll && <Chip size="sm" variant="plain" color={ACCENT.blue} label="เฉพาะบันทึกของคุณ" testId="audit-log-only-mine" />}
               </Stack>
               <Typography variant="caption" color="text.secondary">คลิกที่แถวเพื่อดูรายละเอียด</Typography>
             </Stack>
@@ -739,10 +746,11 @@ export default function AuditLogPage() {
         />
       </Card>
 
-      {loadError && <Alert severity="error">{loadError}</Alert>}
+      {loadError && <Alert severity="error" data-testid="audit-log-error">{loadError}</Alert>}
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 2.5 } })}>
         <DataGrid<AuditLogDto>
+          slotProps={{ root: { 'data-testid': 'audit-log-table' } as Record<`data-${string}`, string>, row: { 'data-testid': 'audit-log-table-row' } as Record<`data-${string}`, string> }}
           rows={rows}
           columns={columns}
           getRowId={(row) => row.id}

@@ -193,6 +193,7 @@ export default function StudentsPage() {
                 variant="body2"
                 sx={{ lineHeight: 1.3 }}
                 noWrap
+                data-testid="students-row-name"
               >
                 {params.row.name}
               </Typography>
@@ -201,6 +202,7 @@ export default function StudentsPage() {
                 color="text.secondary"
                 sx={{ lineHeight: 1.3 }}
                 noWrap
+                data-testid="students-row-code"
               >
                 {params.row.student_code}
               </Typography>
@@ -235,6 +237,7 @@ export default function StudentsPage() {
               size="sm"
               variant="plain"
               color={CATEGORY_COLORS.info.EMPTY}
+              testId="students-row-groups"
               label="ยังไม่มีกลุ่ม"
             />
           ) : (
@@ -248,6 +251,7 @@ export default function StudentsPage() {
                   variant="plain"
                   icon={GroupsIcon}
                   color={CATEGORY_COLORS.info.COUNT}
+                  testId="students-row-groups"
                   label={`${groupCountOf(params.row)} กลุ่ม`}
                 />
               </span>
@@ -336,6 +340,7 @@ export default function StudentsPage() {
     <StudentImportDialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} onImported={() => { resetFilters(); void reload(); }} />
     <Stack spacing={2.5}>
       <PageHeader
+        testId="students-header"
         eyebrow="ข้อมูลวิชาการ"
         icon={PeopleIcon}
         gradientTo={ACCENT.violet}
@@ -356,6 +361,7 @@ export default function StudentsPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="students-total-kpi"
             label="นักศึกษาทั้งหมด"
             value={summary.total}
             icon={PeopleIcon}
@@ -364,6 +370,7 @@ export default function StudentsPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="students-departments-kpi"
             label="สาขาที่มีนักศึกษา"
             value={summary.departments}
             icon={AccountTreeIcon}
@@ -372,6 +379,7 @@ export default function StudentsPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="students-grouped-kpi"
             label="สังกัดกลุ่มแล้ว"
             value={summary.grouped}
             icon={GroupsIcon}
@@ -380,6 +388,7 @@ export default function StudentsPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="students-ungrouped-kpi"
             label="ยังไม่มีกลุ่ม"
             value={summary.ungrouped}
             icon={PersonOffIcon}
@@ -399,7 +408,7 @@ export default function StudentsPage() {
             mb: 2,
           }}
         >
-          <Typography variant="subtitle2">
+          <Typography variant="subtitle2" data-testid="students-total">
             รายการนักศึกษา {totalCount} รายการ
           </Typography>
           <FilterBar

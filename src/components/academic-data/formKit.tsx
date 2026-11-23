@@ -178,7 +178,7 @@ export function RHFText<T extends FieldValues>({
           />
         )}
       />
-      <FormHelperText sx={helperSx}>{errorMessage ?? helperText}</FormHelperText>
+      <FormHelperText sx={helperSx} data-testid={base ? `${base}-helper` : undefined}>{errorMessage ?? helperText}</FormHelperText>
     </FormControl>
   );
 }
@@ -233,7 +233,7 @@ export function RHFSelect<T extends FieldValues>({
           </Select>
         )}
       />
-      <FormHelperText sx={helperSx}>{errorMessage ?? helperText}</FormHelperText>
+      <FormHelperText sx={helperSx} data-testid={base ? `${base}-helper` : undefined}>{errorMessage ?? helperText}</FormHelperText>
     </FormControl>
   );
 }
@@ -283,7 +283,7 @@ export function FormDialogShell({
   if (isPage) return (
     <FormTestIdProvider value={testId}>
       <Stack spacing={3} data-testid={testId}>
-        <PageHeader title={String(title)} description={typeof subtitle === 'string' ? subtitle : undefined} actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} data-testid={testId ? `${testId}-back-button` : undefined} onClick={close}>กลับหน้ารายการ</Button>} />
+        <PageHeader testId={testId} title={String(title)} description={typeof subtitle === 'string' ? subtitle : undefined} actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} data-testid={testId ? `${testId}-back-button` : undefined} onClick={close}>กลับหน้ารายการ</Button>} />
         <Card sx={{ p: { xs: 2, sm: 3 } }}>{children}</Card>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>{actions(close)}</Stack>
       </Stack>

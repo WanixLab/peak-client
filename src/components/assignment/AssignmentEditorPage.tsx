@@ -389,6 +389,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
         description="กรุณารอสักครู่ และอย่าปิดหรือออกจากหน้านี้"
       />
       <PageHeader
+        testId="assignment-form"
         title={mode === 'edit' ? 'แก้ไขการมอบหมายงานประเมิน' : 'มอบหมายงานประเมินใหม่'}
         description={assignment
           ? `แก้ไขข้อมูลของ “${assignment.title}”`
@@ -453,6 +454,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                 <FormLabel sx={fieldLabelSx}>ชื่อการมอบหมาย</FormLabel>
                 <OutlinedInput
                   value={draft.title}
+                  inputProps={{ 'data-testid': 'assignment-form-title-input' }}
                   onChange={(e) => set('title', e.target.value)}
                   placeholder="เช่น สอบป้องกันโปรเจกต์ — รอบกรรมการ"
                 />
@@ -463,7 +465,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
 
               <FormControl fullWidth>
                 <FormLabel sx={fieldLabelSx} htmlFor="assignment-description">คำอธิบายการประเมิน</FormLabel>
-                <OutlinedInput id="assignment-description" multiline minRows={3} value={draft.description} onChange={(e) => set('description', e.target.value)} placeholder="คำชี้แจงหรือรายละเอียดเพิ่มเติมสำหรับการประเมิน" />
+                <OutlinedInput id="assignment-description" inputProps={{ 'data-testid': 'assignment-form-description-input' }} multiline minRows={3} value={draft.description} onChange={(e) => set('description', e.target.value)} placeholder="คำชี้แจงหรือรายละเอียดเพิ่มเติมสำหรับการประเมิน" />
               </FormControl>
               <FormControl fullWidth>
                 <FormLabel sx={fieldLabelSx} id="evaluation-type-label">ประเภทการประเมิน</FormLabel>
@@ -478,6 +480,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                     return (
                       <ButtonBase
                         key={value}
+                        data-testid={`assignment-form-type-${value}-radio`}
                         role="radio"
                         aria-checked={selected}
                         disabled={lockStructure && !selected}
@@ -508,6 +511,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
               <Divider />
               <Typography variant="subtitle2">รายวิชาและชุดการประเมิน</Typography>
               <CoursePicker
+                testId="assignment-form-course"
                 disabled={lockStructure}
                 lockedHint={LOCK_HINT}
                 courses={courses}
@@ -534,6 +538,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                     <FormLabel sx={fieldLabelSx}>แบบฟอร์มประเมิน</FormLabel>
                     <Select
                       value={draft.formId}
+                      SelectDisplayProps={{ 'data-testid': 'assignment-form-form-select' } as React.HTMLAttributes<HTMLDivElement>}
                       disabled={lockStructure}
                       onChange={(e) => chooseForm(e.target.value)}
                       displayEmpty
@@ -573,6 +578,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                     <FormLabel sx={fieldLabelSx}>เกณฑ์ให้คะแนน</FormLabel>
                     <Select
                       value={draft.rubricId}
+                      SelectDisplayProps={{ 'data-testid': 'assignment-form-rubric-select' } as React.HTMLAttributes<HTMLDivElement>}
                       onChange={(e) => set('rubricId', e.target.value)}
                       displayEmpty
                       renderValue={(value) =>
@@ -600,7 +606,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                         </MenuItem>
                       ))}
                     </Select>
-                    <FormHelperText sx={fieldHelperSx}>
+                    <FormHelperText sx={fieldHelperSx} data-testid="assignment-form-rubric-helper">
                       {draft.formId
                         ? `พบ ${rubricOptions.length} เกณฑ์ที่ผูกกับแบบฟอร์มนี้`
                         : 'เลือกแบบฟอร์มเพื่อแสดงเกณฑ์ที่ใช้งานได้'}
@@ -629,6 +635,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <CandidateMultiSelect
+                    testId="assignment-form-evaluators"
                     label="ผู้ประเมิน"
                     helperText="ผู้ที่ทำหน้าที่กรอกแบบฟอร์มและให้คะแนน"
                     placeholder="ค้นหาหรือพิมพ์ชื่อผู้ประเมิน…"
@@ -646,6 +653,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <CandidateMultiSelect
+                    testId="assignment-form-targets"
                     label="ผู้ถูกประเมิน"
                     helperText="บุคคลหรือทีมที่จะได้รับการประเมิน"
                     placeholder="ค้นหาหรือพิมพ์ชื่อผู้ถูกประเมิน…"
@@ -664,6 +672,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
               </Grid>
 
               <WizardNotice
+                testId="assignment-form-people-notice"
                 tone={generated > 0 ? 'success' : 'warning'}
                 icon={PlaylistAddCheckIcon}
                 title={generated > 0 ? 'พร้อมสร้างงานประเมิน' : 'ยังเลือกผู้เกี่ยวข้องไม่ครบ'}
@@ -993,6 +1002,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                         <FormLabel sx={fieldLabelSx}>วันที่และเวลาเริ่มต้น</FormLabel>
                         <DatePickerField
                           withTime
+                          testId="assignment-form-start"
                           value={draft.assignedDate}
                           disabled={startedAlready}
                           onChange={(value) => set('assignedDate', value)}
@@ -1011,13 +1021,14 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                         <FormLabel sx={fieldLabelSx}>วันที่และเวลาครบกำหนด</FormLabel>
                         <DatePickerField
                           withTime
+                          testId="assignment-form-due"
                           value={draft.dueDate}
                           onChange={(value) => set('dueDate', value)}
                           minDate={draft.assignedDate}
                           error={orderInvalid}
                           placeholder="เลือกวันและเวลาครบกำหนด"
                         />
-                        <FormHelperText sx={fieldHelperSx}>
+                        <FormHelperText sx={fieldHelperSx} data-testid="assignment-form-due-helper">
                           {!orderInvalid
                             ? 'หลังเวลานี้งานจะถือว่าครบกำหนด'
                             : 'วันครบกำหนดต้องอยู่หลังวันเริ่มต้น'}
@@ -1035,6 +1046,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
               <Divider />
 
               <WizardNotice
+                testId="assignment-form-ready-notice"
                 tone={stepValid.every(Boolean) && generated > 0 ? 'success' : 'warning'}
                 icon={FactCheckIcon}
                 title={stepValid.every(Boolean) && generated > 0 ? 'พร้อมบันทึก' : 'ข้อมูลยังไม่ครบ'}
@@ -1053,12 +1065,12 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
             spacing={1}
             sx={{ px: { xs: 2, sm: 3 }, py: 2, borderTop: '1px solid', borderColor: 'divider', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
           >
-            <Button variant="solid" color={ACCENT.red} startIcon={CloseRoundedIcon} disabled={saving} onClick={() => void leave()}>
+            <Button variant="solid" color={ACCENT.red} startIcon={CloseRoundedIcon} disabled={saving} onClick={() => void leave()} data-testid="assignment-form-cancel-button">
               ยกเลิก
             </Button>
             <Box sx={{ flex: 1 }} />
             {step > 0 && (
-              <Button variant="soft" color={ACCENT.slate} startIcon={ArrowBackRoundedIcon} disabled={saving} onClick={() => setStep((s) => s - 1)}>
+              <Button variant="soft" color={ACCENT.slate} startIcon={ArrowBackRoundedIcon} disabled={saving} onClick={() => setStep((s) => s - 1)} data-testid="assignment-form-previous-button">
                 ย้อนกลับ
               </Button>
             )}
@@ -1068,6 +1080,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                 color={ACCENT.green}
                 endIcon={ArrowForwardRoundedIcon}
                 disabled={!stepValid[step]}
+                data-testid="assignment-form-next-button"
                 onClick={() => void goNext()}
               >
                 ถัดไป
@@ -1079,6 +1092,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                 startIcon={SaveOutlinedIcon}
                 disabled={!stepValid.every(Boolean) || generated === 0}
                 loading={saving}
+                data-testid="assignment-form-save-button"
                 onClick={() => void handleSave()}
               >
                 {mode === 'edit' ? 'บันทึกการแก้ไข' : 'บันทึก'}

@@ -161,13 +161,13 @@ export default function GroupEditorPage() {
   return (
     <FormTestIdProvider value="group-form">
     <Stack spacing={2.5} data-testid="group-form">
-      <PageHeader title={groupId ? 'แก้ไขกลุ่ม' : 'เพิ่มกลุ่มใหม่'} icon={GroupsIcon}
+      <PageHeader testId="group-form" title={groupId ? 'แก้ไขกลุ่ม' : 'เพิ่มกลุ่มใหม่'} icon={GroupsIcon}
         eyebrow="ข้อมูลวิชาการ"
         description="ตั้งชื่อกลุ่ม เลือกสมาชิก และกำหนดบทบาทสำหรับการทำงานร่วมกัน"
         actions={
           <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave} data-testid="group-form-back-button">กลับหน้ารายการ</Button>
         } />
-      {error ? <Alert severity="error">{error}</Alert> : missing ? <Alert severity="warning">ไม่พบกลุ่มหรือรายวิชาที่ต้องการ</Alert> : (
+      {error ? <Alert severity="error" data-testid="group-form-load-error">{error}</Alert> : missing ? <Alert severity="warning" data-testid="group-form-not-found-message">ไม่พบกลุ่มหรือรายวิชาที่ต้องการ</Alert> : (
         <GroupForm key={group?.id ?? subject?.id ?? 'new'}
           subject={subject ? { code: subject.course_code, name: subject.name } : null}
           courseField={coursePicker}

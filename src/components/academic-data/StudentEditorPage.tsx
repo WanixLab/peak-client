@@ -87,7 +87,7 @@ export default function StudentEditorPage({ mode }: { mode: 'add' | 'edit' }) {
   if (!loaded) return <PageSkeleton variant="form" />;
   if (loadError) {
     return <Stack spacing={2}>
-      <Alert severity="error">{loadError}</Alert>
+      <Alert severity="error" data-testid="student-form-load-error">{loadError}</Alert>
       <Button onClick={back} data-testid="student-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }

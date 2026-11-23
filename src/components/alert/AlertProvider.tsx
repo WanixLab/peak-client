@@ -193,7 +193,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
             {icon && <AlertGlyph icon={icon} danger={danger} />}
             <DialogTitle className="text-lg font-semibold" data-testid="alert-title">{title}</DialogTitle>
             {text ? (
-              <DialogDescription className="text-center">{text}</DialogDescription>
+              <DialogDescription className="text-center" data-testid="alert-text">{text}</DialogDescription>
             ) : (
               // Base UI associates a description for a11y; keep a hidden one.
               <DialogDescription className="sr-only">{title}</DialogDescription>

@@ -80,7 +80,7 @@ export default function StudentUserPicker({
             getOptionLabel={optionLabel}
             isOptionEqualToValue={(option, value) => option.id === value.id}
             renderOption={({ key, ...props }, user) => (
-              <li key={key} {...props}>
+              <li key={key} {...props} data-testid="select-option">
                 {optionLabel(user)}
                 <span style={{ marginLeft: 8, opacity: 0.6 }}>{user.email}</span>
               </li>
@@ -96,7 +96,7 @@ export default function StudentUserPicker({
           />
         )}
       />
-      <FormHelperText sx={helperSx}>{errorMessage ?? helperText}</FormHelperText>
+      <FormHelperText sx={helperSx} data-testid={testId('user-id-helper')}>{errorMessage ?? helperText}</FormHelperText>
     </FormControl>
   );
 }

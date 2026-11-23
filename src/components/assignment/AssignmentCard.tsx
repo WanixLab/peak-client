@@ -85,6 +85,7 @@ export function AssignmentMenu({ a, busy, onEdit, onDelete }: { a: EvaluatorAssi
         <span>
           <IconButton
             size="small"
+            data-testid="assignments-card-edit-button"
             aria-label={`แก้ไข ${a.title}`}
             disabled={busy}
             onClick={(event) => {
@@ -101,6 +102,7 @@ export function AssignmentMenu({ a, busy, onEdit, onDelete }: { a: EvaluatorAssi
         <span>
           <IconButton
             size="small"
+            data-testid="assignments-card-delete-button"
             aria-label={`ลบ ${a.title}`}
             aria-busy={busy || undefined}
             disabled={busy}
@@ -118,11 +120,11 @@ export function AssignmentMenu({ a, busy, onEdit, onDelete }: { a: EvaluatorAssi
   );
 }
 
-function CardField({ label, children }: { label: string; children: React.ReactNode }) {
+function CardField({ label, children, testId }: { label: string; children: React.ReactNode; testId?: string }) {
   return (
     <Box sx={{ minWidth: 0 }}>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography>
-      <Typography variant="body2" noWrap sx={{ fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>{children}</Typography>
+      <Typography variant="body2" noWrap sx={{ fontWeight: 500, fontVariantNumeric: 'tabular-nums' }} data-testid={testId}>{children}</Typography>
     </Box>
   );
 }
@@ -145,6 +147,7 @@ export default function AssignmentCard({
   return (
     <Card
       variant="outlined"
+      data-testid="assignments-card"
       sx={(theme) => ({
         height: '100%',
         borderRadius: 1,
@@ -162,6 +165,7 @@ export default function AssignmentCard({
     >
       <CardActionArea
         component="div"
+        data-testid="assignments-card-view-button"
         onClick={() => onView(a)}
         disabled={busy}
         sx={{ height: '100%', alignItems: 'stretch' }}
@@ -180,8 +184,8 @@ export default function AssignmentCard({
               </Tooltip>
             </Box>
             <Stack direction="row" sx={{ flex: 1, gap: 0.5, flexWrap: 'wrap', minWidth: 0 }}>
-              <Chip icon={STATUS_ICON[a.status]} label={status.label} color={status.color} variant="plain" size="sm" />
-              <Chip label={type.label} color={type.color} variant="plain" size="sm" />
+              <Chip icon={STATUS_ICON[a.status]} label={status.label} color={status.color} variant="plain" size="sm" testId="assignments-card-status" />
+              <Chip label={type.label} color={type.color} variant="plain" size="sm" testId="assignments-card-type" />
             </Stack>
             <AssignmentMenu a={a} busy={busy} onEdit={onEdit} onDelete={onDelete} />
           </Stack>
@@ -190,10 +194,11 @@ export default function AssignmentCard({
           <Typography
             variant="subtitle1"
             sx={{ mt: 1.75, fontWeight: 600, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+            data-testid="assignments-card-title"
           >
             {a.title}
           </Typography>
-          <Typography variant="caption" color="text.secondary" noWrap>
+          <Typography variant="caption" color="text.secondary" noWrap data-testid="assignments-card-course">
             <Box component="span" sx={{ fontFamily: 'monospace', color: 'text.disabled' }}>{a.course.course_code}</Box>
             {' '}{a.course.name}
           </Typography>
@@ -226,11 +231,11 @@ export default function AssignmentCard({
                     </Tooltip>
                   ))}
                 </AvatarGroup>
-                <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{a.evaluators.length} คน</Typography>
+                <Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="assignments-card-evaluator-count">{a.evaluators.length} คน</Typography>
               </Stack>
             </Box>
-            <CardField label="ผู้ถูกประเมิน">{a.targets.length} ราย</CardField>
-            <CardField label="งานประเมิน">{a.task_count} งาน</CardField>
+            <CardField label="ผู้ถูกประเมิน" testId="assignments-card-target-count">{a.targets.length} ราย</CardField>
+            <CardField label="งานประเมิน" testId="assignments-card-task-count">{a.task_count} งาน</CardField>
           </Box>
 
           {/* Flags. */}
@@ -252,7 +257,7 @@ export default function AssignmentCard({
 
           {/* Progress. */}
           <Stack direction="row" sx={{ mt: 1.5, mb: 0.5, alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <Typography variant="caption" color="text.secondary">ส่งแล้ว {a.submitted_count}/{a.task_count} งาน</Typography>
+            <Typography variant="caption" color="text.secondary" data-testid="assignments-card-submitted">ส่งแล้ว {a.submitted_count}/{a.task_count} งาน</Typography>
             <Typography variant="subtitle2" sx={{ color: percentTone(pct), fontVariantNumeric: 'tabular-nums' }}>{pct}%</Typography>
           </Stack>
           <LinearProgress

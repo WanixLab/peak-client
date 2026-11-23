@@ -118,14 +118,14 @@ export default function AcademicTermPage() {
     sortable: false,
     renderCell: ({ row }) => {
       const term = row.semesters.find((item) => item.name === label);
-      if (!term) return <Box sx={{ height: '100%', display: 'flex', alignItems: 'center' }}><Typography variant="body2" color="text.disabled">ยังไม่กำหนด</Typography></Box>;
+      if (!term) return <Box data-testid={`academic-period-row-semester${index + 1}`} sx={{ height: '100%', display: 'flex', alignItems: 'center' }}><Typography variant="body2" color="text.disabled" data-testid={`academic-period-row-semester${index + 1}-status`}>ยังไม่กำหนด</Typography></Box>;
       const ended = term.end_date < today;
       return (
-        <Stack sx={{ height: '100%', justifyContent: 'center' }}>
-          <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }} color={ended ? 'text.secondary' : 'text.primary'}>
+        <Stack data-testid={`academic-period-row-semester${index + 1}`} sx={{ height: '100%', justifyContent: 'center' }}>
+          <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }} color={ended ? 'text.secondary' : 'text.primary'} data-testid={`academic-period-row-semester${index + 1}-dates`}>
             {formatThaiDate(term.start_date)} ถึง {formatThaiDate(term.end_date)}
           </Typography>
-          <Typography variant="caption" color={ended ? 'text.disabled' : 'success.main'}>
+          <Typography variant="caption" color={ended ? 'text.disabled' : 'success.main'} data-testid={`academic-period-row-semester${index + 1}-status`}>
             {ended ? 'สิ้นสุดแล้ว' : term.start_date > today ? 'ยังไม่เริ่ม' : 'กำลังดำเนินการ'}
           </Typography>
         </Stack>
@@ -154,8 +154,8 @@ export default function AcademicTermPage() {
       field: 'year', headerName: 'ปีการศึกษา', width: 140,
       renderCell: ({ row }) => (
         <Stack sx={{ height: '100%', justifyContent: 'center' }}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>{toBE(row.year)}</Typography>
-          <Typography variant="caption" color="text.secondary">{row.semesters.length} ภาคเรียน</Typography>
+          <Typography variant="body2" sx={{ fontWeight: 600 }} data-testid="academic-period-row-year">{toBE(row.year)}</Typography>
+          <Typography variant="caption" color="text.secondary" data-testid="academic-period-row-semester-count">{row.semesters.length} ภาคเรียน</Typography>
         </Stack>
       ),
     },
@@ -168,6 +168,7 @@ export default function AcademicTermPage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader
+        testId="academic-period-header"
         eyebrow="ข้อมูลวิชาการ"
         icon={SchoolIcon}
         gradientTo={ACCENT.violet}
@@ -184,16 +185,16 @@ export default function AcademicTermPage() {
         </Alert>
       )}
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ปีการศึกษาทั้งหมด" value={summary.years} icon={SchoolIcon} color={ACCENT.violet} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ภาคเรียนทั้งหมด" value={summary.semesters} icon={DateRangeIcon} color={ACCENT.green} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ปีที่ยังไม่มีภาคเรียน" value={summary.emptyYears} icon={EventAvailableIcon} color={ACCENT.amber} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ปีการศึกษาล่าสุด" value={latestYearBE ?? '—'} icon={SchoolIcon} color={ACCENT.blue} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="academic-period-years-kpi" label="ปีการศึกษาทั้งหมด" value={summary.years} icon={SchoolIcon} color={ACCENT.violet} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="academic-period-semesters-kpi" label="ภาคเรียนทั้งหมด" value={summary.semesters} icon={DateRangeIcon} color={ACCENT.green} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="academic-period-empty-years-kpi" label="ปีที่ยังไม่มีภาคเรียน" value={summary.emptyYears} icon={EventAvailableIcon} color={ACCENT.amber} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="academic-period-latest-year-kpi" label="ปีการศึกษาล่าสุด" value={latestYearBE ?? '—'} icon={SchoolIcon} color={ACCENT.blue} /></Grid>
       </Grid>
       <FilterBar
         testId="academic-period"
         align="right"
         leading={<Box>
-          <Typography variant="subtitle2">รายการปีการศึกษา {totalCount} รายการ</Typography>
+          <Typography variant="subtitle2" data-testid="academic-period-total">รายการปีการศึกษา {totalCount} รายการ</Typography>
           {canManage && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>กดแก้ไขข้อมูลเพื่อจัดการปีการศึกษาและภาคเรียนทั้งหมด</Typography>}
         </Box>}
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาปีการศึกษา (พ.ศ.)…', minWidth: 260 }}

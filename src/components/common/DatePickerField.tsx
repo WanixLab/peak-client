@@ -43,7 +43,7 @@ export interface DatePickerFieldProps {
   inline?: boolean;
   /**
    * `data-testid` prefix for Playwright — the field gets `<testId>-input`,
-   * the panel buttons `<testId>-clear-button` / `<testId>-done-button`.
+   * the calendar `<testId>-calendar`, the time selects `<testId>-hour-select` / `<testId>-minute-select`, the panel buttons `<testId>-clear-button` / `<testId>-done-button`.
    */
   testId?: string;
 }
@@ -108,7 +108,7 @@ export default function DatePickerField({
 
   const panel = (
     <>
-        <Box sx={pickerSx}>
+        <Box sx={pickerSx} data-testid={testId ? `${testId}-calendar` : undefined}>
           <Calendar
             date={draft ?? value ?? minDate ?? new Date()}
             onChange={pickDay}
@@ -128,6 +128,8 @@ export default function DatePickerField({
                 displayEmpty
                 disabled={!draft}
                 onChange={(e) => setTime(Number(e.target.value), minuteValue)}
+                SelectDisplayProps={testId && !inline ? ({ 'data-testid': `${testId}-hour-select` } as React.HTMLAttributes<HTMLDivElement>) : undefined}
+                inputProps={testId && inline ? { 'data-testid': `${testId}-hour-select` } : undefined}
                 renderValue={(v) => (draft ? pad(Number(v)) : '--')}
                 native={inline}
                 MenuProps={{ sx: { zIndex: 2100 }, disableEnforceFocus: true, slotProps: { paper: { sx: { maxHeight: 280 } } } }}
@@ -142,6 +144,8 @@ export default function DatePickerField({
                 displayEmpty
                 disabled={!draft}
                 onChange={(e) => setTime(draft ? draft.getHours() : 0, Number(e.target.value))}
+                SelectDisplayProps={testId && !inline ? ({ 'data-testid': `${testId}-minute-select` } as React.HTMLAttributes<HTMLDivElement>) : undefined}
+                inputProps={testId && inline ? { 'data-testid': `${testId}-minute-select` } : undefined}
                 renderValue={(v) => (draft ? pad(Number(v)) : '--')}
                 native={inline}
                 MenuProps={{ sx: { zIndex: 2100 }, disableEnforceFocus: true, slotProps: { paper: { sx: { maxHeight: 280 } } } }}

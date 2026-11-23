@@ -97,7 +97,7 @@ function OrgTreeNode({
           {isFaculty ? <BusinessIcon fontSize="small" /> : <GroupsIcon fontSize="small" />}
         </Avatar>
         <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-          <Typography sx={{ fontWeight: isFaculty ? 600 : 500 }} noWrap>
+          <Typography sx={{ fontWeight: isFaculty ? 600 : 500 }} noWrap data-testid="organization-unit-name">
             {unit.name}
           </Typography>
         </Box>
@@ -108,6 +108,7 @@ function OrgTreeNode({
             icon={MenuBookIcon}
             color={CATEGORY_COLORS.info.COURSE_COUNT}
             label={`${counts.get(unit.id)?.course_count ?? 0} วิชา`}
+            testId="organization-unit-course-count"
           />
         )}
         <Chip
@@ -116,6 +117,7 @@ function OrgTreeNode({
           icon={PeopleIcon}
           color={accent}
           label={`${countStudents(unit, counts)} คน`}
+          testId="organization-unit-student-count"
         />
         {onEdit && modifiable && (
           <Tooltip title="แก้ไข">
