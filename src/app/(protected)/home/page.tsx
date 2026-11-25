@@ -190,19 +190,20 @@ function SoftCard({ children, sx }: { children: React.ReactNode; sx?: SxProps<Th
 }
 
 /** หัวการ์ด: ไอคอน + หัวข้อ และลิงก์ "ดูทั้งหมด" ด้านขวา */
-function CardTitle({ icon: Icon, color, title, href }: { icon: SvgIconComponent; color: string; title: string; href?: string }) {
+function CardTitle({ icon: Icon, color, title, href, testId }: { icon: SvgIconComponent; color: string; title: string; href?: string; testId?: string }) {
   return (
     <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mb: 2 }}>
       <Avatar variant="rounded" sx={{ width: 32, height: 32, borderRadius: 2.25, bgcolor: alpha(color, 0.12), color }}>
         <Icon sx={{ fontSize: 18 }} />
       </Avatar>
-      <Typography variant="subtitle1" sx={{ fontWeight: 600, flexGrow: 1 }}>
+      <Typography variant="subtitle1" sx={{ fontWeight: 600, flexGrow: 1 }} data-testid={testId ? `${testId}-title` : undefined}>
         {title}
       </Typography>
       {href && (
         <Typography
           component={Link}
           href={href}
+          data-testid={testId ? `${testId}-view-all-link` : undefined}
           variant="body2"
           sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, color: 'primary.main', fontWeight: 600, textDecoration: 'none' }}
         >
@@ -238,6 +239,7 @@ function WeekStrip({ week }: { week: ReturnType<typeof summarize>['week'] }) {
         return (
           <Stack
             key={day}
+            data-testid="home-week-day"
             spacing={0.75}
             sx={{
               position: 'relative',
@@ -270,7 +272,7 @@ function WeekStrip({ week }: { week: ReturnType<typeof summarize>['week'] }) {
             >
               {date.getDate()}
             </Box>
-            <Typography variant="caption" sx={{ fontWeight: 600, lineHeight: 1.2, color: busy ? color : 'text.disabled' }}>
+            <Typography variant="caption" data-testid="home-week-day-count" sx={{ fontWeight: 600, lineHeight: 1.2, color: busy ? color : 'text.disabled' }}>
               {busy ? `${due.length} งาน` : '–'}
             </Typography>
           </Stack>
@@ -286,16 +288,19 @@ function TaskRow({
   icon: Icon,
   color,
   meta,
+  testId,
 }: {
   task: EvaluationTask;
   icon: SvgIconComponent;
   color: string;
   meta: React.ReactNode;
+  testId: string;
 }) {
   return (
     <Stack
       component={Link}
       href={EVALUATIONS_PATH}
+      data-testid={testId}
       direction="row"
       spacing={1.5}
       sx={{
@@ -314,14 +319,14 @@ function TaskRow({
         <Icon fontSize="small" />
       </Avatar>
       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }} data-testid={`${testId}-target`}>
           {task.target.name}
         </Typography>
-        <Typography variant="caption" color="text.secondary" noWrap component="div">
+        <Typography variant="caption" color="text.secondary" noWrap component="div" data-testid={`${testId}-assignment`}>
           {task.assignment.title} {task.assignment.course}
         </Typography>
       </Box>
-      <Box sx={{ flexShrink: 0, textAlign: 'right' }}>{meta}</Box>
+      <Box sx={{ flexShrink: 0, textAlign: 'right' }} data-testid={`${testId}-meta`}>{meta}</Box>
     </Stack>
   );
 }
@@ -339,7 +344,7 @@ function Ring({ value, color, size = 132 }: { value: number; color: string; size
         sx={{ color, position: 'absolute', '& circle': { strokeLinecap: 'round' } }}
       />
       <Stack sx={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <Typography variant="h4" sx={{ fontWeight: 700, lineHeight: 1 }}>
+        <Typography variant="h4" sx={{ fontWeight: 700, lineHeight: 1 }} data-testid="home-progress-value">
           {value}%
         </Typography>
         <Typography variant="caption" color="text.secondary">
@@ -360,9 +365,9 @@ function ListSkeleton({ rows = 3 }: { rows?: number }) {
   );
 }
 
-function EmptyState({ icon: Icon, text }: { icon: SvgIconComponent; text: string }) {
+function EmptyState({ icon: Icon, text, testId }: { icon: SvgIconComponent; text: string; testId: string }) {
   return (
-    <Stack spacing={1} sx={{ alignItems: 'center', py: 3, color: 'text.secondary' }}>
+    <Stack spacing={1} sx={{ alignItems: 'center', py: 3, color: 'text.secondary' }} data-testid={testId}>
       <Icon sx={{ fontSize: 36, opacity: 0.5 }} />
       <Typography variant="body2">{text}</Typography>
     </Stack>
@@ -402,20 +407,20 @@ export default function HomePage() {
         eyebrow={roleMeta.label}
         icon={getRoleIcon(role)}
         actions={
-          <Button color="#ffffff" onClick={() => router.push(content.cta.href)} endIcon={ArrowForwardIcon}>
+          <Button color="#ffffff" data-testid="home-cta-button" onClick={() => router.push(content.cta.href)} endIcon={ArrowForwardIcon}>
             {content.cta.label}
           </Button>
         }
       />
 
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <Alert severity="error" data-testid="home-error-alert">{error}</Alert>}
 
       {/* แถว KPI — คำนวณจากงานประเมินจริงของผู้ใช้ */}
       <Grid container spacing={2}>
         {kpis.map((kpi) => (
           <Grid key={kpi.id} size={{ xs: 12, sm: 6, md: 3 }}>
             {ready ? (
-              <KpiCard label={kpi.label} value={kpi.value} icon={kpi.icon} color={kpi.color} caption={kpi.caption} variant="large" />
+              <KpiCard testId={`home-kpi-${kpi.id}`} label={kpi.label} value={kpi.value} icon={kpi.icon} color={kpi.color} caption={kpi.caption} variant="large" />
             ) : (
               <Skeleton variant="rounded" height={128} sx={{ borderRadius: 1.5 }} />
             )}
@@ -427,10 +432,10 @@ export default function HomePage() {
         {/* ซ้าย: ปฏิทินสัปดาห์นี้ + งานที่ต้องทำ */}
         <Grid size={{ xs: 12, md: 8 }}>
           <SoftCard sx={{ p: { xs: 2, sm: 2.5 }, height: '100%' }}>
-            <CardTitle icon={CalendarMonthIcon} color={ACCENT.violet} title="กำหนดส่ง 7 วันข้างหน้า" href={EVALUATIONS_PATH} />
+            <CardTitle icon={CalendarMonthIcon} color={ACCENT.violet} title="กำหนดส่ง 7 วันข้างหน้า" href={EVALUATIONS_PATH} testId="home-due-week" />
             {ready ? <WeekStrip week={summary.week} /> : <Skeleton variant="rounded" height={88} />}
 
-            <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mt: 2.5, mb: 0.5, fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}>
+            <Typography variant="overline" color="text.secondary" data-testid="home-todo-count" sx={{ display: 'block', mt: 2.5, mb: 0.5, fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}>
               งานที่ต้องทำ ({summary.todo.length})
             </Typography>
             {!ready ? (
@@ -442,6 +447,7 @@ export default function HomePage() {
                 return (
                   <TaskRow
                     key={task.id}
+                    testId="home-todo-row"
                     task={task}
                     icon={draft ? EditNoteIcon : PendingActionsIcon}
                     color={draft ? ACCENT.blue : ACCENT.amber}
@@ -459,7 +465,7 @@ export default function HomePage() {
                 );
               })
             ) : (
-              <EmptyState icon={EventAvailableIcon} text="ไม่มีงานค้าง เยี่ยมมาก!" />
+              <EmptyState icon={EventAvailableIcon} text="ไม่มีงานค้าง เยี่ยมมาก!" testId="home-todo-empty" />
             )}
           </SoftCard>
         </Grid>
@@ -468,11 +474,11 @@ export default function HomePage() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Stack spacing={2} sx={{ height: '100%' }}>
             <SoftCard sx={{ p: 2.5, flexGrow: 1 }}>
-              <CardTitle icon={InsightsIcon} color={ACCENT.green} title="ความคืบหน้าของฉัน" />
+              <CardTitle icon={InsightsIcon} color={ACCENT.green} title="ความคืบหน้าของฉัน" testId="home-progress" />
               {ready ? (
                 <Stack spacing={2} sx={{ alignItems: 'center' }}>
                   <Ring value={summary.percent} color={ACCENT.green} />
-                  <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }} data-testid="home-progress-caption">
                     ส่งแล้ว <b>{summary.submitted.length}</b> จาก <b>{summary.submitted.length + summary.todo.length}</b> งานที่เปิดรับ
                   </Typography>
                 </Stack>
@@ -483,12 +489,12 @@ export default function HomePage() {
 
             {semester && (
               <SoftCard sx={{ p: 2.5 }}>
-                <CardTitle icon={SchoolIcon} color={ACCENT.cyan} title={semester.label} />
+                <CardTitle icon={SchoolIcon} color={ACCENT.cyan} title={semester.label} testId="home-semester" />
                 <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="text.secondary" data-testid="home-semester-range">
                     {semester.range}
                   </Typography>
-                  <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700 }} data-testid="home-semester-days-left">
                     เหลือ {semester.daysLeft} วัน
                   </Typography>
                 </Stack>
@@ -508,28 +514,28 @@ export default function HomePage() {
         {results.length > 0 && (
           <Grid size={{ xs: 12, md: 6 }}>
             <SoftCard sx={{ p: 2.5, height: '100%' }}>
-              <CardTitle icon={InsightsIcon} color={ACCENT.blue} title="ผลคะแนนล่าสุด" href="/score/my-scores" />
+              <CardTitle icon={InsightsIcon} color={ACCENT.blue} title="ผลคะแนนล่าสุด" href="/score/my-scores" testId="home-latest-results" />
               <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', mb: 2 }}>
-                <Typography variant="h4" sx={{ fontWeight: 700, color: scoreColor(average!) }}>
+                <Typography variant="h4" sx={{ fontWeight: 700, color: scoreColor(average!) }} data-testid="home-latest-results-average">
                   {average}%
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" data-testid="home-latest-results-caption">
                   เฉลี่ยจาก {results.length} การประเมิน
                 </Typography>
               </Stack>
               <Stack spacing={1.75}>
                 {results.slice(0, 4).map((result) => (
-                  <Box key={result.id}>
+                  <Box key={result.id} data-testid="home-latest-result-row">
                     <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', mb: 0.5 }}>
                       <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }} data-testid="home-latest-result-row-title">
                           {result.title}
                         </Typography>
                         <Typography variant="caption" color="text.secondary" noWrap component="div">
                           {result.course}
                         </Typography>
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 700, color: scoreColor(result.percent), flexShrink: 0 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: scoreColor(result.percent), flexShrink: 0 }} data-testid="home-latest-result-row-percent">
                         {result.percent}%
                       </Typography>
                     </Stack>
@@ -553,13 +559,14 @@ export default function HomePage() {
         {/* ส่งล่าสุด */}
         <Grid size={{ xs: 12, md: results.length > 0 ? 6 : 12 }}>
           <SoftCard sx={{ p: 2.5, height: '100%' }}>
-            <CardTitle icon={TaskAltIcon} color={ACCENT.green} title="ส่งล่าสุด" href="/evaluation/history" />
+            <CardTitle icon={TaskAltIcon} color={ACCENT.green} title="ส่งล่าสุด" href="/evaluation/history" testId="home-submitted" />
             {!ready ? (
               <ListSkeleton />
             ) : summary.submitted.length ? (
               summary.submitted.slice(0, 5).map((task) => (
                 <TaskRow
                   key={task.id}
+                  testId="home-submitted-row"
                   task={task}
                   icon={TaskAltIcon}
                   color={ACCENT.green}
@@ -571,7 +578,7 @@ export default function HomePage() {
                 />
               ))
             ) : (
-              <EmptyState icon={TaskAltIcon} text="ยังไม่มีการส่งการประเมิน" />
+              <EmptyState icon={TaskAltIcon} text="ยังไม่มีการส่งการประเมิน" testId="home-submitted-empty" />
             )}
           </SoftCard>
         </Grid>

@@ -107,11 +107,11 @@ export default function ErrorScreen({
             filter: `drop-shadow(0 8px 18px ${alpha(theme.palette.primary.main, 0.16)})`,
           })}
         >
-          {code}
+          <span data-testid="error-screen-code">{code}</span>
         </Typography>
 
         <Stack spacing={1} sx={{ alignItems: 'center' }}>
-          <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>
+          <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }} data-testid="error-screen-title">
             {title}
           </Typography>
           <Typography
