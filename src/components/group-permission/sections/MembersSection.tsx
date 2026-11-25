@@ -101,7 +101,7 @@ function UsersGrid({
       // Visual only — the whole row toggles via onRowClick.
       renderCell: (p: GridRenderCellParams<SystemUserDto>) => (
         <Box sx={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-          <Checkbox size="small" checked={userIds.includes(p.row.id)} data-testid="group-members-user-checkbox" sx={{ pointerEvents: 'none' }} />
+          <Checkbox size="small" checked={userIds.includes(p.row.id)} data-testid="group-members-user-checkbox" slotProps={{ input: { 'data-testid': 'group-members-user-checkbox-input' } as React.InputHTMLAttributes<HTMLInputElement> }} sx={{ pointerEvents: 'none' }} />
         </Box>
       ),
     },
@@ -283,10 +283,10 @@ function TypesPicker({
               bgcolor: checked ? alpha(color, 0.06) : 'transparent',
             }}
           >
-            <Checkbox size="small" checked={checked} sx={{ p: 0 }} />
+            <Checkbox size="small" checked={checked} sx={{ p: 0 }} slotProps={{ input: { 'data-testid': 'group-members-type-checkbox' } as React.InputHTMLAttributes<HTMLInputElement> }} />
             <Box sx={{ flexGrow: 1 }}>
-              <Chip size="sm" variant="soft" color={color} label={t.label} />
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+              <Chip size="sm" variant="soft" color={color} label={t.label} testId="group-members-type-label" />
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }} data-testid="group-members-type-count">
                 ผู้ใช้ {t.count} คนในระบบ
               </Typography>
             </Box>
