@@ -148,6 +148,7 @@ export default function PublicHelpCenter() {
                 placeholder="ค้นหา เช่น ลืมรหัสผ่าน, บัญชีถูกล็อก, ไม่เห็นเมนู"
                 aria-label="ค้นหาวิธีแก้ปัญหาการเข้าสู่ระบบ"
                 slotProps={{
+                  htmlInput: { 'data-testid': 'help-search-input' },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
@@ -210,7 +211,7 @@ export default function PublicHelpCenter() {
         <Stack spacing={{ xs: 4, md: 6 }}>
           <Stack id="login-help" spacing={2} sx={{ scrollMarginTop: 88 }}>
             <Box>
-              <Typography variant="h4" sx={{ fontWeight: 700 }}>
+              <Typography variant="h4" sx={{ fontWeight: 700 }} data-testid="help-troubleshooting-title">
                 ลองแก้ไขเบื้องต้น
               </Typography>
               <Typography color="text.secondary" sx={{ mt: 0.5 }}>
@@ -310,16 +311,16 @@ export default function PublicHelpCenter() {
                       gap: 2,
                     }}
                   >
-                    <TextField select required name="issueType" label="ประเภทปัญหา" defaultValue="เข้าสู่ระบบไม่ได้">
+                    <TextField select required name="issueType" label="ประเภทปัญหา" defaultValue="เข้าสู่ระบบไม่ได้" data-testid="help-form-issue-type-select">
                       <MenuItem value="เข้าสู่ระบบไม่ได้">เข้าสู่ระบบไม่ได้</MenuItem>
                       <MenuItem value="บัญชีถูกล็อก">บัญชีถูกล็อกหรือระงับ</MenuItem>
                       <MenuItem value="ไม่มีสิทธิ์เมนู">ไม่มีสิทธิ์หรือไม่เห็นเมนู</MenuItem>
                       <MenuItem value="จำชื่อผู้ใช้ไม่ได้">จำชื่อผู้ใช้ไม่ได้</MenuItem>
                       <MenuItem value="อื่น ๆ">อื่น ๆ</MenuItem>
                     </TextField>
-                    <TextField required name="name" label="ชื่อ–นามสกุล" autoComplete="name" />
-                    <TextField required name="email" type="email" label="อีเมลสำหรับติดต่อกลับ" autoComplete="email" />
-                    <TextField name="identifier" label="ชื่อผู้ใช้ (ถ้าจำได้)" autoComplete="username" />
+                    <TextField required name="name" label="ชื่อ–นามสกุล" autoComplete="name" slotProps={{ htmlInput: { 'data-testid': 'help-form-name-input' } }} />
+                    <TextField required name="email" type="email" label="อีเมลสำหรับติดต่อกลับ" autoComplete="email" slotProps={{ htmlInput: { 'data-testid': 'help-form-email-input' } }} />
+                    <TextField name="identifier" label="ชื่อผู้ใช้ (ถ้าจำได้)" autoComplete="username" slotProps={{ htmlInput: { 'data-testid': 'help-form-username-input' } }} />
                     <TextField
                       required
                       multiline
@@ -327,6 +328,7 @@ export default function PublicHelpCenter() {
                       name="details"
                       label="รายละเอียดปัญหา"
                       placeholder="ข้อความที่ระบบแจ้ง เวลาที่พบปัญหา และสิ่งที่ลองทำแล้ว"
+                      slotProps={{ htmlInput: { 'data-testid': 'help-form-details-input' } }}
                       sx={{ gridColumn: { sm: '1 / -1' } }}
                     />
                   </Box>
@@ -341,7 +343,7 @@ export default function PublicHelpCenter() {
                         ห้ามกรอกรหัสผ่านหรือรหัส OTP ในแบบฟอร์มนี้
                       </Typography>
                     </Stack>
-                    <Button type="submit" variant="contained" endIcon={<SendOutlinedIcon />}>
+                    <Button type="submit" variant="contained" endIcon={<SendOutlinedIcon />} data-testid="help-form-submit-button">
                       ส่งคำขอ
                     </Button>
                   </Stack>
