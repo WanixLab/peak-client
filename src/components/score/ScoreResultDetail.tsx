@@ -83,16 +83,16 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
             </Box>
             <Box sx={{ minWidth: 0 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                <Typography variant="h5" sx={{ fontWeight: 700 }}>{target.name}</Typography>
+                <Typography variant="h5" sx={{ fontWeight: 700 }} data-testid={`${testId}-target-name`}>{target.name}</Typography>
                 <Chip size="sm" variant="soft" color={targetColor} label={isGroup ? 'กลุ่ม' : `รายบุคคล ${target.code}`} />
               </Stack>
-              <Typography sx={{ mt: 0.25, fontWeight: 500 }}>{assignment.title}</Typography>
-              <Typography variant="body2" color="text.secondary">{assignment.course.course_code} {assignment.course.name}</Typography>
+              <Typography sx={{ mt: 0.25, fontWeight: 500 }} data-testid={`${testId}-assignment-title`}>{assignment.title}</Typography>
+              <Typography variant="body2" color="text.secondary" data-testid={`${testId}-course`}>{assignment.course.course_code} {assignment.course.name}</Typography>
             </Box>
           </Stack>
           <Box sx={{ textAlign: { sm: 'right' }, flexShrink: 0 }}>
-            <Chip size="sm" variant="soft" color={state.color} label={state.label} />
-            {assignment.pass_threshold != null && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>เกณฑ์ผ่าน {assignment.pass_threshold}%</Typography>}
+            <Chip size="sm" variant="soft" color={state.color} label={state.label} testId={`${testId}-result-state`} />
+            {assignment.pass_threshold != null && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }} data-testid={`${testId}-pass-threshold`}>เกณฑ์ผ่าน {assignment.pass_threshold}%</Typography>}
           </Box>
         </Stack>
         <Box sx={{ mt: 2, display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 1 }}>
@@ -107,10 +107,10 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
 
       {/* headline numbers */}
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="คะแนนที่บันทึก" value={result?.final_score != null && result?.max_score ? raw(result.final_score, result.max_score) : row.score == null ? (assignment.has_scoring ? '—' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`} icon={EmojiEventsOutlinedIcon} color={state.color} caption={row.score != null && result?.max_score ? `คิดเป็น ${row.score.toFixed(1)}%, ${state.label}` : state.label} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="คะแนนเฉลี่ยผู้ประเมิน" value={rawScores.length ? raw(mean(rawScores.map((r) => r.got)), mean(rawScores.map((r) => r.max))) : values.length ? `${average.toFixed(1)}%` : '—'} icon={InsightsOutlinedIcon} color={ACCENT.blue} caption={values.length ? `คิดเป็น ${average.toFixed(1)}%, จาก ${values.length} คะแนน` : 'ยังไม่มีคะแนน'} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ต่ำสุด ถึง สูงสุด" value={rawScores.length ? <>{fmtScore(round2(Math.min(...rawScores.map((r) => r.got))))} ถึง {raw(Math.max(...rawScores.map((r) => r.got)), rawScores[0].max)}</> : values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%` : '—'} icon={StackedLineChartOutlinedIcon} color={ACCENT.amber} caption={values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%, ห่างกัน ${(Math.max(...values) - Math.min(...values)).toFixed(1)}%` : 'ยังไม่มีคะแนน'} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ผู้ประเมินส่งแล้ว" value={`${row.submittedCount}/${row.evaluatorCount}`} icon={HowToRegOutlinedIcon} color={ACCENT.violet} caption={`คิดเป็น ${completion}%`} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-score`} label="คะแนนที่บันทึก" value={result?.final_score != null && result?.max_score ? raw(result.final_score, result.max_score) : row.score == null ? (assignment.has_scoring ? '—' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`} icon={EmojiEventsOutlinedIcon} color={state.color} caption={row.score != null && result?.max_score ? `คิดเป็น ${row.score.toFixed(1)}%, ${state.label}` : state.label} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-average`} label="คะแนนเฉลี่ยผู้ประเมิน" value={rawScores.length ? raw(mean(rawScores.map((r) => r.got)), mean(rawScores.map((r) => r.max))) : values.length ? `${average.toFixed(1)}%` : '—'} icon={InsightsOutlinedIcon} color={ACCENT.blue} caption={values.length ? `คิดเป็น ${average.toFixed(1)}%, จาก ${values.length} คะแนน` : 'ยังไม่มีคะแนน'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-range`} label="ต่ำสุด ถึง สูงสุด" value={rawScores.length ? <>{fmtScore(round2(Math.min(...rawScores.map((r) => r.got))))} ถึง {raw(Math.max(...rawScores.map((r) => r.got)), rawScores[0].max)}</> : values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%` : '—'} icon={StackedLineChartOutlinedIcon} color={ACCENT.amber} caption={values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%, ห่างกัน ${(Math.max(...values) - Math.min(...values)).toFixed(1)}%` : 'ยังไม่มีคะแนน'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-submitted`} label="ผู้ประเมินส่งแล้ว" value={`${row.submittedCount}/${row.evaluatorCount}`} icon={HowToRegOutlinedIcon} color={ACCENT.violet} caption={`คิดเป็น ${completion}%`} /></Grid>
       </Grid>
 
       {/* team members — same layout as evaluation/my-evaluations */}
@@ -138,7 +138,7 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
       <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: 2.5, pt: 0.5 })}>
         {shownFields.length
           ? <AnswerResults assignment={{ ...assignment, fields: shownFields }} matches={shownMatches} testId={`${testId}-answers`} scope={scope} />
-          : <Typography color="text.secondary" sx={{ pt: 2 }}>ไม่พบคำถามหรือคำตอบที่ตรงกับ “{search}”</Typography>}
+          : <Typography color="text.secondary" sx={{ pt: 2 }} data-testid={`${testId}-answers-empty`}>ไม่พบคำถามหรือคำตอบที่ตรงกับ “{search}”</Typography>}
       </Card>
 
       {footer}

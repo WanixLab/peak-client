@@ -162,7 +162,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
           <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }} data-testid="series-scores-row">
             <Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 1.5, display: 'grid', placeItems: 'center', bgcolor: alpha(tone, 0.1), color: tone }}>{row.target_type === 'group' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.target_name ?? '—'}</Typography>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="series-scores-row-name">{row.target_name ?? '—'}</Typography>
               <Typography variant="caption" color="text.secondary">{row.target_type === 'group' ? 'กลุ่ม' : `รายบุคคล ${row.target_code ?? ''}`}</Typography>
             </Box>
           </Stack>
@@ -171,18 +171,18 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
     },
     ...Array.from({ length: roundCount }, (_, i): GridColDef<SeriesTargetScoreDto> => ({
       field: `round_${i}`, headerName: `รอบ ${i + 1}`, width: 96, align: 'center', headerAlign: 'center', sortable: false,
-      renderCell: ({ row }) => <RoundScore round={row.rounds[i]} />,
+      renderCell: ({ row }) => <Box data-testid={`series-scores-row-round-${i + 1}`}><RoundScore round={row.rounds[i]} /></Box>,
     })),
     {
       field: 'total_percent', headerName: 'คะแนนรวม', width: 120, align: 'center', headerAlign: 'center', sortable: false,
-      renderCell: ({ row }) => <Typography sx={{ fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums', color: ACCENT.violet }}>{row.total_percent == null ? '—' : `${row.total_percent.toFixed(1)}%`}</Typography>,
+      renderCell: ({ row }) => <Typography sx={{ fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums', color: ACCENT.violet }} data-testid="series-scores-row-total">{row.total_percent == null ? '—' : `${row.total_percent.toFixed(1)}%`}</Typography>,
     },
     {
       field: 'graded_rounds', headerName: 'ความคืบหน้า', width: 140, align: 'center', headerAlign: 'center', sortable: false,
       renderCell: ({ row }) => (
         <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
           <Stack direction="row" spacing={0.4}>{Array.from({ length: row.total_rounds }, (_, j) => <Box key={j} sx={{ width: 14, height: 5, borderRadius: 99, bgcolor: row.rounds[j]?.score_percent != null ? ACCENT.violet : alpha(ACCENT.violet, 0.18) }} />)}</Stack>
-          <Typography variant="caption" color="text.secondary">{row.graded_rounds}/{row.total_rounds} รอบ</Typography>
+          <Typography variant="caption" color="text.secondary" data-testid="series-scores-row-progress">{row.graded_rounds}/{row.total_rounds} รอบ</Typography>
         </Stack>
       ),
     },
@@ -199,10 +199,10 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
       {scoresError && <Alert severity="error">{scoresError}</Alert>}
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ผู้ถูกประเมินทั้งหมด" value={targets ? filteredTargets.length : '—'} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${scored.length} รายมีคะแนนแล้ว`} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="คะแนนรวมเฉลี่ย" value={avgTotal == null ? '—' : `${avgTotal.toFixed(1)}%`} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption={current ? `คิดแบบ${SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}` : 'ยังไม่ได้เลือกชุด'} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="อัตราผ่าน" value={passRate == null ? '—' : `${passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผ่าน ${passedCount} ราย ไม่ผ่าน ${failedCount} ราย`} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ประเมินแล้ว" value={current ? `${current.round_count}/${current.total_rounds ?? '—'} รอบ` : '—'} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption={current?.name ?? 'ยังไม่มีชุดการประเมิน'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-targets" label="ผู้ถูกประเมินทั้งหมด" value={targets ? filteredTargets.length : '—'} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${scored.length} รายมีคะแนนแล้ว`} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-average" label="คะแนนรวมเฉลี่ย" value={avgTotal == null ? '—' : `${avgTotal.toFixed(1)}%`} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption={current ? `คิดแบบ${SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}` : 'ยังไม่ได้เลือกชุด'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-pass-rate" label="อัตราผ่าน" value={passRate == null ? '—' : `${passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผ่าน ${passedCount} ราย ไม่ผ่าน ${failedCount} ราย`} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-rounds" label="ประเมินแล้ว" value={current ? `${current.round_count}/${current.total_rounds ?? '—'} รอบ` : '—'} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption={current?.name ?? 'ยังไม่มีชุดการประเมิน'} /></Grid>
       </Grid>
 
       <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: 2.5, '& [data-filter-bar] > .MuiBox-root, & [data-filter-bar] .MuiFormControl-root': { flex: { md: '1 1 0' }, minWidth: { md: 0 } }, '& [data-filter-bar] .MuiFormControl-root:first-of-type': { flexGrow: { md: 1.6 } }, '& [data-filter-bar] > .MuiBox-root > .MuiButton-root:last-child': { mr: { md: -1.5 } } })}>
@@ -222,7 +222,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
       </Card>
 
       {!list.length ? (
-        <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, py: 6, textAlign: 'center' })}><Typography color="text.secondary">ยังไม่มีชุดการประเมิน งานที่ไม่อยู่ในชุดดูได้ที่แท็บภาพรวมงานประเมิน</Typography></Card>
+        <Card data-testid="series-scores-empty" sx={(t) => ({ ...softCard(t), borderRadius: 2, py: 6, textAlign: 'center' })}><Typography color="text.secondary">ยังไม่มีชุดการประเมิน งานที่ไม่อยู่ในชุดดูได้ที่แท็บภาพรวมงานประเมิน</Typography></Card>
       ) : current && (
         <>
           <Grid container spacing={2}>
