@@ -104,19 +104,19 @@ function EvaluatorRow({
         sx={{ px: 1.75, py: 1.25, alignItems: 'center', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{e.name}</Typography>
-          <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }} data-testid="lifecycle-evaluator-name">{e.name}</Typography>
+          <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }} data-testid="lifecycle-evaluator-email">
             {e.email}
             {e.extended_due_at ? `, ขยายเวลาถึง ${formatIsoDateTime(e.extended_due_at)}` : ''}
           </Typography>
         </Box>
-        <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', width: 64, textAlign: 'right' }}>
+        <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', width: 64, textAlign: 'right' }} data-testid="lifecycle-evaluator-progress">
           {e.submitted}/{e.total}
         </Typography>
         <Box sx={{ width: 92, textAlign: 'right' }}>
           {e.pending === 0
-            ? <Chip label="ครบแล้ว" color={ACCENT.green} variant="plain" size="sm" />
-            : <Chip label={`ค้าง ${e.pending}`} color={ACCENT.amber} variant="plain" size="sm" />}
+            ? <Chip label="ครบแล้ว" color={ACCENT.green} variant="plain" size="sm" testId="lifecycle-evaluator-status" />
+            : <Chip label={`ค้าง ${e.pending}`} color={ACCENT.amber} variant="plain" size="sm" testId="lifecycle-evaluator-status" />}
         </Box>
         <ExpandMoreRoundedIcon sx={{ fontSize: 20, color: 'text.secondary', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }} />
       </Stack>
@@ -134,17 +134,17 @@ function EvaluatorRow({
           )}
           <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
             {e.tasks.map((t, i) => (
-              <Stack key={t.task_id} direction="row" spacing={1} sx={{ px: 1.5, py: 0.75, alignItems: 'center', borderTop: i ? '1px solid' : 'none', borderColor: 'divider' }}>
+              <Stack key={t.task_id} data-testid="lifecycle-task" direction="row" spacing={1} sx={{ px: 1.5, py: 0.75, alignItems: 'center', borderTop: i ? '1px solid' : 'none', borderColor: 'divider' }}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="body2" noWrap>{t.target_name}</Typography>
+                  <Typography variant="body2" noWrap data-testid="lifecycle-task-target">{t.target_name}</Typography>
                   {t.last_submitted_at && (
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" color="text.secondary" data-testid="lifecycle-task-submitted">
                       ส่งล่าสุด {formatIsoDateTime(t.last_submitted_at)}
                       {t.extra_attempts ? `, เปิดให้แก้แล้ว ${t.extra_attempts} ครั้ง` : ''}
                     </Typography>
                   )}
                 </Box>
-                <Chip label={TASK_STATUS[t.status].label} color={TASK_STATUS[t.status].color} variant="plain" size="sm" />
+                <Chip label={TASK_STATUS[t.status].label} color={TASK_STATUS[t.status].color} variant="plain" size="sm" testId="lifecycle-task-status" />
                 {!locked && t.status === 'submitted' && (
                   <Tooltip title="เปิดให้ผู้ประเมินแก้ไขและส่งใหม่ได้อีก 1 ครั้ง">
                     <span>
@@ -175,14 +175,14 @@ function AppealCard({ appeal, busy, onRespond }: {
     <Box sx={{ p: 1.75, border: '1px solid', borderColor: 'divider', borderRadius: 1.25 }} data-testid={`lifecycle-appeal-${appeal.id}`}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>{appeal.requester.name}</Typography>
+          <Typography variant="body2" sx={{ fontWeight: 600 }} data-testid="lifecycle-appeal-requester">{appeal.requester.name}</Typography>
           <Typography variant="caption" color="text.secondary">
             ผู้ถูกประเมิน {appeal.target_name}, ยื่นเมื่อ {formatIsoDateTime(appeal.created_at)}
           </Typography>
         </Box>
-        <Chip label={meta.label} color={meta.color} variant="plain" size="sm" />
+        <Chip label={meta.label} color={meta.color} variant="plain" size="sm" testId="lifecycle-appeal-status" />
       </Stack>
-      <Typography variant="body2" sx={{ mt: 1, whiteSpace: 'pre-line' }}>{appeal.reason}</Typography>
+      <Typography variant="body2" sx={{ mt: 1, whiteSpace: 'pre-line' }} data-testid="lifecycle-appeal-reason">{appeal.reason}</Typography>
       {appeal.status === 'PENDING' && !onRespond ? (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>รอผู้มีสิทธิ์จัดการพิจารณา</Typography>
       ) : appeal.status === 'PENDING' && onRespond ? (
@@ -210,7 +210,7 @@ function AppealCard({ appeal, busy, onRespond }: {
           <Typography variant="caption" color="text.secondary">
             ตอบโดย {appeal.responded_by} เมื่อ {formatIsoDateTime(appeal.responded_at)}
           </Typography>
-          <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>{appeal.response}</Typography>
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }} data-testid="lifecycle-appeal-response">{appeal.response}</Typography>
         </Box>
       )}
     </Box>
@@ -228,7 +228,7 @@ function ExtendDialog({ evaluator, dueAt, onClose, onSave }: {
   const [value, setValue] = React.useState<Date | null>(() => wallClockDate(evaluator.extended_due_at));
   const min = wallClockDate(dueAt);
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open onClose={onClose} fullWidth maxWidth="xs" data-testid="lifecycle-extend-dialog">
       <DialogTitle>ขยายเวลาให้ {evaluator.name}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
@@ -237,9 +237,9 @@ function ExtendDialog({ evaluator, dueAt, onClose, onSave }: {
         <DatePickerField value={value} onChange={setValue} withTime minDate={min} inline fullWidth testId="lifecycle-extend-date" />
         <Stack direction="row" spacing={1} sx={{ mt: 2, justifyContent: 'flex-end' }}>
           {evaluator.extended_due_at && (
-            <Button variant="soft" color={ACCENT.red} onClick={() => onSave(null)}>ยกเลิกการขยายเวลา</Button>
+            <Button variant="soft" color={ACCENT.red} onClick={() => onSave(null)} data-testid="lifecycle-extend-clear-button">ยกเลิกการขยายเวลา</Button>
           )}
-          <Button variant="outlined" color={ACCENT.slate} onClick={onClose}>ยกเลิก</Button>
+          <Button variant="outlined" color={ACCENT.slate} onClick={onClose} data-testid="lifecycle-extend-cancel-button">ยกเลิก</Button>
           <Button color={MAIN} disabled={!value || (min != null && value <= min)} onClick={() => onSave(value)} data-testid="lifecycle-extend-save-button">
             บันทึก
           </Button>
@@ -327,7 +327,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
   const pendingAppeals = appeals?.filter((x) => x.status === 'PENDING').length ?? 0;
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="md" scroll="paper" slotProps={{ paper: { sx: { borderRadius: 1.5, overflow: 'hidden' } } }}>
+    <Dialog open onClose={onClose} fullWidth maxWidth="md" scroll="paper" data-testid="lifecycle-dialog" slotProps={{ paper: { sx: { borderRadius: 1.5, overflow: 'hidden' } } }}>
       <PageLoadingOverlay open={busy} title="กำลังบันทึก" description="กรุณารอสักครู่" />
       <Box sx={{ height: 4, bgcolor: MAIN }} />
       <DialogTitle sx={{ pr: 6 }}>
@@ -339,9 +339,9 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
             <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3 }}>ติดตามและประกาศผล</Typography>
             <Typography variant="body2" color="text.secondary" noWrap>{a.title}</Typography>
           </Box>
-          {stage && <Chip label={stage.label} color={stage.color} variant="soft" size="sm" />}
+          {stage && <Chip label={stage.label} color={stage.color} variant="soft" size="sm" testId="lifecycle-stage" />}
         </Stack>
-        <IconButton aria-label="ปิด" onClick={onClose} size="small" sx={{ position: 'absolute', top: 18, right: 12, color: 'text.secondary' }}>
+        <IconButton aria-label="ปิด" onClick={onClose} size="small" data-testid="lifecycle-close-dialog-button" sx={{ position: 'absolute', top: 18, right: 12, color: 'text.secondary' }}>
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
@@ -354,15 +354,15 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
         ) : (
           <Stack spacing={2}>
             <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' } }}>
-              <KpiCard variant="compact" label="ส่งแล้ว" value={`${p.summary.submitted}/${p.summary.tasks}`} icon={FactCheckOutlinedIcon} color={ACCENT.green} />
-              <KpiCard variant="compact" label="ค้างส่ง" value={p.summary.pending} icon={HourglassEmptyOutlinedIcon} color={ACCENT.amber} />
-              <KpiCard variant="compact" label="ผู้ประเมินที่ยังไม่ครบ" value={`${p.summary.evaluators_pending}/${p.summary.evaluators}`} icon={PeopleOutlinedIcon} color={MAIN} />
-              <KpiCard variant="compact" label="คำร้องรอพิจารณา" value={p.summary.appeals_pending} icon={GavelOutlinedIcon} color={ACCENT.red} />
+              <KpiCard variant="compact" testId="lifecycle-kpi-submitted" label="ส่งแล้ว" value={`${p.summary.submitted}/${p.summary.tasks}`} icon={FactCheckOutlinedIcon} color={ACCENT.green} />
+              <KpiCard variant="compact" testId="lifecycle-kpi-pending" label="ค้างส่ง" value={p.summary.pending} icon={HourglassEmptyOutlinedIcon} color={ACCENT.amber} />
+              <KpiCard variant="compact" testId="lifecycle-kpi-evaluators-pending" label="ผู้ประเมินที่ยังไม่ครบ" value={`${p.summary.evaluators_pending}/${p.summary.evaluators}`} icon={PeopleOutlinedIcon} color={MAIN} />
+              <KpiCard variant="compact" testId="lifecycle-kpi-appeals-pending" label="คำร้องรอพิจารณา" value={p.summary.appeals_pending} icon={GavelOutlinedIcon} color={ACCENT.red} />
             </Box>
 
             {/* Lifecycle steps: close → release (and their undo). */}
             <Box sx={{ p: 1.75, borderRadius: 1.25, bgcolor: alpha(MAIN, 0.05), border: '1px solid', borderColor: alpha(MAIN, 0.2) }}>
-              <Typography variant="body2" sx={{ mb: 1.25 }}>
+              <Typography variant="body2" sx={{ mb: 1.25 }} data-testid="lifecycle-status-text">
                 {p.results_released_at
                   ? `ประกาศผลเมื่อ ${formatIsoDateTime(p.results_released_at)} โดย ${p.results_released_by}, ผู้ถูกประเมินเห็นคะแนนและยื่นคำร้องได้แล้ว`
                   : p.closed_at
@@ -411,7 +411,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
             {tab === 0 ? (
               <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1.25, overflow: 'hidden' }}>
                 {p.evaluators.length === 0 ? (
-                  <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>ยังไม่มีผู้ประเมิน</Typography>
+                  <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }} data-testid="lifecycle-evaluators-empty">ยังไม่มีผู้ประเมิน</Typography>
                 ) : (
                   p.evaluators.map((e, index) => (
                     <EvaluatorRow
@@ -431,7 +431,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
             ) : (
               <Stack spacing={1.25}>
                 {!appeals?.length ? (
-                  <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>ยังไม่มีคำร้อง</Typography>
+                  <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }} data-testid="lifecycle-appeals-empty">ยังไม่มีคำร้อง</Typography>
                 ) : (
                   appeals.map((appeal) => (
                     <AppealCard
