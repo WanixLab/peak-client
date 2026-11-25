@@ -73,7 +73,7 @@ function wallClockDate(iso: string | null): Date | null {
 /** Stage the assignment is in, shown as the first line of the dialog. */
 function stageOf(p: AssignmentProgressDto) {
   if (p.results_released_at) return { label: 'ประกาศผลแล้ว', color: ACCENT.green };
-  if (p.closed_at) return { label: 'ปิดงวดแล้ว รอประกาศผล', color: ACCENT.violet };
+  if (p.closed_at) return { label: 'ปิดรับการประเมินแล้ว รอประกาศผล', color: ACCENT.violet };
   return { label: 'เปิดรับการประเมิน', color: ACCENT.blue };
 }
 
@@ -366,8 +366,8 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
                 {p.results_released_at
                   ? `ประกาศผลเมื่อ ${formatIsoDateTime(p.results_released_at)} โดย ${p.results_released_by}, ผู้ถูกประเมินเห็นคะแนนและยื่นคำร้องได้แล้ว`
                   : p.closed_at
-                    ? `ปิดงวดเมื่อ ${formatIsoDateTime(p.closed_at)} โดย ${p.closed_by}, คะแนนถูกล็อกแล้ว ผู้ถูกประเมินยังไม่เห็นคะแนนจนกว่าจะประกาศผล`
-                    : `ครบกำหนด ${formatIsoDateTime(p.due_at)}, ผู้ถูกประเมินยังไม่เห็นคะแนน ปิดงวดเพื่อล็อกคะแนนก่อนประกาศผล`}
+                    ? `ปิดรับการประเมินเมื่อ ${formatIsoDateTime(p.closed_at)} โดย ${p.closed_by}, คะแนนถูกล็อกแล้ว ผู้ถูกประเมินยังไม่เห็นคะแนนจนกว่าจะประกาศผล`
+                    : `ครบกำหนด ${formatIsoDateTime(p.due_at)}, ผู้ถูกประเมินยังไม่เห็นคะแนน ปิดรับการประเมินเพื่อล็อกคะแนนก่อนประกาศผล`}
               </Typography>
               {canManage && <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
                 {!p.closed_at && (
@@ -377,16 +377,16 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
                       เตือนทุกคนที่ค้างส่ง
                     </Button>
                     <Button size="sm" color={ACCENT.violet} startIcon={LockOutlinedIcon} disabled={busy} data-testid="lifecycle-close-button"
-                      onClick={() => confirmThen('ปิดงวดการประเมิน?', p.summary.pending ? `ยังค้างส่ง ${p.summary.pending} รายการ หลังปิดงวดจะส่งหรือแก้คะแนนไม่ได้` : 'หลังปิดงวดจะส่งหรือแก้คะแนนไม่ได้', () => lifecycle.close(a.id), 'ปิดงวดแล้ว', 'ปิดงวดไม่สำเร็จ')}>
-                      ปิดงวดและล็อกคะแนน
+                      onClick={() => confirmThen('ปิดรับการประเมิน?', p.summary.pending ? `ยังค้างส่ง ${p.summary.pending} รายการ หลังปิดรับการประเมินจะส่งหรือแก้คะแนนไม่ได้` : 'หลังปิดรับการประเมินจะส่งหรือแก้คะแนนไม่ได้', () => lifecycle.close(a.id), 'ปิดรับการประเมินแล้ว', 'ปิดรับการประเมินไม่สำเร็จ')}>
+                      ปิดรับการประเมินและล็อกคะแนน
                     </Button>
                   </>
                 )}
                 {p.closed_at && !p.results_released_at && (
                   <>
                     <Button size="sm" variant="soft" color={ACCENT.slate} startIcon={LockOpenOutlinedIcon} disabled={busy} data-testid="lifecycle-reopen-button"
-                      onClick={() => confirmThen('เปิดงวดอีกครั้ง?', 'ผู้ประเมินจะกลับมาส่งและแก้ไขได้ตามกำหนดเวลา', () => lifecycle.reopen(a.id), 'เปิดงวดแล้ว', 'เปิดงวดไม่สำเร็จ')}>
-                      เปิดงวดอีกครั้ง
+                      onClick={() => confirmThen('เปิดรับการประเมินอีกครั้ง?', 'ผู้ประเมินจะกลับมาส่งและแก้ไขได้ตามกำหนดเวลา', () => lifecycle.reopen(a.id), 'เปิดรับการประเมินอีกครั้งแล้ว', 'เปิดรับการประเมินไม่สำเร็จ')}>
+                      เปิดรับการประเมินอีกครั้ง
                     </Button>
                     <Button size="sm" color={ACCENT.green} startIcon={CampaignOutlinedIcon} disabled={busy} data-testid="lifecycle-release-button"
                       onClick={() => confirmThen('ประกาศผลคะแนน?', 'ผู้ถูกประเมินจะเห็นคะแนนและได้รับแจ้งเตือนทางระบบและอีเมล', () => lifecycle.release(a.id), 'ประกาศผลแล้ว', 'ประกาศผลไม่สำเร็จ')}>
@@ -445,7 +445,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
                 )}
                 {canManage && pendingAppeals > 0 && (
                   <Typography variant="caption" color="text.secondary">
-                    หากต้องแก้คะแนน ให้ยกเลิกการประกาศผล เปิดงวดอีกครั้ง แล้วใช้ปุ่มเปิดให้แก้ไขที่งานของผู้ประเมินคนนั้น
+                    หากต้องแก้คะแนน ให้ยกเลิกการประกาศผล เปิดรับการประเมินอีกครั้ง แล้วใช้ปุ่มเปิดให้แก้ไขที่งานของผู้ประเมินคนนั้น
                   </Typography>
                 )}
               </Stack>

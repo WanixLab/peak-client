@@ -77,7 +77,7 @@ export default function AssignmentPage() {
   const [seriesId, setSeriesId] = React.useState<string | null>(null);
   const [resultsOf, setResultsOf] = React.useState<EvaluatorAssignmentDto | null>(null);
   const [manageOf, setManageOf] = React.useState<EvaluatorAssignmentDto | null>(null);
-  // VIEW อย่างเดียว = ดูรายการ/ความคืบหน้าได้ แต่สร้าง แก้ ลบ ปิดงวด ประกาศผลไม่ได้
+  // VIEW อย่างเดียว = ดูรายการ/ความคืบหน้าได้ แต่สร้าง แก้ ลบ ปิดรับการประเมิน ประกาศผลไม่ได้
   const { canManage } = usePagePermission('/evaluation/assignment');
   const [page, setPage] = React.useState(1);
   // การมอบหมายที่กำลังลบอยู่ — ปิดปุ่มของรายการนั้นระหว่างรอ
