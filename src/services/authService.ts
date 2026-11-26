@@ -52,6 +52,20 @@ export function changePassword(input: ChangePasswordInput): Promise<void> {
   return apiClient.post<void>('/auth/change-password', input);
 }
 
+/** POST /auth/forgot-password — always 204; emails a reset link when the account exists. */
+export function forgotPassword(identifier: string): Promise<void> {
+  return apiClient.post<void>('/auth/forgot-password', { identifier }, { skipAuth: true });
+}
+
+/** POST /auth/reset-password — 400 when the link is invalid, used or expired. */
+export function resetPassword(token: string, newPassword: string): Promise<void> {
+  return apiClient.post<void>(
+    '/auth/reset-password',
+    { token, newPassword },
+    { skipAuth: true },
+  );
+}
+
 /** POST /auth/refresh — rotates the refresh token and issues a new pair. */
 export async function refresh(refreshToken: string): Promise<AuthTokens> {
   const res = await apiClient.post<ApiEnvelope<AuthTokens>>(
