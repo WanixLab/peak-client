@@ -109,7 +109,7 @@ export function toEvaluationTask(
       title: dto.assignment.title,
       course: dto.assignment.course,
       start_at: toIso(dto.assignment.start_at),
-      // ปิดงวดก่อนกำหนด -> ถือว่าครบกำหนดตั้งแต่ตอนปิด (หน้าจอแสดง "ปิดรับแล้ว" ด้วยตรรกะเดิม)
+      // ปิดรับการประเมินก่อนกำหนด -> ถือว่าครบกำหนดตั้งแต่ตอนปิด (หน้าจอแสดง "ปิดรับแล้ว" ด้วยตรรกะเดิม)
       due_at: toIso(
         dto.assignment.closed_at && dto.assignment.closed_at < dto.assignment.due_at
           ? dto.assignment.closed_at

@@ -67,11 +67,12 @@ export function ChoiceCardWidget(props: WidgetProps) {
   const choices = enumOptionsOf(props.options);
   return (
     <Box role="radiogroup" aria-required={props.required} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: choices.length > 3 ? '1fr 1fr' : '1fr' }, gap: 1 }}>
-      {choices.map((choice) => {
+      {choices.map((choice, index) => {
         const selected = props.value === choice.value;
         return (
           <ButtonBase
             key={String(choice.value)}
+            data-testid={`${props.id}-option-${index}`}
             role="radio"
             aria-checked={selected}
             disabled={props.disabled || props.readonly}
@@ -109,6 +110,7 @@ export function CheckboxCardWidget(props: WidgetProps) {
         return (
           <ButtonBase
             key={String(choice.value)}
+            data-testid={`${props.id}-option-${index}`}
             role="checkbox"
             aria-checked={selected}
             disabled={props.disabled || props.readonly}
@@ -143,6 +145,7 @@ export function YesNoWidget(props: WidgetProps) {
         return (
           <ButtonBase
             key={String(choice.value)}
+            data-testid={`${props.id}-option-${index}`}
             role="radio"
             aria-checked={selected}
             disabled={props.disabled || props.readonly}

@@ -28,11 +28,11 @@ export default function EditAssignmentPage() {
         <Card sx={softCard}>
           <CardContent sx={{ textAlign: 'center', py: 6 }}>
             <InfoOutlinedIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-            <Typography color="text.secondary" sx={{ mt: 1 }}>
+            <Typography color="text.secondary" sx={{ mt: 1 }} data-testid="assignment-form-not-found-message">
               ไม่พบการมอบหมายที่ต้องการแก้ไข
             </Typography>
             <Box sx={{ mt: 2 }}>
-              <Button variant="soft" color={ACCENT.violet} startIcon={ArrowBackIcon} onClick={() => router.push('/evaluation/assignment')}>
+              <Button variant="soft" color={ACCENT.violet} startIcon={ArrowBackIcon} data-testid="assignment-form-back-button" onClick={() => router.push('/evaluation/assignment')}>
                 กลับไปหน้ารายการ
               </Button>
             </Box>

@@ -133,13 +133,13 @@ export default function ExportScoresDialog({ open, onClose, courses, types, load
         <Section title="ตัวอย่างไฟล์ที่จะได้">
           <Typography variant="caption" color="text.secondary" sx={{ mb: 1 }}>หัวคอลัมน์และ 3 แถวแรกของแต่ละ sheet ตามที่เลือกไว้ (คอลัมน์เดียวกับไฟล์จริง)</Typography>
           {sheets.map((sheet) => <SheetPreview key={sheet} sheet={sheet} rows={chosen} columns={columns} includeAnswers={includeAnswers} />)}
-          {!sheets.length && <Typography variant="body2" color="text.secondary">ยังไม่ได้เลือก sheet</Typography>}
+          {!sheets.length && <Typography variant="body2" color="text.secondary" data-testid="export-scores-no-sheet">ยังไม่ได้เลือก sheet</Typography>}
         </Section>
 
-        {disabledReason && <Alert severity="info">{disabledReason}</Alert>}
+        {disabledReason && <Alert severity="info" data-testid="export-scores-disabled-reason">{disabledReason}</Alert>}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>{chosenTotal} รายการ, {sheets.length} sheet</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }} data-testid="export-scores-summary">{chosenTotal} รายการ, {sheets.length} sheet</Typography>
         <Button variant="solid" color={ACCENT.red} onClick={onClose} disabled={exporting} data-testid="export-scores-cancel-button">ยกเลิก</Button>
         <Button variant="solid" color={ACCENT.green} startIcon={FileDownloadOutlinedIcon} loading={exporting} disabled={!ready} data-testid="export-scores-confirm-button" onClick={() => onExport(scope, { sheets, columns, include_answers: includeAnswers && sheets.includes('evaluators') })}>ส่งออก</Button>
       </DialogActions>

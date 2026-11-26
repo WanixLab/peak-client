@@ -17,6 +17,6 @@ export default function EvaluationDetailPage() {
   const { task, ready, now, error, save } = useMyEvaluation(id);
   useBreadcrumbLabel(id, task?.assignment.title);
   if (!ready) return <PageSkeleton variant="detail" />;
-  if (!task) return <Alert severity={error ? 'error' : 'warning'}>{error || 'ไม่พบงานประเมินนี้'} <Link href={EVALUATIONS_PATH}>กลับไปที่รายการประเมิน</Link></Alert>;
+  if (!task) return <Alert severity={error ? 'error' : 'warning'} data-testid="evaluation-workspace-not-found-message">{error || 'ไม่พบงานประเมินนี้'} <Link href={EVALUATIONS_PATH}>กลับไปที่รายการประเมิน</Link></Alert>;
   return <EvaluationWorkspace key={task.id} task={task} now={now} canManage={canManage} loadError={error} onSave={save} />;
 }

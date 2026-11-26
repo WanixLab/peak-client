@@ -114,6 +114,7 @@ export default function OrganizationPage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader
+        testId="organization-header"
         eyebrow="ข้อมูลวิชาการ"
         icon={AccountTreeIcon}
         gradientTo={ACCENT.violet}
@@ -129,6 +130,7 @@ export default function OrganizationPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="organization-faculties-kpi"
             label="คณะ"
             value={summary.faculties}
             icon={BusinessIcon}
@@ -137,6 +139,7 @@ export default function OrganizationPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="organization-departments-kpi"
             label="สาขา"
             value={summary.departments}
             icon={AccountTreeIcon}
@@ -145,6 +148,7 @@ export default function OrganizationPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="organization-students-kpi"
             label="นักศึกษาทั้งหมด"
             value={summary.students ?? "—"}
             caption={countsError ? `โหลดยอดไม่สำเร็จ: ${countsError}` : undefined}
@@ -154,6 +158,7 @@ export default function OrganizationPage() {
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
+            testId="organization-courses-kpi"
             label="วิชาทั้งหมด"
             value={summary.subjects ?? "—"}
             caption={countsError ? `โหลดยอดไม่สำเร็จ: ${countsError}` : undefined}
@@ -183,6 +188,7 @@ export default function OrganizationPage() {
             <Typography
               color="text.secondary"
               sx={{ py: 4, textAlign: "center" }}
+              data-testid="organization-empty-message"
             >
               {canAddUnit ? "ยังไม่มีหน่วยงาน — กด “เพิ่มหน่วยงาน” เพื่อเริ่มต้น" : "ยังไม่มีหน่วยงาน"}
             </Typography>

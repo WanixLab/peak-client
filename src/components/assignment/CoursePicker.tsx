@@ -3,13 +3,15 @@
 import { Autocomplete, Button, Stack, TextField } from '@mui/material';
 import type { CourseOption } from '@/services/courseService';
 
-export default function CoursePicker({ courses, value, loading, error, onChange, onRetry, disabled = false, lockedHint }: {
+export default function CoursePicker({ courses, value, loading, error, onChange, onRetry, disabled = false, lockedHint, testId }: {
   courses: CourseOption[];
   value: CourseOption | null;
   loading: boolean;
   error: boolean;
   onChange: (value: CourseOption | null) => void;
   onRetry: () => void;
+  /** `data-testid` for Playwright: the input gets `<testId>-input`. */
+  testId?: string;
   disabled?: boolean;
   /** Shown instead of the usual helper text while locked. */
   lockedHint?: string;
@@ -31,6 +33,7 @@ export default function CoursePicker({ courses, value, loading, error, onChange,
         closeText="ปิด"
         renderInput={(params) => (
           <TextField {...params} required label="รายวิชา" error={error}
+            slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, ...(testId ? { 'data-testid': `${testId}-input` } : {}) } }}
             placeholder="ค้นหาด้วยรหัสวิชาหรือชื่อรายวิชา"
             helperText={disabled && lockedHint ? lockedHint : error ? 'โหลดรายวิชาไม่สำเร็จ กรุณาลองใหม่' : loading ? 'กำลังโหลดรายวิชา…' : courses.length === 0 ? 'ยังไม่มีรายวิชาที่เปิดใช้งาน' : 'เลือกรายวิชาที่มีอยู่แล้วสำหรับการมอบหมายนี้'} />
         )}

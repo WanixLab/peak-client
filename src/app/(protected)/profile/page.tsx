@@ -77,6 +77,7 @@ function PasswordField({
   autoComplete,
   error,
   helperText,
+  testId,
 }: {
   label: string;
   value: string;
@@ -86,6 +87,7 @@ function PasswordField({
   autoComplete: string;
   error?: boolean;
   helperText?: string;
+  testId?: string;
 }) {
   return (
     <TextField
@@ -98,6 +100,7 @@ function PasswordField({
       helperText={helperText}
       fullWidth
       slotProps={{
+        htmlInput: { 'data-testid': testId ? `${testId}-input` : undefined },
         input: {
           endAdornment: (
             <InputAdornment position="end">
@@ -105,6 +108,7 @@ function PasswordField({
                 size="small"
                 edge="end"
                 onClick={onToggle}
+                data-testid={testId ? `${testId}-visibility-button` : undefined}
                 aria-label={visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
               >
                 {visible ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
@@ -300,6 +304,7 @@ export default function ProfilePage() {
                     helperText={!profile.name.trim() ? 'กรุณากรอกชื่อ-นามสกุล' : 'ชื่อที่แสดงในระบบ'}
                     fullWidth
                     slotProps={{
+                      htmlInput: { 'data-testid': 'profile-name-input' },
                       input: {
                         startAdornment: <InputAdornment position="start"><PersonOutlineIcon /></InputAdornment>,
                       },
@@ -312,6 +317,7 @@ export default function ProfilePage() {
                     helperText="ชื่อผู้ใช้ไม่สามารถเปลี่ยนได้จากหน้าโปรไฟล์"
                     fullWidth
                     slotProps={{
+                      htmlInput: { 'data-testid': 'profile-username-input' },
                       input: {
                         startAdornment: <InputAdornment position="start"><BadgeOutlinedIcon /></InputAdornment>,
                       },
@@ -326,6 +332,7 @@ export default function ProfilePage() {
                     helperText={profile.email && !emailValid ? 'รูปแบบอีเมลไม่ถูกต้อง' : 'ใช้สำหรับติดต่อและแจ้งเตือน'}
                     fullWidth
                     slotProps={{
+                      htmlInput: { 'data-testid': 'profile-email-input' },
                       input: {
                         startAdornment: <InputAdornment position="start"><EmailOutlinedIcon /></InputAdornment>,
                       },
@@ -337,6 +344,7 @@ export default function ProfilePage() {
                     onChange={(event) => setProfileEdits((current) => ({ ...current, profile_url: event.target.value }))}
                     helperText="วาง URL รูปภาพ หรือเว้นว่างเพื่อลบรูป"
                     fullWidth
+                    slotProps={{ htmlInput: { 'data-testid': 'profile-avatar-url-input' } }}
                   />
                 </Box>
 
@@ -346,6 +354,7 @@ export default function ProfilePage() {
                     color={ACCENT.slate}
                     disabled={!profileDirty || savingProfile}
                     onClick={() => setProfileEdits({})}
+                    data-testid="profile-cancel-button"
                   >
                     ยกเลิกการแก้ไข
                   </Button>
@@ -355,6 +364,7 @@ export default function ProfilePage() {
                     loading={savingProfile}
                     disabled={!profileDirty || !profileValid}
                     onClick={() => void saveProfile()}
+                    data-testid="profile-save-button"
                   >
                     บันทึกโปรไฟล์
                   </Button>
@@ -379,6 +389,7 @@ export default function ProfilePage() {
                   onChange={(value) => setPassword((current) => ({ ...current, current: value }))}
                   onToggle={() => setPasswordVisible((current) => ({ ...current, current: !current.current }))}
                   autoComplete="current-password"
+                  testId="profile-current-password"
                 />
                 <Box
                   sx={{
@@ -393,6 +404,7 @@ export default function ProfilePage() {
                     visible={passwordVisible.next}
                     onChange={(value) => setPassword((current) => ({ ...current, next: value }))}
                     onToggle={() => setPasswordVisible((current) => ({ ...current, next: !current.next }))}
+                    testId="profile-new-password"
                     autoComplete="new-password"
                     error={Boolean(password.next) && (password.next.length < 8 || password.next === password.current)}
                     helperText={password.next && password.next.length < 8
@@ -407,6 +419,7 @@ export default function ProfilePage() {
                     visible={passwordVisible.confirm}
                     onChange={(value) => setPassword((current) => ({ ...current, confirm: value }))}
                     onToggle={() => setPasswordVisible((current) => ({ ...current, confirm: !current.confirm }))}
+                    testId="profile-confirm-password"
                     autoComplete="new-password"
                     error={Boolean(password.confirm) && !passwordMatches}
                     helperText={password.confirm && !passwordMatches ? 'รหัสผ่านใหม่ไม่ตรงกัน' : undefined}
@@ -419,6 +432,7 @@ export default function ProfilePage() {
                     loading={savingPassword}
                     disabled={!passwordValid}
                     onClick={() => void changePassword()}
+                    data-testid="profile-change-password-button"
                   >
                     เปลี่ยนรหัสผ่าน
                   </Button>

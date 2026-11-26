@@ -1222,7 +1222,7 @@ export default function UserPage() {
             }}
           >
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }} data-testid="users-import-row-name">
                 {row.name || "ไม่มีชื่อ"} {row.username || "ไม่มีชื่อผู้ใช้"}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -1234,6 +1234,7 @@ export default function UserPage() {
                   variant="caption"
                   sx={{ display: "block" }}
                   color="error.main"
+                  data-testid="users-import-row-detail"
                 >
                   {row.detail}
                 </Typography>
@@ -1249,6 +1250,7 @@ export default function UserPage() {
                   : ErrorOutlineRoundedIcon
               }
               label={canSelectUserImport(row) ? "พร้อมเพิ่ม" : "ตรวจไม่ผ่าน"}
+              testId="users-import-row-status"
             />
           </Stack>
         )}

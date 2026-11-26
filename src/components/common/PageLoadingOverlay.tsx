@@ -11,6 +11,8 @@ export interface PageLoadingOverlayProps {
   title?: string;
   /** Optional supporting text below the title. */
   description?: string;
+  /** `data-testid` for Playwright: the layer gets `<testId>`, its title `<testId>-title`. */
+  testId?: string;
 }
 
 /**
@@ -23,11 +25,13 @@ export default function PageLoadingOverlay({
   open = true,
   title = 'กำลังโหลดข้อมูล',
   description = 'กรุณารอสักครู่ ระบบกำลังเตรียมข้อมูลให้คุณ',
+  testId,
 }: PageLoadingOverlayProps) {
   return (
     <Backdrop
       open={open}
       role="status"
+      data-testid={testId}
       aria-live="polite"
       aria-label={title}
       sx={(theme) => ({
@@ -102,7 +106,7 @@ export default function PageLoadingOverlay({
           </Box>
 
           <Stack spacing={0.5}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }} data-testid={testId ? `${testId}-title` : undefined}>
               {title}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.55 }}>

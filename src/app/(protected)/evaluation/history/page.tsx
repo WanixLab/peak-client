@@ -324,8 +324,8 @@ export default function EvaluationHistoryPage() {
       flex: 1.4,
       renderCell: (params: GridRenderCellParams<EvaluationHistoryItemDto>) => (
         <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0, height: '100%', overflow: 'hidden' }}>
-          <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.4 }}>{params.row.assignment_title}</Typography>
-          <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.35 }}>{params.row.course}</Typography>
+          <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.4 }} data-testid="evaluation-history-row-title">{params.row.assignment_title}</Typography>
+          <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.35 }} data-testid="evaluation-history-row-course">{params.row.course}</Typography>
         </Box>
       ),
     },
@@ -337,7 +337,7 @@ export default function EvaluationHistoryPage() {
       sortable: false,
       renderCell: (params: GridRenderCellParams<EvaluationHistoryItemDto>) => (
         <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0, height: '100%', overflow: 'hidden' }}>
-          <Typography variant="body2" noWrap sx={{ lineHeight: 1.35 }}>{params.row.target.name}</Typography>
+          <Typography variant="body2" noWrap sx={{ lineHeight: 1.35 }} data-testid="evaluation-history-row-target">{params.row.target.name}</Typography>
           <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.35 }}>{targetLabel(params.row)}</Typography>
         </Box>
       ),
@@ -384,8 +384,8 @@ export default function EvaluationHistoryPage() {
         return (
           <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 0.5, height: '100%', width: '100%' }}>
             <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', fontVariantNumeric: 'tabular-nums' }}>
-              <Typography variant="subtitle2" sx={{ color }}>{score.percent}%</Typography>
-              <Typography variant="caption" color="text.secondary">{score.raw} / {score.max}</Typography>
+              <Typography variant="subtitle2" sx={{ color }} data-testid="evaluation-history-row-score">{score.percent}%</Typography>
+              <Typography variant="caption" color="text.secondary" data-testid="evaluation-history-row-raw-score">{score.raw} / {score.max}</Typography>
             </Stack>
             <LinearProgress
               variant="determinate"
@@ -405,6 +405,7 @@ export default function EvaluationHistoryPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
+        testId="evaluation-history-header"
         title="ประวัติการประเมิน"
         description={canViewAll
           ? 'การประเมินที่ส่งแล้วทั้งหมดในระบบ (อ่านอย่างเดียว)'
@@ -413,25 +414,26 @@ export default function EvaluationHistoryPage() {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard label="การประเมินที่ส่งแล้ว" value={summary.total} caption="จำนวนแบบประเมินที่ส่งแล้ว" icon={HistoryIcon} color={ACCENT.violet} />
+          <KpiCard testId="evaluation-history-total-kpi" label="การประเมินที่ส่งแล้ว" value={summary.total} caption="จำนวนแบบประเมินที่ส่งแล้ว" icon={HistoryIcon} color={ACCENT.violet} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard label="การมอบหมาย" value={summary.assignments} caption="งานมอบหมายที่มีการส่ง" icon={AssignmentIndOutlinedIcon} color={ACCENT.blue} />
+          <KpiCard testId="evaluation-history-assignments-kpi" label="การมอบหมาย" value={summary.assignments} caption="งานมอบหมายที่มีการส่ง" icon={AssignmentIndOutlinedIcon} color={ACCENT.blue} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard label="ผู้รับการประเมิน" value={summary.targets} caption="นักศึกษาและกลุ่มที่ได้รับการประเมิน" icon={FlagOutlinedIcon} color={ACCENT.violet} />
+          <KpiCard testId="evaluation-history-targets-kpi" label="ผู้รับการประเมิน" value={summary.targets} caption="นักศึกษาและกลุ่มที่ได้รับการประเมิน" icon={FlagOutlinedIcon} color={ACCENT.violet} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard label="ผู้ประเมิน" value={summary.evaluators} caption="ผู้ที่ส่งการประเมินแล้ว" icon={SupervisorAccountOutlinedIcon} color={ACCENT.green} />
+          <KpiCard testId="evaluation-history-evaluators-kpi" label="ผู้ประเมิน" value={summary.evaluators} caption="ผู้ที่ส่งการประเมินแล้ว" icon={SupervisorAccountOutlinedIcon} color={ACCENT.green} />
         </Grid>
       </Grid>
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         <Stack spacing={2}>
           <FilterBar
+            testId="evaluation-history"
             disableCard
             align="right"
-            leading={<Typography variant="subtitle2">รายการประเมิน {summary.total.toLocaleString('th-TH')} รายการ</Typography>}
+            leading={<Typography variant="subtitle2" data-testid="evaluation-history-total">รายการประเมิน {summary.total.toLocaleString('th-TH')} รายการ</Typography>}
             search={{
               value: search,
               onChange: setSearch,
@@ -465,6 +467,7 @@ export default function EvaluationHistoryPage() {
           {/* ตารางกว้างเต็มการ์ด (ชดเชย padding ด้านข้างของการ์ด) */}
           <Box sx={{ position: 'relative', mx: { xs: -2, sm: -3 } }}>
             <DataTable<EvaluationHistoryItemDto>
+              testId="evaluation-history-table"
               rows={rows}
               columns={columns}
               getRowId={(row) => row.id}

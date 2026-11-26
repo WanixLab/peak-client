@@ -63,7 +63,7 @@ export default function GroupForm({
       <Card sx={softCard}>
       <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>ข้อมูลกลุ่ม</Typography>
-      {courseField ?? <Typography color="text.secondary" sx={{ mb: 3 }}>{subject?.code} — {subject?.name}</Typography>}
+      {courseField ?? <Typography color="text.secondary" sx={{ mb: 3 }} data-testid="group-form-course-name">{subject?.code} — {subject?.name}</Typography>}
       <Stack spacing={2} sx={{ mt: 1 }}>
         <RHFText
           control={control}
@@ -91,7 +91,7 @@ export default function GroupForm({
             emptyText={emptyStudentsText}
           />
           {errors.memberships?.message && (
-            <Typography variant="caption" color="error" sx={{ display: 'block', mt: 1 }}>
+            <Typography variant="caption" color="error" sx={{ display: 'block', mt: 1 }} data-testid="group-form-memberships-helper">
               {errors.memberships.message}
             </Typography>
           )}

@@ -50,7 +50,7 @@ export interface MyEvaluationTaskDto {
     due_at: string;
     can_resubmit: boolean;
     max_attempts: number;
-    /** ผู้ดูแลปิดงวดแล้ว = ส่ง/แก้ไม่ได้ (server เก่าไม่ส่งมา) */
+    /** ผู้ดูแลปิดรับการประเมินแล้ว = ส่ง/แก้ไม่ได้ (server เก่าไม่ส่งมา) */
     closed_at?: string | null;
     form_version: { id: string; name: string; version_no: number };
   };

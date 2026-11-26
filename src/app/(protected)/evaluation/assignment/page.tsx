@@ -77,7 +77,7 @@ export default function AssignmentPage() {
   const [seriesId, setSeriesId] = React.useState<string | null>(null);
   const [resultsOf, setResultsOf] = React.useState<EvaluatorAssignmentDto | null>(null);
   const [manageOf, setManageOf] = React.useState<EvaluatorAssignmentDto | null>(null);
-  // VIEW อย่างเดียว = ดูรายการ/ความคืบหน้าได้ แต่สร้าง แก้ ลบ ปิดงวด ประกาศผลไม่ได้
+  // VIEW อย่างเดียว = ดูรายการ/ความคืบหน้าได้ แต่สร้าง แก้ ลบ ปิดรับการประเมิน ประกาศผลไม่ได้
   const { canManage } = usePagePermission('/evaluation/assignment');
   const [page, setPage] = React.useState(1);
   // การมอบหมายที่กำลังลบอยู่ — ปิดปุ่มของรายการนั้นระหว่างรอ
@@ -184,8 +184,9 @@ export default function AssignmentPage() {
 
   const filterBar = (
   <FilterBar
+      testId="assignments"
       align="right"
-      leading={<Typography variant="subtitle2">รายการมอบหมาย {filtered.length} รายการ</Typography>}
+      leading={<Typography variant="subtitle2" data-testid="assignments-total">รายการมอบหมาย {filtered.length} รายการ</Typography>}
       search={{
         value: search,
         onChange: (value) => {
@@ -227,7 +228,7 @@ export default function AssignmentPage() {
           minWidth: 170,
         },
       ]}
-      actions={<ViewModeToggle value={viewMode} onChange={changeView} />}
+      actions={<ViewModeToggle value={viewMode} onChange={changeView} testId="assignments-view-mode" />}
       onReset={resetFilters}
       active={filtersActive}
     />
@@ -237,11 +238,12 @@ export default function AssignmentPage() {
     <Stack spacing={3}>
       <PageLoadingOverlay open={busyIds.size > 0} title="กำลังลบการมอบหมาย" description="กรุณารอสักครู่ ระบบกำลังลบงานประเมินและผลคะแนนที่เกี่ยวข้อง" />
       <PageHeader
+        testId="assignments-header"
         title="การมอบหมายงานประเมิน"
         description="มอบหมายแบบฟอร์มและเกณฑ์ให้ผู้ประเมิน สร้างงานประเมินอัตโนมัติ และติดตามความคืบหน้า"
         actions={
           canManage ? (
-            <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={() => router.push('/evaluation/assignment/add')}>
+            <Button variant="solid" color="#ffffff" startIcon={AddIcon} data-testid="assignments-add-button" onClick={() => router.push('/evaluation/assignment/add')}>
               มอบหมายใหม่
             </Button>
           ) : undefined
@@ -250,16 +252,16 @@ export default function AssignmentPage() {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <KpiCard label="การมอบหมายทั้งหมด" value={summary.total} icon={AssignmentIndIcon} color={ACCENT.violet} caption="ทุกสถานะ" />
+          <KpiCard testId="assignments-total-kpi" label="การมอบหมายทั้งหมด" value={summary.total} icon={AssignmentIndIcon} color={ACCENT.violet} caption="ทุกสถานะ" />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <KpiCard label="กำลังดำเนินการ" value={summary.active} icon={PendingActionsIcon} color={ACCENT.blue} caption="ยังเปิดรับการประเมิน" />
+          <KpiCard testId="assignments-active-kpi" label="กำลังดำเนินการ" value={summary.active} icon={PendingActionsIcon} color={ACCENT.blue} caption="ยังเปิดรับการประเมิน" />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <KpiCard label="งานที่สร้างทั้งหมด" value={summary.totalTasks} icon={PlaylistAddCheckIcon} color={ACCENT.cyan} caption={`ส่งแล้ว ${summary.submitted} งาน`} />
+          <KpiCard testId="assignments-tasks-kpi" label="งานที่สร้างทั้งหมด" value={summary.totalTasks} icon={PlaylistAddCheckIcon} color={ACCENT.cyan} caption={`ส่งแล้ว ${summary.submitted} งาน`} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <KpiCard label="ความคืบหน้าโดยรวม" value={`${summary.completion}%`} icon={TaskAltIcon} color={ACCENT.green} caption="งานที่ส่งต่องานทั้งหมด" />
+          <KpiCard testId="assignments-completion-kpi" label="ความคืบหน้าโดยรวม" value={`${summary.completion}%`} icon={TaskAltIcon} color={ACCENT.green} caption="งานที่ส่งต่องานทั้งหมด" />
         </Grid>
       </Grid>
 
@@ -303,7 +305,7 @@ export default function AssignmentPage() {
               >
                 <AssignmentIndIcon sx={{ fontSize: 32 }} />
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600 }} data-testid="assignments-empty-title">
                 {loadFailed
                   ? 'โหลดการมอบหมายไม่สำเร็จ'
                   : filtersActive

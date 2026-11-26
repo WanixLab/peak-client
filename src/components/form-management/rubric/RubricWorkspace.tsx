@@ -1408,7 +1408,7 @@ export default function RubricWorkspace({
                                               minWidth: 0,
                                             }}
                                           >
-                                            {criterion.label}
+                                            <span data-testid="rubric-criterion-label">{criterion.label}</span>
                                           </Typography>
                                         </Stack>
                                         <Stack
@@ -1440,7 +1440,7 @@ export default function RubricWorkspace({
                                           <Box sx={criterionWeightSx}>
                                             <ScaleIcon sx={{ fontSize: 16 }} />
                                             น้ำหนัก
-                                            <b>
+                                            <b data-testid="rubric-criterion-weight">
                                               {formatPercent(
                                                 num(criterion.weight),
                                               )}
@@ -1599,7 +1599,7 @@ export default function RubricWorkspace({
                                                       bgcolor: "action.hover",
                                                     }}
                                                   >
-                                                    <Box sx={numberBadgeSx}>
+                                                    <Box sx={numberBadgeSx} data-testid="rubric-level-no">
                                                       {level.level_no}
                                                     </Box>
                                                     <Box
@@ -1612,7 +1612,7 @@ export default function RubricWorkspace({
                                                         variant="body2"
                                                         sx={{ fontWeight: 500 }}
                                                       >
-                                                        {level.label}
+                                                        <span data-testid="rubric-level-label">{level.label}</span>
                                                       </Typography>
                                                       {level.description && (
                                                         <Typography
@@ -1636,7 +1636,7 @@ export default function RubricWorkspace({
                                                           color: ACCENT.violet,
                                                         }}
                                                       >
-                                                        {num(level.score)} คะแนน
+                                                        <span data-testid="rubric-level-score">{num(level.score)}</span> คะแนน
                                                       </Box>
                                                     </Typography>
                                                     {editable && (
@@ -1702,7 +1702,7 @@ export default function RubricWorkspace({
                                                         color={ACCENT.violet}
                                                         size="sm"
                                                         startIcon={AutoFixIcon}
-                                                        data-testid="rubric-level-template-button"
+                                                        data-testid={`rubric-level-template-${template.code}-button`}
                                                         onClick={() =>
                                                           void applyLevelTemplate(
                                                             criterion,

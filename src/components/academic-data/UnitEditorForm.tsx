@@ -56,7 +56,7 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
   return (
     <FormTestIdProvider value="organization-form">
     <Stack component="form" onSubmit={submit} spacing={2.5} data-testid="organization-form">
-      <PageHeader eyebrow="ข้อมูลวิชาการ" icon={AccountTreeIcon} gradientTo={ACCENT.violet}
+      <PageHeader testId="organization-form" eyebrow="ข้อมูลวิชาการ" icon={AccountTreeIcon} gradientTo={ACCENT.violet}
         title={mode === 'add' ? 'เพิ่มหน่วยงาน' : 'แก้ไขหน่วยงาน'}
         description={mode === 'add' ? 'กำหนดประเภท ชื่อ และสังกัด เพื่อจัดโครงสร้างคณะและสาขา' : 'ปรับปรุงชื่อหน่วยงานและเลือกคณะต้นสังกัดของภาควิชา / สาขา'}
         actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave} data-testid="organization-form-back-button">กลับหน้ารายการ</Button>} />
@@ -83,8 +83,8 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
                         sx={{ m: 0, p: 1.5, border: 1, borderRadius: 1.25, alignItems: 'flex-start', borderColor: kind === option.value ? option.color : 'divider', bgcolor: kind === option.value ? alpha(option.color, 0.06) : 'transparent', '& .MuiFormControlLabel-label': { flex: 1 }, '&:focus-within': { outline: `2px solid ${option.color}`, outlineOffset: 2 } }}
                         label={<Stack spacing={1} sx={{ py: 0.5 }}><option.icon sx={{ color: option.color, fontSize: 26 }} /><Typography variant="subtitle2">{option.title}</Typography><Typography variant="caption" color="text.secondary">{option.detail}</Typography></Stack>} />)}
                     </RadioGroup>
-                    {faculties.length === 0 && <Alert severity="warning" sx={{ mt: 2 }}>เพิ่มคณะก่อน จึงจะเพิ่มภาควิชาหรือสาขาภายใต้คณะได้</Alert>}
-                  </> : <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Chip icon={Icon} label={label} color={accent} variant="plain" /><Typography variant="body2" color="text.secondary">{isDepartment ? parent?.name ?? 'ไม่พบคณะต้นสังกัด' : 'หน่วยงานระดับบน'}</Typography></Stack>}
+                    {faculties.length === 0 && <Alert severity="warning" sx={{ mt: 2 }} data-testid="organization-form-no-faculty-message">เพิ่มคณะก่อน จึงจะเพิ่มภาควิชาหรือสาขาภายใต้คณะได้</Alert>}
+                  </> : <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Chip icon={Icon} label={label} color={accent} variant="plain" testId="organization-form-kind-chip" /><Typography variant="body2" color="text.secondary" data-testid="organization-form-parent-name">{isDepartment ? parent?.name ?? 'ไม่พบคณะต้นสังกัด' : 'หน่วยงานระดับบน'}</Typography></Stack>}
                 </Box>
                 <Divider />
                 <Box>

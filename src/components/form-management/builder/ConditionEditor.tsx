@@ -25,7 +25,7 @@ export default function ConditionEditor({ field, fields, onChange }: {
         <TextField select label="การทำงาน" value={rule.action} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'builder-condition-action-select' } as React.HTMLAttributes<HTMLDivElement> } }} onChange={(event) => update(index, { action: event.target.value as BuilderConditionDraft['action'] })}>
           {Object.entries(CONDITION_ACTIONS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
         </TextField>
-        <TextField select label="คำถามต้นทาง" value={source ? rule.source_field_code : ''} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'builder-condition-source-select' } as React.HTMLAttributes<HTMLDivElement> } }} onChange={(event) => update(index, { source_field_code: event.target.value, compare_value: '', operator: 'equals' })} error={!source} helperText={!source ? 'เลือกคำถามต้นทาง' : undefined}>
+        <TextField select label="คำถามต้นทาง" value={source ? rule.source_field_code : ''} slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'builder-condition-source-select' } as React.HTMLAttributes<HTMLDivElement> }, formHelperText: { 'data-testid': 'builder-condition-source-helper' } as React.HTMLAttributes<HTMLParagraphElement> }} onChange={(event) => update(index, { source_field_code: event.target.value, compare_value: '', operator: 'equals' })} error={!source} helperText={!source ? 'เลือกคำถามต้นทาง' : undefined}>
           <MenuItem value="">เลือกคำถาม</MenuItem>
           {sources.map((item) => <MenuItem key={item.field_code} value={item.field_code}>{item.label} ({item.field_code})</MenuItem>)}
         </TextField>

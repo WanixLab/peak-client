@@ -130,7 +130,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
       renderRow={(row) => (
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', py: 0.5 }}>
           <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.code || 'ไม่มีรหัส'} {row.name || 'ไม่มีชื่อ'}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600 }} data-testid="students-import-row-name">{row.code || 'ไม่มีรหัส'} {row.name || 'ไม่มีชื่อ'}</Typography>
             <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} {row.username || 'ไม่มีชื่อผู้ใช้'} สาขา {row.departmentCode || '—'} ปีที่เข้า {row.enrollYear || '—'}</Typography>
             {row.teams.length > 0 && (
               <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap', mt: 0.25 }}>
@@ -141,13 +141,14 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
                     variant="plain"
                     color={team.is_new ? CATEGORY_COLORS.info.NEW : CATEGORY_COLORS.info.COUNT}
                     label={describeImportTeam(team)}
+                    testId="students-import-row-team"
                   />
                 ))}
               </Stack>
             )}
-            {!!row.errors.length && <Typography variant="caption" color="error.main">{row.errors.join(' / ')}</Typography>}
+            {!!row.errors.length && <Typography variant="caption" color="error.main" data-testid="students-import-row-errors">{row.errors.join(' / ')}</Typography>}
           </Stack>
-          <Chip size="sm" color={row.errors.length ? ACCENT.red : ACCENT.green} variant="plain" label={row.errors.length ? 'ตรวจไม่ผ่าน' : 'พร้อมเพิ่ม'} />
+          <Chip size="sm" color={row.errors.length ? ACCENT.red : ACCENT.green} variant="plain" label={row.errors.length ? 'ตรวจไม่ผ่าน' : 'พร้อมเพิ่ม'} testId="students-import-row-status" />
         </Stack>
       )}
       footer={<Alert severity="info">รหัสผ่านชั่วคราวจะแสดงในไฟล์ผลลัพธ์เพียงครั้งเดียว กรุณาเก็บไฟล์ไว้ให้ดี</Alert>}

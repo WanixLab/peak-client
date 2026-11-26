@@ -155,7 +155,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
   if (!ready) return <PageSkeleton variant="cards" />;
 
   return <Stack spacing={3}>
-    <PageHeader title={title} eyebrow={eyebrow} icon={icon} description={description} />
+    <PageHeader testId="my-evaluations-header" title={title} eyebrow={eyebrow} icon={icon} description={description} />
     {error && <Alert severity="error">{error}</Alert>}
     <Grid container spacing={2}>
       {([
@@ -163,7 +163,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         ['pending', 'ยังไม่เริ่ม', PendingActionsIcon, ACCENT.amber, 'รอเริ่มการประเมิน'],
         ['draft', 'กำลังประเมิน', EditNoteIcon, ACCENT.blue, 'กลับมาทำต่อได้'],
         ['submitted', 'ส่งแล้ว', CheckCircleOutlineIcon, ACCENT.green, 'ตรวจสอบการประเมินย้อนหลัง'],
-      ] as const).map(([key, label, kpiIcon, color, caption]) => <Grid key={key} size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label={label} value={counts[key]} icon={kpiIcon} color={color} caption={caption} onClick={() => { setTab(key); resetPages(); }} /></Grid>)}
+      ] as const).map(([key, label, kpiIcon, color, caption]) => <Grid key={key} size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId={`my-evaluations-${key}-kpi`} label={label} value={counts[key]} icon={kpiIcon} color={color} caption={caption} onClick={() => { setTab(key); resetPages(); }} /></Grid>)}
     </Grid>
 
     {/* ค้นหา / กรอง — สถานะเลือกจากการ์ดสรุปด้านบน */}
@@ -179,6 +179,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         }}
       >
         <FilterBar
+          testId="my-evaluations"
           disableCard
           search={{ value: search, onChange: changeFilter(setSearch), placeholder: 'ค้นหางาน กลุ่ม นักศึกษา สมาชิกทีม หรือแบบฟอร์ม…', minWidth: 340 }}
           filters={[
@@ -187,7 +188,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
             { key: 'target', label: 'ผู้รับการประเมิน', value: targetType, onChange: changeFilter(setTargetType), minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, { value: 'group', label: 'กลุ่ม / ทีม' }, { value: 'student', label: 'นักศึกษา' }] },
             { key: 'sort', label: 'เรียงตาม', value: sort, onChange: changeFilter(setSort), minWidth: 190, options: [{ value: 'due', label: 'กำหนดส่งใกล้ที่สุด' }, { value: 'name', label: 'ชื่องานประเมิน' }] },
           ]}
-          actions={<ViewModeToggle value={viewMode} onChange={(mode) => { setViewMode(mode); setPage(1); }} />}
+          actions={<ViewModeToggle value={viewMode} onChange={(mode) => { setViewMode(mode); setPage(1); }} testId="my-evaluations-view-mode" />}
           active={filtersActive}
           onReset={reset}
         />
@@ -226,6 +227,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         const action = editable ? (status === 'draft' ? 'ประเมินต่อ' : 'เริ่มประเมิน') : status === 'submitted' ? 'ดูคำตอบที่ส่ง' : 'ดูรายละเอียด';
         return <Grid key={task.id} size={{ xs: 12, md: 6, xl: 4 }}>
           <Card
+            data-testid="my-evaluations-card"
             onClick={() => router.push(`${detailPath}/${task.id}`)}
             sx={(theme) => ({
               ...softCard(theme), height: '100%', cursor: 'pointer', position: 'relative', overflow: 'hidden',
@@ -238,13 +240,13 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
             <Box sx={{ position: 'absolute', inset: '0 0 auto 0', height: 4, bgcolor: ACCENT.blue }} />
             <CardContent sx={{ p: 2.5, pt: 3, height: '100%', display: 'flex', flexDirection: 'column', gap: 2, '&:last-child': { pb: 2.5 } }}>
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                <Chip variant="plain" label={task.category} color={ACCENT.blue} size="sm" />
-                <Chip variant="plain" label={meta.label} color={meta.color} size="sm" />
+                <Chip variant="plain" label={task.category} color={ACCENT.blue} size="sm" testId="my-evaluations-card-type" />
+                <Chip variant="plain" label={meta.label} color={meta.color} size="sm" testId="my-evaluations-card-status" />
               </Stack>
 
               <Box>
-                <Typography variant="h6" sx={{ fontSize: 17, lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{task.assignment.title}</Typography>
-                <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.25 }}>{task.assignment.course}</Typography>
+                <Typography variant="h6" sx={{ fontSize: 17, lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} data-testid="my-evaluations-card-title">{task.assignment.title}</Typography>
+                <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.25 }} data-testid="my-evaluations-card-course">{task.assignment.course}</Typography>
               </Box>
 
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', p: 1.25, borderRadius: RADIUS.card, bgcolor: alpha(ACCENT.blue, 0.05) }}>
@@ -253,7 +255,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
                 </Avatar>
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'นักศึกษาที่รับการประเมิน'}</Typography>
-                  <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{task.target.code ? `${task.target.code} ` : ''}{task.target.name}</Typography>
+                  <Typography variant="body2" noWrap sx={{ fontWeight: 600 }} data-testid="my-evaluations-card-target">{task.target.code ? `${task.target.code} ` : ''}{task.target.name}</Typography>
                   {!task.is_mine && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>ผู้ประเมิน {task.evaluator_name}</Typography>}
                 </Box>
                 {task.target.type === 'group' && task.target.members && <Box sx={{ flexShrink: 0 }}><TeamMembers members={task.target.members} compact /></Box>}
@@ -282,7 +284,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
                   </Typography>
                 </Stack>
                 <Stack className="task-cta" direction="row" sx={{ alignItems: 'center', gap: 0.5, flexShrink: 0, color: editable ? ACCENT.blue : 'text.secondary', transition: 'gap .2s' }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'inherit' }}>{action}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'inherit' }} data-testid="my-evaluations-card-action">{action}</Typography>
                   {editable ? <ArrowForwardIcon sx={{ fontSize: 18 }} /> : <VisibilityOutlinedIcon sx={{ fontSize: 18 }} />}
                 </Stack>
               </Stack>

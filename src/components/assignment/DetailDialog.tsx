@@ -94,7 +94,7 @@ export default function DetailDialog({ a, onClose, onViewSeries, onViewResults, 
   onViewSeries?: (seriesId: string) => void;
   /** เปิดผลคะแนนของงานนี้ (รายผู้ถูกประเมิน) */
   onViewResults?: (a: EvaluatorAssignmentDto) => void;
-  /** เปิดหน้าติดตามผู้ประเมิน ปิดงวด ประกาศผล และคำร้อง */
+  /** เปิดหน้าติดตามผู้ประเมิน ปิดรับการประเมิน ประกาศผล และคำร้อง */
   onManage?: (a: EvaluatorAssignmentDto) => void;
 }) {
   if (!a) return null;
@@ -125,7 +125,7 @@ export default function DetailDialog({ a, onClose, onViewSeries, onViewResults, 
   ];
 
   return (
-    <Dialog open={Boolean(a)} onClose={onClose} fullWidth maxWidth="sm" scroll="paper" slotProps={{ paper: { sx: { borderRadius: 1.5, overflow: 'hidden' } } }}>
+    <Dialog open={Boolean(a)} onClose={onClose} data-testid="assignment-detail-dialog" fullWidth maxWidth="sm" scroll="paper" slotProps={{ paper: { sx: { borderRadius: 1.5, overflow: 'hidden' } } }}>
       <Box sx={{ height: 4, bgcolor: ACCENT_MAIN }} />
       <DialogTitle sx={{ pb: 1.5, pr: 6 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
@@ -133,13 +133,13 @@ export default function DetailDialog({ a, onClose, onViewSeries, onViewResults, 
             <TypeIcon />
           </Box>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3 }}>{a.title}</Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3 }} data-testid="assignment-detail-title">{a.title}</Typography>
+            <Typography variant="body2" color="text.secondary" data-testid="assignment-detail-course">
               <Box component="span" sx={{ fontFamily: 'monospace' }}>{a.course.course_code}</Box>, {a.course.name}
             </Typography>
             <Stack direction="row" sx={{ mt: 1, gap: 0.5, flexWrap: 'wrap' }}>
-              <Chip icon={STATUS_ICON[a.status]} label={status.label} color={status.color} variant="plain" size="sm" />
-              <Chip label={typeMeta.label} color={typeMeta.color} variant="plain" size="sm" />
+              <Chip icon={STATUS_ICON[a.status]} label={status.label} color={status.color} variant="plain" size="sm" testId="assignment-detail-status" />
+              <Chip label={typeMeta.label} color={typeMeta.color} variant="plain" size="sm" testId="assignment-detail-type" />
             </Stack>
           </Box>
         </Stack>
@@ -164,7 +164,7 @@ export default function DetailDialog({ a, onClose, onViewSeries, onViewResults, 
           <Section title="ความคืบหน้า">
             <Box sx={panelSx}>
               <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" data-testid="assignment-detail-submitted">
                   ส่งแล้ว <Box component="span" sx={{ fontWeight: 700, color: 'text.primary' }}>{a.submitted_count}</Box> จาก {total} งาน
                 </Typography>
                 <Typography variant="h6" sx={{ fontVariantNumeric: 'tabular-nums', color: percentTone(pct) }}>
@@ -263,7 +263,7 @@ export default function DetailDialog({ a, onClose, onViewSeries, onViewResults, 
                       {t.type === 'group'
                         ? <GroupsOutlinedIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
                         : <FlagOutlinedIcon sx={{ fontSize: 18, color: 'text.secondary' }} />}
-                      <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{t.name}</Typography>
+                      <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }} data-testid="assignment-detail-target-name">{t.name}</Typography>
                       {t.code && <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>{t.code}</Typography>}
                     </Stack>
                   ))}
@@ -337,7 +337,7 @@ export default function DetailDialog({ a, onClose, onViewSeries, onViewResults, 
       </DialogContent>
 
       <DialogActions sx={{ px: 3, py: 1.75 }}>
-        <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} onClick={onClose}>ปิด</Button>
+        <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} onClick={onClose} data-testid="assignment-detail-close-button">ปิด</Button>
       </DialogActions>
     </Dialog>
   );

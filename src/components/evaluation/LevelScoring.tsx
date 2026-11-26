@@ -26,7 +26,7 @@ export default function LevelScoring({ criteria, value, onChange, readOnly, colo
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mb: 0.5 }}>
           <LeaderboardOutlinedIcon sx={{ color }} />
           <Typography variant="h6" sx={{ flexGrow: 1 }}>ให้คะแนนตามเกณฑ์</Typography>
-          <Typography variant="body2" color="text.secondary">{done}/{criteria.length}</Typography>
+          <Typography variant="body2" color="text.secondary" data-testid="level-scoring-done">{done}/{criteria.length}</Typography>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           เลือกระดับที่ตรงที่สุดของแต่ละเกณฑ์ คะแนนสรุปคิดจากระดับที่เลือก ต้องเลือกครบทุกเกณฑ์จึงจะส่งได้
@@ -35,8 +35,8 @@ export default function LevelScoring({ criteria, value, onChange, readOnly, colo
           {criteria.map((criterion, index) => {
             const missing = showErrors && !value[criterion.id];
             return (
-              <Box key={criterion.id} role="radiogroup" aria-label={criterion.label}>
-                <Typography variant="subtitle1" >
+              <Box key={criterion.id} role="radiogroup" aria-label={criterion.label} data-testid="level-scoring-criterion">
+                <Typography variant="subtitle1" data-testid="level-scoring-criterion-label">
                   {index + 1}. {criterion.label} <Box component="span" sx={{ color: 'error.main' }}>*</Box>
                 </Typography>
                 {criterion.description && <Typography variant="body2" color="text.secondary">{criterion.description}</Typography>}
@@ -46,6 +46,7 @@ export default function LevelScoring({ criteria, value, onChange, readOnly, colo
                     return (
                       <ButtonBase
                         key={level.id}
+                        data-testid="level-scoring-level"
                         role="radio"
                         aria-checked={selected}
                         disabled={readOnly}
@@ -65,7 +66,7 @@ export default function LevelScoring({ criteria, value, onChange, readOnly, colo
                     );
                   })}
                 </Box>
-                {missing && <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.5 }}>กรุณาเลือกระดับคะแนน</Typography>}
+                {missing && <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.5 }} data-testid="level-scoring-criterion-error">กรุณาเลือกระดับคะแนน</Typography>}
               </Box>
             );
           })}
