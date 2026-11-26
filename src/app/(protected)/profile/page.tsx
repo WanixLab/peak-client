@@ -52,12 +52,6 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-function displayDateTime(value: string | null | undefined): string {
-  if (!value) return 'ไม่มีข้อมูล';
-  const match = value.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})/);
-  return match ? `${match[1]} ${match[2]}` : value;
-}
-
 function messageOf(error: unknown): string {
   const message = error instanceof ApiError || error instanceof Error
     ? error.message
@@ -195,13 +189,13 @@ export default function ProfilePage() {
       <PageLoadingOverlay
         open={!session.hydrated}
         title="กำลังโหลดโปรไฟล์"
-        description="กรุณารอสักครู่ ระบบกำลังเตรียมข้อมูลบัญชีและข้อมูลส่วนตัวของคุณ"
+        description="กรุณารอสักครู่ ระบบกำลังเตรียมข้อมูลส่วนตัวของคุณ"
       />
 
       <PageHeader
         testId="profile-header"
         title="โปรไฟล์ของฉัน"
-        description="จัดการข้อมูลส่วนตัว ความปลอดภัย และตรวจสอบเซสชันที่กำลังใช้งาน"
+        description="จัดการข้อมูลส่วนตัวและความปลอดภัยของบัญชี"
       />
 
       {user?.must_change_password && (
@@ -234,12 +228,11 @@ export default function ProfilePage() {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.35fr) minmax(320px, 0.65fr)' },
+          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.4fr) minmax(360px, 1fr)' },
           gap: 3,
-          alignItems: 'start',
+          alignItems: 'stretch',
         }}
       >
-        <Stack spacing={3}>
           <Card sx={softCard}>
             <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
               <Stack spacing={3}>
@@ -376,12 +369,29 @@ export default function ProfilePage() {
           <Card id="security" sx={[softCard, { scrollMarginTop: 92 }]}>
             <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
               <Stack spacing={2.5}>
-                <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 700 }}>เปลี่ยนรหัสผ่าน</Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    ยืนยันรหัสผ่านปัจจุบันก่อนตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร
-                  </Typography>
-                </Box>
+                <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+                  <Box
+                    sx={{
+                      width: 48,
+                      height: 48,
+                      flexShrink: 0,
+                      borderRadius: 3,
+                      display: 'grid',
+                      placeItems: 'center',
+                      color: ACCENT.violet,
+                      bgcolor: alpha(ACCENT.violet, 0.12),
+                    }}
+                  >
+                    <LockResetOutlinedIcon />
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 700 }}>เปลี่ยนรหัสผ่าน</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      ยืนยันรหัสผ่านปัจจุบันก่อนตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร
+                    </Typography>
+                  </Box>
+                </Stack>
+                <Divider />
                 <PasswordField
                   label="รหัสผ่านปัจจุบัน"
                   value={password.current}
@@ -394,7 +404,8 @@ export default function ProfilePage() {
                 <Box
                   sx={{
                     display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                    // จอใหญ่การ์ดอยู่คอลัมน์ขวาซึ่งแคบ จึงเรียงช่องเป็นแถวเดียว
+                    gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: '1fr' },
                     gap: 2,
                   }}
                 >
@@ -440,37 +451,6 @@ export default function ProfilePage() {
               </Stack>
             </CardContent>
           </Card>
-        </Stack>
-
-        <Card sx={softCard}>
-          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-            <Stack spacing={2.25}>
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>ข้อมูลบัญชี</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  ข้อมูลบัญชีและเซสชันที่กำลังใช้งาน
-                </Typography>
-              </Box>
-              <Divider />
-              {[
-                ['รหัสผู้ใช้', user?.id ?? 'ไม่มีข้อมูล'],
-                ['ชื่อผู้ใช้', user?.username ?? 'ไม่มีข้อมูล'],
-                ['ประเภทผู้ใช้งาน', user?.userType?.name ?? user?.role ?? 'ไม่มีข้อมูล'],
-                ['เข้าสู่ระบบล่าสุด', displayDateTime(user?.lastLoginAt)],
-                ['เริ่มเซสชัน', displayDateTime(session.session?.issuedAt)],
-                ['เซสชันหมดอายุ', displayDateTime(session.session?.expiresAt)],
-                ['IP Address', session.session?.ipAddress ?? 'ไม่มีข้อมูล'],
-              ].map(([label, value]) => (
-                <Box key={label}>
-                  <Typography variant="caption" color="text.secondary">{label}</Typography>
-                  <Typography variant="body2" sx={{ mt: 0.25, fontWeight: 600, overflowWrap: 'anywhere' }}>
-                    {value}
-                  </Typography>
-                </Box>
-              ))}
-            </Stack>
-          </CardContent>
-        </Card>
       </Box>
     </Stack>
   );
