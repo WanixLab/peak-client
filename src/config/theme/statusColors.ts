@@ -74,6 +74,15 @@ export const STATUS_COLORS = {
     PENDING: T.pending,
   },
 
+  /** ความยินยอม (PDPA) */
+  consent: {
+    PUBLISHED: T.success, // เผยแพร่ ผู้ใช้ถูกถามหัวข้อนี้
+    HIDDEN: T.closed, // ซ่อน ยังไม่ถามผู้ใช้
+    ACCEPTED: T.success, // ผู้ใช้ยินยอม
+    DECLINED: T.danger, // ผู้ใช้ไม่ยินยอม
+    OUTDATED: T.warning, // ตอบเวอร์ชันเก่า รอยืนยันเวอร์ชันใหม่
+  },
+
   /** สถานะคำร้องในศูนย์ช่วยเหลือ */
   ticket: {
     REVIEWING: T.active,
@@ -117,6 +126,12 @@ export const CATEGORY_COLORS = {
   visibility: {
     PRIVATE: ACCENT.slate,
     SHARED: ACCENT.teal,
+  },
+
+  /** ความจำเป็นของหัวข้อความยินยอม */
+  consentRequirement: {
+    REQUIRED: ACCENT.violet, // จำเป็นต่อการใช้งาน
+    OPTIONAL: ACCENT.cyan, // เลือกได้
   },
 
   /** Chip ข้อมูลทั่วไปที่ไม่ใช่สถานะ */

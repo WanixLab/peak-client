@@ -11,6 +11,7 @@ import AssessmentIcon from '@mui/icons-material/AssessmentOutlined';
 import SummarizeIcon from '@mui/icons-material/SummarizeOutlined';
 import TimelineIcon from '@mui/icons-material/TimelineOutlined';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActiveOutlined';
+import VerifiedUserIcon from '@mui/icons-material/VerifiedUserOutlined';
 import RateReviewIcon from '@mui/icons-material/RateReviewOutlined';
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
 import HistoryIcon from '@mui/icons-material/HistoryOutlined';
@@ -256,6 +257,7 @@ const iconMap: Record<string, SvgIconComponent> = {
   Summarize: SummarizeIcon,
   Timeline: TimelineIcon,
   NotificationsActive: NotificationsActiveIcon,
+  VerifiedUser: VerifiedUserIcon,
   RateReview: RateReviewIcon,
   AssignmentTurnedIn: AssignmentTurnedInIcon,
   History: HistoryIcon,

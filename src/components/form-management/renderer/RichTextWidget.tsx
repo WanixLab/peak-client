@@ -179,9 +179,46 @@ const RICH_TEXT_PLUGINS = [
   }),
 ];
 
+export interface RichTextFieldProps {
+  id?: string;
+  /** HTML (or plain text from older data). */
+  value: unknown;
+  /** HTML, or undefined when the editor is empty. */
+  onChange?: (html: string | undefined) => void;
+  onBlur?: (html: string | undefined) => void;
+  onFocus?: (html: string | undefined) => void;
+  readOnly?: boolean;
+  label?: string;
+  placeholder?: string;
+  maxLength?: number;
+  /** Editor height while editing (px). */
+  minHeight?: number;
+  /** `plain` drops the border and background — for showing content inside another surface. */
+  variant?: 'boxed' | 'plain';
+}
+
+/** RJSF adapter for {@link RichTextField} (text answers in the form renderer). */
 export function RichTextWidget(props: WidgetProps) {
-  const readOnly = Boolean(props.disabled || props.readonly);
-  const maxLength = typeof props.options.maxLength === 'number' ? props.options.maxLength : undefined;
+  return (
+    <RichTextField
+      id={props.id}
+      value={props.value}
+      onChange={(html) => props.onChange(html)}
+      onBlur={(html) => props.onBlur(props.id, html)}
+      onFocus={(html) => props.onFocus(props.id, html)}
+      readOnly={Boolean(props.disabled || props.readonly)}
+      label={props.label}
+      placeholder={props.placeholder}
+      maxLength={typeof props.options.maxLength === 'number' ? props.options.maxLength : undefined}
+    />
+  );
+}
+
+/** Rich text editor that reads and writes the app's HTML format; read-only renders the same HTML safely. */
+export function RichTextField(props: RichTextFieldProps) {
+  const readOnly = Boolean(props.readOnly);
+  const plain = props.variant === 'plain';
+  const maxLength = props.maxLength;
   const lastEmitted = React.useRef<string | undefined>(typeof props.value === 'string' ? props.value : undefined);
   const [length, setLength] = React.useState(() => richTextToPlainText(props.value).length);
 
@@ -201,12 +238,12 @@ export function RichTextWidget(props: WidgetProps) {
 
   const handleValueChange = ({ value }: { value: Value }) => {
     const html = richTextToHtml(value);
-    const plain = richTextToPlainText(html);
-    const next = plain.trim() ? html : undefined;
-    setLength(plain.length);
+    const text = richTextToPlainText(html);
+    const next = text.trim() ? html : undefined;
+    setLength(text.length);
     if (next === lastEmitted.current) return;
     lastEmitted.current = next;
-    props.onChange(next);
+    props.onChange?.(next);
   };
 
   const overLimit = maxLength !== undefined && length > maxLength;
@@ -216,11 +253,11 @@ export function RichTextWidget(props: WidgetProps) {
       <Box
         id={props.id}
         sx={(theme) => ({
-          border: '1px solid',
+          border: plain ? 0 : '1px solid',
           borderColor: overLimit ? 'error.main' : 'divider',
           borderRadius: 1.25,
           // อ่านอย่างเดียวก็ใช้พื้นขาวมีกรอบ ให้ดูเป็นช่องคำตอบแบบทางการ
-          bgcolor: 'background.paper',
+          bgcolor: plain ? 'transparent' : 'background.paper',
           transition: 'border-color .18s ease, box-shadow .18s ease',
           '&:hover': readOnly ? undefined : { borderColor: overLimit ? 'error.main' : 'text.disabled' },
           '&:focus-within': {
@@ -229,8 +266,8 @@ export function RichTextWidget(props: WidgetProps) {
           },
           '--rt-muted': theme.palette.text.secondary,
           '& .peak-rich-text': {
-            pr: 1.75,
-            pl: readOnly ? 1.75 : 4.5,
+            pr: plain ? 0 : 1.75,
+            pl: plain ? 0 : readOnly ? 1.75 : 4.5,
             '& .rt-block:hover > .rt-drag-handle': { opacity: 1 },
             '& .rt-block[data-rt-dragging]': { opacity: 0.4 },
             '& .rt-block[data-rt-drop]::after': {
@@ -245,10 +282,10 @@ export function RichTextWidget(props: WidgetProps) {
             },
             '& .rt-block[data-rt-drop="before"]::after': { top: -2 },
             '& .rt-block[data-rt-drop="after"]::after': { bottom: -2 },
-            py: 1.5,
+            py: plain ? 0 : 1.5,
             fontSize: DEFAULT_FONT_SIZE,
             lineHeight: 1.7,
-            color: 'text.primary',
+            color: plain ? 'inherit' : 'text.primary',
             overflowWrap: 'break-word',
             '& p, & h1, & h2, & h3, & h4, & h5, & h6': { m: 0 },
             '& h1, & h2, & h3, & h4, & h5, & h6': { fontWeight: 600, lineHeight: 1.45, mt: 1 },
@@ -318,9 +355,9 @@ export function RichTextWidget(props: WidgetProps) {
           <PlateContent
             aria-label={props.label || 'คำตอบ'}
             placeholder={props.placeholder || 'พิมพ์คำตอบของคุณ'}
-            onBlur={() => props.onBlur(props.id, lastEmitted.current)}
-            onFocus={() => props.onFocus(props.id, lastEmitted.current)}
-            style={{ outline: 'none', minHeight: readOnly ? undefined : 200 }}
+            onBlur={() => props.onBlur?.(lastEmitted.current)}
+            onFocus={() => props.onFocus?.(lastEmitted.current)}
+            style={{ outline: 'none', minHeight: readOnly ? undefined : props.minHeight ?? 200 }}
             className="peak-rich-text"
           />
         </Plate>

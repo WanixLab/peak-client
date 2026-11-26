@@ -256,3 +256,12 @@ export type {
   DashboardWorkloadDto,
   DashboardWorkloadPageDto,
 } from './dashboard.model';
+export type {
+  ConsentAnswerInput,
+  ConsentResponseAnswer,
+  ConsentResponseDto,
+  ConsentTopicDto,
+  ConsentTopicInput,
+  ConsentTopicVisibility,
+  PendingConsentDto,
+} from './consent.model';
