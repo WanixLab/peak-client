@@ -23,10 +23,6 @@ import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import AssignmentCard, { AssignmentCardSkeleton } from '@/components/assignment/AssignmentCard';
 import AssignmentListTable, { ASSIGNMENT_LIST_PAGE_SIZE } from '@/components/assignment/AssignmentListTable';
-import DetailDialog from '@/components/assignment/DetailDialog';
-import SeriesScoresDialog from '@/components/assignment/SeriesScoresDialog';
-import AssignmentResultsDialog from '@/components/assignment/AssignmentResultsDialog';
-import AssignmentLifecycleDialog from '@/components/assignment/AssignmentLifecycleDialog';
 import { usePagePermission } from '@/components/layout/PagePermission';
 import { listPage, type AssignmentPageResult } from '@/services/evaluatorAssignmentService';
 import { useDebounced } from '@/components/common/useServerTable';
@@ -73,10 +69,6 @@ export default function AssignmentPage() {
   const [statusFilter, setStatusFilter] = React.useState<'all' | AssignmentStatus>('all');
   const [sort, setSort] = React.useState<SortValue>('due');
   const [viewMode, setViewMode] = React.useState<ViewMode>('card');
-  const [detail, setDetail] = React.useState<EvaluatorAssignmentDto | null>(null);
-  const [seriesId, setSeriesId] = React.useState<string | null>(null);
-  const [resultsOf, setResultsOf] = React.useState<EvaluatorAssignmentDto | null>(null);
-  const [manageOf, setManageOf] = React.useState<EvaluatorAssignmentDto | null>(null);
   // VIEW อย่างเดียว = ดูรายการ/ความคืบหน้าได้ แต่สร้าง แก้ ลบ ปิดรับการประเมิน ประกาศผลไม่ได้
   const { canManage } = usePagePermission('/evaluation/assignment');
   const [page, setPage] = React.useState(1);
@@ -148,6 +140,12 @@ export default function AssignmentPage() {
     setPage(1);
   };
 
+  const viewAssignment = React.useCallback(
+    (assignment: EvaluatorAssignmentDto) => {
+      router.push(`/evaluation/assignment/view/${encodeURIComponent(assignment.id)}`);
+    },
+    [router],
+  );
   const editAssignment = React.useCallback(
     (assignment: EvaluatorAssignmentDto) => {
       router.push(`/evaluation/assignment/edit/${encodeURIComponent(assignment.id)}`);
@@ -169,7 +167,6 @@ export default function AssignmentPage() {
     try {
       await deleteAssignment(assignment.id);
       retry();
-      setDetail((current) => (current?.id === assignment.id ? null : current));
       await alert.success('ลบสำเร็จ', `ลบการมอบหมาย “${assignment.title}” เรียบร้อยแล้ว`);
     } catch (err) {
       await alert.error('ลบไม่สำเร็จ', errorMessage(err, 'ลบการมอบหมายไม่สำเร็จ'));
@@ -354,7 +351,7 @@ export default function AssignmentPage() {
           }}
           busyIds={busyIds}
           noRowsLabel="ไม่พบการมอบหมาย"
-          onView={setDetail}
+          onView={viewAssignment}
           onEdit={editAssignment}
           onDelete={removeAssignment}
         />
@@ -365,7 +362,7 @@ export default function AssignmentPage() {
               <Grid key={a.id} size={{ xs: 12, sm: 6, lg: 4 }}>
                 <AssignmentCard
                   a={a}
-                  onView={setDetail}
+                  onView={viewAssignment}
                   onEdit={editAssignment}
                   onDelete={removeAssignment}
                   busy={busyIds.has(a.id)}
@@ -378,10 +375,6 @@ export default function AssignmentPage() {
         </Stack>
       )}
 
-      <DetailDialog a={detail} onClose={() => setDetail(null)} onViewSeries={setSeriesId} onViewResults={setResultsOf} onManage={setManageOf} />
-      <AssignmentResultsDialog a={resultsOf} onClose={() => setResultsOf(null)} />
-      <AssignmentLifecycleDialog a={manageOf} canManage={canManage} onClose={() => setManageOf(null)} />
-      <SeriesScoresDialog seriesId={seriesId} onClose={() => setSeriesId(null)} />
     </Stack>
   );
 }
