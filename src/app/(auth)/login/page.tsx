@@ -384,7 +384,7 @@ export default function LoginPage() {
               />
               <MuiLink
                 component={Link}
-                href="/help#login-help"
+                href="/forgot-password"
                 data-testid="login-forgot-password-link"
                 variant="body2"
                 underline="hover"
