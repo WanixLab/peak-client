@@ -1,6 +1,6 @@
 /**
- * Assignment lifecycle contracts — `/evaluator-assignment/:id/progress|close|release|...`,
- * `/score-appeals` and `/notifications`.
+ * Assignment lifecycle contracts — `/evaluator-assignment/:id/progress|close|release|...` and
+ * `/notifications`.
  */
 
 export type LifecycleTaskStatus = 'pending' | 'draft' | 'submitted' | 'resubmitting';
@@ -41,26 +41,8 @@ export interface AssignmentProgressDto {
     tasks: number;
     submitted: number;
     pending: number;
-    appeals_pending: number;
   };
   evaluators: LifecycleEvaluatorDto[];
-}
-
-export type ScoreAppealStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
-
-export interface ScoreAppealDto {
-  id: string;
-  assignment_id: string;
-  assignment_title: string;
-  assignment_target_id: string;
-  target_name: string;
-  requester: { id: string; name: string };
-  reason: string;
-  status: ScoreAppealStatus;
-  response: string | null;
-  responded_by: string | null;
-  responded_at: string | null;
-  created_at: string;
 }
 
 export interface NotificationDto {

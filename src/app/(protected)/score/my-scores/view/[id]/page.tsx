@@ -10,14 +10,13 @@ import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 import { ACCENT } from '@/theme/accents';
-import ScoreAppealPanel from '@/components/score/ScoreAppealPanel';
 import ScoreResultDetail from '@/components/score/ScoreResultDetail';
 import { toRows } from '@/components/score/scoreResultRows';
 import { useScoreReport } from '@/components/score/useScoreReport';
 import { fromReportAssignment, targetInAssignment } from '@/models/scoreReport.model';
 import { softCard } from '@/theme/surfaces';
 
-/** One of the user's results on its own page — same layout as score/view-scores/view, plus the appeal panel. */
+/** One of the user's results on its own page — same layout as score/view-scores/view. */
 export default function MyScoreDetailPage() {
   const { id } = useParams<{ id: string }>();
   // link id is `${assignment.id}__${target.id}` (see resultKey)
@@ -64,7 +63,6 @@ export default function MyScoreDetailPage() {
       header={header}
       testId="my-score-detail"
       scope="my"
-      footer={<ScoreAppealPanel assignmentTargetId={row.target.id} released={row.assignment.results_released_at != null} />}
     />
   );
 }

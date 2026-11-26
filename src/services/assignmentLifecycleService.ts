@@ -1,8 +1,8 @@
 import { apiClient } from './apiClient';
 import type { ApiEnvelope } from '@/models';
-import type { AssignmentProgressDto, ScoreAppealDto } from '@/models/lifecycle.model';
+import type { AssignmentProgressDto } from '@/models/lifecycle.model';
 
-/** Assignment lifecycle — close / release results / follow-up evaluators / score appeals. */
+/** Assignment lifecycle — close / release results / follow-up evaluators. */
 
 const base = (id: string) => `/evaluator-assignment/${id}`;
 
@@ -51,38 +51,4 @@ export async function extend(id: string, evaluatorId: string, dueAt: Date | null
 /** POST /evaluator-assignment/:id/tasks/:taskId/allow-resubmit — one more submission for that task. */
 export async function allowResubmit(id: string, taskId: string): Promise<void> {
   await apiClient.post(`${base(id)}/tasks/${taskId}/allow-resubmit`);
-}
-
-/** GET /evaluator-assignment/:id/appeals */
-export async function listAppeals(id: string): Promise<ScoreAppealDto[]> {
-  const res = await apiClient.get<ApiEnvelope<ScoreAppealDto[]>>(`${base(id)}/appeals`);
-  return res.data;
-}
-
-/** PUT /evaluator-assignment/appeals/:appealId */
-export async function respondAppeal(
-  appealId: string,
-  status: 'ACCEPTED' | 'REJECTED',
-  response: string,
-): Promise<ScoreAppealDto> {
-  const res = await apiClient.put<ApiEnvelope<ScoreAppealDto>>(`/evaluator-assignment/appeals/${appealId}`, {
-    status,
-    response,
-  });
-  return res.data;
-}
-
-/** GET /score-appeals/my — appeals the signed-in user has filed. */
-export async function myAppeals(): Promise<ScoreAppealDto[]> {
-  const res = await apiClient.get<ApiEnvelope<ScoreAppealDto[]>>('/score-appeals/my');
-  return res.data;
-}
-
-/** POST /score-appeals — appeal one released result. */
-export async function createAppeal(assignmentTargetId: string, reason: string): Promise<ScoreAppealDto> {
-  const res = await apiClient.post<ApiEnvelope<ScoreAppealDto>>('/score-appeals', {
-    assignment_target_id: assignmentTargetId,
-    reason,
-  });
-  return res.data;
 }

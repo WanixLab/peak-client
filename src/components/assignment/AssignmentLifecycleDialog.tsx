@@ -11,9 +11,6 @@ import {
   IconButton,
   Skeleton,
   Stack,
-  Tab,
-  Tabs,
-  TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -23,7 +20,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
-import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
 import HourglassEmptyOutlinedIcon from '@mui/icons-material/HourglassEmptyOutlined';
 import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
@@ -42,7 +38,6 @@ import type {
   AssignmentProgressDto,
   LifecycleEvaluatorDto,
   LifecycleTaskStatus,
-  ScoreAppealDto,
 } from '@/models/lifecycle.model';
 import * as lifecycle from '@/services/assignmentLifecycleService';
 import { ACCENT } from '@/theme/accents';
@@ -56,12 +51,6 @@ const TASK_STATUS: Record<LifecycleTaskStatus, { label: string; color: string }>
   draft: { label: 'มีร่าง', color: ACCENT.amber },
   submitted: { label: 'ส่งแล้ว', color: ACCENT.green },
   resubmitting: { label: 'กำลังแก้ไข', color: ACCENT.cyan },
-};
-
-const APPEAL_STATUS: Record<ScoreAppealDto['status'], { label: string; color: string }> = {
-  PENDING: { label: 'รอพิจารณา', color: ACCENT.amber },
-  ACCEPTED: { label: 'รับพิจารณา', color: ACCENT.green },
-  REJECTED: { label: 'ไม่รับพิจารณา', color: ACCENT.red },
 };
 
 /** API sends Thai wall-clock as ISO; turn it into a Date whose local fields match for the picker. */
@@ -163,60 +152,6 @@ function EvaluatorRow({
   );
 }
 
-function AppealCard({ appeal, busy, onRespond }: {
-  appeal: ScoreAppealDto;
-  busy: boolean;
-  /** ไม่ส่งมา = ดูอย่างเดียว (ไม่มีสิทธิ์ MANAGE) */
-  onRespond?: (status: 'ACCEPTED' | 'REJECTED', response: string) => void;
-}) {
-  const [response, setResponse] = React.useState('');
-  const meta = APPEAL_STATUS[appeal.status];
-  return (
-    <Box sx={{ p: 1.75, border: '1px solid', borderColor: 'divider', borderRadius: 1.25 }} data-testid={`lifecycle-appeal-${appeal.id}`}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }} data-testid="lifecycle-appeal-requester">{appeal.requester.name}</Typography>
-          <Typography variant="caption" color="text.secondary">
-            ผู้ถูกประเมิน {appeal.target_name}, ยื่นเมื่อ {formatIsoDateTime(appeal.created_at)}
-          </Typography>
-        </Box>
-        <Chip label={meta.label} color={meta.color} variant="plain" size="sm" testId="lifecycle-appeal-status" />
-      </Stack>
-      <Typography variant="body2" sx={{ mt: 1, whiteSpace: 'pre-line' }} data-testid="lifecycle-appeal-reason">{appeal.reason}</Typography>
-      {appeal.status === 'PENDING' && !onRespond ? (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>รอผู้มีสิทธิ์จัดการพิจารณา</Typography>
-      ) : appeal.status === 'PENDING' && onRespond ? (
-        <Stack spacing={1} sx={{ mt: 1.5 }}>
-          <TextField
-            size="small"
-            multiline
-            minRows={2}
-            placeholder="คำตอบถึงผู้ยื่นคำร้อง"
-            value={response}
-            onChange={(ev) => setResponse(ev.target.value)}
-            slotProps={{ htmlInput: { maxLength: 2000, 'data-testid': 'lifecycle-appeal-response-input' } }}
-          />
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button size="sm" variant="soft" color={ACCENT.red} disabled={busy || !response.trim()} onClick={() => onRespond('REJECTED', response)} data-testid="lifecycle-appeal-reject-button">
-              ไม่รับพิจารณา
-            </Button>
-            <Button size="sm" color={ACCENT.green} disabled={busy || !response.trim()} onClick={() => onRespond('ACCEPTED', response)} data-testid="lifecycle-appeal-accept-button">
-              รับพิจารณา
-            </Button>
-          </Stack>
-        </Stack>
-      ) : (
-        <Box sx={{ mt: 1.25, p: 1.25, borderRadius: 1, bgcolor: 'action.hover' }}>
-          <Typography variant="caption" color="text.secondary">
-            ตอบโดย {appeal.responded_by} เมื่อ {formatIsoDateTime(appeal.responded_at)}
-          </Typography>
-          <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }} data-testid="lifecycle-appeal-response">{appeal.response}</Typography>
-        </Box>
-      )}
-    </Box>
-  );
-}
-
 /** Small dialog for picking an evaluator's new due date. */
 /** Mounted with `key` per evaluator, so the picker starts from that evaluator's extension. */
 function ExtendDialog({ evaluator, dueAt, onClose, onSave }: {
@@ -251,54 +186,39 @@ function ExtendDialog({ evaluator, dueAt, onClose, onSave }: {
 
 /**
  * Everything after assigning: follow up evaluators, extend due dates, reopen a submitted task,
- * close the round (locks scores), release results to the targets, answer score appeals.
+ * close the round (locks scores), release results to the targets.
  */
 export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canManage = true }: {
   a: EvaluatorAssignmentDto | null;
   onClose: () => void;
   onChanged?: () => void;
-  /** false = ดูความคืบหน้าและคำร้องได้อย่างเดียว ไม่มีปุ่มจัดการ */
+  /** false = ดูความคืบหน้าได้อย่างเดียว ไม่มีปุ่มจัดการ */
   canManage?: boolean;
 }) {
   const [progress, setProgress] = React.useState<AssignmentProgressDto | null>(null);
-  const [appeals, setAppeals] = React.useState<ScoreAppealDto[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
-  const [tab, setTab] = React.useState(0);
   const [extending, setExtending] = React.useState<LifecycleEvaluatorDto | null>(null);
   const id = a?.id;
-
-  const fetchAll = React.useCallback(
-    (assignmentId: string) => Promise.all([lifecycle.getProgress(assignmentId), lifecycle.listAppeals(assignmentId)]),
-    [],
-  );
 
   /** Reload after an action. */
   const load = React.useCallback(async () => {
     if (!id) return;
-    const [p, ap] = await fetchAll(id);
-    setProgress(p);
-    setAppeals(ap);
-  }, [fetchAll, id]);
+    setProgress(await lifecycle.getProgress(id));
+  }, [id]);
 
   React.useEffect(() => {
     if (!id) return;
     let alive = true;
-    fetchAll(id)
-      .then(([p, ap]) => {
-        if (!alive) return;
-        setProgress(p);
-        setAppeals(ap);
-      })
+    lifecycle.getProgress(id)
+      .then((p) => alive && setProgress(p))
       .catch((reason) => alive && setError(errorMessage(reason, 'โหลดข้อมูลไม่สำเร็จ')));
     return () => {
       alive = false;
       setProgress(null);
-      setAppeals(null);
       setError(null);
-      setTab(0);
     };
-  }, [fetchAll, id]);
+  }, [id]);
 
   /** Run an action, then reload; shows the server message on failure. */
   const run = async (action: () => Promise<unknown>, success: string, failure: string) => {
@@ -324,7 +244,6 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
   const p = progress;
   const locked = !!p?.closed_at;
   const stage = p ? stageOf(p) : null;
-  const pendingAppeals = appeals?.filter((x) => x.status === 'PENDING').length ?? 0;
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="md" scroll="paper" data-testid="lifecycle-dialog" slotProps={{ paper: { sx: { borderRadius: 1.5, overflow: 'hidden' } } }}>
@@ -353,18 +272,17 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
           <Stack spacing={1}>{[0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={64} />)}</Stack>
         ) : (
           <Stack spacing={2}>
-            <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' } }}>
+            <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)' } }}>
               <KpiCard variant="compact" testId="lifecycle-kpi-submitted" label="ส่งแล้ว" value={`${p.summary.submitted}/${p.summary.tasks}`} icon={FactCheckOutlinedIcon} color={ACCENT.green} />
               <KpiCard variant="compact" testId="lifecycle-kpi-pending" label="ค้างส่ง" value={p.summary.pending} icon={HourglassEmptyOutlinedIcon} color={ACCENT.amber} />
               <KpiCard variant="compact" testId="lifecycle-kpi-evaluators-pending" label="ผู้ประเมินที่ยังไม่ครบ" value={`${p.summary.evaluators_pending}/${p.summary.evaluators}`} icon={PeopleOutlinedIcon} color={MAIN} />
-              <KpiCard variant="compact" testId="lifecycle-kpi-appeals-pending" label="คำร้องรอพิจารณา" value={p.summary.appeals_pending} icon={GavelOutlinedIcon} color={ACCENT.red} />
             </Box>
 
             {/* Lifecycle steps: close → release (and their undo). */}
             <Box sx={{ p: 1.75, borderRadius: 1.25, bgcolor: alpha(MAIN, 0.05), border: '1px solid', borderColor: alpha(MAIN, 0.2) }}>
               <Typography variant="body2" sx={{ mb: 1.25 }} data-testid="lifecycle-status-text">
                 {p.results_released_at
-                  ? `ประกาศผลเมื่อ ${formatIsoDateTime(p.results_released_at)} โดย ${p.results_released_by}, ผู้ถูกประเมินเห็นคะแนนและยื่นคำร้องได้แล้ว`
+                  ? `ประกาศผลเมื่อ ${formatIsoDateTime(p.results_released_at)} โดย ${p.results_released_by}, ผู้ถูกประเมินเห็นคะแนนได้แล้ว`
                   : p.closed_at
                     ? `ปิดรับการประเมินเมื่อ ${formatIsoDateTime(p.closed_at)} โดย ${p.closed_by}, คะแนนถูกล็อกแล้ว ผู้ถูกประเมินยังไม่เห็นคะแนนจนกว่าจะประกาศผล`
                     : `ครบกำหนด ${formatIsoDateTime(p.due_at)}, ผู้ถูกประเมินยังไม่เห็นคะแนน ปิดรับการประเมินเพื่อล็อกคะแนนก่อนประกาศผล`}
@@ -403,12 +321,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
               </Stack>}
             </Box>
 
-            <Tabs value={tab} onChange={(_, v: number) => setTab(v)} sx={{ minHeight: 40, '& .MuiTab-root': { minHeight: 40 } }}>
-              <Tab label={`ผู้ประเมิน (${p.evaluators.length})`} data-testid="lifecycle-evaluators-tab" />
-              <Tab label={`คำร้องขอทบทวน${pendingAppeals ? ` (${pendingAppeals})` : ''}`} data-testid="lifecycle-appeals-tab" />
-            </Tabs>
-
-            {tab === 0 ? (
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{`ผู้ประเมิน (${p.evaluators.length})`}</Typography>
               <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1.25, overflow: 'hidden' }}>
                 {p.evaluators.length === 0 ? (
                   <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }} data-testid="lifecycle-evaluators-empty">ยังไม่มีผู้ประเมิน</Typography>
@@ -428,28 +341,6 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
                   ))
                 )}
               </Box>
-            ) : (
-              <Stack spacing={1.25}>
-                {!appeals?.length ? (
-                  <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }} data-testid="lifecycle-appeals-empty">ยังไม่มีคำร้อง</Typography>
-                ) : (
-                  appeals.map((appeal) => (
-                    <AppealCard
-                      key={appeal.id}
-                      appeal={appeal}
-                      busy={busy}
-                      onRespond={canManage ? (status, response) =>
-                        run(() => lifecycle.respondAppeal(appeal.id, status, response), 'บันทึกผลการพิจารณาแล้ว', 'บันทึกผลการพิจารณาไม่สำเร็จ') : undefined}
-                    />
-                  ))
-                )}
-                {canManage && pendingAppeals > 0 && (
-                  <Typography variant="caption" color="text.secondary">
-                    หากต้องแก้คะแนน ให้ยกเลิกการประกาศผล เปิดรับการประเมินอีกครั้ง แล้วใช้ปุ่มเปิดให้แก้ไขที่งานของผู้ประเมินคนนั้น
-                  </Typography>
-                )}
-              </Stack>
-            )}
           </Stack>
         )}
       </DialogContent>

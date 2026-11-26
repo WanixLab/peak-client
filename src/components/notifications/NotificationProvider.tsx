@@ -25,8 +25,6 @@ const CATEGORY_OF: Record<string, NotificationCategory> = {
   EXTENSION_GRANTED: 'evaluation',
   RESUBMIT_ALLOWED: 'evaluation',
   RESULTS_RELEASED: 'result',
-  APPEAL_SUBMITTED: 'comment',
-  APPEAL_RESPONDED: 'result',
 };
 const IMPORTANT = new Set(['DUE_REMINDER', 'RESUBMIT_ALLOWED']);
 

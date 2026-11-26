@@ -29,7 +29,7 @@ const dateTimeFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month:
 /**
  * Detail of one evaluated student or group in one assignment — shared by
  * score/view-scores/view (staff, scope "all") and score/my-scores/view (own result, scope "my").
- * `header` goes on top, `footer` (e.g. the appeal panel) under the answers.
+ * `header` goes on top, `footer` under the answers.
  */
 export default function ScoreResultDetail({ row, header, footer, testId, scope = 'all' }: { row: ScoreResultRow; header: React.ReactNode; footer?: React.ReactNode; testId: string; scope?: 'all' | 'my' }) {
   const [search, setSearch] = React.useState('');
