@@ -103,7 +103,7 @@ export default function EvaluatorScoreCompare({ assignment, matches, allMatches,
                   {hidden ? <VisibilityOffOutlinedIcon sx={{ fontSize: 17 }} /> : initials(name)}
                 </Avatar>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{name}</Typography>
+                  <Typography variant="body2" noWrap sx={{ fontWeight: 600 }} data-testid={`${testId}-evaluator-row-name`}>{name}</Typography>
                   <Typography variant="caption" color="text.disabled" noWrap component="div">
                     {response?.submitted_at ? `ส่ง ${dateTimeFormat.format(new Date(response.submitted_at))}` : 'ยังไม่ส่ง'}
                   </Typography>
@@ -128,7 +128,7 @@ export default function EvaluatorScoreCompare({ assignment, matches, allMatches,
               </Box>
 
               {/* numbers */}
-              <Box sx={{ textAlign: 'right' }}>
+              <Box sx={{ textAlign: 'right' }} data-testid={`${testId}-evaluator-row-score`}>
                 {percent == null ? (
                   <Typography variant="body2" color="text.disabled">{submitted ? 'ไม่มีคะแนน' : 'รอผล'}</Typography>
                 ) : (
@@ -151,7 +151,7 @@ export default function EvaluatorScoreCompare({ assignment, matches, allMatches,
             </ButtonBase>
           );
         })}
-        {!matches.length && <Typography color="text.secondary">ไม่มีผู้ประเมินตามตัวกรอง</Typography>}
+        {!matches.length && <Typography color="text.secondary" data-testid={`${testId}-evaluator-empty`}>ไม่มีผู้ประเมินตามตัวกรอง</Typography>}
       </Stack>
 
 

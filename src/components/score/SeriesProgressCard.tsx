@@ -31,9 +31,9 @@ export interface SeriesProgressView {
 }
 
 /** Small coloured dot + label — quieter than a chip. */
-function Dot({ color, label }: { color: string; label: string }) {
+function Dot({ color, label, testId }: { color: string; label: string; testId?: string }) {
   return (
-    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }} data-testid={testId}>
       <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
       <Typography variant="caption" sx={{ fontWeight: 500, color: 'text.secondary' }}>{label}</Typography>
     </Stack>
@@ -49,12 +49,12 @@ function showValue(v: ScoreValue) {
 }
 
 /** Small borderless KPI tile inside a series card. */
-function MiniKpi({ label, value, extra }: { label: string; value: React.ReactNode; extra?: React.ReactNode }) {
+function MiniKpi({ label, value, extra, testId }: { label: string; value: React.ReactNode; extra?: React.ReactNode; testId: string }) {
   return (
-    <Box sx={(theme) => ({ px: 1.75, py: 1.25, borderRadius: 1.5, bgcolor: alpha(theme.palette.text.primary, 0.04) })}>
+    <Box sx={(theme) => ({ px: 1.75, py: 1.25, borderRadius: 1.5, bgcolor: alpha(theme.palette.text.primary, 0.04) })} data-testid={testId}>
       <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{label}</Typography>
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'baseline' }}>
-        <Typography sx={{ fontSize: 20, fontWeight: 600, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
+        <Typography sx={{ fontSize: 20, fontWeight: 600, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }} data-testid={`${testId}-value`}>{value}</Typography>
         {extra && <Typography variant="caption" component="span" sx={{ fontWeight: 600, color: 'text.secondary' }}>{extra}</Typography>}
       </Stack>
     </Box>
@@ -197,10 +197,10 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
   return (
     <Stack spacing={3}>
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ชุดการประเมิน" value={shown.length} caption={`ประเมินครบแล้ว ${doneSeries} ชุด`} icon={LayersOutlinedIcon} color={ACCENT.violet} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="รอบที่ประเมินแล้ว" value={`${gradedRounds}/${totalRounds}`} caption={totalRounds ? `คิดเป็น ${Math.round((gradedRounds / totalRounds) * 100)}% ของทุกรอบ` : 'ยังไม่มีรอบ'} icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ผ่านเกณฑ์" value={judgedRounds ? `${passedRounds}/${judgedRounds}` : '—'} caption="เฉพาะรอบที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="คะแนนสะสมเฉลี่ย" value={avgTotal == null ? '—' : `${avgTotal.toFixed(1)}%`} caption="เฉลี่ยจากทุกชุดที่แสดง" icon={InsightsOutlinedIcon} color={ACCENT.amber} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-series" label="ชุดการประเมิน" value={shown.length} caption={`ประเมินครบแล้ว ${doneSeries} ชุด`} icon={LayersOutlinedIcon} color={ACCENT.violet} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-rounds" label="รอบที่ประเมินแล้ว" value={`${gradedRounds}/${totalRounds}`} caption={totalRounds ? `คิดเป็น ${Math.round((gradedRounds / totalRounds) * 100)}% ของทุกรอบ` : 'ยังไม่มีรอบ'} icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-passed" label="ผ่านเกณฑ์" value={judgedRounds ? `${passedRounds}/${judgedRounds}` : '—'} caption="เฉพาะรอบที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-average" label="คะแนนสะสมเฉลี่ย" value={avgTotal == null ? '—' : `${avgTotal.toFixed(1)}%`} caption="เฉลี่ยจากทุกชุดที่แสดง" icon={InsightsOutlinedIcon} color={ACCENT.amber} /></Grid>
       </Grid>
 
       <FilterBar
@@ -221,15 +221,15 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
           const complete = row.graded === row.rounds.length;
           const typeMeta = evaluationTypeConfig(row.type);
           return (
-            <Card key={row.key} variant="outlined" sx={(theme) => ({ borderRadius: 2, borderColor: 'divider', overflow: 'hidden', ...theme.applyStyles('dark', { bgcolor: 'background.paper' }) })}>
+            <Card key={row.key} data-testid="my-scores-series-card" variant="outlined" sx={(theme) => ({ borderRadius: 2, borderColor: 'divider', overflow: 'hidden', ...theme.applyStyles('dark', { bgcolor: 'background.paper' }) })}>
               {/* header: name, course, who | cumulative score */}
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1.5, sm: 3 }} sx={{ px: { xs: 2, sm: 3 }, pt: 2.5, alignItems: { xs: 'stretch', sm: 'flex-start' }, justifyContent: 'space-between' }}>
                 <Box sx={{ minWidth: 0 }}>
                   <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, mb: 0.75 }}>
                     <Dot color={typeMeta.color} label={typeMeta.label} />
-                    <Dot color={complete ? ACCENT.green : ACCENT.amber} label={complete ? 'ประเมินครบแล้ว' : `กำลังดำเนินการ ${row.graded}/${row.rounds.length} รอบ`} />
+                    <Dot testId="my-scores-series-card-progress" color={complete ? ACCENT.green : ACCENT.amber} label={complete ? 'ประเมินครบแล้ว' : `กำลังดำเนินการ ${row.graded}/${row.rounds.length} รอบ`} />
                   </Stack>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.4 }}>{row.series.name}</Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.4 }} data-testid="my-scores-series-card-name">{row.series.name}</Typography>
                   <Stack direction="row" useFlexGap sx={{ mt: 0.25, flexWrap: 'wrap', columnGap: 1.5, alignItems: 'center' }}>
                     <Typography variant="caption" color="text.secondary" noWrap>
                       <Box component="span" sx={{ fontFamily: 'monospace', color: 'text.disabled' }}>{row.course.course_code}</Box>{' '}{row.course.name}
@@ -239,7 +239,7 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
                 </Box>
                 <Box sx={(theme) => ({ textAlign: { xs: 'left', sm: 'right' }, flexShrink: 0, [theme.breakpoints.down('sm')]: { px: 1.75, py: 1.25, borderRadius: 1.5, bgcolor: alpha(theme.palette.text.primary, 0.04) } })}>
                   <Typography variant="caption" color="text.secondary">คะแนนรวมของชุด</Typography>
-                  <Typography sx={{ fontSize: 30, fontWeight: 600, lineHeight: 1.1, letterSpacing: -0.5, fontVariantNumeric: 'tabular-nums' }}>
+                  <Typography data-testid="my-scores-series-card-total" sx={{ fontSize: 30, fontWeight: 600, lineHeight: 1.1, letterSpacing: -0.5, fontVariantNumeric: 'tabular-nums' }}>
                     {row.totalRaw ? <>{fmtScore(Number(row.totalRaw.got.toFixed(2)))}<Box component="span" sx={{ ml: 0.5, fontSize: 15, fontWeight: 500, color: 'text.secondary' }}>/ {fmtScore(Number(row.totalRaw.max.toFixed(2)))}</Box></> : row.total == null ? '—' : <>{fmtScore(row.total)}<Box component="span" sx={{ ml: 0.25, fontSize: 15, fontWeight: 500, color: 'text.secondary' }}>%</Box></>}
                   </Typography>
                   {row.totalRaw && row.total != null && <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>คิดเป็น {fmtScore(row.total)}%</Typography>}
@@ -249,12 +249,12 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
 
               {/* mini KPI tiles */}
               <Box sx={{ px: { xs: 2, sm: 3 }, pt: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 1.25 }}>
-                <MiniKpi label="รอบล่าสุด" value={row.latest ? showValue(row.latest.value) : '—'} extra={row.latest?.delta != null && row.latest.delta !== 0 ? (
+                <MiniKpi testId="my-scores-series-card-latest" label="รอบล่าสุด" value={row.latest ? showValue(row.latest.value) : '—'} extra={row.latest?.delta != null && row.latest.delta !== 0 ? (
                   <Box component="span" sx={{ color: row.latest.delta > 0 ? ACCENT.green : ACCENT.red }}>{row.latest.delta > 0 ? '▲' : '▼'} {Math.abs(row.latest.delta).toFixed(1)}%</Box>
                 ) : undefined} />
-                <MiniKpi label="สูงสุด" value={row.best == null ? '—' : showValue(row.best)} />
-                <MiniKpi label="ผ่านเกณฑ์" value={row.judged ? `${row.passed}/${row.judged}` : '—'} extra={row.judged ? 'รอบ' : 'ไม่มีเกณฑ์'} />
-                <MiniKpi label="ประเมินแล้ว" value={`${row.graded}/${row.rounds.length}`} extra="รอบ" />
+                <MiniKpi testId="my-scores-series-card-best" label="สูงสุด" value={row.best == null ? '—' : showValue(row.best)} />
+                <MiniKpi testId="my-scores-series-card-passed" label="ผ่านเกณฑ์" value={row.judged ? `${row.passed}/${row.judged}` : '—'} extra={row.judged ? 'รอบ' : 'ไม่มีเกณฑ์'} />
+                <MiniKpi testId="my-scores-series-card-graded" label="ประเมินแล้ว" value={`${row.graded}/${row.rounds.length}`} extra="รอบ" />
               </Box>
 
               {/* chart: bars in the type colour, running total as a grey line */}
@@ -281,7 +281,7 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
           );
         })}
         {!shown.length && (
-          <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
+          <Card data-testid="my-scores-series-empty" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
             <TimelineOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} />
             <Typography sx={{ mt: 1, fontWeight: 600 }}>ไม่พบชุดการประเมิน</Typography>
             <Typography variant="body2" color="text.secondary">ลองเปลี่ยนคำค้นหาหรือตัวกรอง</Typography>

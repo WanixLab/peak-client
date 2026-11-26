@@ -32,6 +32,7 @@ export default function MyScoreDetailPage() {
 
   const header = (
     <PageHeader
+      testId="my-score-detail-header"
       eyebrow="ผลการประเมิน"
       title="รายละเอียดผลการประเมิน"
       description="คะแนน ผู้ประเมิน และคำตอบรายข้อของงานประเมินนี้"
@@ -48,8 +49,8 @@ export default function MyScoreDetailPage() {
     return (
       <Stack spacing={2.5}>
         {header}
-        {error && <Alert severity="error">{error}</Alert>}
-        <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
+        {error && <Alert severity="error" data-testid="my-score-detail-error-alert">{error}</Alert>}
+        <Card data-testid="my-score-detail-not-found" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
           <Typography sx={{ fontWeight: 600 }}>ไม่พบผลการประเมินนี้</Typography>
           <Typography variant="body2" color="text.secondary">ลองกลับไปเลือกจากรายการอีกครั้ง</Typography>
         </Card>

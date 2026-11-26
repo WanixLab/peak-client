@@ -86,10 +86,10 @@ export default function ScoreAppealPanel({ assignmentTargetId, released }: {
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             helperText={`${reason.trim().length}/2000 ตัวอักษร (อย่างน้อย 5)`}
-            slotProps={{ htmlInput: { maxLength: 2000, 'data-testid': 'score-appeal-reason-input' } }}
+            slotProps={{ htmlInput: { maxLength: 2000, 'data-testid': 'score-appeal-reason-input' }, formHelperText: { 'data-testid': 'score-appeal-reason-helper' } as React.HTMLAttributes<HTMLParagraphElement> }}
           />
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button variant="outlined" color={ACCENT.slate} onClick={() => setOpen(false)}>ยกเลิก</Button>
+            <Button variant="outlined" color={ACCENT.slate} onClick={() => setOpen(false)} data-testid="score-appeal-cancel-button">ยกเลิก</Button>
             <Button color={ACCENT.violet} startIcon={SendOutlinedIcon} disabled={reason.trim().length < 5} onClick={submit} data-testid="score-appeal-submit-button">
               ส่งคำร้อง
             </Button>
@@ -100,14 +100,14 @@ export default function ScoreAppealPanel({ assignmentTargetId, released }: {
       {appeals.length > 0 && (
         <Stack spacing={1.25} sx={{ mt: 2 }}>
           {appeals.map((appeal) => (
-            <Box key={appeal.id} sx={{ p: 1.5, borderRadius: 1.25, border: '1px solid', borderColor: 'divider' }}>
+            <Box key={appeal.id} data-testid="score-appeal-item" sx={{ p: 1.5, borderRadius: 1.25, border: '1px solid', borderColor: 'divider' }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
                   ยื่นเมื่อ {formatIsoDateTime(appeal.created_at)}
                 </Typography>
-                <Chip size="sm" variant="plain" color={STATUS[appeal.status].color} label={STATUS[appeal.status].label} />
+                <Chip size="sm" variant="plain" color={STATUS[appeal.status].color} label={STATUS[appeal.status].label} testId="score-appeal-item-status" />
               </Stack>
-              <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>{appeal.reason}</Typography>
+              <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }} data-testid="score-appeal-item-reason">{appeal.reason}</Typography>
               {appeal.response && (
                 <Box sx={{ mt: 1, p: 1.25, borderRadius: 1, bgcolor: 'action.hover' }}>
                   <Typography variant="caption" color="text.secondary">

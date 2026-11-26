@@ -31,10 +31,10 @@ export default function GlobalError({
       description="เกิดข้อผิดพลาดที่ไม่คาดคิดระหว่างประมวลผล กรุณาลองใหม่อีกครั้ง หรือกลับไปยังหน้าหลัก"
       actions={
         <>
-          <Button variant="contained" startIcon={<RefreshIcon />} onClick={() => reset()}>
+          <Button variant="contained" startIcon={<RefreshIcon />} onClick={() => reset()} data-testid="error-screen-retry-button">
             ลองอีกครั้ง
           </Button>
-          <Button component={Link} href="/home" variant="outlined" startIcon={<HomeIcon />}>
+          <Button component={Link} href="/home" variant="outlined" startIcon={<HomeIcon />} data-testid="error-screen-home-button">
             กลับหน้าหลัก
           </Button>
         </>

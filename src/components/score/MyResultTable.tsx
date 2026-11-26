@@ -31,7 +31,7 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
       valueGetter: (_v, row) => row.assignment.title,
       renderCell: ({ row }) => (
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{row.assignment.title}</Typography>
+          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }} data-testid="my-scores-table-row-title">{row.assignment.title}</Typography>
           <Typography variant="caption" color="text.secondary" noWrap component="div">
             <Box component="span" sx={{ fontFamily: 'monospace', color: 'text.disabled' }}>{row.assignment.course.course_code}</Box>{' '}{row.assignment.course.name}
           </Typography>
@@ -57,7 +57,7 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
       headerName: 'สถานะ',
       width: 120,
       valueGetter: (_v, row) => row.info.statusMeta.label,
-      renderCell: ({ row }) => <Chip size="sm" variant="plain" color={row.info.statusMeta.color} label={row.info.statusMeta.label} />,
+      renderCell: ({ row }) => <Chip size="sm" variant="plain" color={row.info.statusMeta.color} label={row.info.statusMeta.label} testId="my-scores-table-row-status" />,
     },
     {
       field: 'progress',
@@ -103,8 +103,8 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
       align: 'right',
       headerAlign: 'right',
       valueGetter: (_v, row) => row.info.score ?? -1,
-      renderCell: ({ row }) => row.info.raw == null ? <Typography color="text.disabled">—</Typography> : (
-        <Box sx={{ textAlign: 'right', lineHeight: 1.2 }}>
+      renderCell: ({ row }) => row.info.raw == null ? <Typography color="text.disabled" data-testid="my-scores-table-row-score">—</Typography> : (
+        <Box sx={{ textAlign: 'right', lineHeight: 1.2 }} data-testid="my-scores-table-row-score">
           <Typography component="span" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{fmtScore(row.info.raw.got)}</Typography>
           <Typography component="span" variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}> / {fmtScore(row.info.raw.max)}</Typography>
           {row.info.raw.max !== 100 && row.info.score != null && <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>{fmtScore(Number(row.info.score.toFixed(1)))}%</Typography>}
@@ -121,7 +121,7 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
         return (
           <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: row.info.tone }}>
             <PassIcon sx={{ fontSize: 16 }} />
-            <Typography variant="body2" noWrap sx={{ fontWeight: 600, color: 'inherit' }}>{row.info.passLabel}</Typography>
+            <Typography variant="body2" noWrap sx={{ fontWeight: 600, color: 'inherit' }} data-testid="my-scores-table-row-result">{row.info.passLabel}</Typography>
           </Stack>
         );
       },

@@ -147,9 +147,9 @@ export function ScoreRing({ score, tone, size = 72, max = 100 }: { score: number
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children, testId }: { label: string; children: React.ReactNode; testId: string }) {
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ minWidth: 0 }} data-testid={testId}>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography>
       <Typography variant="body2" noWrap sx={{ fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>{children}</Typography>
     </Box>
@@ -183,33 +183,33 @@ export function ResultCard({ view, href, showTarget = false }: { view: TargetRes
         <Box sx={{ p: 2.25, width: '100%', display: 'flex', flexDirection: 'column' }}>
           {/* status + type */}
           <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap' }}>
-            <Chip size="sm" variant="plain" color={info.statusMeta.color} label={info.statusMeta.label} />
-            <Chip size="sm" variant="plain" color={info.typeMeta.color} label={info.typeMeta.label} />
+            <Chip size="sm" variant="plain" color={info.statusMeta.color} label={info.statusMeta.label} testId="my-result-card-status" />
+            <Chip size="sm" variant="plain" color={info.typeMeta.color} label={info.typeMeta.label} testId="my-result-card-type" />
           </Stack>
 
           {/* title + score ring */}
           <Stack direction="row" spacing={1.5} sx={{ mt: 1.5, alignItems: 'flex-start' }}>
             <Box sx={{ minWidth: 0, flex: 1 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              <Typography variant="subtitle1" data-testid="my-result-card-title" sx={{ fontWeight: 600, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                 {assignment.title}
               </Typography>
-              <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ mt: 0.25 }}>
+              <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ mt: 0.25 }} data-testid="my-result-card-course">
                 <Box component="span" sx={{ fontFamily: 'monospace', color: 'text.disabled' }}>{assignment.course.course_code}</Box>{' '}{assignment.course.name}
               </Typography>
-              {showTarget && <Box sx={{ mt: 0.5 }}><TargetChip view={view} /></Box>}
+              {showTarget && <Box sx={{ mt: 0.5 }} data-testid="my-result-card-target"><TargetChip view={view} /></Box>}
               <Stack direction="row" spacing={0.5} sx={{ mt: 1, alignItems: 'center', color: info.tone }}>
                 <PassIcon sx={{ fontSize: 16 }} />
-                <Typography variant="caption" sx={{ fontWeight: 600, color: 'inherit' }}>{info.passLabel}</Typography>
+                <Typography variant="caption" sx={{ fontWeight: 600, color: 'inherit' }} data-testid="my-result-card-pass-label">{info.passLabel}</Typography>
               </Stack>
             </Box>
-            <ScoreRing score={info.raw?.got ?? null} max={info.raw?.max ?? 100} tone={info.tone} />
+            <Box data-testid="my-result-card-score"><ScoreRing score={info.raw?.got ?? null} max={info.raw?.max ?? 100} tone={info.tone} /></Box>
           </Stack>
 
           {/* details */}
           <Box sx={{ mt: 2, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 1.5 }}>
-            <Field label="ผู้ประเมิน">{info.matches.length} คน</Field>
-            <Field label="จำนวนข้อ">{assignment.fields.length || '—'}</Field>
-            <Field label="เกณฑ์ผ่าน">
+            <Field label="ผู้ประเมิน" testId="my-result-card-evaluators">{info.matches.length} คน</Field>
+            <Field label="จำนวนข้อ" testId="my-result-card-questions">{assignment.fields.length || '—'}</Field>
+            <Field label="เกณฑ์ผ่าน" testId="my-result-card-pass-threshold">
               {assignment.pass_threshold == null ? '—' : (
                 <>
                   {fmtScore(assignment.pass_threshold)}%
@@ -234,7 +234,7 @@ export function ResultCard({ view, href, showTarget = false }: { view: TargetRes
 
           {/* evaluator progress */}
           <Stack direction="row" sx={{ mt: 1.5, mb: 0.5, alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <Typography variant="caption" color="text.secondary">รับผลแล้ว {info.submitted}/{info.matches.length} คน</Typography>
+            <Typography variant="caption" color="text.secondary" data-testid="my-result-card-received">รับผลแล้ว {info.submitted}/{info.matches.length} คน</Typography>
             <Typography variant="subtitle2" sx={{ color: accent, fontVariantNumeric: 'tabular-nums' }}>{info.completion}%</Typography>
           </Stack>
           <LinearProgress variant="determinate" value={info.completion} aria-label="ความคืบหน้า" sx={{ height: 6, borderRadius: 3, bgcolor: alpha(accent, 0.12), '& .MuiLinearProgress-bar': { borderRadius: 3, bgcolor: accent } }} />
@@ -248,7 +248,7 @@ export function ResultCard({ view, href, showTarget = false }: { view: TargetRes
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
                 {result?.calculated_at ? `อัปเดต ${dateTimeFormat.format(new Date(result.calculated_at))}` : 'กำหนดส่ง'}
               </Typography>
-              <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.4 }}>{deadlineText(assignment)}</Typography>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.4 }} data-testid="my-result-card-deadline">{deadlineText(assignment)}</Typography>
             </Box>
             <ArrowForwardRoundedIcon className="result-card-arrow" sx={{ fontSize: 18, color: accent, opacity: 0, transform: 'translateX(-4px)', transition: 'opacity .15s ease, transform .15s ease' }} />
           </Stack>

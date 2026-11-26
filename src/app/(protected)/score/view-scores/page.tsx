@@ -192,27 +192,27 @@ export default function ViewScoresPage() {
   const columns = React.useMemo<GridColDef<ScoreResultRow>[]>(() => [
     {
       field: 'target', headerName: 'ผู้ถูกประเมิน', minWidth: 220, flex: 1.25,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}><Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 2.25, display: 'grid', placeItems: 'center', bgcolor: alpha(row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue, 0.1), color: row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue }}>{row.target.target_type === 'GROUP' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box><Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.target.name}</Typography><Typography variant="caption" color="text.secondary">{row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล'} {row.target.code}</Typography></Box></Stack>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}><Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 2.25, display: 'grid', placeItems: 'center', bgcolor: alpha(row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue, 0.1), color: row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue }}>{row.target.target_type === 'GROUP' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box><Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="view-scores-row-target">{row.target.name}</Typography><Typography variant="caption" color="text.secondary" data-testid="view-scores-row-target-type">{row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล'} {row.target.code}</Typography></Box></Stack>,
     },
     {
       field: 'course', headerName: 'วิชา / งานประเมิน', minWidth: 250, flex: 1.45,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Box sx={{ minWidth: 0, py: 0.5 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{row.assignment.course.course_code} {row.assignment.course.name}</Typography><Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{row.assignment.title}</Typography></Box>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Box sx={{ minWidth: 0, py: 0.5 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="view-scores-row-course">{row.assignment.course.course_code} {row.assignment.course.name}</Typography><Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }} data-testid="view-scores-row-assignment">{row.assignment.title}</Typography></Box>,
     },
     {
       field: 'evaluationType', headerName: 'รูปแบบ', width: 145,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Chip size="sm" variant="soft" color={ACCENT.slate} label={evaluationTypeMeta(row.assignment.evaluation_type).label} />,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Chip size="sm" variant="soft" color={ACCENT.slate} label={evaluationTypeMeta(row.assignment.evaluation_type).label} testId="view-scores-row-type" />,
     },
     {
       field: 'progress', headerName: 'ผู้ประเมิน', width: 125, align: 'center', headerAlign: 'center',
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Box sx={{ width: '100%', px: 1 }}><Typography variant="caption" sx={{ display: 'block', textAlign: 'center', fontWeight: 600 }}>{row.submittedCount}/{row.evaluatorCount}</Typography><LinearProgress variant="determinate" value={row.evaluatorCount ? row.submittedCount / row.evaluatorCount * 100 : 0} sx={{ mt: 0.5, height: 5, borderRadius: 99, bgcolor: alpha(ACCENT.violet, 0.1), '& .MuiLinearProgress-bar': { bgcolor: ACCENT.violet, borderRadius: 99 } }} /></Box>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Box sx={{ width: '100%', px: 1 }}><Typography variant="caption" sx={{ display: 'block', textAlign: 'center', fontWeight: 600 }} data-testid="view-scores-row-progress">{row.submittedCount}/{row.evaluatorCount}</Typography><LinearProgress variant="determinate" value={row.evaluatorCount ? row.submittedCount / row.evaluatorCount * 100 : 0} sx={{ mt: 0.5, height: 5, borderRadius: 99, bgcolor: alpha(ACCENT.violet, 0.1), '& .MuiLinearProgress-bar': { bgcolor: ACCENT.violet, borderRadius: 99 } }} /></Box>,
     },
     {
       field: 'score', headerName: 'คะแนน', width: 115, type: 'number', align: 'center', headerAlign: 'center',
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Typography variant="body2" sx={{ fontWeight: 500, color: row.score == null ? 'text.disabled' : stateMeta[row.resultState].color, fontVariantNumeric: 'tabular-nums' }}>{row.score == null ? (row.assignment.has_scoring ? '—' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`}</Typography>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Typography variant="body2" data-testid="view-scores-row-score" sx={{ fontWeight: 500, color: row.score == null ? 'text.disabled' : stateMeta[row.resultState].color, fontVariantNumeric: 'tabular-nums' }}>{row.score == null ? (row.assignment.has_scoring ? '—' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`}</Typography>,
     },
     {
       field: 'resultState', headerName: 'ผลลัพธ์', width: 125,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Chip size="sm" variant={row.resultState === 'PENDING' ? 'outlined' : 'soft'} color={stateMeta[row.resultState].color} icon={RESULT_STATE_ICON[row.resultState]} label={stateMeta[row.resultState].label} />,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Chip size="sm" variant={row.resultState === 'PENDING' ? 'outlined' : 'soft'} color={stateMeta[row.resultState].color} icon={RESULT_STATE_ICON[row.resultState]} label={stateMeta[row.resultState].label} testId="view-scores-row-result" />,
     },
     {
       field: 'actions', headerName: '', width: 58, sortable: false, filterable: false, align: 'center',
@@ -239,10 +239,10 @@ export default function ViewScoresPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="วิเคราะห์คะแนน" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} gradientTo={ACCENT.violet} actions={<Button variant="solid" color="#ffffff" startIcon={FileDownloadOutlinedIcon} data-testid="view-scores-export-button" disabled={tab === 'overview' && !(remote?.total ?? table.total)} onClick={() => (tab === 'series' ? setSeriesExportOpen(true) : setExportOpen(true))}>ส่งออก Excel</Button>} />
+      <PageHeader testId="view-scores-header" eyebrow="วิเคราะห์คะแนน" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} gradientTo={ACCENT.violet} actions={<Button variant="solid" color="#ffffff" startIcon={FileDownloadOutlinedIcon} data-testid="view-scores-export-button" disabled={tab === 'overview' && !(remote?.total ?? table.total)} onClick={() => (tab === 'series' ? setSeriesExportOpen(true) : setExportOpen(true))}>ส่งออก Excel</Button>} />
 
-      {loadError && <Alert severity="error">{loadError}</Alert>}
-      {exportError && <Alert severity="error" onClose={() => setExportError(null)}>{exportError}</Alert>}
+      {loadError && <Alert severity="error" data-testid="view-scores-error-alert">{loadError}</Alert>}
+      {exportError && <Alert severity="error" data-testid="view-scores-export-error-alert" onClose={() => setExportError(null)}>{exportError}</Alert>}
 
       {/* overview of single assignments | series (groups of rounds, e.g. 1 series = 4 rounds) */}
       <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
@@ -258,10 +258,10 @@ export default function ViewScoresPage() {
         { value: 'overview', content: loading && rows.length === 0 ? <PageSkeleton variant="dashboard" header={false} label="กำลังโหลดภาพรวมงานประเมิน" /> : (
       <Stack spacing={3}>
         <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="ผลลัพธ์ทั้งหมด" value={kpiLoading ? '—' : summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="คะแนนเฉลี่ย" value={!kpiLoading && summary.scored ? `${summary.average.toFixed(1)}%` : '—'} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="อัตราผ่าน" value={kpiLoading || summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard label="รอผล" value={kpiLoading ? '—' : summary.pending} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-total" label="ผลลัพธ์ทั้งหมด" value={kpiLoading ? '—' : summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-average" label="คะแนนเฉลี่ย" value={!kpiLoading && summary.scored ? `${summary.average.toFixed(1)}%` : '—'} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-pass-rate" label="อัตราผ่าน" value={kpiLoading || summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-pending" label="รอผล" value={kpiLoading ? '—' : summary.pending} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
         </Grid>
         <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: 2.5, '& [data-filter-bar] > .MuiBox-root, & [data-filter-bar] .MuiFormControl-root': { flex: { md: '1 1 0' }, minWidth: { md: 0 } }, '& [data-filter-bar] .MuiFormControl-root:first-of-type': { flexGrow: { md: 1.6 } }, '& [data-filter-bar] > .MuiBox-root > .MuiButton-root:last-child': { mr: { md: -1.5 } } })}>
           <FilterBar

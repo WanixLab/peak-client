@@ -32,10 +32,12 @@ export default function NotificationSettingsPage() {
     <Stack spacing={3}>
       <PageLoadingOverlay
         open={previewLoading}
+        testId="notification-settings-loading-overlay"
         title="กำลังโหลดการตั้งค่าการแจ้งเตือน"
         description="ระบบกำลังเตรียมช่องทางและรูปแบบการแจ้งเตือนของคุณ"
       />
       <PageHeader
+        testId="notification-settings-header"
         title="ตั้งค่าการแจ้งเตือน"
         description="จัดการช่องทางและรูปแบบการแจ้งเตือนของคุณ"
       />
@@ -51,6 +53,7 @@ export default function NotificationSettingsPage() {
             <Button
               variant="solid"
               startIcon={HourglassTopOutlinedIcon}
+              data-testid="notification-settings-loading-button"
               onClick={showLoadingPreview}
             >
               ทดลองดู Loading (4 วินาที)
@@ -71,6 +74,7 @@ export default function NotificationSettingsPage() {
                 variant="soft"
                 color={ACCENT.blue}
                 startIcon={FindInPageOutlinedIcon}
+                data-testid="notification-settings-not-found-button"
                 onClick={() => router.push('/page-not-found-preview')}
               >
                 ดูหน้า 404
@@ -79,6 +83,7 @@ export default function NotificationSettingsPage() {
                 variant="soft"
                 color={ACCENT.red}
                 startIcon={ReportProblemOutlinedIcon}
+                data-testid="notification-settings-error-button"
                 onClick={() => router.push('/error')}
               >
                 ดูหน้า 500

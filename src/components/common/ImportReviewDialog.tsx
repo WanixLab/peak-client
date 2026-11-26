@@ -200,7 +200,7 @@ export default function ImportReviewDialog<T>({
             </Box>
           ) : (
             <>
-              <Alert severity="info">
+              <Alert severity="info" data-testid={tid("summary")}>
                 ตรวจพบ {rows.length} รายการ, ผ่านการตรวจ {eligibleRows.length}{" "}
                 รายการ, เลือกแล้ว {selectedRows.length} รายการ
               </Alert>
@@ -288,7 +288,7 @@ export default function ImportReviewDialog<T>({
           )}
           {footer}
           {error && (
-            <Alert severity="error" sx={{ whiteSpace: "pre-line" }}>
+            <Alert severity="error" sx={{ whiteSpace: "pre-line" }} data-testid={tid("error")}>
               {error}
             </Alert>
           )}

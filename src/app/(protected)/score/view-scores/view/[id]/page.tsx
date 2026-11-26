@@ -46,6 +46,7 @@ export default function ScoreResultDetailPage() {
   // same header as the other detail pages — title, then "กลับหน้ารายการ" on the right
   const header = (
     <PageHeader
+      testId="view-score-detail-header"
       eyebrow="วิเคราะห์คะแนน"
       title="รายละเอียดผลการประเมิน"
       description="คะแนน ความคืบหน้าผู้ประเมิน และคำตอบรายข้อของผู้ถูกประเมินในงานนี้"
@@ -62,8 +63,8 @@ export default function ScoreResultDetailPage() {
     return (
       <Stack spacing={2.5}>
         {header}
-        {error && <Alert severity="error">{error}</Alert>}
-        <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
+        {error && <Alert severity="error" data-testid="view-score-detail-error-alert">{error}</Alert>}
+        <Card data-testid="view-score-detail-not-found" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
           <Typography sx={{ fontWeight: 600 }}>ไม่พบผลการประเมินนี้</Typography>
           <Typography variant="body2" color="text.secondary">อาจถูกลบไปแล้ว ลองกลับไปเลือกจากตารางอีกครั้ง</Typography>
         </Card>

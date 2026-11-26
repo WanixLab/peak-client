@@ -159,9 +159,9 @@ export default function MyScoresPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="ผลการประเมิน" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} gradientTo={ACCENT.violet} />
+      <PageHeader testId="my-scores-header" eyebrow="ผลการประเมิน" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} gradientTo={ACCENT.violet} />
 
-      {loadError && <Alert severity="error">{loadError}</Alert>}
+      {loadError && <Alert severity="error" data-testid="my-scores-error-alert">{loadError}</Alert>}
 
       {/* results | rounds of the evaluation series the user is in (real data from GET /view-score/my) */}
       <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
@@ -176,10 +176,10 @@ export default function MyScoresPage() {
         { value: 'results', content: loading && reportAssignments.length === 0 ? <PageSkeleton variant="report" header={false} label="กำลังโหลดผลประเมิน" /> : (
       <Stack spacing={3}>
         <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="คะแนนเฉลี่ย" value={summary.scored ? `${summary.average.toFixed(1)}%` : '—'} delta={scoreDelta != null && scoreDelta !== 0 ? { value: Number(scoreDelta.toFixed(1)), period: 'จากงานก่อนหน้า' } : undefined} caption={scoreDelta == null || scoreDelta === 0 ? `${summary.scored} ผลที่มีคะแนน` : undefined} icon={InsightsOutlinedIcon} color={ACCENT.violet} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="ผ่านเกณฑ์" value={summary.judged ? `${summary.passed}/${summary.judged}` : '—'} caption="เฉพาะผลที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="การตอบกลับ" value={`${summary.completion}%`} caption="สัดส่วนผู้ประเมินที่ส่งแล้ว" icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard label="งานทั้งหมด" value={filteredViews.length} caption={nextDue ? `งานถัดไป ${deadlineText(nextDue.assignment)}` : 'ไม่มีงานที่รอครบกำหนด'} icon={EventOutlinedIcon} color={ACCENT.amber} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-average" label="คะแนนเฉลี่ย" value={summary.scored ? `${summary.average.toFixed(1)}%` : '—'} delta={scoreDelta != null && scoreDelta !== 0 ? { value: Number(scoreDelta.toFixed(1)), period: 'จากงานก่อนหน้า' } : undefined} caption={scoreDelta == null || scoreDelta === 0 ? `${summary.scored} ผลที่มีคะแนน` : undefined} icon={InsightsOutlinedIcon} color={ACCENT.violet} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-passed" label="ผ่านเกณฑ์" value={summary.judged ? `${summary.passed}/${summary.judged}` : '—'} caption="เฉพาะผลที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-response" label="การตอบกลับ" value={`${summary.completion}%`} caption="สัดส่วนผู้ประเมินที่ส่งแล้ว" icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-total" label="งานทั้งหมด" value={filteredViews.length} caption={nextDue ? `งานถัดไป ${deadlineText(nextDue.assignment)}` : 'ไม่มีงานที่รอครบกำหนด'} icon={EventOutlinedIcon} color={ACCENT.amber} /></Grid>
         </Grid>
 
         <FilterBar
@@ -204,7 +204,7 @@ export default function MyScoresPage() {
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
                 <Box>
                   <Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนแต่ละงาน</Typography>
-                  <Typography variant="body2" color="text.secondary">{course ? `${course.course_code} ${course.name}, ${modeLabel}` : modeLabel}</Typography>
+                  <Typography variant="body2" color="text.secondary" data-testid="my-scores-trend-subtitle">{course ? `${course.course_code} ${course.name}, ${modeLabel}` : modeLabel}</Typography>
                 </Box>
                 <QueryStatsOutlinedIcon sx={{ color: ACCENT.violet }} />
               </Stack>
@@ -238,7 +238,7 @@ export default function MyScoresPage() {
                   </Stack>
                 </>
               ) : (
-                <Box sx={{ height: 220, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">ยังไม่มีคะแนนที่ประกาศแล้ว</Typography></Box>
+                <Box sx={{ height: 220, display: 'grid', placeItems: 'center' }} data-testid="my-scores-trend-empty"><Typography color="text.secondary">ยังไม่มีคะแนนที่ประกาศแล้ว</Typography></Box>
               )}
             </Card>
           </Grid>
@@ -265,7 +265,7 @@ export default function MyScoresPage() {
                   </Stack></Box>
                 </Box>
               ) : (
-                <Box sx={{ flex: 1, minHeight: 220, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">ยังไม่มีคะแนนที่ประกาศแล้ว</Typography></Box>
+                <Box sx={{ flex: 1, minHeight: 220, display: 'grid', placeItems: 'center' }} data-testid="my-scores-type-empty"><Typography color="text.secondary">ยังไม่มีคะแนนที่ประกาศแล้ว</Typography></Box>
               )}
             </Card>
           </Grid>
@@ -283,7 +283,7 @@ export default function MyScoresPage() {
         ) : filteredViews.length > 0 && <MyResultTable views={sortedViews} showTarget={mode === 'ALL'} />}
         {/* same pagination as the other card lists (groups, assignments, forms) */}
         {viewMode === 'card' && <AppPagination testId="my-scores-pagination" page={page + 1} pageSize={perPage} total={filteredViews.length} onPageChange={(next) => { setPageState({ key: filterKey, page: next - 1 }); }} />}
-        {!loading && !filteredViews.length && <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}><AssessmentOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} /><Typography sx={{ mt: 1, fontWeight: 600 }}>ไม่พบผลประเมิน</Typography><Typography variant="body2" color="text.secondary">{filtersActive ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'ยังไม่มีงานประเมินของคุณหรือกลุ่มของคุณ'}</Typography></Card>}
+        {!loading && !filteredViews.length && <Card data-testid="my-scores-empty" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}><AssessmentOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} /><Typography sx={{ mt: 1, fontWeight: 600 }}>ไม่พบผลประเมิน</Typography><Typography variant="body2" color="text.secondary" data-testid="my-scores-empty-text">{filtersActive ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'ยังไม่มีงานประเมินของคุณหรือกลุ่มของคุณ'}</Typography></Card>}
       </Stack>
       </Stack>
         ) },

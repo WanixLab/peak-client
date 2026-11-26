@@ -94,7 +94,7 @@ export default function DetailDialog({ a, onClose, onViewSeries, onViewResults, 
   onViewSeries?: (seriesId: string) => void;
   /** เปิดผลคะแนนของงานนี้ (รายผู้ถูกประเมิน) */
   onViewResults?: (a: EvaluatorAssignmentDto) => void;
-  /** เปิดหน้าติดตามผู้ประเมิน ปิดงวด ประกาศผล และคำร้อง */
+  /** เปิดหน้าติดตามผู้ประเมิน ปิดรับการประเมิน ประกาศผล และคำร้อง */
   onManage?: (a: EvaluatorAssignmentDto) => void;
 }) {
   if (!a) return null;
