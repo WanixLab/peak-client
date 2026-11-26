@@ -53,7 +53,6 @@ export default function AddGroupPermissionPage() {
   const { isDirty } = formState;
   const form = useWatch({ control }) as GroupFormValues;
   const { setField, toggleInArray, setPermission, submit } = groupFormHandlers(methods);
-  const { isSystemManager } = usePagePermission('/permission-management/group-permission');
 
   const [open, setOpen] = React.useState(SECTION_OPEN);
   const toggle = (id: SectionId) => setOpen((o) => ({ ...o, [id]: !o[id] }));
@@ -76,7 +75,6 @@ export default function AddGroupPermissionPage() {
             menuCatalog: lookups.menuCatalog,
             faculties: lookups.faculties,
             statusCode,
-            canSetFullAccess: isSystemManager,
           }),
         ),
       ).unwrap();
@@ -139,7 +137,6 @@ export default function AddGroupPermissionPage() {
             errors={formState.errors}
             open={open.info}
             onToggle={() => toggle('info')}
-            fullAccess={isSystemManager ? { value: form.isFullAccess, onChange: (v) => setField('isFullAccess', v) } : undefined}
           />
           <MenuAccessSection
             catalog={lookups.menuCatalog}

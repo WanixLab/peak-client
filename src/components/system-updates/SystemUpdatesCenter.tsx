@@ -70,8 +70,7 @@ function sectionId(id: string) {
 
 export default function SystemUpdatesCenter() {
   const session = useSession();
-  // ประกาศอัปเดตระบบจัดการได้เฉพาะ SYSTEM_MANAGER
-  const { isSystemManager: canManage } = usePagePermission();
+  const { canManage } = usePagePermission();
   const [updates, setUpdates] = React.useState<SystemUpdateItem[]>(mockSystemUpdates);
   const [search, setSearch] = React.useState('');
   const [category, setCategory] = React.useState<'all' | SystemUpdateCategory>('all');

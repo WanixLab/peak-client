@@ -16,7 +16,6 @@ import { readCachedPermission, writeCachedPermission } from '@/lib/permissionCac
 import {
   findPermissionFallbackPath,
   normalizeMenuPath,
-  isSystemManager,
   resolvePagePermission,
 } from './menuPermissionAccess';
 
@@ -179,14 +178,12 @@ export default function MenuPermission({ children }: { children: React.ReactNode
   const currentError =
     error && error.userId === userId && error.retry === retry ? error.message : null;
   const currentPermission = permission?.user_id === userId ? permission : null;
-  // SYSTEM_MANAGER ไม่ต้องอยู่ในกลุ่มสิทธิ์
   const hasActiveGroup = Boolean(
     currentPermission &&
-      (isSystemManager(currentPermission) ||
-        (currentPermission.groups.length > 0 &&
+      currentPermission.groups.length > 0 &&
       currentPermission.groups.every(
-          (group) => group.status.code?.toUpperCase() === ACTIVE_STATUS_CODE,
-        ))),
+        (group) => group.status.code?.toUpperCase() === ACTIVE_STATUS_CODE,
+      ),
   );
   const items =
     currentPermission && hasActiveGroup ? currentPermission.menus.map(toMenuItem) : [];

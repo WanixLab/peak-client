@@ -71,8 +71,6 @@ export const groupFormSchema = z.object({
   types: z.array(z.string()),
   /** menu id → access level (a missing key means 'none'). */
   permissions: z.record(z.string(), permLevelSchema),
-  /** เห็นข้อมูลทุกภาควิชา — ตั้งได้เฉพาะ SYSTEM_MANAGER */
-  isFullAccess: z.boolean(),
   allScope: z.boolean(),
   facultyIds: z.array(z.string()),
   departmentIds: z.array(z.string()),
@@ -87,7 +85,6 @@ export const emptyGroupFormValues = (): GroupFormValues => ({
   userIds: [],
   types: [],
   permissions: {},
-  isFullAccess: false,
   allScope: false,
   facultyIds: [],
   departmentIds: [],
@@ -208,11 +205,7 @@ export interface GroupFormContext {
 /** Build the create/update payload from the form's values. */
 export function toGroupPermissionInput(
   values: GroupFormValues,
-  ctx: GroupFormContext & {
-    statusCode: string;
-    /** ส่ง is_full_access เฉพาะเมื่อผู้ใช้ตั้งได้ (SYSTEM_MANAGER) — server ปฏิเสธคนอื่น */
-    canSetFullAccess?: boolean;
-  },
+  ctx: GroupFormContext & { statusCode: string },
 ): CreateGroupPermissionInput {
   const byId = new Map(flattenMenus(ctx.menuCatalog).map((n) => [n.id, n]));
 
@@ -233,7 +226,6 @@ export function toGroupPermissionInput(
     user_ids: values.userIds,
     menus,
     scopes: toScopeInput(values, ctx.faculties),
-    ...(ctx.canSetFullAccess ? { is_full_access: values.isFullAccess } : {}),
   };
 }
 
@@ -255,7 +247,6 @@ export function toFormValues(
     // `types` is a picker shortcut with nothing to restore from the API.
     types: [],
     permissions,
-    isFullAccess: group.is_full_access ?? false,
     ...scopesToFormValues(group, ctx.faculties),
   };
 }

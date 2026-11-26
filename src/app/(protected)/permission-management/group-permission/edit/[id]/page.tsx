@@ -72,7 +72,7 @@ export default function EditGroupPermissionPage() {
   const { isDirty } = formState;
   const form = useWatch({ control }) as GroupFormValues;
   const { setField, toggleInArray, setPermission, submit } = groupFormHandlers(methods);
-  const { isSystemManager, canManage } = usePagePermission('/permission-management/group-permission');
+  const { canManage } = usePagePermission('/permission-management/group-permission');
 
   // The group and the lookups load in parallel; the form can only be filled
   // once both are in, because scopes are read back against the faculty tree.
@@ -108,7 +108,6 @@ export default function EditGroupPermissionPage() {
             menuCatalog: lookups.menuCatalog,
             faculties: lookups.faculties,
             statusCode,
-            canSetFullAccess: isSystemManager,
           }),
         }),
       ).unwrap();
@@ -210,7 +209,6 @@ export default function EditGroupPermissionPage() {
             errors={formState.errors}
             open={open.info}
             onToggle={() => toggle('info')}
-            fullAccess={isSystemManager ? { value: form.isFullAccess, onChange: (v) => setField('isFullAccess', v) } : undefined}
           />
           <MenuAccessSection
             catalog={lookups.menuCatalog}

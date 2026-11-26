@@ -14,6 +14,10 @@ import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { userTypeOptions, type UserTypeOption } from '../groupPermissionForm';
 import type { SystemUserDto } from '@/models';
+import { useDebounced, useServerTable, type ServerTableQuery } from '@/components/common/useServerTable';
+import * as userService from '@/services/userService';
+
+const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 const colorOfType = (types: UserTypeOption[], typeId: string): string => {
   const type = types.find((item) => item.id === typeId);
@@ -38,37 +42,35 @@ const userInitial = (name: string): string => {
 // ---------------------------------------------------------------------------
 
 function UsersGrid({
-  users,
   types,
   userIds,
   onToggleUser,
 }: {
-  users: SystemUserDto[];
   types: UserTypeOption[];
   userIds: string[];
   onToggleUser: (id: string) => void;
 }) {
   const [search, setSearch] = React.useState('');
-
-  const rows = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const filtered = users.filter(
-      (u) =>
-        q === '' ||
-        u.name.toLowerCase().includes(q) ||
-        u.username.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q),
-    );
-    // Selected users float to the top (stable within each group).
-    return [...filtered].sort(
-      (a, b) => Number(userIds.includes(b.id)) - Number(userIds.includes(a.id)),
-    );
-  }, [users, search, userIds]);
+  const keyword = useDebounced(search.trim());
+  // คนที่ติ๊กไว้ตอนเปิดขึ้นบนสุด — ใช้ชุดตอนเปิด แถวจะได้ไม่กระโดดตอนติ๊กเพิ่ม/เอาออก
+  const [pinnedIds] = React.useState(() => userIds.join(','));
+  // ดึงเฉพาะหน้าที่แสดงจาก GET /user (ค้นหาใหม่ → กลับหน้าแรก)
+  const fetchPage = React.useCallback(
+    (query: ServerTableQuery) =>
+      userService.list({
+        page: query.page,
+        page_size: query.page_size,
+        keyword: keyword || undefined,
+        pinned_ids: pinnedIds || undefined,
+      }),
+    [keyword, pinnedIds],
+  );
+  const { rows, total, loading, pagination, setPagination } = useServerTable(fetchPage, keyword);
 
   const allSelected = rows.length > 0 && rows.every((u) => userIds.includes(u.id));
   const someSelected = rows.some((u) => userIds.includes(u.id));
 
-  /** Select/clear every currently-filtered row. */
+  /** Select/clear every row on the current page. */
   const toggleAll = () => {
     const target = !allSelected;
     rows.forEach((u) => {
@@ -116,6 +118,8 @@ function UsersGrid({
         return (
           <Stack direction="row" spacing={1.5} sx={{ height: '100%', alignItems: 'center' }}>
             <Avatar
+              src={p.row.profile_url || undefined}
+              alt={p.row.name}
               sx={{
                 width: 36,
                 height: 36,
@@ -195,7 +199,7 @@ function UsersGrid({
         }}
       >
         <Typography variant="subtitle2">
-          รายชื่อผู้ใช้ {rows.length} รายการ
+          รายชื่อผู้ใช้ {total} รายการ
         </Typography>
         <FilterBar
           disableCard
@@ -209,6 +213,12 @@ function UsersGrid({
       <DataGrid<SystemUserDto>
           rows={rows}
           columns={columns}
+          loading={loading}
+          paginationMode="server"
+          rowCount={total}
+          paginationModel={pagination}
+          onPaginationModelChange={setPagination}
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
           getRowId={(row) => row.id}
           slotProps={{ root: { 'data-testid': 'group-members-users-table' } as React.HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string>, row: { 'data-testid': 'group-members-users-table-row' } as React.HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string> }}
           onRowClick={(params) => onToggleUser(params.row.id)}
@@ -216,12 +226,11 @@ function UsersGrid({
           disableColumnMenu
           columnHeaderHeight={64}
           rowHeight={72}
-          hideFooter
           localeText={{ ...thaiGridLocaleText, noRowsLabel: 'ไม่พบผู้ใช้' }}
           getRowClassName={(p) => (userIds.includes(p.row.id) ? 'row-selected' : '')}
           sx={(theme) => ({
-            // Cap the height so the row list scrolls instead of paginating.
-            height: 64 + Math.min(rows.length || 1, 6) * 72 + 2,
+            // Cap the height so long pages scroll; the footer holds the pager.
+            height: 64 + Math.min(rows.length || 1, 6) * 72 + 56 + 2,
             width: '100%',
             maxWidth: '100%',
             border: 'none',
@@ -344,7 +353,7 @@ export function MembersPicker({
       </Tabs>
 
       {tab === 0 ? (
-        <UsersGrid users={users} types={typeOptions} userIds={userIds} onToggleUser={onToggleUser} />
+        <UsersGrid types={typeOptions} userIds={userIds} onToggleUser={onToggleUser} />
       ) : (
         <TypesPicker options={typeOptions} types={types} onToggleType={handleToggleType} />
       )}

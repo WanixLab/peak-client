@@ -28,22 +28,9 @@ const RENAMED_ROUTE_PREFIXES = new Map([
   ['/form-management/builder', '/form-management/forms'],
 ]);
 
-export const SYSTEM_MANAGER_USER_TYPE = 'SYSTEM_MANAGER';
-
-
-/** SYSTEM_MANAGER ทำได้ทุกอย่าง ไม่ขึ้นกับกลุ่มสิทธิ์ */
-export function isSystemManager(
-  permission: Pick<UserPermissionDto, 'is_system_manager' | 'user_type'> | null | undefined,
-): boolean {
-  return Boolean(
-    permission?.is_system_manager ||
-      permission?.user_type?.toUpperCase() === SYSTEM_MANAGER_USER_TYPE,
-  );
-}
-
 /**
  * ขอบเขตข้อมูลวิชาการ (คณะ/สาขา) ตาม group permission
- * `all` = เห็นทุกคณะ/สาขา (SYSTEM_MANAGER หรือกลุ่ม full access)
+ * `all` = เห็นทุกคณะ/สาขา (ตาม data_scope จาก server)
  */
 export interface DataScopeAccess {
   all: boolean;
@@ -58,7 +45,7 @@ export interface DataScopeAccess {
 }
 
 export function resolveDataScope(permission: UserPermissionDto | null | undefined): DataScopeAccess {
-  const all = isSystemManager(permission) || Boolean(permission?.data_scope?.all);
+  const all = Boolean(permission?.data_scope?.all);
   const departmentIds = permission?.data_scope?.department_ids ?? [];
   const facultyIds = permission?.data_scope?.faculty_ids ?? [];
   const departments = new Set(departmentIds);
@@ -87,11 +74,9 @@ export interface PagePermissionAccess {
   isViewOnly: boolean;
   /** Whether the requested URL itself is allowed, including add/edit routes. */
   canAccess: boolean;
-  /** SYSTEM_MANAGER — ข้ามกลุ่มสิทธิ์ทั้งหมด */
-  isSystemManager: boolean;
   /** รหัสชนิดผู้ใช้ของคนที่เข้าสู่ระบบ (ตัวพิมพ์ใหญ่) */
   userType: string;
-  /** ตั้งชนิดผู้ใช้นี้ได้ไหม — SYSTEM_MANAGER ตั้งได้เฉพาะ SYSTEM_MANAGER */
+  /** ตั้งชนิดผู้ใช้นี้ได้ไหม — ทุกชนิด (สิทธิ์มาจากกลุ่มสิทธิ์) */
   canAssignUserType: (code: string | null | undefined) => boolean;
   /** ขอบเขตข้อมูลวิชาการที่ผู้ใช้เห็นได้ */
   scope: DataScopeAccess;
@@ -148,28 +133,12 @@ export function resolvePagePermission(
   const requestedPath = normalizeMenuPath(path);
   const scope = resolveDataScope(permission);
   const userType = permission.user_type?.toUpperCase() ?? '';
-  const systemManager = isSystemManager(permission);
   const who = {
     userType,
-    canAssignUserType: (code: string | null | undefined) =>
-      systemManager || code?.toUpperCase() !== SYSTEM_MANAGER_USER_TYPE,
+    canAssignUserType: () => true,
   };
 
   const match = requestedPath ? findPermissionEntry(permission, requestedPath) : null;
-
-  // SYSTEM_MANAGER เห็นได้ทุกอย่าง ทำได้ทุกอย่าง ไม่พึ่ง group permission
-  if (isSystemManager(permission)) {
-    return {
-      ...accessFrom([MENU_ACTION.MANAGE]),
-      menuId: match?.entry.menu_id ?? null,
-      name: match?.entry.name ?? null,
-      menuPath: match?.menuPath ?? requestedPath,
-      canAccess: true,
-      isSystemManager: true,
-      scope,
-      ...who,
-    };
-  }
 
   if (!match) {
     return {
@@ -178,7 +147,6 @@ export function resolvePagePermission(
       name: null,
       menuPath: null,
       canAccess: false,
-      isSystemManager: false,
       scope,
       ...who,
     };
@@ -191,7 +159,6 @@ export function resolvePagePermission(
     name: match.entry.name,
     menuPath: match.menuPath,
     canAccess: match.needsManage ? access.canManage : access.canView,
-    isSystemManager: false,
     scope,
     ...who,
   };
@@ -202,7 +169,7 @@ function accessFrom(
   actions: string[],
 ): Omit<
   PagePermissionAccess,
-  'menuId' | 'name' | 'menuPath' | 'canAccess' | 'isSystemManager' | 'scope' | 'userType' | 'canAssignUserType'
+  'menuId' | 'name' | 'menuPath' | 'canAccess' | 'scope' | 'userType' | 'canAssignUserType'
 > {
   const canManage = actions.includes(MENU_ACTION.MANAGE);
   const canView = canManage || actions.length > 0;

@@ -19,6 +19,8 @@ import type {
 export interface UserListQuery extends PaginationQuery {
   user_type_id?: string;
   status_code?: string;
+  /** ids shown first (comma-separated), e.g. members already ticked */
+  pinned_ids?: string;
 }
 
 /** Largest `page_size` the backend accepts (see `PaginationQueryDto`). */

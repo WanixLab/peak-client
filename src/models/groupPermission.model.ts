@@ -70,10 +70,8 @@ export interface GroupPermissionDto {
   id: string;
   name: string;
   description: string | null;
-  /** กลุ่มระบบ แก้ได้เฉพาะ SYSTEM_MANAGER และลบไม่ได้ */
+  /** กลุ่มระบบ — ไม่แสดงในหน้ารายการ และลบไม่ได้ */
   is_system: boolean;
-  /** เห็นข้อมูลทุกภาควิชา (ตั้งได้เฉพาะ SYSTEM_MANAGER) */
-  is_full_access?: boolean;
   /**
    * ผู้เรียกแก้กลุ่มนี้ได้ไหม (ไม่นับสิทธิ์เมนู) false เมื่อเป็นกลุ่มระบบ
    * หรือกลุ่มที่ตัวเองอยู่ (กันยกระดับสิทธิ์ตัวเอง)
@@ -96,9 +94,9 @@ export type GroupPermissionListItemDto = Omit<GroupPermissionDto, 'users' | 'men
 
 /** Narrow a full group (e.g. a create/update response) to its list-row shape. */
 export function toGroupPermissionListItem(group: GroupPermissionDto): GroupPermissionListItemDto {
-  const { id, name, description, is_system, is_full_access, can_manage, is_active, status, summary } = group;
+  const { id, name, description, is_system, can_manage, is_active, status, summary } = group;
   const { created_by, created_at, updated_by, updated_at } = group;
-  return { id, name, description, is_system, is_full_access, can_manage, is_active, status, summary, created_by, created_at, updated_by, updated_at };
+  return { id, name, description, is_system, can_manage, is_active, status, summary, created_by, created_at, updated_by, updated_at };
 }
 
 /** A group contributing to the current user's effective menu permission. */
@@ -137,8 +135,6 @@ export interface UserPermissionDto {
   permissions: UserPermissionEntryDto[];
   /** รหัสชนิดผู้ใช้ (เช่น SYSTEM_MANAGER) — server เก่าอาจไม่ส่งมา */
   user_type?: string;
-  /** SYSTEM_MANAGER — เห็น/ทำได้ทุกอย่าง ไม่ขึ้นกับกลุ่มสิทธิ์ */
-  is_system_manager?: boolean;
   /** ขอบเขตข้อมูลวิชาการจาก group_permission_scopes */
   data_scope?: UserDataScopeDto;
 }
@@ -172,8 +168,6 @@ export interface CreateGroupPermissionInput {
   /** Stable status code resolved to a database ID by the backend. */
   status_code: string;
   is_system?: boolean;
-  /** ส่งได้เฉพาะ SYSTEM_MANAGER */
-  is_full_access?: boolean;
   is_active?: boolean;
   user_ids?: string[];
   menus?: GroupPermissionMenuItemInput[];

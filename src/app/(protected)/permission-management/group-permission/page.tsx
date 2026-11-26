@@ -27,6 +27,7 @@ import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import PersonAddIcon from '@mui/icons-material/PersonAddAltOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
+import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
@@ -72,6 +73,7 @@ export default function GroupPermissionPage() {
   const status = useAppSelector(selectGroupPermissionsStatus);
   const totalCount = useAppSelector(selectGroupPermissionsTotal);
   const saving = useAppSelector(selectGroupPermissionSaving);
+  const [savingMembers, setSavingMembers] = React.useState(false);
   // The member dialog edits users inline, so it needs the user list too.
   const lookups = useGroupPermissionLookups();
   const [search, setSearch] = React.useState('');
@@ -158,13 +160,16 @@ export default function GroupPermissionPage() {
       { confirmText: 'บันทึก', cancelText: 'ยกเลิก', icon: 'success' },
     );
     if (!ok) return;
+    setSavingMembers(true);
     try {
       await dispatch(
         updateGroupPermission({ id: memberTarget.id, input: { user_ids: draftUserIds } }),
       ).unwrap();
+      setSavingMembers(false);
       setMemberTarget(null);
       await alert.success('บันทึกสมาชิกแล้ว', `ปรับปรุงสมาชิกของกลุ่ม “${memberTarget.name}” เรียบร้อย`);
     } catch (err) {
+      setSavingMembers(false);
       await alert.error('บันทึกไม่สำเร็จ', String(err));
     }
   };
@@ -415,6 +420,12 @@ export default function GroupPermissionPage() {
         </DialogActions>
         </Dialog>
       </Stack>
+
+      <PageLoadingOverlay
+        open={savingMembers}
+        title="กำลังบันทึกสมาชิก"
+        description="กรุณารอสักครู่ ระบบกำลังปรับปรุงสมาชิกของกลุ่มสิทธิ์"
+      />
     </>
   );
 }
