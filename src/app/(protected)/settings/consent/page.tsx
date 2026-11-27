@@ -27,7 +27,6 @@ import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveIcon from '@mui/icons-material/SaveOutlined';
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUserOutlined';
-import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOffOutlined';
 import PublicIcon from '@mui/icons-material/PublicOutlined';
 import LockIcon from '@mui/icons-material/LockOutlined';
@@ -323,28 +322,17 @@ export default function ConsentSettingsPage() {
       },
     },
   ];
-  columns.push({
+  if (canManage) columns.push({
     field: 'actions',
     headerName: 'จัดการ',
-    width: canManage ? 140 : 80,
+    width: 110,
     align: 'center',
     headerAlign: 'center',
     sortable: false,
     filterable: false,
     disableColumnMenu: true,
     renderCell: ({ row }) => (
-      <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', justifyContent: 'center', height: '100%', width: '100%' }}>
-        <Tooltip title="ดูคำตอบของผู้ใช้">
-          <IconButton
-            size="small"
-            aria-label={`ดูคำตอบหัวข้อ ${row.title}`}
-            data-testid="consent-row-responses-button"
-            onClick={() => openResponses(row)}
-            sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}
-          >
-            <VisibilityIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
+      <Stack direction="row" spacing={0.25} onClick={(event) => event.stopPropagation()} sx={{ alignItems: 'center', justifyContent: 'center', height: '100%', width: '100%' }}>
         {canManage && (
           <>
           <Tooltip title="แก้ไข">
@@ -364,7 +352,7 @@ export default function ConsentSettingsPage() {
               aria-label={`ลบหัวข้อ ${row.title}`}
               data-testid="consent-row-delete-button"
               onClick={() => void remove(row)}
-              sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) } }}
+              sx={{ color: 'error.main', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) } }}
             >
               <DeleteIcon fontSize="small" />
             </IconButton>
@@ -378,7 +366,7 @@ export default function ConsentSettingsPage() {
   if (table.initialLoading) return <PageSkeleton variant="list" />;
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       <PageHeader
         testId="consent-header"
         eyebrow="การตั้งค่าระบบ"
@@ -423,17 +411,6 @@ export default function ConsentSettingsPage() {
       )}
       <FilterBar
         testId="consent"
-        align="right"
-        leading={
-          <Box>
-            <Typography variant="subtitle2" data-testid="consent-total">
-              หัวข้อความยินยอม {table.total} รายการ
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              เมื่อแก้ชื่อหัวข้อ เนื้อหา หรือความจำเป็น ผู้ใช้ทุกคนจะได้รับการขอให้ยืนยันอีกครั้ง
-            </Typography>
-          </Box>
-        }
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหารหัสหรือชื่อหัวข้อ…', minWidth: 260 }}
         filters={[
           {
@@ -460,6 +437,7 @@ export default function ConsentSettingsPage() {
           testId="consent-table"
           columns={columns}
           getRowId={(row) => row.id}
+          onRowClick={({ row }) => openResponses(row)}
           rowHeight={64}
           columnHeaderHeight={52}
           noRowsLabel="ยังไม่มีหัวข้อความยินยอม"

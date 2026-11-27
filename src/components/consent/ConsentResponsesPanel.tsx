@@ -231,17 +231,6 @@ export default function ConsentResponsesPanel({
       )}
       <FilterBar
         testId="consent-responses"
-        align="right"
-        leading={
-          <Box>
-            <Typography variant="subtitle2" data-testid="consent-responses-total">
-              คำตอบ {table.total} รายการ
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              แสดงคำตอบล่าสุดของแต่ละคนต่อแต่ละหัวข้อ ค้นหาชื่อเพื่อดูความยินยอมทั้งหมดของคนนั้น
-            </Typography>
-          </Box>
-        }
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อ ชื่อผู้ใช้ หรืออีเมล…', minWidth: 260 }}
         filters={[
           {
