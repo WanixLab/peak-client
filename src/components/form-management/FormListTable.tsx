@@ -169,7 +169,7 @@ export default function FormListTable({
   };
 
   return (
-    <Card sx={[softCard, { p: { xs: 1, sm: 1.5 } }]}>
+    <Card sx={[softCard, { p: { xs: 2, sm: 3 } }]}>
       <DataTable<FormDto>
         rows={rows}
         columns={columns}
@@ -190,7 +190,6 @@ export default function FormListTable({
         onRowClick={onRowClick ? ({ row }) => onRowClick(row) : undefined}
         noRowsLabel={noRowsLabel}
         testId={testId}
-        sx={onRowClick ? { "& .MuiDataGrid-row": { cursor: "pointer" } } : undefined}
       />
     </Card>
   );

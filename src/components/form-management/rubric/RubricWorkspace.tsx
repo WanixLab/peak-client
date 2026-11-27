@@ -678,7 +678,7 @@ export default function RubricWorkspace({
         title={saving ? "กำลังบันทึกชุดเกณฑ์" : "กำลังโหลดชุดเกณฑ์"}
         description="กำลังเชื่อมข้อมูลแบบฟอร์ม เกณฑ์ และระดับคะแนนกับเซิร์ฟเวอร์"
       />
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         {!embedded && (
           <PageHeader
             testId="rubric-header"
@@ -686,7 +686,7 @@ export default function RubricWorkspace({
             title="ตั้งค่าเกณฑ์การให้คะแนน"
             description="กำหนดสูตร ผูกหัวข้อกับคำถาม ถ่วงน้ำหนัก และอธิบายระดับคะแนนแยกตามเวอร์ชันแบบฟอร์ม"
             icon={RuleIcon}
-            gradientTo={ACCENT.pink}
+            gradientTo={ACCENT.violet}
             actions={
               <HeaderActionGroup>
                 {canManage && !isViewOnly && (

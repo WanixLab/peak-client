@@ -710,8 +710,6 @@ export default function TemplateLibraryPage() {
 
         <Box>
           <FilterBar
-            align="right"
-            leading={<Typography variant="subtitle2">รายการแม่แบบ {total.toLocaleString("th-TH")} รายการ</Typography>}
             search={{
               value: search,
               onChange: setSearch,

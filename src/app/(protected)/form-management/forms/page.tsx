@@ -24,7 +24,7 @@ import {
   Typography,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
+import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
@@ -144,7 +144,7 @@ function FormCard({ form }: { form: FormDto }) {
         "&:hover": {
           borderColor: alpha(accent, 0.4),
           boxShadow: `0 14px 32px -18px ${alpha(accent, 0.45)}`,
-          "& .form-card-arrow": { opacity: 1, transform: "translateX(0)" },
+          "& .form-card-arrow": { color: accent, transform: "translateX(2px)" },
         },
         ...theme.applyStyles("dark", { bgcolor: "background.paper" }),
       })}
@@ -319,17 +319,7 @@ function FormCard({ form }: { form: FormDto }) {
                 </Typography>
               )}
             </Stack>
-            <ArrowForwardRoundedIcon
-              className="form-card-arrow"
-              sx={{
-                fontSize: 18,
-                color: accent,
-                flexShrink: 0,
-                opacity: 0,
-                transform: "translateX(-4px)",
-                transition: "opacity .15s ease, transform .15s ease",
-              }}
-            />
+            <ChevronRightRoundedIcon className="form-card-arrow" aria-hidden sx={{ fontSize: 22, color: "text.disabled", flexShrink: 0, transition: "color .15s ease, transform .15s ease" }} />
           </Stack>
         </CardContent>
       </CardActionArea>
@@ -882,12 +872,6 @@ export default function FormListPage() {
 
         <Box>
           <FilterBar
-            align="right"
-            leading={
-              <Typography variant="subtitle2">
-                รายการแบบฟอร์ม {total.toLocaleString("th-TH")} รายการ
-              </Typography>
-            }
             search={{
               value: search,
               onChange: setSearch,

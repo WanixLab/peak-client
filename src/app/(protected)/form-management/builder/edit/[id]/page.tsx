@@ -194,7 +194,7 @@ export default function EditFormBuilderPage() {
 
   if (!canManage || isViewOnly) {
     return (
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         <PageHeader
           testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
@@ -229,7 +229,7 @@ export default function EditFormBuilderPage() {
 
   if (lookupsStatus === "failed" || editLoadError) {
     return (
-      <Stack spacing={2}>
+      <Stack spacing={3}>
         <PageHeader
           testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
@@ -277,7 +277,7 @@ export default function EditFormBuilderPage() {
         title="กำลังบันทึกการแก้ไข"
         description="ระบบกำลังบันทึกส่วน คำถาม ตัวเลือก และการตั้งค่าคะแนน กรุณารอสักครู่"
       />
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         <PageHeader
           testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"

@@ -129,7 +129,7 @@ export default function AddFormBuilderPage() {
 
   if (!canManage || isViewOnly) {
     return (
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         <PageHeader
           testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
@@ -164,7 +164,7 @@ export default function AddFormBuilderPage() {
 
   if (lookupsStatus === "failed") {
     return (
-      <Stack spacing={2}>
+      <Stack spacing={3}>
         <PageHeader
           testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
@@ -201,7 +201,7 @@ export default function AddFormBuilderPage() {
         title={`กำลังสร้าง${noun}`}
         description="ระบบกำลังบันทึกส่วน คำถาม ตัวเลือก และการตั้งค่าคะแนน กรุณารอสักครู่"
       />
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         <PageHeader
           testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"

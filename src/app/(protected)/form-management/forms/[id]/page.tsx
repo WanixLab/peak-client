@@ -554,9 +554,11 @@ export default function FormDetailPage() {
 
   if (formStatus === "failed" || !form) {
     return (
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         <PageHeader
           testId="form-detail-header"
+          eyebrow="รายละเอียดแบบฟอร์ม"
+          icon={DescriptionOutlinedIcon}
           title="ไม่พบแบบฟอร์ม"
           description="ไม่สามารถเปิดรายละเอียดแบบฟอร์มรายการนี้ได้"
           variant="plain"
@@ -667,7 +669,7 @@ export default function FormDetailPage() {
   const kpiSize = { xs: 12, sm: 6, lg: 3 };
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       <PageHeader
         testId="form-detail-header"
         eyebrow="รายละเอียดแบบฟอร์ม"
