@@ -1,5 +1,6 @@
 'use client';
 
+import ManageSearchOutlinedIcon from '@mui/icons-material/ManageSearchOutlined';
 import * as React from 'react';
 import {
   Alert,
@@ -28,7 +29,6 @@ import {
 } from '@mui/x-data-grid';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -48,7 +48,7 @@ import KpiCard from '@/components/common/KpiCard';
 import FilterBar, { type DateRangeValue } from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
-import { orderColumn } from '@/components/common/DataTable';
+import { orderColumn, rowOpenColumn, rowOpenSx } from '@/components/common/DataTable';
 import { ApiError } from '@/services/apiClient';
 import * as auditLogService from '@/services/auditLogService';
 import type {
@@ -609,20 +609,7 @@ export default function AuditLogPage() {
         </Tooltip>
       ),
     },
-    {
-      field: 'open',
-      headerName: '',
-      width: 56,
-      sortable: false,
-      filterable: false,
-      disableColumnMenu: true,
-      align: 'center',
-      renderCell: () => (
-        <Stack sx={{ justifyContent: 'center', alignItems: 'center', height: '100%', color: 'text.disabled' }}>
-          <ChevronRightIcon fontSize="small" />
-        </Stack>
-      ),
-    },
+    rowOpenColumn<AuditLogDto>(),
   ], [pagination.page, pagination.pageSize]);
 
   const filtersActive = Boolean(
@@ -641,6 +628,8 @@ export default function AuditLogPage() {
     <Stack spacing={3}>
       <PageHeader
         testId="audit-log-header"
+        eyebrow="บันทึกกิจกรรม"
+        icon={ManageSearchOutlinedIcon}
         title="บันทึกการตรวจสอบ (Audit Log)"
         description={canViewAll ? 'ติดตามกิจกรรมทั้งหมดที่เกิดขึ้นภายในระบบ' : 'ติดตามกิจกรรมที่เกิดจากบัญชีของคุณ'}
       />
@@ -682,16 +671,6 @@ export default function AuditLogPage() {
         <FilterBar
           testId="audit-log"
           disableCard
-          align="right"
-          leading={(
-            <Stack spacing={0.25}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <Typography variant="subtitle2" data-testid="audit-log-total">พบ {summary.total.toLocaleString('th-TH')} รายการ</Typography>
-                {!canViewAll && <Chip size="sm" variant="plain" color={ACCENT.blue} label="เฉพาะบันทึกของคุณ" testId="audit-log-only-mine" />}
-              </Stack>
-              <Typography variant="caption" color="text.secondary">คลิกที่แถวเพื่อดูรายละเอียด</Typography>
-            </Stack>
-          )}
           search={{
             value: search,
             onChange: (value) => { setSearch(value); resetPage(); },
@@ -748,7 +727,7 @@ export default function AuditLogPage() {
 
       {loadError && <Alert severity="error" data-testid="audit-log-error">{loadError}</Alert>}
 
-      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 2.5 } })}>
+      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         <DataGrid<AuditLogDto>
           slotProps={{ root: { 'data-testid': 'audit-log-table' } as Record<`data-${string}`, string>, row: { 'data-testid': 'audit-log-table-row' } as Record<`data-${string}`, string> }}
           rows={rows}
@@ -767,7 +746,7 @@ export default function AuditLogPage() {
           onRowClick={(params) => void openDetails(params.row)}
           columnHeaderHeight={58}
           rowHeight={64}
-          sx={[dataGridSx, { '& .MuiDataGrid-row': { cursor: 'pointer' } }] as never}
+          sx={[dataGridSx, rowOpenSx] as never}
         />
       </Card>
 

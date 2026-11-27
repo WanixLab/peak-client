@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Alert, Avatar, Box, Card, CircularProgress, Grid, LinearProgress, Skeleton, Stack, Typography } from '@mui/material';
 import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
@@ -18,7 +17,6 @@ import SchoolIcon from '@mui/icons-material/School';
 import { useAppSelector } from '@/redux/hooks';
 import PageHeader from '@/components/common/PageHeader';
 import KpiCard from '@/components/common/KpiCard';
-import Button from '@/components/common/Button';
 import { useMyEvaluations } from '@/components/evaluation/useMyEvaluations';
 import { EVALUATIONS_PATH, scheduleOf, statusOf, type EvaluationTask } from '@/data/myEvaluations';
 import { getReport } from '@/services/scoreReportService';
@@ -378,7 +376,6 @@ const scoreColor = (percent: number) => (percent >= 80 ? ACCENT.green : percent 
 
 export default function HomePage() {
   const user = useAppSelector((state) => state.auth.user);
-  const router = useRouter();
   const greeting = useGreeting();
   const role = usePrimaryRole();
   const content = getHomeContent(role);
@@ -406,11 +403,6 @@ export default function HomePage() {
         description={content.tagline}
         eyebrow={roleMeta.label}
         icon={getRoleIcon(role)}
-        actions={
-          <Button color="#ffffff" data-testid="home-cta-button" onClick={() => router.push(content.cta.href)} endIcon={ArrowForwardIcon}>
-            {content.cta.label}
-          </Button>
-        }
       />
 
       {error && <Alert severity="error" data-testid="home-error-alert">{error}</Alert>}
