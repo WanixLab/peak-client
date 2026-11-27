@@ -1181,7 +1181,7 @@ export default function UserPage() {
                     data-testid="users-row-delete-button"
                     onClick={() => void removeUser(params.row)}
                     sx={{
-                      color: "text.secondary",
+                      color: "error.main",
                       "&:hover": {
                         color: "error.main",
                         bgcolor: alpha(ACCENT.red, 0.08),
@@ -1291,7 +1291,7 @@ export default function UserPage() {
                   ดาวน์โหลดเทมเพลต
                 </Button>
                 <Button
-                  variant="soft"
+                  variant="outlined"
                   color="#ffffff"
                   startIcon={UploadFileOutlinedIcon}
                   loading={importing}
@@ -1333,12 +1333,6 @@ export default function UserPage() {
         )}
 
         <FilterBar
-          align="right"
-          leading={
-            <Typography variant="subtitle2">
-              รายการผู้ใช้งาน {totalCount} รายการ
-            </Typography>
-          }
           filters={[
             {
               key: "userType",
@@ -1397,7 +1391,7 @@ export default function UserPage() {
             ...softCard(theme),
             minWidth: 0,
             overflow: "hidden",
-            p: { xs: 1, sm: 1.5 },
+            p: { xs: 2, sm: 3 },
           })}
         >
           <Box sx={{ width: "100%", minWidth: 0 }}>

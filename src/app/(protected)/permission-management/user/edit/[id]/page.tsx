@@ -1,5 +1,6 @@
 'use client';
 
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Alert, Box, Stack, Typography } from '@mui/material';
@@ -123,7 +124,7 @@ export default function EditUserPage() {
   if (loadError || !user) {
     return (
       <Stack spacing={3}>
-        <PageHeader testId="user-form-header" title="แก้ไขผู้ใช้งาน" />
+        <PageHeader testId="user-form-header" eyebrow="จัดการผู้ใช้" icon={ManageAccountsOutlinedIcon} title="แก้ไขผู้ใช้งาน" description="ไม่พบข้อมูลผู้ใช้งานรายการนี้" />
         <Alert severity="error">{loadError ?? 'ไม่พบผู้ใช้งานที่ต้องการแก้ไข'}</Alert>
         <Box>
           <Button
@@ -143,6 +144,8 @@ export default function EditUserPage() {
     <Stack spacing={3}>
       <PageHeader
         testId="user-form-header"
+        eyebrow="จัดการผู้ใช้"
+        icon={ManageAccountsOutlinedIcon}
         title="แก้ไขผู้ใช้งาน"
         description={user.name}
         actions={

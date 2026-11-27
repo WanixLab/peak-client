@@ -1,5 +1,6 @@
 'use client';
 
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Stack } from '@mui/material';
@@ -116,6 +117,8 @@ export default function AddUserPage() {
     <Stack spacing={3}>
       <PageHeader
         testId="user-form-header"
+        eyebrow="จัดการผู้ใช้"
+        icon={ManageAccountsOutlinedIcon}
         title="เพิ่มผู้ใช้งาน"
         description="กำหนดข้อมูลบัญชี ประเภทผู้ใช้งาน และสถานะ"
         actions={

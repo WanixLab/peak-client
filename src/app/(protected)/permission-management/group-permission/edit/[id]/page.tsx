@@ -1,5 +1,6 @@
 'use client';
 
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
@@ -157,7 +158,7 @@ export default function EditGroupPermissionPage() {
   if (!group) {
     return (
       <Stack spacing={3}>
-        <PageHeader testId="group-permission-form-header" title="แก้ไขกลุ่มสิทธิ์" />
+        <PageHeader testId="group-permission-form-header" eyebrow="สิทธิ์กลุ่มผู้ใช้" icon={AdminPanelSettingsOutlinedIcon} title="แก้ไขกลุ่มสิทธิ์" description="ไม่พบข้อมูลกลุ่มสิทธิ์รายการนี้" />
         <Card sx={softCard}>
           <CardContent sx={{ textAlign: 'center', py: 6 }}>
             <InfoOutlinedIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
@@ -179,6 +180,8 @@ export default function EditGroupPermissionPage() {
     <Stack spacing={3}>
       <PageHeader
         testId="group-permission-form-header"
+        eyebrow="สิทธิ์กลุ่มผู้ใช้"
+        icon={AdminPanelSettingsOutlinedIcon}
         title="แก้ไขกลุ่มสิทธิ์"
         description={group.name}
         actions={

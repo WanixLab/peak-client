@@ -1,5 +1,6 @@
 'use client';
 
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
@@ -119,6 +120,8 @@ export default function AddGroupPermissionPage() {
     <Stack spacing={3}>
       <PageHeader
         testId="group-permission-form-header"
+        eyebrow="สิทธิ์กลุ่มผู้ใช้"
+        icon={AdminPanelSettingsOutlinedIcon}
         title="เพิ่มกลุ่มสิทธิ์"
         description="กำหนดชื่อกลุ่ม เมนูที่เข้าถึงได้ สมาชิก และขอบเขตคณะ/สาขา"
         actions={

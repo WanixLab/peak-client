@@ -50,7 +50,7 @@ import {
 } from '@/redux/slices/groupPermissionSlice';
 import type { GroupPermissionListItemDto } from '@/models';
 import * as groupPermissionService from '@/services/groupPermissionService';
-import { statusColor } from '@/config';
+import { STATUS_META, statusColor } from '@/config';
 
 
 const STATUS_ICONS: Record<string, SvgIconComponent> = {
@@ -77,6 +77,7 @@ export default function GroupPermissionPage() {
   // The member dialog edits users inline, so it needs the user list too.
   const lookups = useGroupPermissionLookups();
   const [search, setSearch] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState('all');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
   // เรียงที่ server ตามหัวคอลัมน์ที่กด
@@ -97,10 +98,11 @@ export default function GroupPermissionPage() {
       page: pagination.page,
       pageSize: pagination.pageSize,
       keyword: debouncedSearch,
+      statusCode: statusFilter === 'all' ? undefined : statusFilter,
       sortField: sortModel[0]?.field,
       sortDir: sortModel[0]?.sort ?? undefined,
     }));
-  }, [debouncedSearch, dispatch, pagination, sortModel]);
+  }, [debouncedSearch, dispatch, pagination, sortModel, statusFilter]);
 
   React.useEffect(() => {
     reload();
@@ -324,7 +326,7 @@ export default function GroupPermissionPage() {
                 size="small"
                 data-testid="group-permissions-row-delete-button"
                 onClick={() => requestDelete(params.row)}
-                sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha('#ef4444', 0.08) } }}
+                sx={{ color: 'error.main', '&:hover': { color: 'error.main', bgcolor: alpha('#ef4444', 0.08) } }}
               >
                 <DeleteIcon fontSize="small" />
               </IconButton>
@@ -359,15 +361,24 @@ export default function GroupPermissionPage() {
         />
 
       <FilterBar
-        align="right"
-        leading={<Typography variant="subtitle2">รายการกลุ่มสิทธิ์ {totalCount} รายการ</Typography>}
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อกลุ่มสิทธิ์…' }}
-        active={search.trim() !== ''}
-        onReset={() => setSearch('')}
+        filters={[{
+          key: 'status',
+          label: 'สถานะ',
+          value: statusFilter,
+          onChange: (value: string) => { setStatusFilter(value); setPagination((current) => ({ ...current, page: 0 })); },
+          minWidth: 160,
+          options: [
+            { value: 'all', label: 'ทุกสถานะ' },
+            ...(['ACTIVE', 'DRAFT', 'INACTIVE'] as const).map((code) => ({ value: code, label: STATUS_META.status[code].label })),
+          ],
+        }]}
+        active={search.trim() !== '' || statusFilter !== 'all'}
+        onReset={() => { setSearch(''); setStatusFilter('all'); setPagination((current) => ({ ...current, page: 0 })); }}
         testId="group-permissions"
       />
 
-      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 1, sm: 1.5 } })}>
+      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         <DataTable<GroupPermissionListItemDto>
           rows={groups}
           columns={columns}
