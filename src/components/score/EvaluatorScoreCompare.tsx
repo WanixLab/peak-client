@@ -173,7 +173,7 @@ export default function EvaluatorScoreCompare({ assignment, matches, allMatches,
         </Stack>
       )}
 
-      {pages > 1 && (
+      {matches.length > 0 && (
         <Stack sx={{ mt: 1.5, alignItems: 'center' }}>
           <Pagination data-testid={`${testId}-evaluator-pagination`} count={pages} page={current} onChange={(_, value) => setPage(value)} showFirstButton showLastButton size="small" shape="rounded" color="primary" />
         </Stack>

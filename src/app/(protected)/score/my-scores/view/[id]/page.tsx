@@ -46,7 +46,7 @@ export default function MyScoreDetailPage() {
 
   if (!row) {
     return (
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         {header}
         {error && <Alert severity="error" data-testid="my-score-detail-error-alert">{error}</Alert>}
         <Card data-testid="my-score-detail-not-found" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>

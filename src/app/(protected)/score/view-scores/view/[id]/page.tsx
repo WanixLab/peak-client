@@ -52,7 +52,7 @@ export default function ScoreResultDetailPage() {
       description="คะแนน ความคืบหน้าผู้ประเมิน และคำตอบรายข้อของผู้ถูกประเมินในงานนี้"
       icon={AnalyticsOutlinedIcon}
       gradientTo={ACCENT.violet}
-      actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackRoundedIcon} onClick={back} data-testid="view-score-detail-back-button">กลับหน้ารายการ</Button>}
+      actions={<Button variant="solid" color="#ffffff" startIcon={ArrowBackRoundedIcon} onClick={back} data-testid="view-score-detail-back-button">กลับหน้ารายการ</Button>}
     />
   );
 
@@ -61,7 +61,7 @@ export default function ScoreResultDetailPage() {
 
   if (!row) {
     return (
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         {header}
         {error && <Alert severity="error" data-testid="view-score-detail-error-alert">{error}</Alert>}
         <Card data-testid="view-score-detail-not-found" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>

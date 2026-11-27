@@ -7,7 +7,6 @@ import {
   Box,
   Card,
   Grid,
-  IconButton,
   LinearProgress,
   Stack,
   Tab,
@@ -23,7 +22,6 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
-import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
@@ -200,7 +198,7 @@ export default function ViewScoresPage() {
     },
     {
       field: 'evaluationType', headerName: 'รูปแบบ', width: 145,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Chip size="sm" variant="soft" color={ACCENT.slate} label={evaluationTypeMeta(row.assignment.evaluation_type).label} testId="view-scores-row-type" />,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Typography variant="body2" data-testid="view-scores-row-type">{evaluationTypeMeta(row.assignment.evaluation_type).label}</Typography>,
     },
     {
       field: 'progress', headerName: 'ผู้ประเมิน', width: 125, align: 'center', headerAlign: 'center',
@@ -214,11 +212,7 @@ export default function ViewScoresPage() {
       field: 'resultState', headerName: 'ผลลัพธ์', width: 125,
       renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Chip size="sm" variant={row.resultState === 'PENDING' ? 'outlined' : 'soft'} color={stateMeta[row.resultState].color} icon={RESULT_STATE_ICON[row.resultState]} label={stateMeta[row.resultState].label} testId="view-scores-row-result" />,
     },
-    {
-      field: 'actions', headerName: '', width: 58, sortable: false, filterable: false, align: 'center',
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <IconButton size="small" aria-label="ดูรายละเอียด" data-testid="view-scores-row-view-button" onClick={(event) => { event.stopPropagation(); router.push(resultDetailHref(row)); }}><OpenInNewOutlinedIcon sx={{ fontSize: 19 }} /></IconButton>,
-    },
-  ], [router]);
+  ], []);
 
   /** Excel built by the server — the rows in scope, with the sheets / columns picked in the dialog. */
   const exportExcel = async (scope: ExportFilters, options: viewScoreService.ExportOptions) => {
@@ -302,11 +296,11 @@ export default function ViewScoresPage() {
         </Grid>
 
 
-        <Box>
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>ผลลัพธ์รายผู้ถูกประเมิน</Typography>
-          <Typography variant="body2" color="text.secondary">แต่ละแถวคือผลของผู้ถูกประเมินหนึ่งคน (หรือหนึ่งกลุ่ม) ในงานประเมินหนึ่งงาน</Typography>
-        </Box>
-        <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 1, sm: 1.5 } })}>
+        <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 3 } })}>
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>ผลลัพธ์รายผู้ถูกประเมิน</Typography>
+            <Typography variant="body2" color="text.secondary">แต่ละแถวคือผลของผู้ถูกประเมินหนึ่งคน (หรือหนึ่งกลุ่ม) ในงานประเมินหนึ่งงาน</Typography>
+          </Box>
           <DataTable<ScoreResultRow> {...table.gridProps} testId="view-scores-table" rows={rows} columns={columns} getRowId={(row) => row.id} onRowClick={({ row }) => router.push(resultDetailHref(row))} rowHeight={76} pageSizeOptions={[10, 25, 50]} noRowsLabel={filtersActive ? 'ไม่พบผลการประเมินที่ตรงกับเงื่อนไขการค้นหา' : 'ยังไม่มีผลการประเมิน'} sx={(theme) => ({
             ...dataGridSx(theme),
             minHeight: 475,

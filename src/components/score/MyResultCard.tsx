@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Box, Card, CardActionArea, CircularProgress, LinearProgress, Stack, Tooltip, Typography } from '@mui/material';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { alpha } from '@mui/material/styles';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
@@ -174,7 +174,7 @@ export function ResultCard({ view, href, showTarget = false }: { view: TargetRes
         '&:hover': {
           borderColor: alpha(accent, 0.35), transform: 'translateY(-2px)',
           boxShadow: `0 16px 32px -20px ${alpha(accent, 0.5)}`,
-          '& .result-card-arrow': { opacity: 1, transform: 'translateX(0)' },
+          '& .result-card-arrow': { color: accent, transform: 'translateX(2px)' },
         },
         ...theme.applyStyles('dark', { bgcolor: 'background.paper' }),
       })}
@@ -250,7 +250,7 @@ export function ResultCard({ view, href, showTarget = false }: { view: TargetRes
               </Typography>
               <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.4 }} data-testid="my-result-card-deadline">{deadlineText(assignment)}</Typography>
             </Box>
-            <ArrowForwardRoundedIcon className="result-card-arrow" sx={{ fontSize: 18, color: accent, opacity: 0, transform: 'translateX(-4px)', transition: 'opacity .15s ease, transform .15s ease' }} />
+            <ChevronRightRoundedIcon className='result-card-arrow' aria-hidden sx={{ fontSize: 22, color: 'text.disabled', flexShrink: 0, transition: 'color .15s ease, transform .15s ease' }} />
           </Stack>
         </Box>
       </CardActionArea>

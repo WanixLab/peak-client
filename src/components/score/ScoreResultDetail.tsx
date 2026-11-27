@@ -21,6 +21,7 @@ import type { ReportMemberDto } from '@/models/scoreReport.model';
 import TeamMembers from '@/components/evaluation/TeamMembers';
 import { answerText, evaluationTypeMeta, evaluatorName, isSubmitted } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
+import { CATEGORY_COLORS, CATEGORY_ICONS, STATUS_META } from '@/config';
 import { softCard } from '@/theme/surfaces';
 
 const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
@@ -61,7 +62,8 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
       return value != null && answerText(field, value).toLocaleLowerCase('th').includes(query);
     }));
   const isGroup = target.target_type === 'GROUP';
-  const targetColor = isGroup ? ACCENT.violet : ACCENT.blue;
+  const targetMode = isGroup ? 'group' : 'individual';
+  const targetColor = CATEGORY_COLORS.evaluationMode[targetMode];
   const facts: [string, string][] = [
     ['รูปแบบ', evaluationTypeMeta(assignment.evaluation_type).label],
     ['กำหนดส่ง', dateFormat.format(new Date(assignment.due_at))],
@@ -71,7 +73,7 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
   const filtersActive = Boolean(search || evaluatorId !== 'all' || status !== 'all');
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       {header}
 
       {/* who and what — identity on the left, the result badge on the right, assignment facts underneath */}
@@ -84,14 +86,14 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
             <Box sx={{ minWidth: 0 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography variant="h5" sx={{ fontWeight: 700 }} data-testid={`${testId}-target-name`}>{target.name}</Typography>
-                <Chip size="sm" variant="soft" color={targetColor} label={isGroup ? 'กลุ่ม' : `รายบุคคล ${target.code}`} />
+                <Chip size="sm" variant="soft" color={targetColor} icon={CATEGORY_ICONS.evaluationMode[targetMode]} label={isGroup ? 'กลุ่ม' : `รายบุคคล ${target.code}`} />
               </Stack>
               <Typography sx={{ mt: 0.25, fontWeight: 500 }} data-testid={`${testId}-assignment-title`}>{assignment.title}</Typography>
               <Typography variant="body2" color="text.secondary" data-testid={`${testId}-course`}>{assignment.course.course_code} {assignment.course.name}</Typography>
             </Box>
           </Stack>
           <Box sx={{ textAlign: { sm: 'right' }, flexShrink: 0 }}>
-            <Chip size="sm" variant="soft" color={state.color} label={state.label} testId={`${testId}-result-state`} />
+            <Chip size="sm" variant="soft" color={state.color} icon={STATUS_META.result[row.resultState].icon} label={state.label} testId={`${testId}-result-state`} />
             {assignment.pass_threshold != null && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }} data-testid={`${testId}-pass-threshold`}>เกณฑ์ผ่าน {assignment.pass_threshold}%</Typography>}
           </Box>
         </Stack>
@@ -123,7 +125,6 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
       {/* filters for the evaluators and answers below */}
       <FilterBar
         testId={testId}
-        align="right"
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาคำถามหรือคำตอบ…' }}
         filters={[
           { key: 'evaluator', label: 'ผู้ประเมิน', value: evaluatorId, onChange: setEvaluatorId, minWidth: 200, options: [{ value: 'all', label: 'ผู้ประเมินทั้งหมด' }, ...matches.map((match, index) => ({ value: match.id, label: evaluatorName(assignment, match, index) }))] },

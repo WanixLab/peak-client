@@ -240,18 +240,18 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
             </Grid>
           </Grid>
 
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { md: 'flex-end' } }}>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนแต่ละรอบ</Typography>
-              <Typography variant="body2" color="text.secondary">เรียงจากคะแนนรวมสูงไปต่ำ คะแนนรวมคิดแบบ{SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}</Typography>
-            </Box>
-            <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
-              <LegendDot color={PASS} label="ผ่านเกณฑ์" />
-              <LegendDot color={FAIL} label="ไม่ผ่านเกณฑ์" />
-              <Typography variant="caption" color="text.secondary">— ยังไม่ประเมิน</Typography>
+          <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: { xs: 2, sm: 3 } })}>
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mb: 2, justifyContent: 'space-between', alignItems: { md: 'flex-end' } }}>
+              <Box>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>คะแนนแต่ละรอบ</Typography>
+                <Typography variant="body2" color="text.secondary">เรียงจากคะแนนรวมสูงไปต่ำ คะแนนรวมคิดแบบ{SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}</Typography>
+              </Box>
+              <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
+                <LegendDot color={PASS} label="ผ่านเกณฑ์" />
+                <LegendDot color={FAIL} label="ไม่ผ่านเกณฑ์" />
+                <Typography variant="caption" color="text.secondary">— ยังไม่ประเมิน</Typography>
+              </Stack>
             </Stack>
-          </Stack>
-          <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: { xs: 1, sm: 1.5 } })}>
             <DataTable<SeriesTargetScoreDto>
               key={current.id}
               testId="series-scores-table"

@@ -183,7 +183,6 @@ export default function MyScoresPage() {
         </Grid>
 
         <FilterBar
-          align="right"
           testId="my-scores"
           search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่องาน รหัสวิชา หรือชื่อวิชา…', minWidth: 260 }}
           filters={[

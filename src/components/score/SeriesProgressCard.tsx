@@ -204,7 +204,6 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
       </Grid>
 
       <FilterBar
-        align="right"
         testId="my-scores-series"
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อชุด รหัสวิชา หรือชื่อทีม…', minWidth: 260 }}
         filters={[

@@ -129,7 +129,7 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
   ], [showTarget]);
 
   return (
-    <Card sx={[softCard, { p: { xs: 1, sm: 1.5 } }]}>
+    <Card sx={[softCard, { p: { xs: 2, sm: 3 } }]}>
       <DataTable<Row>
         testId="my-scores-table"
         rows={rows}
