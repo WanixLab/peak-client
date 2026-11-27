@@ -61,12 +61,17 @@ function toItem(dto: NotificationDto): NotificationItem {
   };
 }
 
+/** ยังไม่เปิดใช้การแจ้งเตือน — ไม่เรียก GET /notifications */
+const NOTIFICATIONS_ENABLED = false;
+
 /** Keeps the header bell and the notification page in sync with `/notifications`. */
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = React.useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = React.useState(0);
 
   const refresh = React.useCallback(() => {
+    // ปิดไว้ก่อน ยังไม่ได้ใช้งานการแจ้งเตือน — เปิดใหม่โดยตั้ง NOTIFICATIONS_ENABLED = true
+    if (!NOTIFICATIONS_ENABLED) return;
     notificationService
       .list(0, 50)
       .then((page) => {
@@ -77,6 +82,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   }, []);
 
   React.useEffect(() => {
+    if (!NOTIFICATIONS_ENABLED) return undefined;
     refresh();
     const timer = window.setInterval(refresh, POLL_MS);
     const onFocus = () => refresh();
