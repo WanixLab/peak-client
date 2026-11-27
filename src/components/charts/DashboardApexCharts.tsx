@@ -19,7 +19,7 @@ const sharedChart = (fontFamily?: string): ApexOptions['chart'] => ({
 });
 
 /**
- * ชุดสีกราฟ: สีสถานะดึงจาก `STATUS_TONES` (src/config/theme/statusColors.ts) ที่เดียวกับ chip
+ * ชุดสีกราฟ: สีสถานะดึงจาก `STATUS_TONES` (src/config/theme/statuses.ts) ที่เดียวกับ chip
  * - `series` สีแยกชุดข้อมูลที่ไม่ใช่สถานะ (ม่วงหลัก, ฟ้าอมเขียว)
  * - `status` done / active / scheduled / warning / critical / closed
  * - `neutral` ยังไม่เริ่ม / ยังไม่มีข้อมูล

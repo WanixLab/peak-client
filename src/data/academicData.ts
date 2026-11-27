@@ -22,7 +22,8 @@
  */
 
 import { ASSIGNMENTS } from '@/data/formManagement';
-import { CATEGORY_COLORS } from '@/config';
+import type { SvgIconComponent } from '@mui/icons-material';
+import { CATEGORY_COLORS, CATEGORY_ICONS } from '@/config';
 
 /**
  * Database contracts for the Academic Data module.  UI-only relationships are
@@ -151,10 +152,10 @@ export const yearOfSemester = (semesterId: string) =>
 /** วิชาเปิดให้ประเมินแบบไหน — กำหนดว่าตอนสร้าง evaluation ควรเลือกเป้าหมายจาก Student หรือ Group */
 export type EvaluationMode = 'individual' | 'group' | 'both';
 
-export const EVAL_MODE_META: Record<EvaluationMode, { label: string; description: string; color: string }> = {
-  individual: { label: 'รายบุคคล', description: 'ประเมินนักศึกษาทีละคน', color: CATEGORY_COLORS.evaluationMode.individual },
-  group: { label: 'เป็นกลุ่ม', description: 'แบ่งนักศึกษาเป็นกลุ่ม/ทีม แล้วประเมินทั้งกลุ่ม', color: CATEGORY_COLORS.evaluationMode.group },
-  both: { label: 'ได้ทั้งสองแบบ', description: 'เลือกได้ทั้งรายบุคคลและเป็นกลุ่ม ตามแต่ละการประเมิน', color: CATEGORY_COLORS.evaluationMode.both },
+export const EVAL_MODE_META: Record<EvaluationMode, { label: string; description: string; color: string; icon: SvgIconComponent }> = {
+  individual: { label: 'รายบุคคล', description: 'ประเมินนักศึกษาทีละคน', color: CATEGORY_COLORS.evaluationMode.individual, icon: CATEGORY_ICONS.evaluationMode.individual },
+  group: { label: 'เป็นกลุ่ม', description: 'แบ่งนักศึกษาเป็นกลุ่ม/ทีม แล้วประเมินทั้งกลุ่ม', color: CATEGORY_COLORS.evaluationMode.group, icon: CATEGORY_ICONS.evaluationMode.group },
+  both: { label: 'ได้ทั้งสองแบบ', description: 'เลือกได้ทั้งรายบุคคลและเป็นกลุ่ม ตามแต่ละการประเมิน', color: CATEGORY_COLORS.evaluationMode.both, icon: CATEGORY_ICONS.evaluationMode.both },
 };
 
 export interface Subject {
