@@ -1,5 +1,6 @@
 'use client';
 
+import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 
@@ -182,8 +183,6 @@ export default function AssignmentPage() {
   const filterBar = (
   <FilterBar
       testId="assignments"
-      align="right"
-      leading={<Typography variant="subtitle2" data-testid="assignments-total">รายการมอบหมาย {filtered.length} รายการ</Typography>}
       search={{
         value: search,
         onChange: (value) => {
@@ -236,6 +235,8 @@ export default function AssignmentPage() {
       <PageLoadingOverlay open={busyIds.size > 0} title="กำลังลบการมอบหมาย" description="กรุณารอสักครู่ ระบบกำลังลบงานประเมินและผลคะแนนที่เกี่ยวข้อง" />
       <PageHeader
         testId="assignments-header"
+        eyebrow="การประเมิน"
+        icon={AssignmentIndOutlinedIcon}
         title="การมอบหมายงานประเมิน"
         description="มอบหมายแบบฟอร์มและเกณฑ์ให้ผู้ประเมิน สร้างงานประเมินอัตโนมัติ และติดตามความคืบหน้า"
         actions={

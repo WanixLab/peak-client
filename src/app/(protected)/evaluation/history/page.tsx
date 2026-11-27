@@ -1,5 +1,6 @@
 'use client';
 
+import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -30,7 +31,7 @@ import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import CloseIcon from '@mui/icons-material/Close';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
@@ -227,7 +228,7 @@ function HistoryDetailDialog({
                 }}
               >
                 <Box sx={{ display: 'grid', placeItems: 'center', width: 40, height: 40, flexShrink: 0, borderRadius: 1.5, bgcolor: alpha(ACCENT.blue, 0.14), color: ACCENT.blue }}>
-                  <VisibilityOutlinedIcon fontSize="small" />
+                  <FactCheckOutlinedIcon fontSize="small" />
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600, color: ACCENT.blue }}>ดูคำตอบที่ส่ง</Typography>
@@ -406,6 +407,8 @@ export default function EvaluationHistoryPage() {
     <Stack spacing={3}>
       <PageHeader
         testId="evaluation-history-header"
+        eyebrow="การประเมิน"
+        icon={HistoryOutlinedIcon}
         title="ประวัติการประเมิน"
         description={canViewAll
           ? 'การประเมินที่ส่งแล้วทั้งหมดในระบบ (อ่านอย่างเดียว)'
@@ -432,8 +435,6 @@ export default function EvaluationHistoryPage() {
           <FilterBar
             testId="evaluation-history"
             disableCard
-            align="right"
-            leading={<Typography variant="subtitle2" data-testid="evaluation-history-total">รายการประเมิน {summary.total.toLocaleString('th-TH')} รายการ</Typography>}
             search={{
               value: search,
               onChange: setSearch,

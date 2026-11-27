@@ -42,7 +42,7 @@ export default function ViewAssignmentPage() {
   if (!assignment) {
     return (
       <Stack spacing={3}>
-        <PageHeader title="รายละเอียดการมอบหมายงานประเมิน" />
+        <PageHeader eyebrow="การประเมิน" icon={AssignmentIndIcon} title="รายละเอียดการมอบหมายงานประเมิน" description="ข้อมูลงาน ความคืบหน้า ผู้ประเมิน และผู้ถูกประเมิน" />
         <Card sx={softCard}>
           <CardContent sx={{ textAlign: 'center', py: 6 }}>
             <InfoOutlinedIcon sx={{ fontSize: 40, color: 'text.disabled' }} />

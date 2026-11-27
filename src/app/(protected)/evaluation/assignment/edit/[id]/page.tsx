@@ -1,5 +1,6 @@
 'use client';
 
+import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
 import { useParams, useRouter } from 'next/navigation';
 import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -24,7 +25,7 @@ export default function EditAssignmentPage() {
   if (!assignment) {
     return (
       <Stack spacing={3}>
-        <PageHeader title="แก้ไขการมอบหมายงานประเมิน" />
+        <PageHeader eyebrow="การประเมิน" icon={AssignmentIndOutlinedIcon} title="แก้ไขการมอบหมายงานประเมิน" description="ไม่พบข้อมูลการมอบหมายรายการนี้" />
         <Card sx={softCard}>
           <CardContent sx={{ textAlign: 'center', py: 6 }}>
             <InfoOutlinedIcon sx={{ fontSize: 40, color: 'text.disabled' }} />

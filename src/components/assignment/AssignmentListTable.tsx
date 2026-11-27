@@ -182,5 +182,5 @@ export default function AssignmentListTable({
     </>
   );
   if (bare) return table;
-  return <Card sx={[softCard, { p: { xs: 1, sm: 1.5 } }]}>{table}</Card>;
+  return <Card sx={[softCard, { p: { xs: 2, sm: 3 } }]}>{table}</Card>;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -390,6 +391,8 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
       />
       <PageHeader
         testId="assignment-form"
+        eyebrow="การประเมิน"
+        icon={AssignmentIndOutlinedIcon}
         title={mode === 'edit' ? 'แก้ไขการมอบหมายงานประเมิน' : 'มอบหมายงานประเมินใหม่'}
         description={assignment
           ? `แก้ไขข้อมูลของ “${assignment.title}”`

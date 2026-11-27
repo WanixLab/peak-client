@@ -27,7 +27,7 @@ import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import DynamicFormOutlinedIcon from '@mui/icons-material/DynamicFormOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -110,7 +110,7 @@ export function AssignmentMenu({ a, busy, onEdit, onDelete }: { a: EvaluatorAssi
               stop(event);
               onDelete(a);
             }}
-            sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.1) } }}
+            sx={{ color: 'error.main', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.1) } }}
           >
             {busy ? <CircularProgress size={16} color="inherit" /> : <DeleteOutlineIcon fontSize="small" />}
           </IconButton>
@@ -158,7 +158,7 @@ export default function AssignmentCard({
         '&:hover': {
           borderColor: alpha(accent, 0.4),
           boxShadow: `0 14px 32px -18px ${alpha(accent, 0.45)}`,
-          '& .assignment-card-arrow': { opacity: 1, transform: 'translateX(0)' },
+          '& .assignment-card-arrow': { color: accent, transform: 'translateX(2px)' },
         },
         ...theme.applyStyles('dark', { bgcolor: 'background.paper' }),
       })}
@@ -286,10 +286,7 @@ sx={{ height: 6, borderRadius: 3, bgcolor: alpha(percentTone(pct), 0.14), '& .Mu
               </Typography>
             </Box>
             <Chip label={due.label} color={dueTone(a.due_at)} variant="plain" size="sm" />
-            <ArrowForwardRoundedIcon
-              className="assignment-card-arrow"
-              sx={{ fontSize: 18, color: accent, opacity: 0, transform: 'translateX(-4px)', transition: 'opacity .15s ease, transform .15s ease' }}
-            />
+            <ChevronRightRoundedIcon className='assignment-card-arrow' aria-hidden sx={{ fontSize: 22, color: 'text.disabled', flexShrink: 0, transition: 'color .15s ease, transform .15s ease' }} />
           </Stack>
         </CardContent>
       </CardActionArea>

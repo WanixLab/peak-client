@@ -13,9 +13,8 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import SearchOffIcon from '@mui/icons-material/SearchOff';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
@@ -29,8 +28,7 @@ import FilterBar from '@/components/common/FilterBar';
 import AppPagination from '@/components/common/AppPagination';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
-import { usePagePermission } from '@/components/layout/PagePermission';
-import { answerProgress, progressPercent, statusOf, scheduleOf, evaluationDate as formatDate, EVALUATIONS_PATH, type EvaluationTask } from '@/data/myEvaluations';
+import { answerProgress, progressPercent, statusOf, scheduleOf, evaluationDate as formatDate, type EvaluationTask } from '@/data/myEvaluations';
 import { useMyEvaluationsPage } from './useMyEvaluations';
 import { useDebounced } from '@/components/common/useServerTable';
 import type { GridSortModel } from '@mui/x-data-grid';
@@ -38,14 +36,10 @@ import { EVAL_TYPE_META, type EvalType } from '@/data/formManagement';
 import TeamMembers from './TeamMembers';
 import { ACCENT } from '@/theme/accents';
 import { softCard, RADIUS } from '@/theme/surfaces';
-import { STATUS_COLORS } from '@/config';
+import { STATUS_META } from '@/config';
 
 const PAGE_SIZE = 6;
-const statusMeta = {
-  pending: { label: 'ยังไม่เริ่ม', color: STATUS_COLORS.status.PENDING },
-  draft: { label: 'กำลังประเมิน', color: STATUS_COLORS.status.IN_PROGRESS },
-  submitted: { label: 'ส่งแล้ว', color: STATUS_COLORS.status.SUBMITTED },
-};
+const statusMeta = STATUS_META.evaluation;
 
 export interface EvaluationTaskBoardProps {
   title: string;
@@ -61,8 +55,6 @@ export interface EvaluationTaskBoardProps {
  * "งานประเมินของฉัน" และ "การประเมินทีม" ซึ่งเป็นข้อมูลชุดเดียวกันแต่กรองเฉพาะกลุ่ม
  */
 export default function EvaluationTaskBoard({ title, eyebrow, description, icon, detailPath }: EvaluationTaskBoardProps) {
-  // บันทึก/ส่งใช้ API ของ "งานประเมินของฉัน" จึงยึดสิทธิ์จัดการของเมนูนั้น
-  const { canManage } = usePagePermission(EVALUATIONS_PATH);
   const router = useRouter();
   const [category, setCategory] = React.useState('all');
   const [tab, setTab] = React.useState('all');
@@ -121,7 +113,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
     },
     {
       field: 'status', headerName: 'สถานะ', width: 140, sortable: false,
-      renderCell: ({ row }) => { const meta = statusMeta[statusOf(row)]; return <Chip variant="plain" size="sm" label={meta.label} color={meta.color} />; },
+      renderCell: ({ row }) => { const meta = statusMeta[statusOf(row)]; return <Chip variant="plain" size="sm" label={meta.label} color={meta.color} icon={meta.icon} />; },
     },
     {
       field: 'progress', headerName: 'ความคืบหน้า', width: 180, sortable: false,
@@ -195,7 +187,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
       </Box>
     </Card>
 
-    {total === 0 && !loading ? <Card sx={softCard}><Stack spacing={1.5} sx={{ alignItems: 'center', py: 7, px: 2 }}><SearchOffIcon sx={{ fontSize: 48, color: 'text.disabled' }} />{summary.all === 0 ? <><Typography variant="h6">ยังไม่มีงานประเมินที่ได้รับมอบหมาย</Typography><Typography color="text.secondary">เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่</Typography></> : <><Typography variant="h6">ไม่พบงานประเมินที่ตรงกับการค้นหา</Typography><Typography color="text.secondary">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</Typography><Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button></>}</Stack></Card> : viewMode === 'list' ? <Card sx={softCard}>
+    {total === 0 && !loading ? <Card sx={softCard}><Stack spacing={1.5} sx={{ alignItems: 'center', py: 7, px: 2 }}><SearchOffIcon sx={{ fontSize: 48, color: 'text.disabled' }} />{summary.all === 0 ? <><Typography variant="h6">ยังไม่มีงานประเมินที่ได้รับมอบหมาย</Typography><Typography color="text.secondary">เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่</Typography></> : <><Typography variant="h6">ไม่พบงานประเมินที่ตรงกับการค้นหา</Typography><Typography color="text.secondary">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</Typography><Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button></>}</Stack></Card> : viewMode === 'list' ? <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
       <DataTable<EvaluationTask>
         rows={tasks}
         columns={listColumns}
@@ -220,11 +212,9 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         const answers = answerProgress(task.assignment.form_version.draft, task.response.answers);
         const { answered: rated, total } = answers;
         const progress = progressPercent(answers, status === 'submitted');
-        const editable = canManage && task.is_mine && schedule === 'open' && status !== 'submitted';
         const soon = schedule === 'open' && Date.parse(task.assignment.due_at) - now <= 3 * 86400000 && status !== 'submitted';
         const overdue = schedule === 'closed' && status !== 'submitted';
         const dueTone = overdue ? ACCENT.red : soon ? ACCENT.amber : null;
-        const action = editable ? (status === 'draft' ? 'ประเมินต่อ' : 'เริ่มประเมิน') : status === 'submitted' ? 'ดูคำตอบที่ส่ง' : 'ดูรายละเอียด';
         return <Grid key={task.id} size={{ xs: 12, md: 6, xl: 4 }}>
           <Card
             data-testid="my-evaluations-card"
@@ -233,15 +223,15 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
               ...softCard(theme), height: '100%', cursor: 'pointer', position: 'relative', overflow: 'hidden',
               transition: 'transform .2s ease, box-shadow .2s ease',
               '&:hover': { transform: 'translateY(-2px)', boxShadow: `0 18px 40px -26px ${alpha(ACCENT.blue, 0.7)}` },
-              '&:hover .task-cta': { gap: 1 },
+              '&:hover .task-cta': { color: ACCENT.blue, transform: 'translateX(2px)' },
             })}
           >
             {/* แถบสีหมวดบาง ๆ ด้านบน */}
             <Box sx={{ position: 'absolute', inset: '0 0 auto 0', height: 4, bgcolor: ACCENT.blue }} />
             <CardContent sx={{ p: 2.5, pt: 3, height: '100%', display: 'flex', flexDirection: 'column', gap: 2, '&:last-child': { pb: 2.5 } }}>
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                <Chip variant="plain" label={task.category} color={ACCENT.blue} size="sm" testId="my-evaluations-card-type" />
-                <Chip variant="plain" label={meta.label} color={meta.color} size="sm" testId="my-evaluations-card-status" />
+                <Chip variant="plain" label={task.category} color={task.color} size="sm" testId="my-evaluations-card-type" />
+                <Chip variant="plain" label={meta.label} color={meta.color} icon={meta.icon} size="sm" testId="my-evaluations-card-status" />
               </Stack>
 
               <Box>
@@ -283,10 +273,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
                     {schedule === 'upcoming' ? `เปิด ${formatDate(task.assignment.start_at)}` : `ส่งภายใน ${formatDate(task.assignment.due_at)}`}{overdue ? ' (ปิดรับแล้ว)' : soon ? ' (ใกล้ครบกำหนด)' : ''}
                   </Typography>
                 </Stack>
-                <Stack className="task-cta" direction="row" sx={{ alignItems: 'center', gap: 0.5, flexShrink: 0, color: editable ? ACCENT.blue : 'text.secondary', transition: 'gap .2s' }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'inherit' }} data-testid="my-evaluations-card-action">{action}</Typography>
-                  {editable ? <ArrowForwardIcon sx={{ fontSize: 18 }} /> : <VisibilityOutlinedIcon sx={{ fontSize: 18 }} />}
-                </Stack>
+                <ChevronRightRoundedIcon className="task-cta" aria-hidden sx={{ fontSize: 22, color: 'text.disabled', flexShrink: 0, transition: 'color .15s ease, transform .15s ease' }} />
               </Stack>
             </CardContent>
           </Card>
