@@ -1,7 +1,6 @@
 'use client';
 
 import { ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
-import { alpha } from '@mui/material/styles';
 import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded';
 import ViewListRoundedIcon from '@mui/icons-material/ViewListRounded';
 
@@ -25,40 +24,41 @@ export default function ViewModeToggle({
       value={value}
       onChange={(_, next: ViewMode | null) => next && onChange(next)}
       aria-label="รูปแบบการแสดงผล"
-      sx={(theme) => ({
+      sx={{
         p: 0.5,
         gap: 0.5,
-        borderRadius: 1.5,
-        border: '1px solid',
-        borderColor: 'divider',
-        bgcolor: 'background.paper',
+        height: 40,
+        borderRadius: 1.25,
+        bgcolor: 'var(--mui-palette-action-hover)',
         // Target `grouped` too: its first/last-child rules would otherwise square the corners on hover.
         '& .MuiToggleButton-root, & .MuiToggleButtonGroup-grouped, & .MuiToggleButtonGroup-grouped:not(:first-of-type), & .MuiToggleButtonGroup-grouped:not(:last-of-type)':
           {
             border: 0,
             m: 0,
-            borderRadius: 1.25,
+            borderRadius: 1,
           },
         '& .MuiToggleButton-root': {
-          px: 1,
-          py: 0.5,
+          width: 36,
+          p: 0,
           color: 'text.secondary',
-          '&:hover': { bgcolor: 'action.hover' },
+          transition: 'color .15s ease, background-color .15s ease, box-shadow .15s ease',
+          '&:hover': { bgcolor: 'transparent', color: 'text.primary' },
           '&.Mui-selected, &.Mui-selected:hover': {
             color: 'primary.main',
-            bgcolor: alpha(theme.palette.primary.main, 0.12),
+            bgcolor: 'background.paper',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.12)',
           },
         },
-      })}
+      }}
     >
       <Tooltip title="แสดงแบบการ์ด">
         <ToggleButton value="card" aria-label="แสดงแบบการ์ด" data-testid={testId ? `${testId}-card-button` : undefined}>
-          <GridViewRoundedIcon fontSize="small" />
+          <GridViewRoundedIcon sx={{ fontSize: 18 }} />
         </ToggleButton>
       </Tooltip>
       <Tooltip title="แสดงแบบรายการ">
         <ToggleButton value="list" aria-label="แสดงแบบรายการ" data-testid={testId ? `${testId}-list-button` : undefined}>
-          <ViewListRoundedIcon fontSize="small" />
+          <ViewListRoundedIcon sx={{ fontSize: 18 }} />
         </ToggleButton>
       </Tooltip>
     </ToggleButtonGroup>

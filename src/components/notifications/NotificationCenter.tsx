@@ -454,7 +454,6 @@ export default function NotificationCenter() {
           ]}
           active={filtersActive}
           onReset={resetFilters}
-          align="right"
         />
       </Card>
 

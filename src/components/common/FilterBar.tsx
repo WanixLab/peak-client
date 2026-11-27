@@ -16,6 +16,7 @@ import {
   TextField,
 } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
+import CheckIcon from '@mui/icons-material/Check';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import DateRangeIcon from '@mui/icons-material/DateRange';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
@@ -199,37 +200,43 @@ const fieldButtonSx: SxProps<Theme> = {
 
 /** The elevated, rounded menu shell shared by every dropdown. */
 const menuPaperBase = {
-  mt: 1,
-  borderRadius: 1.25,
+  mt: 0.75,
+  borderRadius: 1.5,
   minWidth: 200,
+  maxHeight: 360,
   border: '1px solid',
   borderColor: 'divider',
-  boxShadow: '0 12px 32px -8px rgba(15, 23, 42, 0.24)',
+  boxShadow: '0 8px 24px -12px rgba(15, 23, 42, 0.18)',
   backgroundImage: 'none',
   '& .MuiList-root': { py: 0.5 },
   '& .MuiMenuItem-root': {
-    mx: 0.75,
-    my: 0.25,
+    mx: 0.5,
+    my: 0.125,
     px: 1.25,
-    borderRadius: 1.5,
+    gap: 1,
+    borderRadius: 1,
     fontSize: 14,
-    fontWeight: 500,
-    minHeight: 40,
-    transition: 'background-color .12s ease',
+    fontWeight: 400,
+    minHeight: 36,
+    color: 'text.primary',
+    transition: 'background-color .12s ease, color .12s ease',
+    '&:hover': { backgroundColor: 'var(--mui-palette-action-hover)' },
   },
 } as const;
 
-/** Single-select menu: the chosen row fills with the primary colour. */
+/** Single-select menu: the chosen row gets a soft primary tint and a check mark. */
 const menuProps = {
   slotProps: {
     paper: {
       sx: {
         ...menuPaperBase,
+        '& .MuiMenuItem-root .filter-check': { ml: 'auto', fontSize: 18, visibility: 'hidden' },
         '& .MuiMenuItem-root.Mui-selected': {
-          backgroundColor: 'primary.main',
-          color: 'primary.contrastText',
+          backgroundColor: 'rgba(var(--mui-palette-primary-mainChannel) / 0.08)',
+          color: 'primary.main',
           fontWeight: 600,
-          '&:hover': { backgroundColor: 'primary.dark' },
+          '& .filter-check': { visibility: 'visible' },
+          '&:hover, &.Mui-focusVisible': { backgroundColor: 'rgba(var(--mui-palette-primary-mainChannel) / 0.14)' },
         },
       },
     },
@@ -262,11 +269,12 @@ function SelectFilterField({ f, testId }: { f: SelectFilter; testId?: string }) 
       value={f.value}
       onChange={(e) => f.onChange(e.target.value)}
       sx={{ ...fieldSx, minWidth: f.minWidth ?? 160, width: { xs: '100%', md: 'auto' } }}
-      slotProps={{ select: { MenuProps: menuProps, SelectDisplayProps: tid ? ({ 'data-testid': tid } as React.HTMLAttributes<HTMLDivElement>) : undefined } }}
+      slotProps={{ select: { MenuProps: menuProps, renderValue: (v) => f.options.find((o) => o.value === v)?.label ?? String(v ?? ''), SelectDisplayProps: tid ? ({ 'data-testid': tid } as React.HTMLAttributes<HTMLDivElement>) : undefined } }}
     >
       {f.options.map((o) => (
         <MenuItem key={o.value} value={o.value}>
-          {o.label}
+          <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.label}</Box>
+          <CheckIcon className="filter-check" />
         </MenuItem>
       ))}
     </TextField>
@@ -522,28 +530,34 @@ export default function FilterBar({
           <FilterField key={f.key} f={f} testId={testId} />
         ))}
 
-        {onReset && (
-          <Button
-            size="small"
-            color="inherit"
-            startIcon={<RestartAltIcon />}
-            data-testid={testId ? `${testId}-reset-button` : undefined}
-            onClick={onReset}
-            disabled={!active}
-            sx={{
-              alignSelf: { xs: 'flex-start', md: 'center' },
-              flexShrink: 0,
-              borderRadius: 1.25,
-              px: 1.5,
-              color: 'text.secondary',
-              '&:hover': { backgroundColor: 'var(--mui-palette-action-hover)' },
-            }}
-          >
-            Reset
-          </Button>
+        {(onReset || actions) && (
+          <Stack direction="row" spacing={1} sx={{ ml: { md: 'auto' }, alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0 }}>
+          {onReset && (
+            <Button
+              size="small"
+              color="inherit"
+              startIcon={<RestartAltIcon sx={{ fontSize: '18px !important' }} />}
+              data-testid={testId ? `${testId}-reset-button` : undefined}
+              onClick={onReset}
+              disabled={!active}
+              sx={{
+                alignSelf: 'center',
+                flexShrink: 0,
+                height: 40,
+                borderRadius: 1.25,
+                px: 1.5,
+                fontWeight: 500,
+                color: 'text.secondary',
+                '&:hover': { color: 'text.primary', backgroundColor: 'var(--mui-palette-action-hover)' },
+                '&.Mui-disabled': { color: 'text.disabled' },
+              }}
+            >
+              ล้างตัวกรอง
+            </Button>
+          )}
+            {actions}
+          </Stack>
         )}
-
-        {actions && <Box sx={{ ml: align === 'right' ? undefined : { md: 'auto' } }}>{actions}</Box>}
       </Box>
     </Box>
   );

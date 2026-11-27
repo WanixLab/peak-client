@@ -1,8 +1,10 @@
 'use client';
 
+import * as React from 'react';
 import { thaiGridLocaleText } from '@/theme/dataGrid';
 import { DataGrid, type DataGridProps, type GridColDef, type GridValidRowModel } from '@mui/x-data-grid';
-import { alpha } from '@mui/material/styles';
+import { alpha, type Theme } from '@mui/material/styles';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 
 /**
  * The app's standard list grid — a MUI `DataGrid` with the shared borderless
@@ -10,7 +12,9 @@ import { alpha } from '@mui/material/styles';
  * the same in light and dark mode.
  *
  * Everything else is a plain `DataGrid` prop, and `sx` is merged on top for the
- * odd page that needs a tweak.
+ * odd page that needs a tweak. When `onRowClick` is set the rows get a pointer
+ * cursor and a trailing chevron (see `rowOpenColumn`), so clickable lists are
+ * recognisable at a glance.
  *
  * @example
  * <DataTable rows={rows} columns={columns} getRowId={(r) => r.id}
@@ -36,11 +40,18 @@ export default function DataTable<R extends GridValidRowModel>({
   slotProps,
   localeText,
   testId,
+  columns,
   ...props
 }: DataTableProps<R>) {
+  const clickable = Boolean(props.onRowClick);
+  const shownColumns = React.useMemo(
+    () => (clickable ? [...columns, rowOpenColumn<R>()] : columns),
+    [clickable, columns],
+  );
   return (
     <DataGrid<R>
       disableRowSelectionOnClick
+      columns={shownColumns}
       columnHeaderHeight={columnHeaderHeight}
       rowHeight={rowHeight}
       pageSizeOptions={pageSizeOptions}
@@ -79,6 +90,7 @@ export default function DataTable<R extends GridValidRowModel>({
           },
           '& .MuiDataGrid-columnHeaderTitle': { color: theme.palette.primary.main },
         }),
+        ...(clickable ? [rowOpenSx] : []),
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
       {...props}
@@ -105,3 +117,37 @@ export function orderColumn<R extends GridValidRowModel>(offset = 0): GridColDef
     renderCell: (params) => offset + params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
   };
 }
+
+/**
+ * Trailing chevron that marks a row as clickable. It is only a hint — the whole
+ * row opens on click — so it is not a button. `DataTable` adds it whenever
+ * `onRowClick` is set; grids built on a plain `DataGrid` add it themselves along
+ * with `rowOpenSx`.
+ */
+export function rowOpenColumn<R extends GridValidRowModel>(): GridColDef<R> {
+  return {
+    field: '__open',
+    headerName: '',
+    width: 48,
+    sortable: false,
+    filterable: false,
+    disableColumnMenu: true,
+    align: 'center',
+    renderCell: () => (
+      <ChevronRightRoundedIcon
+        className="row-open-indicator"
+        aria-hidden
+        sx={{ fontSize: 22, color: 'text.disabled', transition: 'color .15s ease, transform .15s ease' }}
+      />
+    ),
+  };
+}
+
+/** Pointer cursor and the chevron's hover state, for grids with clickable rows. */
+export const rowOpenSx = (theme: Theme) => ({
+  '& .MuiDataGrid-row': { cursor: 'pointer' },
+  '& .MuiDataGrid-row:hover .row-open-indicator': {
+    color: theme.palette.primary.main,
+    transform: 'translateX(2px)',
+  },
+});
