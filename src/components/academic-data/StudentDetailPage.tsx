@@ -4,18 +4,19 @@ import PageSkeleton from '@/components/common/PageSkeleton';
 import { toBeYear } from '@/components/validate/studentForm';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Avatar, Box, Card, Divider, Grid, Stack, Typography } from '@mui/material';
+import { Alert, Avatar, Box, ButtonBase, Card, Divider, Grid, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import BackIcon from '@mui/icons-material/ArrowBackRounded';
+import { HeaderAction, HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import PersonIcon from '@mui/icons-material/PersonOutlineRounded';
 import SchoolIcon from '@mui/icons-material/SchoolOutlined';
 import GroupsIcon from '@mui/icons-material/GroupsOutlined';
+import ChevronRightIcon from '@mui/icons-material/ChevronRightRounded';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
 import { usePagePermission } from '@/components/layout/PagePermission';
-import type { DepartmentDto, GroupDto, GroupMemberRoleCode, StudentDto } from '@/models';
+import type { DepartmentDto, GroupMemberRoleCode, StudentDto } from '@/models';
 import { ApiError } from '@/services/apiClient';
 import * as groupService from '@/services/groupService';
 import { getDepartment } from '@/services/organizationService';
@@ -24,12 +25,15 @@ import { ACCENT } from '@/theme/accents';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
 import { STUDENT_GROUP_ROLES } from './StudentMembersPicker';
+import { MemberAvatars } from './GroupCard';
+import { groupRoleIcon } from '@/config';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 
 const LIST_PATH = '/academic-data/students';
+const GROUP_VIEW_PATH = '/academic-data/groups/view';
 
 const formatDateTime = (value: string | null | undefined) =>
-  value ? new Date(value).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short', calendar: 'gregory' }) : undefined;
+  value ? new Date(value).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : undefined; // th-TH แสดงเป็น พ.ศ.
 
 /** รายการ "หัวข้อ: ค่า" ในการ์ด — ค่าว่างแสดงเป็น — */
 function InfoList({ items }: { items: [string, React.ReactNode][] }) {
@@ -49,7 +53,7 @@ const roleOf = (code: string) => STUDENT_GROUP_ROLES[code as GroupMemberRoleCode
 
 /**
  * หน้ารายละเอียดนักศึกษา — โหลดนักศึกษา (GET /students/:id) แล้วโหลดสาขาเพื่อหาคณะ
- * และกลุ่มของรายวิชาที่นักศึกษาสังกัด (GET /groups/by-course) เพื่อแสดงรายชื่อสมาชิกในทีม
+ * และกลุ่มของรายวิชาที่นักศึกษาสังกัด (GET /groups/member-previews) เพื่อแสดง avatar สมาชิกในทีม
  */
 export default function StudentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -58,8 +62,8 @@ export default function StudentDetailPage() {
   const [student, setStudent] = React.useState<StudentDto>();
   useBreadcrumbLabel(id, student?.name);
   const [department, setDepartment] = React.useState<DepartmentDto>();
-  /** กลุ่ม (พร้อมสมาชิก) แยกตาม `${courseId}:${groupId}` */
-  const [groupDetails, setGroupDetails] = React.useState<Map<string, GroupDto>>(new Map());
+  /** avatar สมาชิกแบบย่อ แยกตาม `${courseId}:${groupId}` */
+  const [groupDetails, setGroupDetails] = React.useState<Map<string, groupService.GroupMemberPreviewDto>>(new Map());
   const [loadError, setLoadError] = React.useState<string>();
   const [loaded, setLoaded] = React.useState(false);
 
@@ -68,15 +72,14 @@ export default function StudentDetailPage() {
     studentService.get(decodeURIComponent(id))
       .then(async (row) => {
         // สาขา (หาคณะ) และสมาชิกทีมเป็นข้อมูลเสริม — โหลดไม่ได้ก็ยังแสดงนักศึกษาได้
-        const courseIds = [...new Set(row.groups.map((group) => group.course.id))];
-        const [departmentRow, groupLists] = await Promise.all([
+        const [departmentRow, previews] = await Promise.all([
           getDepartment(row.department.id).catch(() => undefined),
-          Promise.all(courseIds.map((courseId) => groupService.listByCourse(courseId).catch(() => []))),
+          groupService.memberPreviews(row.groups.map((group) => ({ groupId: group.id, courseId: group.course.id }))).catch(() => []),
         ]);
         if (!current) return;
         setStudent(row);
         setDepartment(departmentRow);
-        setGroupDetails(new Map(groupLists.flat().map((group) => [`${group.course.id}:${group.id}`, group])));
+        setGroupDetails(new Map(previews.map((preview) => [`${preview.course_id}:${preview.group_id}`, preview])));
       })
       .catch((err: unknown) => {
         if (current) setLoadError(err instanceof ApiError && err.status === 404 ? 'ไม่พบนักศึกษา' : err instanceof Error ? err.message : 'โหลดข้อมูลไม่สำเร็จ');
@@ -95,11 +98,14 @@ export default function StudentDetailPage() {
   const studentTypeColor = userTypeColor('STUDENT');
   const studentActive = student.status.code.toUpperCase() === 'ACTIVE';
 
-  return <Stack spacing={2.5}>
+  return <Stack spacing={3}>
     <PageHeader testId="student-detail" title="รายละเอียดนักศึกษา" eyebrow="ข้อมูลวิชาการ" icon={PersonIcon} description="ข้อมูลนักศึกษา"
-      actions={<Stack direction="row" spacing={1}><Button variant="soft" color="#ffffff" startIcon={BackIcon} onClick={back} data-testid="student-detail-back-button">กลับหน้ารายการ</Button>{canManage && <Button color="#ffffff" startIcon={EditIcon} data-testid="student-detail-edit-button" onClick={() => router.push(`/academic-data/students/edit/${encodeURIComponent(student.id)}`)}>แก้ไขนักศึกษา</Button>}</Stack>} />
+      actions={<HeaderActionGroup>
+        {canManage && <HeaderAction intent="edit" icon={EditIcon} testId="student-detail-edit-button" onClick={() => router.push(`/academic-data/students/edit/${encodeURIComponent(student.id)}`)}>แก้ไขนักศึกษา</HeaderAction>}
+        <HeaderBackAction label="กลับหน้ารายการ" onClick={back} testId="student-detail-back-button" />
+      </HeaderActionGroup>} />
     <Grid container spacing={2.5}>
-      <Grid size={{ xs: 12, lg: 4 }}><Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
+      <Grid size={{ xs: 12, lg: 4 }} sx={{ display: 'flex' }}><Card sx={(theme) => ({ ...softCard(theme), p: 3, flex: 1 })}>
         <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>
           <Avatar
             alt={student.name}
@@ -134,8 +140,8 @@ export default function StudentDetailPage() {
           ['ภาควิชา / สาขา', `${student.department.name} (${student.department.code})`],
         ] as const).map(([label, value]) => <Box key={label}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{value || '—'}</Typography></Box>)}</Stack>
       </Card></Grid>
-      <Grid size={{ xs: 12, lg: 8 }}><Stack spacing={2.5}>
-        <Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
+      <Grid size={{ xs: 12, lg: 8 }} sx={{ display: 'flex' }}>
+        <Card sx={(theme) => ({ ...softCard(theme), p: 3, flex: 1 })}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}><SchoolIcon sx={{ color: ACCENT.violet }} /><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>ข้อมูลนักศึกษา</Typography></Stack>
           <InfoList items={[
             ['รหัสนักศึกษา', student.student_code],
@@ -150,33 +156,46 @@ export default function StudentDetailPage() {
             ['แก้ไขล่าสุดเมื่อ', formatDateTime(student.updated_at)],
           ]} />
         </Card>
-        <Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
-            <GroupsIcon sx={{ color: ACCENT.violet }} />
-            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>กลุ่มเรียน / ทีม</Typography>
-            <Chip size="sm" label={`${new Set(student.groups.map((group) => group.id)).size} กลุ่ม`} color={ACCENT.violet} testId="student-detail-group-count" />
-          </Stack>
-          {!student.groups.length ? <Alert severity="info" data-testid="student-detail-no-group-message">นักศึกษายังไม่ได้อยู่ในทีมใด</Alert> : <Stack spacing={2}>{student.groups.map((membership) => {
-            const detail = groupDetails.get(`${membership.course.id}:${membership.id}`);
-            const role = roleOf(membership.role.code);
-            return <Box key={`${membership.course.id}:${membership.id}`} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.25, p: 2 }}>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
-                <Box>
-                  <Typography variant="subtitle2" data-testid="student-detail-group-name">{membership.name}</Typography>
-                  <Typography variant="body2" color="text.secondary">{membership.course.code} {membership.course.name}</Typography>
-                </Box>
-                <Chip size="sm" color={role.color} label={role.label} />
-              </Stack>
-              {membership.position && <Typography variant="body2" sx={{ mt: 1 }}>ตำแหน่ง: {membership.position}</Typography>}
-              <Divider sx={{ my: 1.5 }} />
-              {detail ? <>
-                <Typography variant="caption" color="text.secondary">สมาชิก {detail.members.length} คน</Typography>
-                <Typography variant="body2" sx={{ mt: 0.5 }}>{detail.members.map((member) => member.student?.name ?? member.user.name).join(', ')}</Typography>
-              </> : <Typography variant="caption" color="text.secondary">โหลดรายชื่อสมาชิกไม่สำเร็จ</Typography>}
-            </Box>;
-          })}</Stack>}
-        </Card>
-      </Stack></Grid>
+      </Grid>
     </Grid>
+    <Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
+        <GroupsIcon sx={{ color: ACCENT.violet }} />
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>กลุ่มเรียน / ทีม</Typography>
+        <Chip size="sm" label={`${new Set(student.groups.map((group) => group.id)).size} กลุ่ม`} color={ACCENT.violet} testId="student-detail-group-count" />
+      </Stack>
+      {!student.groups.length ? <Alert severity="info" data-testid="student-detail-no-group-message">นักศึกษายังไม่ได้อยู่ในทีมใด</Alert> : <Grid container spacing={1.5}>{student.groups.map((membership) => {
+        const detail = groupDetails.get(`${membership.course.id}:${membership.id}`);
+        const role = roleOf(membership.role.code);
+        const href = `${GROUP_VIEW_PATH}/${encodeURIComponent(membership.id)}?course=${encodeURIComponent(membership.course.id)}`;
+        return <Grid key={`${membership.course.id}:${membership.id}`} size={{ xs: 12, md: 6 }}>
+          <ButtonBase
+            data-testid="student-detail-group-card"
+            onClick={() => router.push(href)}
+            sx={(theme) => ({
+              width: '100%', textAlign: 'left', justifyContent: 'flex-start', gap: 1.5, px: 2, py: 1.5, borderRadius: 2,
+              bgcolor: alpha(theme.palette.text.primary, 0.03),
+              transition: 'background-color .15s',
+              '&:hover': { bgcolor: alpha(ACCENT.violet, 0.08) },
+            })}
+          >
+            <Avatar sx={{ width: 40, height: 40, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.14) }}><GroupsIcon fontSize="small" /></Avatar>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+                <Typography variant="subtitle2" noWrap data-testid="student-detail-group-name">{membership.name}</Typography>
+                <Chip size="sm" variant="plain" color={role.color} icon={groupRoleIcon(membership.role.code)} label={role.label} />
+              </Stack>
+              <Typography variant="body2" color="text.secondary" noWrap>{membership.course.code} {membership.course.name}</Typography>
+              {membership.position && <Typography variant="caption" color="text.secondary" noWrap component="div">ตำแหน่ง {membership.position}</Typography>}
+              {detail && detail.member_count > 0 && <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.75 }} data-testid="student-detail-group-members">
+                <MemberAvatars members={detail.members} max={6} size={26} total={detail.member_count} />
+                <Typography variant="caption" color="text.secondary">{detail.member_count} คน</Typography>
+              </Stack>}
+            </Box>
+            <ChevronRightIcon sx={{ color: 'text.secondary' }} />
+          </ButtonBase>
+        </Grid>;
+      })}</Grid>}
+    </Card>
   </Stack>;
 }

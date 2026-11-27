@@ -3,7 +3,7 @@ import type { RootState } from '../store';
 import { ApiError } from '@/services/apiClient';
 import * as courseService from '@/services/courseService';
 import * as groupService from '@/services/groupService';
-import { toCourseAssessmentType, type CourseDto, type GroupDto } from '@/models';
+import { toCourseAssessmentType, type CourseDto } from '@/models';
 
 /**
  * Groups (ทีม) slice — the groups list page and its add/edit pages.
@@ -28,7 +28,7 @@ export interface GroupState {
   coursesStatus: Status;
   coursesError: string | null;
   subjectId: string;
-  items: GroupDto[];
+  items: groupService.CourseGroupRowDto[];
   totalCount: number;
   summary: CourseGroupsSummary;
   status: Status;

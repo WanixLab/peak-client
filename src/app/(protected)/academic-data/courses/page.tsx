@@ -51,7 +51,7 @@ import { listDepartments } from "@/services/organizationService";
 import DataTable, { orderColumn } from "@/components/common/DataTable";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import PageSkeleton from "@/components/common/PageSkeleton";
-import { STATUS_COLORS, CATEGORY_COLORS } from '@/config';
+import { STATUS_META, CATEGORY_COLORS, CATEGORY_ICONS } from '@/config';
 
 type Subject = CourseDto;
 const isDraft = (course: CourseDto) => course.status.code === DRAFT_STATUS_CODE;
@@ -215,7 +215,7 @@ export default function CoursesPage() {
           // ค่าที่ไม่รู้จักให้แสดงตามที่เก็บไว้ แทนที่จะทำให้ทั้งตารางพัง
           const meta = type
             ? EVAL_MODE_META[type]
-            : { label: params.row.assessment_type, color: ACCENT.gray };
+            : { label: params.row.assessment_type, color: ACCENT.gray, icon: CATEGORY_ICONS.evaluationMode.UNKNOWN };
           return (
             <Stack
               sx={{
@@ -228,6 +228,7 @@ export default function CoursesPage() {
                 size="sm"
                 label={meta.label}
                 color={meta.color}
+                icon={meta.icon}
                 testId="courses-row-assessment-type"
                 variant="plain"
               />
@@ -261,7 +262,8 @@ export default function CoursesPage() {
               size="sm"
               label="เผยแพร่แล้ว"
               testId="courses-row-status"
-              color={STATUS_COLORS.status.PUBLISHED}
+              color={STATUS_META.status.PUBLISHED.color}
+              icon={STATUS_META.status.PUBLISHED.icon}
               variant="plain"
             />
           ) : (
@@ -269,7 +271,8 @@ export default function CoursesPage() {
               size="sm"
               label="ฉบับร่าง"
               testId="courses-row-status"
-              color={STATUS_COLORS.status.DRAFT}
+              color={STATUS_META.status.DRAFT.color}
+              icon={STATUS_META.status.DRAFT.icon}
               variant="plain"
             />
           ),
@@ -318,7 +321,7 @@ export default function CoursesPage() {
                 onClick={() => requestDelete(params.row)}
                 data-testid="courses-row-delete-button"
                 sx={{
-                  color: "text.secondary",
+                  color: "error.main",
                   "&:hover": {
                     color: "error.main",
                     bgcolor: alpha(ACCENT.red, 0.08),
@@ -350,7 +353,7 @@ export default function CoursesPage() {
   if (loadStatus === "idle" || (loadStatus === "loading" && courses.length === 0)) return <PageSkeleton variant="list" />;
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       <PageHeader
         testId="courses-header"
         eyebrow="ข้อมูลวิชาการ"
@@ -359,9 +362,11 @@ export default function CoursesPage() {
         title="รายวิชา"
         description="ข้อมูลจากตาราง courses — รหัสวิชา ชื่อวิชา ภาควิชา ประเภทการประเมิน และสถานะ"
         actions={canManage ? (
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: "stretch", width: { xs: "100%", sm: "auto" }, "& > *, & button": { width: { xs: "100%", sm: "auto" } } }}>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="courses-add-button">
             เพิ่มวิชา
           </Button>
+          </Stack>
         ) : undefined}
       />
 
@@ -405,71 +410,56 @@ export default function CoursesPage() {
         </Grid>
       </Grid>
 
+      <FilterBar
+        testId="courses"
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: "ค้นหารหัส ชื่อวิชา หรือรายละเอียด…",
+        }}
+        filters={[
+          {
+            key: "dept",
+            label: "สาขา",
+            value: dept,
+            onChange: withFirstPage(setDept),
+            minWidth: 190,
+            options: [
+              { value: "all", label: "ทุกสาขา" },
+              ...departments.map((d) => ({ value: d.id, label: d.name })),
+            ],
+          },
+          {
+            key: "mode",
+            label: "รูปแบบประเมิน",
+            value: mode,
+            onChange: withFirstPage(setMode),
+            minWidth: 170,
+            options: [
+              { value: "all", label: "ทุกรูปแบบ" },
+              ...(Object.keys(EVAL_MODE_META) as EvaluationMode[]).map(
+                (m) => ({ value: m, label: EVAL_MODE_META[m].label }),
+              ),
+            ],
+          },
+          {
+            key: "status",
+            label: "สถานะ",
+            value: status,
+            onChange: withFirstPage(setStatus),
+            minWidth: 150,
+            options: [
+              { value: "all", label: "ทุกสถานะ" },
+              { value: "published", label: "เผยแพร่แล้ว" },
+              { value: "draft", label: "ฉบับร่าง" },
+            ],
+          },
+        ]}
+        onReset={resetFilters}
+        active={filtersActive}
+      />
+
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", lg: "row" },
-            alignItems: { xs: "stretch", lg: "center" },
-            justifyContent: "space-between",
-            gap: 1.5,
-            mb: 2,
-          }}
-        >
-          <Typography variant="subtitle2" data-testid="courses-total">
-            รายการรายวิชา {totalCount} รายการ
-          </Typography>
-          <FilterBar
-            testId="courses"
-            align="right"
-            disableCard
-            search={{
-              value: search,
-              onChange: setSearch,
-              placeholder: "ค้นหารหัส ชื่อวิชา หรือรายละเอียด…",
-            }}
-            filters={[
-              {
-                key: "dept",
-                label: "สาขา",
-                value: dept,
-                onChange: withFirstPage(setDept),
-                minWidth: 190,
-                options: [
-                  { value: "all", label: "ทุกสาขา" },
-                  ...departments.map((d) => ({ value: d.id, label: d.name })),
-                ],
-              },
-              {
-                key: "mode",
-                label: "รูปแบบประเมิน",
-                value: mode,
-                onChange: withFirstPage(setMode),
-                minWidth: 170,
-                options: [
-                  { value: "all", label: "ทุกรูปแบบ" },
-                  ...(Object.keys(EVAL_MODE_META) as EvaluationMode[]).map(
-                    (m) => ({ value: m, label: EVAL_MODE_META[m].label }),
-                  ),
-                ],
-              },
-              {
-                key: "status",
-                label: "สถานะ",
-                value: status,
-                onChange: withFirstPage(setStatus),
-                minWidth: 150,
-                options: [
-                  { value: "all", label: "ทุกสถานะ" },
-                  { value: "published", label: "เผยแพร่แล้ว" },
-                  { value: "draft", label: "ฉบับร่าง" },
-                ],
-              },
-            ]}
-            onReset={resetFilters}
-            active={filtersActive}
-          />
-        </Box>
         {loadError && (
           <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
         )}

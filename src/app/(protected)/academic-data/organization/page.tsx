@@ -112,7 +112,7 @@ export default function OrganizationPage() {
   if (status === "idle" || (status === "loading" && organization.length === 0)) return <PageSkeleton variant="list" />;
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       <PageHeader
         testId="organization-header"
         eyebrow="ข้อมูลวิชาการ"
@@ -121,9 +121,11 @@ export default function OrganizationPage() {
         title="โครงสร้างองค์กร"
         description="ข้อมูลจาก faculties และ departments — ภาควิชาต้องสังกัดคณะ และใช้เป็นฐานอ้างอิงของรายวิชาและนักศึกษา"
         actions={canAddUnit ? (
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: "stretch", width: { xs: "100%", sm: "auto" }, "& > *, & button": { width: { xs: "100%", sm: "auto" } } }}>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="organization-add-button">
             เพิ่มหน่วยงาน
           </Button>
+          </Stack>
         ) : undefined}
       />
 

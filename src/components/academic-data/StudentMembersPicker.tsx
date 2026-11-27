@@ -22,7 +22,8 @@ import { useFormTestId } from "./formKit";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { userTypeColor } from "@/theme/userTypeColors";
-import { groupRolesConfig } from "@/config";
+import { groupRoleIcon, groupRolesConfig } from "@/config";
+import type { SvgIconComponent } from "@mui/icons-material";
 
 export type GroupMemberRole = "ADVISOR" | "LEADER" | "MEMBER";
 export interface StudentGroupMembership {
@@ -48,6 +49,8 @@ export interface MemberCandidate {
   typeLabel?: string;
   /** user_types.code — ใช้เลือกสีประจำประเภท */
   typeCode?: string;
+  /** user_types.kind — ตัวกรองแสดงเฉพาะ USER (ประเภทผู้ใช้หลัก) */
+  typeKind?: string;
 }
 
 const ALL = "__all__";
@@ -72,6 +75,7 @@ function FilterPill({
   label,
   count,
   color,
+  icon: Icon,
   active,
   onClick,
   testId,
@@ -79,6 +83,7 @@ function FilterPill({
   label: string;
   count: number;
   color: string;
+  icon?: SvgIconComponent;
   active: boolean;
   onClick: () => void;
   testId?: string;
@@ -103,6 +108,7 @@ function FilterPill({
         "&:hover": { bgcolor: active ? color : alpha(color, 0.14) },
       }}
     >
+      {Icon && <Icon sx={{ fontSize: 16 }} />}
       {label}
       <Box
         component="span"
@@ -142,6 +148,8 @@ export default function StudentMembersPicker({
   const types = React.useMemo(() => {
     const map = new Map<string, { label: string; count: number; color: string }>();
     for (const person of students) {
+      // แสดงเฉพาะประเภทผู้ใช้หลัก (user_types.kind = USER)
+      if (person.typeKind !== "USER") continue;
       const key = typeKey(person);
       const entry = map.get(key) ?? { label: key, count: 0, color: colorOf(person) };
       entry.count += 1;
@@ -246,6 +254,7 @@ export default function StudentMembersPicker({
             const person = byId.get(member.userId);
             const color = colorOf(person);
             const role = STUDENT_GROUP_ROLES[member.roleId];
+            const RoleIcon = groupRoleIcon(member.roleId);
             return (
               <Box
                 key={member.userId}
@@ -269,7 +278,8 @@ export default function StudentMembersPicker({
                 <Typography variant="caption" sx={{ fontWeight: 600 }}>
                   {person?.name ?? member.userId}
                 </Typography>
-                <Box component="span" sx={{ fontSize: 11, fontWeight: 600, color: role.color }}>
+                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.25, fontSize: 11, fontWeight: 600, color: role.color }}>
+                  <RoleIcon sx={{ fontSize: 13 }} />
                  {role.label}
                 </Box>
                 <Tooltip title="นำออก">
@@ -383,11 +393,15 @@ export default function StudentMembersPicker({
                     }
                     sx={{ minWidth: 145, fontWeight: 600, color: STUDENT_GROUP_ROLES[member.roleId].color }}
                   >
-                    {(Object.keys(STUDENT_GROUP_ROLES) as GroupMemberRole[]).map((role) => (
-                      <MenuItem key={role} value={role}>
-                        {STUDENT_GROUP_ROLES[role].label}
-                      </MenuItem>
-                    ))}
+                    {(Object.keys(STUDENT_GROUP_ROLES) as GroupMemberRole[]).map((role) => {
+                      const RoleIcon = groupRoleIcon(role);
+                      return (
+                        <MenuItem key={role} value={role} sx={{ gap: 1, color: STUDENT_GROUP_ROLES[role].color }}>
+                          <RoleIcon sx={{ fontSize: 18 }} />
+                          {STUDENT_GROUP_ROLES[role].label}
+                        </MenuItem>
+                      );
+                    })}
                   </Select>
                   <TextField
                     size="small"

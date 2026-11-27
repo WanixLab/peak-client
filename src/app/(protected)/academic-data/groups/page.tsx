@@ -20,7 +20,7 @@ import { alert } from "@/components/alert/AlertProvider";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
-import type { GroupDto } from "@/models";
+import type { CourseGroupRowDto } from "@/services/groupService";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
   ALL_COURSES,
@@ -107,16 +107,16 @@ export default function GroupsPage() {
   // เพิ่มได้เสมอ — กรองรายวิชาไว้จะเลือกรายวิชานั้นให้ก่อน เปลี่ยนได้ในหน้าเพิ่มกลุ่ม
   const openAdd = () => router.push(subject ? `/academic-data/groups/add/${encodeURIComponent(subject.id)}` : "/academic-data/groups/add");
   const openEdit = React.useCallback(
-    (group: GroupDto) => router.push(`/academic-data/groups/edit/${encodeURIComponent(group.id)}?course=${encodeURIComponent(group.course.id)}`),
+    (group: CourseGroupRowDto) => router.push(`/academic-data/groups/edit/${encodeURIComponent(group.id)}?course=${encodeURIComponent(group.course.id)}`),
     [router],
   );
 
   const openView = React.useCallback(
-    (group: GroupDto) => router.push(`/academic-data/groups/view/${encodeURIComponent(group.id)}?course=${encodeURIComponent(group.course.id)}`),
+    (group: CourseGroupRowDto) => router.push(`/academic-data/groups/view/${encodeURIComponent(group.id)}?course=${encodeURIComponent(group.course.id)}`),
     [router],
   );
 
-  const requestDelete = React.useCallback(async (group: GroupDto) => {
+  const requestDelete = React.useCallback(async (group: CourseGroupRowDto) => {
     if (!canManage) return;
     const ok = await alert.confirm(
       "ลบกลุ่ม?",
@@ -135,15 +135,15 @@ export default function GroupsPage() {
     await alert.success("ลบแล้ว", `ลบกลุ่ม “${group.name}” เรียบร้อย`);
   }, [canManage, dispatch, reload]);
 
-  const columns = React.useMemo<GridColDef<GroupDto>[]>(() => {
-    const base: GridColDef<GroupDto>[] = [
-      orderColumn<GroupDto>(pagination.page * pagination.pageSize),
+  const columns = React.useMemo<GridColDef<CourseGroupRowDto>[]>(() => {
+    const base: GridColDef<CourseGroupRowDto>[] = [
+      orderColumn<CourseGroupRowDto>(pagination.page * pagination.pageSize),
       {
         field: "name",
         headerName: "ชื่อกลุ่ม",
         flex: 1.4,
         minWidth: 220,
-        renderCell: ({ row }: GridRenderCellParams<GroupDto>) => (
+        renderCell: ({ row }: GridRenderCellParams<CourseGroupRowDto>) => (
           <Stack sx={{ minWidth: 0, justifyContent: "center", gap: 0.25, height: "100%" }}>
             <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.4 }} data-testid="groups-row-name">{row.name}</Typography>
             {allCourses && (
@@ -158,10 +158,10 @@ export default function GroupsPage() {
         field: "members",
         headerName: "สมาชิก",
         width: 210,
-        renderCell: ({ row }: GridRenderCellParams<GroupDto>) => (
+        renderCell: ({ row }: GridRenderCellParams<CourseGroupRowDto>) => (
           <Stack sx={{ justifyContent: "center", height: "100%" }}>
-            {row.members.length > 0
-              ? <MemberAvatars members={row.members} max={6} size={28} />
+            {row.member_count > 0
+              ? <MemberAvatars members={row.members} max={6} size={28} total={row.member_count} />
               : <Typography variant="body2" color="text.secondary">ยังไม่มีสมาชิก</Typography>}
           </Stack>
         ),
@@ -171,8 +171,8 @@ export default function GroupsPage() {
         headerName: "บทบาท",
         flex: 1,
         minWidth: 260,
-        renderCell: ({ row }: GridRenderCellParams<GroupDto>) => (
-          <Stack sx={{ justifyContent: "center", height: "100%" }}><RoleSummary members={row.members} /></Stack>
+        renderCell: ({ row }: GridRenderCellParams<CourseGroupRowDto>) => (
+          <Stack sx={{ justifyContent: "center", height: "100%" }}><RoleSummary counts={row.role_counts} /></Stack>
         ),
       },
       {
@@ -181,37 +181,36 @@ export default function GroupsPage() {
         width: 110,
         align: "center",
         headerAlign: "center",
-        valueGetter: (_value, row) => row.members.length,
-        renderCell: ({ row }: GridRenderCellParams<GroupDto>) => (
-          <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }} data-testid="groups-row-member-count">{row.members.length} คน</Typography>
+        valueGetter: (_value, row) => row.member_count,
+        renderCell: ({ row }: GridRenderCellParams<CourseGroupRowDto>) => (
+          <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }} data-testid="groups-row-member-count">{row.member_count} คน</Typography>
         ),
       },
     ];
-    base.push({
+    if (canManage) base.push({
         field: "actions",
         headerName: "จัดการ",
-        width: canManage ? 140 : 80,
+        width: 110,
         filterable: false,
         disableColumnMenu: true,
         align: "center",
         headerAlign: "center",
-        renderCell: ({ row }: GridRenderCellParams<GroupDto>) => (
+        renderCell: ({ row }: GridRenderCellParams<CourseGroupRowDto>) => (
           <Box onClick={(event) => event.stopPropagation()} sx={{ height: "100%", display: "flex", alignItems: "center" }}>
-            <GroupActions group={row} testId="groups-row" onView={() => openView(row)}
-              onEdit={canManage ? () => openEdit(row) : undefined} onDelete={canManage ? () => void requestDelete(row) : undefined} />
+            <GroupActions group={row} testId="groups-row" onEdit={() => openEdit(row)} onDelete={() => void requestDelete(row)} />
           </Box>
         ),
       });
     // The endpoint has no sort parameter — keep the server's order.
     return base.map((col) => ({ ...col, sortable: false }));
-  }, [allCourses, canManage, openEdit, openView, pagination.page, pagination.pageSize, requestDelete]);
+  }, [allCourses, canManage, openEdit, pagination.page, pagination.pageSize, requestDelete]);
 
   if (status === "idle" || (status === "loading" && groups.length === 0)) {
     return <PageSkeleton variant="list" />;
   }
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       <PageHeader
         testId="groups-header"
         title="กลุ่ม / ทีม"
@@ -220,7 +219,9 @@ export default function GroupsPage() {
         icon={GroupsIcon}
         gradientTo={ACCENT.violet}
         actions={canManage ? (
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: "stretch", width: { xs: "100%", sm: "auto" }, "& > *, & button": { width: { xs: "100%", sm: "auto" } } }}>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="groups-add-button">เพิ่มกลุ่มใหม่</Button>
+          </Stack>
         ) : undefined}
       />
 
@@ -266,8 +267,6 @@ export default function GroupsPage() {
 
       <FilterBar
         testId="groups"
-        align="right"
-        leading={<Typography variant="subtitle2" data-testid="groups-total">รายการกลุ่ม {totalCount} รายการ</Typography>}
         search={{ value: search, onChange: setSearch, placeholder: "ค้นหาชื่อกลุ่ม…" }}
         filters={[{
           key: "subject",
@@ -290,8 +289,8 @@ export default function GroupsPage() {
         <Alert severity="info" data-testid="groups-no-course-message">ยังไม่มีรายวิชาที่ประเมินแบบกลุ่ม — ตั้งรูปแบบการประเมินของรายวิชาเป็น “เป็นกลุ่ม” หรือ “ได้ทั้งสองแบบ” ก่อน</Alert>
       )}
 
-      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 1, sm: 1.5 } })}>
-        <DataTable<GroupDto>
+      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+        <DataTable<CourseGroupRowDto>
           testId="groups-table"
           rows={groups}
           columns={columns}
@@ -303,6 +302,7 @@ export default function GroupsPage() {
           onPaginationModelChange={setPagination}
           pageSizeOptions={PAGE_SIZE_OPTIONS}
           columnHeaderHeight={64}
+          onRowClick={({ row }) => openView(row)}
           noRowsLabel={search ? "ไม่พบกลุ่มที่ค้นหา" : allCourses ? "ยังไม่มีกลุ่มในรายวิชาใด" : "ยังไม่มีกลุ่มในวิชานี้"}
         />
       </Card>

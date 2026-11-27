@@ -1,7 +1,6 @@
 "use client";
 
 import { toBeYear } from "@/components/validate/studentForm";
-import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
 import UploadIcon from '@mui/icons-material/UploadFileOutlined';
 import { downloadStudentTemplate } from '@/utils/studentImport';
@@ -56,7 +55,7 @@ import {
 import DataTable, { orderColumn } from "@/components/common/DataTable";
 import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
-import { CATEGORY_COLORS } from '@/config';
+import { CATEGORY_COLORS, CATEGORY_ICONS } from '@/config';
 
 const initials = (name: string) =>
   name
@@ -237,6 +236,7 @@ export default function StudentsPage() {
               size="sm"
               variant="plain"
               color={CATEGORY_COLORS.info.EMPTY}
+              icon={CATEGORY_ICONS.groupMembership.NO_GROUP}
               testId="students-row-groups"
               label="ยังไม่มีกลุ่ม"
             />
@@ -249,7 +249,7 @@ export default function StudentsPage() {
                 <Chip
                   size="sm"
                   variant="plain"
-                  icon={GroupsIcon}
+                  icon={CATEGORY_ICONS.groupMembership.HAS_GROUP}
                   color={CATEGORY_COLORS.info.COUNT}
                   testId="students-row-groups"
                   label={`${groupCountOf(params.row)} กลุ่ม`}
@@ -259,10 +259,10 @@ export default function StudentsPage() {
           );
         },
       },
-      {
+      ...(canManage ? [{
         field: "actions",
         headerName: "จัดการ",
-        width: canManage ? 140 : 80,
+        width: 110,
         sortable: false,
         filterable: false,
         disableColumnMenu: true,
@@ -277,10 +277,8 @@ export default function StudentsPage() {
               alignItems: "center",
               justifyContent: "center",
             }}
+            onClick={(event) => event.stopPropagation()}
           >
-            <Tooltip title="ดูรายละเอียด / โปรไฟล์">
-              <IconButton size="small" aria-label="ดูรายละเอียดนักศึกษา" data-testid="students-row-view-button" onClick={() => router.push(`/academic-data/students/view/${encodeURIComponent(params.row.id)}`)} sx={{ color: 'text.secondary', '&:hover': { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.08) } }}><VisibilityIcon fontSize="small" /></IconButton>
-            </Tooltip>
             {canManage && (<>
             {canManage && (
             <Tooltip title="แก้ไข">
@@ -307,7 +305,7 @@ export default function StudentsPage() {
                 onClick={() => handleDelete(params.row)}
                 data-testid="students-row-delete-button"
                 sx={{
-                  color: "text.secondary",
+                  color: "error.main",
                   "&:hover": {
                     color: "error.main",
                     bgcolor: alpha(ACCENT.red, 0.08),
@@ -321,7 +319,7 @@ export default function StudentsPage() {
             </>)}
           </Box>
         ),
-      },
+      } satisfies GridColDef<StudentDto>] : []),
     ];
 
   const filtersActive =
@@ -338,7 +336,7 @@ export default function StudentsPage() {
   return (
     <>
     <StudentImportDialog open={importDialogOpen} onClose={() => setImportDialogOpen(false)} onImported={() => { resetFilters(); void reload(); }} />
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       <PageHeader
         testId="students-header"
         eyebrow="ข้อมูลวิชาการ"
@@ -346,15 +344,14 @@ export default function StudentsPage() {
         gradientTo={ACCENT.violet}
         title="นักศึกษา"
         description="ข้อมูลจากตาราง students — ผูกบัญชีผู้ใช้ สาขา รหัสนักศึกษา และปีที่เข้าศึกษา"
-        wrapActions
         actions={canManage ? (
-          <>
-          <Button variant="soft" color="#ffffff" startIcon={DownloadIcon} data-testid="students-download-template-button" onClick={() => downloadStudentTemplate().catch((cause: unknown) => alert.error('ดาวน์โหลดเทมเพลตไม่สำเร็จ', cause instanceof Error ? cause.message : String(cause)))}>โหลดเทมเพลต</Button>
-          <Button variant="soft" color="#ffffff" startIcon={UploadIcon} data-testid="students-import-button" onClick={() => setImportDialogOpen(true)}>นำเข้านักศึกษา</Button>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: "stretch", width: { xs: "100%", sm: "auto" }, "& > *, & button": { width: { xs: "100%", sm: "auto" } } }}>
+          <Button variant="outlined" color="#ffffff" startIcon={DownloadIcon} data-testid="students-download-template-button" onClick={() => downloadStudentTemplate().catch((cause: unknown) => alert.error('ดาวน์โหลดเทมเพลตไม่สำเร็จ', cause instanceof Error ? cause.message : String(cause)))}>โหลดเทมเพลต</Button>
+          <Button variant="outlined" color="#ffffff" startIcon={UploadIcon} data-testid="students-import-button" onClick={() => setImportDialogOpen(true)}>นำเข้านักศึกษา</Button>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="students-add-button">
             เพิ่มนักศึกษา
           </Button>
-          </>
+          </Stack>
         ) : undefined}
       />
 
@@ -397,57 +394,42 @@ export default function StudentsPage() {
         </Grid>
       </Grid>
 
+      <FilterBar
+        testId="students"
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: "ค้นหารหัส หรือชื่อนักศึกษา…",
+        }}
+        filters={[
+          {
+            key: "dept",
+            label: "สาขา",
+            value: dept,
+            onChange: withFirstPage(setDept),
+            minWidth: 190,
+            options: [
+              { value: "all", label: "ทุกสาขา" },
+              ...DEPARTMENTS.map((d) => ({ value: d.id, label: d.name })),
+            ],
+          },
+          {
+            key: "year",
+            label: "ปีที่เข้าศึกษา",
+            value: year,
+            onChange: withFirstPage(setYear),
+            minWidth: 150,
+            options: [
+              { value: "all", label: "ทุกปี" },
+              ...ENROLL_YEARS.map((y) => ({ value: y, label: `พ.ศ. ${toBeYear(Number(y))}` })),
+            ],
+          },
+        ]}
+        onReset={resetFilters}
+        active={filtersActive}
+      />
+
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", lg: "row" },
-            alignItems: { xs: "stretch", lg: "center" },
-            justifyContent: "space-between",
-            gap: 1.5,
-            mb: 2,
-          }}
-        >
-          <Typography variant="subtitle2" data-testid="students-total">
-            รายการนักศึกษา {totalCount} รายการ
-          </Typography>
-          <FilterBar
-            testId="students"
-            align="right"
-            disableCard
-            search={{
-              value: search,
-              onChange: setSearch,
-              placeholder: "ค้นหารหัส หรือชื่อนักศึกษา…",
-            }}
-            filters={[
-              {
-                key: "dept",
-                label: "สาขา",
-                value: dept,
-                onChange: withFirstPage(setDept),
-                minWidth: 190,
-                options: [
-                  { value: "all", label: "ทุกสาขา" },
-                  ...DEPARTMENTS.map((d) => ({ value: d.id, label: d.name })),
-                ],
-              },
-              {
-                key: "year",
-                label: "ปีที่เข้าศึกษา",
-                value: year,
-                onChange: withFirstPage(setYear),
-                minWidth: 150,
-                options: [
-                  { value: "all", label: "ทุกปี" },
-                  ...ENROLL_YEARS.map((y) => ({ value: y, label: `พ.ศ. ${toBeYear(Number(y))}` })),
-                ],
-              },
-            ]}
-            onReset={resetFilters}
-            active={filtersActive}
-          />
-        </Box>
         {loadError && (
           <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
         )}
@@ -456,6 +438,7 @@ export default function StudentsPage() {
           rows={students}
           columns={columns}
           getRowId={(row) => row.id}
+          onRowClick={({ row }) => router.push(`/academic-data/students/view/${encodeURIComponent(row.id)}`)}
           loading={loadStatus === "loading"}
           rowCount={totalCount}
           paginationMode="server"

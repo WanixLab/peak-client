@@ -7,12 +7,12 @@ import { Alert, Box, Card, Divider, Stack, Typography } from '@mui/material';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import AddIcon from '@mui/icons-material/AddRounded';
-import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
 import SaveIcon from '@mui/icons-material/SaveOutlined';
 import SchoolIcon from '@mui/icons-material/SchoolOutlined';
 import Button from '@/components/common/Button';
+import { HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
 import { alert } from '@/components/alert/AlertProvider';
@@ -145,7 +145,7 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
         title={initial ? 'แก้ไขปีการศึกษา / ภาคเรียน' : 'เพิ่มปีการศึกษา / ภาคเรียน'}
         description="จัดการปีการศึกษาและภาคเรียนทั้งหมดในหน้าเดียว แล้วบันทึกพร้อมกัน"
         icon={SchoolIcon}
-        actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave} data-testid="academic-period-form-back-button">กลับหน้ารายการ</Button>}
+        actions={<HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" disabled={isSubmitting} onClick={leave} testId="academic-period-form-back-button" /></HeaderActionGroup>}
       />
       <Box component="form" onSubmit={save}>
       <Box component="fieldset" disabled={isSubmitting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>

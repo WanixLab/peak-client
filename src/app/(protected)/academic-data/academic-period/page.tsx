@@ -143,7 +143,7 @@ export default function AcademicTermPage() {
       </Tooltip>
       <Tooltip title="ลบ">
         <IconButton size="small" aria-label={`ลบปีการศึกษา ${toBE(row.year)}`} data-testid="academic-period-row-delete-button" onClick={() => void deleteYear(row)}
-          sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) } }}>
+          sx={{ color: 'error.main', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) } }}>
           <DeleteIcon fontSize="small" />
         </IconButton>
       </Tooltip>
@@ -166,7 +166,7 @@ export default function AcademicTermPage() {
   if (loadStatus === 'idle' || (loading && terms.length === 0)) return <PageSkeleton variant="list" />;
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       <PageHeader
         testId="academic-period-header"
         eyebrow="ข้อมูลวิชาการ"
@@ -174,9 +174,9 @@ export default function AcademicTermPage() {
         gradientTo={ACCENT.violet}
         title="ปีการศึกษา / ภาคเรียน"
         description="จัดการปีการศึกษาและภาคเรียนเป็นชุดเดียว พร้อมกำหนดช่วงเวลาของแต่ละภาคเรียน"
-        actions={canManage ? <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+        actions={canManage ? <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: "stretch", width: { xs: "100%", sm: "auto" }, "& > *, & button": { width: { xs: "100%", sm: "auto" } } }}>
+          <Button variant="outlined" color="#ffffff" startIcon={AddIcon} data-testid="academic-period-add-semester-button" disabled={loading || !defaultYear} onClick={() => defaultYear && router.push(`/academic-data/academic-period/add/semester/${encodeURIComponent(defaultYear)}`)}>เพิ่มภาคเรียน{defaultYear ? ` ปี ${toBE(defaultYear)}` : ''}</Button>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} data-testid="academic-period-add-year-button" onClick={() => router.push('/academic-data/academic-period/add')}>เพิ่มปีการศึกษา / ภาคเรียน</Button>
-          <Button variant="solid" color="#ffffff" startIcon={AddIcon} data-testid="academic-period-add-semester-button" disabled={loading || !defaultYear} onClick={() => defaultYear && router.push(`/academic-data/academic-period/add/semester/${encodeURIComponent(defaultYear)}`)}>เพิ่มภาคเรียน{defaultYear ? ` ปี ${toBE(defaultYear)}` : ''}</Button>
         </Stack> : undefined}
       />
       {loadError && (
@@ -192,11 +192,6 @@ export default function AcademicTermPage() {
       </Grid>
       <FilterBar
         testId="academic-period"
-        align="right"
-        leading={<Box>
-          <Typography variant="subtitle2" data-testid="academic-period-total">รายการปีการศึกษา {totalCount} รายการ</Typography>
-          {canManage && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>กดแก้ไขข้อมูลเพื่อจัดการปีการศึกษาและภาคเรียนทั้งหมด</Typography>}
-        </Box>}
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาปีการศึกษา (พ.ศ.)…', minWidth: 260 }}
         filters={[{
           key: 'year', label: 'ปีการศึกษา', value: yearFilter, onChange: changeYearFilter, minWidth: 180,

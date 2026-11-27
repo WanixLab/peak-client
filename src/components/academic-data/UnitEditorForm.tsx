@@ -7,10 +7,10 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import BusinessIcon from '@mui/icons-material/Business';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
-import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveIcon from '@mui/icons-material/SaveOutlined';
 import Button from '@/components/common/Button';
+import { HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
 import { alert } from '@/components/alert/AlertProvider';
@@ -55,11 +55,11 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
 
   return (
     <FormTestIdProvider value="organization-form">
-    <Stack component="form" onSubmit={submit} spacing={2.5} data-testid="organization-form">
+    <Stack component="form" onSubmit={submit} spacing={3} data-testid="organization-form">
       <PageHeader testId="organization-form" eyebrow="ข้อมูลวิชาการ" icon={AccountTreeIcon} gradientTo={ACCENT.violet}
         title={mode === 'add' ? 'เพิ่มหน่วยงาน' : 'แก้ไขหน่วยงาน'}
         description={mode === 'add' ? 'กำหนดประเภท ชื่อ และสังกัด เพื่อจัดโครงสร้างคณะและสาขา' : 'ปรับปรุงชื่อหน่วยงานและเลือกคณะต้นสังกัดของภาควิชา / สาขา'}
-        actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave} data-testid="organization-form-back-button">กลับหน้ารายการ</Button>} />
+        actions={<HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" disabled={isSubmitting} onClick={leave} testId="organization-form-back-button" /></HeaderActionGroup>} />
           <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
             <Box component="fieldset" disabled={isSubmitting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
               <Stack spacing={3}>

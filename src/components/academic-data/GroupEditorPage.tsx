@@ -4,9 +4,8 @@ import PageSkeleton from '@/components/common/PageSkeleton';
 import * as React from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Alert, Autocomplete, FormControl, FormHelperText, FormLabel, Stack, TextField } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import GroupsIcon from '@mui/icons-material/Groups';
-import Button from '@/components/common/Button';
+import { HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import PageHeader from '@/components/common/PageHeader';
 import type { GroupDto, GroupMemberInput, GroupMemberRoleCode, SystemUserDto } from '@/models';
 import { ApiError } from '@/services/apiClient';
@@ -40,6 +39,7 @@ const toCandidate = (user: SystemUserDto): MemberCandidate => ({
   code: user.username,
   typeLabel: user.user_type.name,
   typeCode: user.user_type.code ?? undefined,
+  typeKind: user.user_type.kind,
 });
 
 /** ข้อความซ้ำจาก backend (409) → ภาษาไทย; ข้อความอื่นแสดงตามเดิม */
@@ -160,12 +160,12 @@ export default function GroupEditorPage() {
   );
   return (
     <FormTestIdProvider value="group-form">
-    <Stack spacing={2.5} data-testid="group-form">
+    <Stack spacing={3} data-testid="group-form">
       <PageHeader testId="group-form" title={groupId ? 'แก้ไขกลุ่ม' : 'เพิ่มกลุ่มใหม่'} icon={GroupsIcon}
         eyebrow="ข้อมูลวิชาการ"
         description="ตั้งชื่อกลุ่ม เลือกสมาชิก และกำหนดบทบาทสำหรับการทำงานร่วมกัน"
         actions={
-          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave} data-testid="group-form-back-button">กลับหน้ารายการ</Button>
+          <HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" onClick={leave} testId="group-form-back-button" /></HeaderActionGroup>
         } />
       {error ? <Alert severity="error" data-testid="group-form-load-error">{error}</Alert> : missing ? <Alert severity="warning" data-testid="group-form-not-found-message">ไม่พบกลุ่มหรือรายวิชาที่ต้องการ</Alert> : (
         <GroupForm key={group?.id ?? subject?.id ?? 'new'}

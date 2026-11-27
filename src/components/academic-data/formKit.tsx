@@ -1,11 +1,11 @@
 'use client';
 
+import type { SvgIconComponent } from '@mui/icons-material';
 import * as React from 'react';
 import { usePathname } from 'next/navigation';
 import PageHeader from '@/components/common/PageHeader';
-import Button from '@/components/common/Button';
+import { HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import DatePickerField from '@/components/common/DatePickerField';
-import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import { confirmLeave } from '@/utils/confirmLeave';
 import { Card } from '@mui/material';
 import {
@@ -261,7 +261,7 @@ export function FormDialogShell({
   open: boolean;
   isDirty: boolean;
   onClose: () => void;
-  icon: React.ElementType;
+  icon: SvgIconComponent;
   iconColor?: string;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
@@ -283,7 +283,7 @@ export function FormDialogShell({
   if (isPage) return (
     <FormTestIdProvider value={testId}>
       <Stack spacing={3} data-testid={testId}>
-        <PageHeader testId={testId} title={String(title)} description={typeof subtitle === 'string' ? subtitle : undefined} actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} data-testid={testId ? `${testId}-back-button` : undefined} onClick={close}>กลับหน้ารายการ</Button>} />
+        <PageHeader testId={testId} eyebrow="ข้อมูลวิชาการ" icon={Icon} gradientTo={ACCENT.violet} title={String(title)} description={typeof subtitle === 'string' ? subtitle : undefined} actions={<HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" onClick={close} testId={testId ? `${testId}-back-button` : undefined} /></HeaderActionGroup>} />
         <Card sx={{ p: { xs: 2, sm: 3 } }}>{children}</Card>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>{actions(close)}</Stack>
       </Stack>
