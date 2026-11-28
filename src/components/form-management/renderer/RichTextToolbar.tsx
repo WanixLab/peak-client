@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { insertNormalParagraph } from './insertNormalParagraph';
 import {
   Box,
   Button,
@@ -752,6 +753,14 @@ function TableButton() {
   );
 }
 
+function NormalParagraphButton() {
+  const editor = useEditorRef();
+  return <ToolbarButton title="ขึ้นย่อหน้าปกติ (Ctrl+Shift+Enter)" onClick={() => insertNormalParagraph(editor)} wide>
+    <Pilcrow size={18} />
+    <Typography variant="caption">ขึ้นย่อหน้าปกติ</Typography>
+  </ToolbarButton>;
+}
+
 function ClearFormattingButton() {
   const editor = useEditorRef();
   return (
@@ -788,6 +797,7 @@ export default function RichTextToolbar() {
       }}
     >
       <HistoryButtons />
+      <NormalParagraphButton />
       <ToolbarDivider />
       <BlockStyleMenu />
       <ToolbarDivider />
