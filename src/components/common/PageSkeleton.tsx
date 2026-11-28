@@ -3,7 +3,19 @@
 import { Box, Card, Grid, Skeleton, Stack } from '@mui/material';
 import { componentsConfig } from '@/config';
 
-export type PageSkeletonVariant = 'list' | 'cards' | 'form' | 'detail' | 'dashboard' | 'report';
+export type PageSkeletonVariant = 'list' | 'cards' | 'form' | 'detail' | 'dashboard' | 'report' | 'analytics';
+
+/** รูปร่างของ FilterBar จริงในหน้า ให้ placeholder วางช่องตรงตำแหน่ง */
+export interface FilterSkeletonShape {
+  /** จำนวนช่องกรอง (select/date) ถัดจากช่องค้นหา ค่าเริ่มต้น 2 */
+  fields?: number;
+  /** มีช่องค้นหาด้านซ้าย ค่าเริ่มต้น true */
+  search?: boolean;
+  /** มีปุ่มสลับมุมมองการ์ด/ตารางด้านขวา */
+  toggle?: boolean;
+  /** `right` = ช่องกรองชิดขวา (เช่น dashboard) */
+  align?: 'left' | 'right';
+}
 
 export interface PageSkeletonProps {
   /** Shape of the page being loaded, so the placeholder matches the real layout. */
@@ -12,6 +24,14 @@ export interface PageSkeletonProps {
   label?: string;
   /** Show the PageHeader placeholder. Turn off when the real header is already on screen. */
   header?: boolean;
+  /** จำนวน KpiCard ที่อยู่ใต้หัวหน้า (0 = ไม่มี) ใช้กับ list, cards, detail, form */
+  kpis?: number;
+  /** หน้ามีแถบ Tabs ใต้หัวหน้า */
+  tabs?: boolean;
+  /** หน้ามี FilterBar (list, cards) ค่าเริ่มต้น true หรือส่งรูปร่างของ FilterBar ในหน้านั้น */
+  filter?: boolean | FilterSkeletonShape;
+  /** ฝั่งของคอลัมน์แคบใน detail: `right` (8/4, ค่าเริ่มต้น) หรือ `left` (4/8) */
+  aside?: 'left' | 'right';
 }
 
 const RADIUS = componentsConfig.card.radius;
@@ -42,23 +62,49 @@ function HeaderSkeleton() {
   );
 }
 
-function FilterSkeleton() {
+/** เหมือน FilterBar: ช่องค้นหา 320px ชิดซ้าย ช่องกรองต่อท้าย แล้วปุ่มล้างตัวกรอง (และปุ่มสลับมุมมอง) ชิดขวา */
+function FilterSkeleton({ fields = 2, search = true, toggle = false, align = 'left' }: FilterSkeletonShape) {
+  const field = (key: React.Key, width: number) => (
+    <Skeleton key={key} variant="rounded" height={40} sx={{ width: { xs: '100%', md: width }, flexShrink: 0 }} />
+  );
   return (
     <Surface>
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ justifyContent: 'flex-end' }}>
-        <Skeleton variant="rounded" height={40} sx={{ width: { xs: '100%', md: 260 } }} />
-        <Skeleton variant="rounded" height={40} sx={{ width: { xs: '100%', md: 160 } }} />
-        <Skeleton variant="rounded" height={40} sx={{ width: { xs: '100%', md: 160 } }} />
-      </Stack>
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          flexWrap: { md: 'wrap' },
+          alignItems: { md: 'center' },
+          justifyContent: { md: align === 'right' ? 'flex-end' : 'flex-start' },
+          gap: 1.5,
+        }}
+      >
+        {search && field('search', 320)}
+        {Array.from({ length: fields }, (_, i) => field(i, 170))}
+        <Stack direction="row" spacing={1} sx={{ ml: { md: align === 'right' ? 0 : 'auto' }, justifyContent: 'flex-end', alignItems: 'center' }}>
+          <Skeleton variant="rounded" width={112} height={40} />
+          {toggle && <Skeleton variant="rounded" width={76} height={40} />}
+        </Stack>
+      </Box>
     </Surface>
   );
 }
 
-function KpiRowSkeleton() {
+function TabsSkeleton() {
+  return (
+    <Stack direction="row" spacing={3} sx={{ borderBottom: 1, borderColor: 'divider', pb: 1 }}>
+      {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} width={96} height={28} />)}
+    </Stack>
+  );
+}
+
+function KpiRowSkeleton({ count = 4 }: { count?: number }) {
+  // 4 ใบต่อแถวบนจอใหญ่ เหมือน Grid ของหน้าจริง (5 ใบขึ้นไปก็แบ่งเท่ากัน)
+  const lg = count >= 4 ? Math.max(12 / count, 2.4) : 12 / count;
   return (
     <Grid container spacing={2}>
-      {Array.from({ length: 4 }, (_, i) => (
-        <Grid key={i} size={{ xs: 12, sm: 6, lg: 3 }}>
+      {Array.from({ length: count }, (_, i) => (
+        <Grid key={i} size={{ xs: 12, sm: 6, lg }}>
           <Surface>
             <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
               <Skeleton variant="rounded" width={40} height={40} sx={{ borderRadius: 2.25 }} />
@@ -136,17 +182,20 @@ function FormSkeleton() {
           </Grid>
         </Surface>
       ))}
-      <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'flex-end' }}>
-        <Skeleton variant="rounded" width={96} height={40} />
-        <Skeleton variant="rounded" width={120} height={40} />
-      </Stack>
+      {/* กล่องปุ่มท้ายฟอร์ม (FormActionBar) */}
+      <Surface>
+        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+          <Skeleton variant="rounded" width={96} height={40} />
+          <Skeleton variant="rounded" width={120} height={40} />
+        </Stack>
+      </Surface>
     </Stack>
   );
 }
 
-function DetailSkeleton() {
+function DetailSkeleton({ aside = 'right' }: { aside?: 'left' | 'right' }) {
   return (
-    <Grid container spacing={2}>
+    <Grid container spacing={2} direction={aside === 'left' ? 'row-reverse' : 'row'}>
       <Grid size={{ xs: 12, lg: 8 }}>
         <Surface>
           <Skeleton width={200} height={28} sx={{ mb: 2 }} />
@@ -195,7 +244,7 @@ function DashboardSkeleton() {
 }
 
 /** Report page: KPI row, filter bar, trend (7) + breakdown (5) charts, then a 3-column card grid. */
-function ReportSkeleton() {
+function ReportSkeleton({ filter }: { filter: FilterSkeletonShape }) {
   const panel = (
     <Surface>
       <Skeleton width="40%" height={28} />
@@ -206,12 +255,34 @@ function ReportSkeleton() {
   return (
     <Stack spacing={2.5}>
       <KpiRowSkeleton />
-      <FilterSkeleton />
+      <FilterSkeleton {...filter} />
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 7 }}>{panel}</Grid>
         <Grid size={{ xs: 12, lg: 5 }}>{panel}</Grid>
       </Grid>
       <CardGridSkeleton />
+    </Stack>
+  );
+}
+
+/** Analytics tab: KPI row, filter bar, distribution (8) + ranking (4) charts, then a table. */
+function AnalyticsSkeleton({ filter }: { filter: FilterSkeletonShape }) {
+  const panel = (
+    <Surface>
+      <Skeleton width="40%" height={28} />
+      <Skeleton width="65%" height={18} sx={{ mb: 2 }} />
+      <Skeleton variant="rounded" height={240} />
+    </Surface>
+  );
+  return (
+    <Stack spacing={2.5}>
+      <KpiRowSkeleton />
+      <FilterSkeleton {...filter} />
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, lg: 8 }}>{panel}</Grid>
+        <Grid size={{ xs: 12, lg: 4 }}>{panel}</Grid>
+      </Grid>
+      <TableSkeleton rows={5} />
     </Stack>
   );
 }
@@ -222,28 +293,33 @@ function ReportSkeleton() {
  * Use it for route transitions and first data loads. Keep
  * `PageLoadingOverlay` for blocking work such as saving or importing.
  */
-export default function PageSkeleton({ variant = 'list', label = 'กำลังโหลดข้อมูล', header = true }: PageSkeletonProps) {
+export default function PageSkeleton({ variant = 'list', label = 'กำลังโหลดข้อมูล', header = true, kpis = 0, tabs = false, filter = true, aside }: PageSkeletonProps) {
+  const ownKpis = variant === 'dashboard' || variant === 'report' || variant === 'analytics';
+  const filterShape: FilterSkeletonShape = typeof filter === 'object' ? filter : {};
   return (
     <Stack spacing={2.5} role="status" aria-live="polite" aria-label={label} aria-busy="true">
       {header && <HeaderSkeleton />}
+      {tabs && <TabsSkeleton />}
+      {!ownKpis && kpis > 0 && <KpiRowSkeleton count={kpis} />}
       {variant === 'list' && (
         <>
-          <FilterSkeleton />
+          {filter && <FilterSkeleton {...filterShape} />}
           <TableSkeleton />
         </>
       )}
       {variant === 'cards' && (
         <>
-          <FilterSkeleton />
+          {filter && <FilterSkeleton {...filterShape} />}
           <CardGridSkeleton />
         </>
       )}
       {variant === 'form' && <FormSkeleton />}
-      {variant === 'detail' && <DetailSkeleton />}
-      {variant === 'report' && <ReportSkeleton />}
+      {variant === 'detail' && <DetailSkeleton aside={aside} />}
+      {variant === 'analytics' && <AnalyticsSkeleton filter={filterShape} />}
+      {variant === 'report' && <ReportSkeleton filter={filterShape} />}
       {variant === 'dashboard' && (
         <>
-          <FilterSkeleton />
+          <FilterSkeleton {...filterShape} />
           <DashboardSkeleton />
         </>
       )}

@@ -1,5 +1,5 @@
 import PageSkeleton from '@/components/common/PageSkeleton';
 
 export default function Loading() {
-  return <PageSkeleton variant="list" />;
+  return <PageSkeleton filter={{ fields: 2 }} variant="list" />;
 }

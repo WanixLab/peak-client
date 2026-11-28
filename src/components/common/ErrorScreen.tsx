@@ -88,6 +88,12 @@ export default function ErrorScreen({
           width: '100%',
           maxWidth: 560,
           alignItems: 'center',
+          '@keyframes errorScreenIn': {
+            from: { opacity: 0, transform: 'translateY(12px)' },
+            to: { opacity: 1, transform: 'none' },
+          },
+          animation: 'errorScreenIn 420ms ease-out both',
+          '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
         }}
       >
         <Box
@@ -103,8 +109,11 @@ export default function ErrorScreen({
             fontWeight: 800,
             lineHeight: 0.9,
             letterSpacing: -4,
-            color: theme.palette.primary.main,
-            filter: `drop-shadow(0 8px 18px ${alpha(theme.palette.primary.main, 0.16)})`,
+            background: `linear-gradient(135deg, ${theme.palette.primary.main} 20%, ${code === '404' ? ACCENT.blue : ACCENT.red} 100%)`,
+            WebkitBackgroundClip: 'text',
+            backgroundClip: 'text',
+            color: 'transparent',
+            filter: `drop-shadow(0 10px 22px ${alpha(theme.palette.primary.main, 0.2)})`,
           })}
         >
           <span data-testid="error-screen-code">{code}</span>
@@ -168,7 +177,7 @@ export default function ErrorScreen({
               width: '100%',
               mt: 1,
               justifyContent: 'center',
-              '& > *': { minWidth: { sm: 180 } },
+              '& > *': { minWidth: { sm: 170 } },
             }}
           >
             {actions}

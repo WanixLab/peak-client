@@ -35,6 +35,7 @@ import type { RangeKeyDict } from 'react-date-range';
 import 'react-date-range/dist/styles.css';
 import 'react-date-range/dist/theme/default.css';
 import SearchField from './SearchField';
+import { softCard } from '@/theme/surfaces';
 import { PICKER_PRIMARY as PRIMARY, datePopoverPaperSx, pickerSx } from './datePickerStyles';
 
 /** ISO `yyyy-mm-dd` ⇄ `Date` helpers so callers keep a plain-string API. */
@@ -149,12 +150,8 @@ export interface FilterBarProps {
   active?: boolean;
   /** Extra controls pinned to the far right (e.g. a view toggle). */
   actions?: ReactNode;
-  /** Summary or label pinned to the far left of the toolbar. */
-  leading?: ReactNode;
   /** Render bare (no wrapping Card), e.g. inside an existing toolbar. */
   disableCard?: boolean;
-  /** Hide only the card border, preserving its surface and spacing. */
-  disableBorder?: boolean;
   /** Horizontal alignment of the toolbar controls on md+ screens. */
   align?: 'left' | 'right';
   /**
@@ -481,9 +478,7 @@ export default function FilterBar({
   onReset,
   active = false,
   actions,
-  leading,
   disableCard = false,
-  disableBorder = false,
   align = 'left',
   testId,
 }: FilterBarProps) {
@@ -500,12 +495,6 @@ export default function FilterBar({
         gap: 1.5,
       }}
     >
-      {leading && (
-        <Box sx={{ mr: { md: 'auto' }, flexShrink: 0 }}>
-          {leading}
-        </Box>
-      )}
-
       <Box sx={align === 'right' ? {
         display: 'flex',
         flex: 1,
@@ -565,7 +554,7 @@ export default function FilterBar({
   if (disableCard) return inner;
 
   return (
-    <Card sx={disableBorder ? { border: 0 } : undefined}>
+    <Card sx={softCard}>
       <CardContent>{inner}</CardContent>
     </Card>
   );
