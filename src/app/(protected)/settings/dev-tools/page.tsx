@@ -40,6 +40,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import CleaningServicesOutlinedIcon from '@mui/icons-material/CleaningServicesOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import ErrorScreen from '@/components/common/ErrorScreen';
+import InlineAlert from '@/components/common/InlineAlert';
 import SectionHeader from '@/components/common/SectionHeader';
 import DatePickerField from '@/components/common/DatePickerField';
 import Button from '@/components/common/Button';
@@ -481,6 +482,34 @@ function ScreenPreviews() {
   );
 }
 
+function InlineAlertPlayground() {
+  const [severity, setSeverity] = React.useState<'info' | 'success' | 'warning' | 'error'>('warning');
+  const [withTitle, setWithTitle] = React.useState(false);
+  const [dismissible, setDismissible] = React.useState(false);
+  const [visible, setVisible] = React.useState(true);
+  return (
+    <SettingsCard title="ข้อความแจ้งเตือนในหน้า (InlineAlert)" meta="components/common/InlineAlert">
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+        <TextField select size="small" label="ประเภทข้อความ" value={severity} sx={{ minWidth: 180 }}
+          onChange={(event) => { setSeverity(event.target.value as typeof severity); setVisible(true); }}>
+          <MenuItem value="info">ข้อมูล</MenuItem>
+          <MenuItem value="success">สำเร็จ</MenuItem>
+          <MenuItem value="warning">คำเตือน</MenuItem>
+          <MenuItem value="error">ข้อผิดพลาด</MenuItem>
+        </TextField>
+        <FormControlLabel label="แสดงหัวข้อ" control={<Switch checked={withTitle} onChange={(_, checked) => setWithTitle(checked)} />} />
+        <FormControlLabel label="แสดงปุ่มปิด" control={<Switch checked={dismissible} onChange={(_, checked) => setDismissible(checked)} />} />
+        <Button variant="outlined" onClick={() => setVisible(true)} data-testid="dev-tools-inline-alert-show">แสดงตัวอย่าง</Button>
+      </Stack>
+      {visible && <InlineAlert severity={severity} title={withTitle ? 'คำแนะนำการกรอกข้อมูล' : undefined}
+        onClose={dismissible ? () => setVisible(false) : undefined} data-testid="dev-tools-inline-alert-preview">
+        ใช้แท็บนี้เมื่อนักศึกษา<b>ยังไม่มีบัญชีผู้ใช้</b> — ระบบจะสร้างบัญชีประเภทนักศึกษา (สถานะใช้งาน)
+        พร้อมข้อมูลนักศึกษาในครั้งเดียว โดยใช้ชื่อ-นามสกุลเดียวกัน
+      </InlineAlert>}
+    </SettingsCard>
+  );
+}
+
 function BrowserTools() {
   const [message, setMessage] = React.useState<string | null>(null);
 
@@ -553,6 +582,7 @@ export default function DevToolsPage() {
       <ApiSimulation />
       <ScreenPreviews />
       <ToastPlayground />
+      <InlineAlertPlayground />
       <LogCleanup />
       <BrowserTools />
     </Stack>
