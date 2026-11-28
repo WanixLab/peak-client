@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from 'react';
-import { Alert, Box, Card, Divider, FormControlLabel, Radio, RadioGroup, Stack, Typography } from '@mui/material';
+import { Alert, Box, Card, FormControlLabel, Radio, RadioGroup, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -64,10 +64,10 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
         title={mode === 'add' ? 'เพิ่มหน่วยงาน' : 'แก้ไขหน่วยงาน'}
         description={mode === 'add' ? 'กำหนดประเภท ชื่อ และสังกัด เพื่อจัดโครงสร้างคณะและสาขา' : 'ปรับปรุงชื่อหน่วยงานและเลือกคณะต้นสังกัดของภาควิชา / สาขา'}
         actions={<HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" disabled={isSubmitting} onClick={leave} testId="organization-form-back-button" /></HeaderActionGroup>} />
-          <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+
             <Box component="fieldset" disabled={isSubmitting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
               <Stack spacing={3}>
-                <Box>
+                <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
                   <Box id="unit-kind-label" sx={{ mb: 2 }}>
                     <SectionHeader icon={CategoryOutlinedIcon} title="ประเภทหน่วยงาน" description={mode === 'add' ? 'เลือกตำแหน่งของหน่วยงานในโครงสร้าง' : 'ประเภทหน่วยงานและคณะต้นสังกัดที่เลือก'} />
                   </Box>
@@ -88,19 +88,17 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
                     </RadioGroup>
                     {faculties.length === 0 && <Alert severity="warning" sx={{ mt: 2 }} data-testid="organization-form-no-faculty-message">เพิ่มคณะก่อน จึงจะเพิ่มภาควิชาหรือสาขาภายใต้คณะได้</Alert>}
                   </> : <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Chip icon={Icon} label={label} color={accent} variant="plain" testId="organization-form-kind-chip" /><Typography variant="body2" color="text.secondary" data-testid="organization-form-parent-name">{isDepartment ? parent?.name ?? 'ไม่พบคณะต้นสังกัด' : 'หน่วยงานระดับบน'}</Typography></Stack>}
-                </Box>
-                <Divider />
-                <Box>
+                </Card>
+                <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
                   <Box sx={{ mb: 2 }}><SectionHeader icon={BadgeOutlinedIcon} title="ข้อมูลหน่วยงาน" description="รหัส ชื่อ และสังกัดของหน่วยงาน" /></Box>
                   <Stack spacing={1.5}>
                     {isDepartment && <RHFSelect control={control} name="parentId" label="คณะต้นสังกัด" required options={faculties.map((faculty) => ({ value: faculty.id, label: `${faculty.code} ${faculty.name}` }))} errorMessage={errors.parentId?.message} helperText="หน่วยงานนี้จะปรากฏภายใต้คณะที่เลือก" onValueChange={revalidate} />}
                     <RHFText control={control} name="code" label={isDepartment ? 'รหัสภาควิชา / สาขา' : 'รหัสคณะ'} required placeholder={isDepartment ? 'เช่น CPE' : 'เช่น ENG'} errorMessage={errors.code?.message} helperText={isDepartment ? 'ห้ามซ้ำกับภาควิชาอื่นในคณะเดียวกัน' : 'ห้ามซ้ำกับคณะอื่น'} />
                     <RHFText control={control} name="name" label={isDepartment ? 'ชื่อภาควิชา / สาขา' : 'ชื่อคณะ'} required placeholder={isDepartment ? 'เช่น สาขาวิศวกรรมคอมพิวเตอร์' : 'เช่น คณะวิศวกรรมศาสตร์'} errorMessage={errors.name?.message} helperText={isDepartment ? 'ใช้ชื่อเต็ม ห้ามซ้ำกับภาควิชาอื่นในคณะเดียวกัน' : 'ใช้ชื่อเต็ม ห้ามซ้ำกับคณะอื่น'} />
                   </Stack>
-                </Box>
+                </Card>
               </Stack>
             </Box>
-          </Card>
 
       <FormActionBar>
         <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={isSubmitting} onClick={leave} data-testid="organization-form-cancel-button">ยกเลิก</Button>

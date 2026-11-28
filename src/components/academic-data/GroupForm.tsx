@@ -4,7 +4,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 
 
 import * as React from 'react';
-import { Box, Card, CardContent, Divider, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import SectionHeader from '@/components/common/SectionHeader';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
@@ -81,7 +81,12 @@ export default function GroupForm({
           errorMessage={errors.name?.message}
           helperText="ชื่อที่จะแสดงบนการ์ดกลุ่ม"
         />
-        <Divider sx={{ mx: { xs: -2.25, sm: -3 } }} />
+      </Stack>
+      </CardContent>
+      </Card>
+      <Card sx={[softCard, { mt: 3 }]}>
+      <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+      <Stack spacing={2}>
         <Box>
           <Box sx={{ mb: 2.5 }}>
             <SectionHeader
