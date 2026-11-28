@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Box } from '@mui/material';
 import Header from './Header';
 import Sidebar from './Sidebar';
+import DevToolsBanner from './DevToolsBanner';
 import { NotificationProvider } from '@/components/notifications/NotificationProvider';
 
 /**
@@ -27,6 +28,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           }}
         >
           <Header />
+          <DevToolsBanner />
           <Box sx={{ flexGrow: 1, p: { xs: 2, md: 3 } }}>{children}</Box>
         </Box>
       </Box>

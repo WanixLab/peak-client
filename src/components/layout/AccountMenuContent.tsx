@@ -10,6 +10,7 @@ import {
   Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import BugReportOutlinedIcon from '@mui/icons-material/BugReportOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import PersonIcon from '@mui/icons-material/Person';
@@ -37,6 +38,8 @@ interface AccountMenuContentProps {
   onOpenProfile: () => void;
   onOpenSecurity: () => void;
   onOpenNotificationSettings: () => void;
+  /** แสดงเมนู Dev Tools เมื่อส่งมา */
+  onOpenDevTools?: () => void;
   onLogout: () => void;
 }
 
@@ -50,6 +53,7 @@ export default function AccountMenuContent({
   onOpenProfile,
   onOpenSecurity,
   onOpenNotificationSettings,
+  onOpenDevTools,
   onLogout,
 }: AccountMenuContentProps) {
   const hasProfile = Boolean(avatarUrl);
@@ -107,6 +111,14 @@ export default function AccountMenuContent({
         </ListItemIcon>
         ตั้งค่าการแจ้งเตือน
       </MenuItem>
+      {onOpenDevTools && (
+        <MenuItem onClick={onOpenDevTools} data-testid="account-menu-dev-tools">
+          <ListItemIcon>
+            <BugReportOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          Dev Tools
+        </MenuItem>
+      )}
       <Divider />
       <MenuItem
         onClick={onLogout}
