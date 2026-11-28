@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Alert, Box, Card, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Card, MenuItem, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { useColorScheme, useTheme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
@@ -12,6 +12,7 @@ import { listByCourse, listScores } from '@/services/evaluationSeriesService';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { errorMessage } from '@/utils/errorMessage';
+import EmptyState from '@/components/common/EmptyState';
 
 
 /** A series as the card needs it — `EvaluationSeriesDto` fits, and so does one built from the score report. */
@@ -140,7 +141,7 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
           <Box sx={{ flex: 1, minWidth: 0 }}><ApexChart type="line" options={options} series={chartSeries} height={300} width="100%" /></Box>
           <Box sx={{ width: { md: 220 }, flexShrink: 0 }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>คะแนนรวม</Typography>
-            <Typography sx={{ fontSize: 40, fontWeight: 700, lineHeight: 1.1, color: accent, fontVariantNumeric: 'tabular-nums' }}>{target.total_percent == null ? '—' : target.total_percent.toFixed(1)}<Typography component="span" sx={{ fontSize: 18, color: 'text.secondary' }}>%</Typography></Typography>
+            <Typography sx={{ fontSize: 40, fontWeight: 700, lineHeight: 1.1, color: accent, fontVariantNumeric: 'tabular-nums' }}>{target.total_percent == null ? '-' : target.total_percent.toFixed(1)}<Typography component="span" sx={{ fontSize: 18, color: 'text.secondary' }}>%</Typography></Typography>
             <Typography variant="body2" color="text.secondary">ประเมินแล้ว {target.graded_rounds} จาก {target.total_rounds} รอบ</Typography>
             <Stack spacing={0.5} sx={{ mt: 1.5 }}>
               {target.rounds.map((r) => (
@@ -153,7 +154,7 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
           </Box>
         </Stack>
       ) : (
-        <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{loading ? 'กำลังโหลดคะแนนรายครั้ง…' : 'ยังไม่มีคะแนนในครั้งนี้'}</Typography></Box>
+        loading ? <Skeleton variant="rounded" height={200} /> : <Box sx={{ minHeight: 200, display: 'flex' }}><EmptyState fill size="sm" icon={TimelineOutlinedIcon} title="ยังไม่มีคะแนนในครั้งนี้" /></Box>
       )}
     </Card>
   );

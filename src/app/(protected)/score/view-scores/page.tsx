@@ -1,9 +1,9 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
 import { evaluationTypeMeta } from '@/models/scoreReport.model';
 import {
-  Alert,
   Box,
   Card,
   Grid,
@@ -12,6 +12,7 @@ import {
   Tab,
   Tabs,
   Typography,
+  Skeleton,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
@@ -58,6 +59,7 @@ import {
   type EvaluationType,
   type TargetType,
 } from '@/models/scoreReport.model';
+import EmptyState from '@/components/common/EmptyState';
 
 /** Icon beside each result label — the state never relies on colour alone. */
 const RESULT_STATE_ICON = {
@@ -206,7 +208,7 @@ export default function ViewScoresPage() {
     },
     {
       field: 'score', headerName: 'คะแนน', width: 115, type: 'number', align: 'center', headerAlign: 'center',
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Typography variant="body2" data-testid="view-scores-row-score" sx={{ fontWeight: 500, color: row.score == null ? 'text.disabled' : stateMeta[row.resultState].color, fontVariantNumeric: 'tabular-nums' }}>{row.score == null ? (row.assignment.has_scoring ? '—' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`}</Typography>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Typography variant="body2" data-testid="view-scores-row-score" sx={{ fontWeight: 500, color: row.score == null ? 'text.disabled' : stateMeta[row.resultState].color, fontVariantNumeric: 'tabular-nums' }}>{row.score == null ? (row.assignment.has_scoring ? '-' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`}</Typography>,
     },
     {
       field: 'resultState', headerName: 'ผลลัพธ์', width: 125,
@@ -235,8 +237,8 @@ export default function ViewScoresPage() {
     <Stack spacing={3}>
       <PageHeader testId="view-scores-header" eyebrow="วิเคราะห์คะแนน" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} gradientTo={ACCENT.violet} actions={<Button variant="solid" color="#ffffff" startIcon={FileDownloadOutlinedIcon} data-testid="view-scores-export-button" disabled={tab === 'overview' && !(remote?.total ?? table.total)} onClick={() => (tab === 'series' ? setSeriesExportOpen(true) : setExportOpen(true))}>ส่งออก Excel</Button>} />
 
-      {loadError && <Alert severity="error" data-testid="view-scores-error-alert">{loadError}</Alert>}
-      {exportError && <Alert severity="error" data-testid="view-scores-export-error-alert" onClose={() => setExportError(null)}>{exportError}</Alert>}
+      {loadError && <ToastMessage message={loadError} testId="view-scores-error-alert" />}
+      {exportError && <ToastMessage message={exportError} title="ส่งออกไม่สำเร็จ" testId="view-scores-export-error-alert" onDismiss={() => setExportError(null)} />}
 
       {/* overview of single assignments | series (groups of rounds, e.g. 1 series = 4 rounds) */}
       <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
@@ -249,13 +251,13 @@ export default function ViewScoresPage() {
       <KeepMountedTabPanels value={tab} testIdPrefix="view-scores" panels={[
         { value: 'series', content: <SeriesScoresPanel exportOpen={seriesExportOpen} onExportClose={() => setSeriesExportOpen(false)} /> },
         // first load of this tab: skeleton (status loading and no rows yet), like the other pages
-        { value: 'overview', content: loading && rows.length === 0 ? <PageSkeleton variant="dashboard" header={false} label="กำลังโหลดภาพรวมงานประเมิน" /> : (
+        { value: 'overview', content: loading && rows.length === 0 ? <PageSkeleton filter={{ fields: 5 }} variant="analytics" header={false} label="กำลังโหลดภาพรวมงานประเมิน" /> : (
       <Stack spacing={3}>
         <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-total" label="ผลลัพธ์ทั้งหมด" value={kpiLoading ? '—' : summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-average" label="คะแนนเฉลี่ย" value={!kpiLoading && summary.scored ? `${summary.average.toFixed(1)}%` : '—'} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-pass-rate" label="อัตราผ่าน" value={kpiLoading || summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-pending" label="รอผล" value={kpiLoading ? '—' : summary.pending} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-total" label="ผลลัพธ์ทั้งหมด" value={kpiLoading ? '-' : summary.total} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${summary.scored} รายการมีคะแนนแล้ว`} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-average" label="คะแนนเฉลี่ย" value={!kpiLoading && summary.scored ? `${summary.average.toFixed(1)}%` : '-'} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption="เฉพาะผลที่คำนวณแล้ว" /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-pass-rate" label="อัตราผ่าน" value={kpiLoading || summary.passRate == null ? '-' : `${summary.passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผู้ประเมินตอบกลับ ${summary.completion}%`} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="view-scores-kpi-pending" label="รอผล" value={kpiLoading ? '-' : summary.pending} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption="ยังไม่มีคำตอบที่ส่งแล้ว" /></Grid>
         </Grid>
         <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: 2.5, '& [data-filter-bar] > .MuiBox-root, & [data-filter-bar] .MuiFormControl-root': { flex: { md: '1 1 0' }, minWidth: { md: 0 } }, '& [data-filter-bar] .MuiFormControl-root:first-of-type': { flexGrow: { md: 1.6 } }, '& [data-filter-bar] > .MuiBox-root > .MuiButton-root:last-child': { mr: { md: -1.5 } } })}>
           <FilterBar
@@ -281,7 +283,7 @@ export default function ViewScoresPage() {
             <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%' })}>
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}><Box><Typography variant="h6" sx={{ fontWeight: 600 }}>การกระจายคะแนน</Typography><Typography variant="body2" color="text.secondary">จำนวนผลลัพธ์ในแต่ละช่วงคะแนน, แตะจุดเพื่อดูรายวิชา</Typography></Box><AnalyticsOutlinedIcon sx={{ color: ACCENT.violet }} /></Stack>
               {summary.scored ? <ScoreDistributionAreaChart data={distribution} />
-                : <Box sx={{ height: 240, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{loading ? 'กำลังโหลดข้อมูล…' : 'ยังไม่มีข้อมูลคะแนน'}</Typography></Box>}
+                : loading ? <Skeleton variant="rounded" height={240} sx={{ mt: 2 }} /> : <Box sx={{ minHeight: 240, display: 'flex' }}><EmptyState fill size="sm" icon={AnalyticsOutlinedIcon} title="ยังไม่มีข้อมูลคะแนน" /></Box>}
             </Card>
           </Grid>
           <Grid size={{ xs: 12, lg: 4 }}>
@@ -290,7 +292,7 @@ export default function ViewScoresPage() {
               {chartCourses.length
                 // same height as the curve beside it; thinner bars when there are only a few courses
                 ? <CourseAverageRankChart data={chartCourses} height={Math.max(316, chartCourses.length * 40 + 70)} barHeight={chartCourses.length <= 4 ? '38%' : '58%'} />
-                : <Box sx={{ height: 240, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{loading ? 'กำลังโหลดข้อมูล…' : 'ยังไม่มีข้อมูลคะแนน'}</Typography></Box>}
+                : loading ? <Skeleton variant="rounded" height={240} sx={{ mt: 2 }} /> : <Box sx={{ minHeight: 240, display: 'flex' }}><EmptyState fill size="sm" icon={SchoolOutlinedIcon} title="ยังไม่มีข้อมูลคะแนน" /></Box>}
             </Card>
           </Grid>
         </Grid>

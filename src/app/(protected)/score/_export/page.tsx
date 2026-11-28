@@ -1,8 +1,10 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
-import { Alert, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
+import { Card, CardContent, Grid, Stack, Typography } from '@mui/material';
 import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
+import { gridEmptySlots } from '@/components/common/DataTable';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import PrintIcon from '@mui/icons-material/Print';
 import TableRowsIcon from '@mui/icons-material/TableRows';
@@ -60,7 +62,7 @@ const toEntry = (row: ScoreExportRowDto): ReportEntry => ({
   maxScore: row.score?.max ?? null,
   submittedAt: row.submitted_at,
   isPassed: row.is_passed,
-  term: row.term ?? '—',
+  term: row.term ?? '-',
   answers: row.answers,
 });
 
@@ -80,7 +82,7 @@ function AvgCell({ value }: { value: number | null }) {
   if (value == null)
     return (
       <Typography variant="body2" color="text.disabled">
-        —
+        -
       </Typography>
     );
   return (
@@ -137,7 +139,7 @@ function buildReport(type: ReportType, entries: ReportEntry[]): BuiltReport {
         type: 'number',
         align: 'center',
         headerAlign: 'center',
-        valueFormatter: (v: number | null) => (v == null ? '—' : `${v}%`),
+        valueFormatter: (v: number | null) => (v == null ? '-' : `${v}%`),
       },
     ];
     const csv = toCsv(
@@ -186,7 +188,7 @@ function buildReport(type: ReportType, entries: ReportEntry[]): BuiltReport {
         type: 'number',
         align: 'center',
         headerAlign: 'center',
-        valueFormatter: (v: number | null) => (v == null ? '—' : `${v}%`),
+        valueFormatter: (v: number | null) => (v == null ? '-' : `${v}%`),
       },
     ];
     const csv = toCsv(
@@ -235,7 +237,7 @@ function buildReport(type: ReportType, entries: ReportEntry[]): BuiltReport {
       field: 'submittedAt',
       headerName: 'วันที่ส่ง',
       width: 120,
-      valueFormatter: (v: string | null) => (v ? dateFmt.format(new Date(v)) : '—'),
+      valueFormatter: (v: string | null) => (v ? dateFmt.format(new Date(v)) : '-'),
     },
   ];
   const csv = toCsv(
@@ -288,7 +290,7 @@ export default function ExportReportPage() {
     return {
       rows: report.rows.length,
       targets: new Set(entries.map((e) => e.target)).size,
-      avg: scored.length ? `${mean(scored).toFixed(1)}%` : '—',
+      avg: scored.length ? `${mean(scored).toFixed(1)}%` : '-',
       passRate: judged.length ? Math.round((passed / judged.length) * 100) : null,
     };
   }, [entries, report.rows.length]);
@@ -323,7 +325,7 @@ export default function ExportReportPage() {
         }
       />
 
-      {loadError && <Alert severity="error">{loadError}</Alert>}
+      {loadError && <ToastMessage message={loadError} />}
 
       {/* Report type picker */}
       <Card>
@@ -409,7 +411,7 @@ export default function ExportReportPage() {
           <KpiCard label="คะแนนเฉลี่ย" value={summary.avg} icon={GradeIcon} color={ACCENT.blue} caption="เฉพาะที่ส่งแล้ว" />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <KpiCard label="อัตราผ่าน" value={summary.passRate == null ? '—' : `${summary.passRate}%`} icon={TrendingUpIcon} color={ACCENT.green} caption="เฉพาะผลที่มีเกณฑ์ตัดสิน" />
+          <KpiCard label="อัตราผ่าน" value={summary.passRate == null ? '-' : `${summary.passRate}%`} icon={TrendingUpIcon} color={ACCENT.green} caption="เฉพาะผลที่มีเกณฑ์ตัดสิน" />
         </Grid>
       </Grid>
 
@@ -423,6 +425,7 @@ export default function ExportReportPage() {
           disableRowSelectionOnClick
           pageSizeOptions={[10, 25, 50]}
           initialState={{ pagination: { paginationModel: { pageSize: 10, page: 0 } } }}
+          slots={gridEmptySlots('ไม่มีข้อมูลคะแนน', 'ลองเปลี่ยนตัวกรองเพื่อดูข้อมูลอื่น')}
           sx={{ border: 0, minHeight: 420 }}
         />
       </Card>

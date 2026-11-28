@@ -1,8 +1,9 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Card, Stack, Typography } from '@mui/material';
+import { Stack } from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
 import Button from '@/components/common/Button';
@@ -16,7 +17,8 @@ import { errorMessage } from '@/utils/errorMessage';
 import type { ReportAssignmentDto } from '@/models';
 import { fromReportAssignment } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
-import { softCard } from '@/theme/surfaces';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
 /** One evaluated student or group in one assignment — opened from a row of score/view-scores. */
 export default function ScoreResultDetailPage() {
@@ -57,17 +59,14 @@ export default function ScoreResultDetailPage() {
   );
 
   // first load: page skeleton, like the other pages
-  if (loading && !row) return <PageSkeleton variant="detail" />;
+  if (loading && !row) return <PageSkeleton variant="detail" kpis={4} />;
 
   if (!row) {
     return (
       <Stack spacing={3}>
         {header}
-        {error && <Alert severity="error" data-testid="view-score-detail-error-alert">{error}</Alert>}
-        <Card data-testid="view-score-detail-not-found" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
-          <Typography sx={{ fontWeight: 600 }}>ไม่พบผลการประเมินนี้</Typography>
-          <Typography variant="body2" color="text.secondary">อาจถูกลบไปแล้ว ลองกลับไปเลือกจากตารางอีกครั้ง</Typography>
-        </Card>
+        {error && <ToastMessage message={error} testId="view-score-detail-error-alert" />}
+        <EmptyState size="lg" testId="view-score-detail-not-found" icon={SearchOffRoundedIcon} title="ไม่พบผลการประเมินนี้" description="อาจถูกลบไปแล้ว ลองกลับไปเลือกจากตารางอีกครั้ง" />
       </Stack>
     );
   }

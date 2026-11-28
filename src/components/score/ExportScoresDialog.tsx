@@ -9,6 +9,7 @@ import { RESULT_STATE_META, type ScoreResultRow } from '@/components/score/score
 import { answerText, evaluationTypeMeta, evaluatorName } from '@/models/scoreReport.model';
 import type { ExportColumnGroup, ExportOptions, ExportSheet } from '@/services/viewScoreService';
 import { ACCENT } from '@/theme/accents';
+import EmptyState from '@/components/common/EmptyState';
 
 const SHEETS: { value: ExportSheet; label: string; hint: string }[] = [
   { value: 'summary', label: 'สรุปผล', hint: 'หนึ่งแถวต่อผู้ถูกประเมิน' },
@@ -232,7 +233,7 @@ function SheetPreview({ sheet, rows, columns, includeAnswers }: { sheet: ExportS
           <thead><tr>{defs.map((c) => <Box component="th" key={c.header} sx={{ bgcolor: ACCENT.violet, color: 'common.white', fontWeight: 600, textAlign: 'left' }}>{c.header}</Box>)}</tr></thead>
           <tbody>
             {data.map((r, i) => <tr key={i}>{defs.map((c) => { const v = c.value(r); return <Box component="td" key={c.header} sx={{ bgcolor: i % 2 ? 'action.hover' : 'transparent' }}>{typeof v === 'number' ? v.toFixed(1).replace(/\.0$/, '') : v || ' '}</Box>; })}</tr>)}
-            {!data.length && <tr><Box component="td" colSpan={defs.length} sx={{ color: 'text.secondary' }}>ไม่มีข้อมูล</Box></tr>}
+            {!data.length && <tr><Box component="td" colSpan={defs.length}><EmptyState size="sm" title="ไม่มีข้อมูล" /></Box></tr>}
           </tbody>
         </Box>
       </Box>

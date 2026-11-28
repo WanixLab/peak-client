@@ -9,6 +9,8 @@ import type { BuilderFieldDraft, BuilderSectionDraft, FormDraft } from '@/models
 import { answerText, evaluatorName, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport, type EvaluationResponseReport, type ReportAnswer } from '@/models/scoreReport.model';
 import * as viewScoreService from '@/services/viewScoreService';
 import { CATEGORY_COLORS } from '@/config';
+import EmptyState from '@/components/common/EmptyState';
+import QuestionAnswerOutlinedIcon from '@mui/icons-material/QuestionAnswerOutlined';
 
 const dateTime = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -117,7 +119,7 @@ export default function AnswerResults({ assignment, matches, testId, scope = 'al
         <Typography variant="h6" sx={{ fontWeight: 600 }}>ผลรายข้อ</Typography>
         <Typography variant="body2" color="text.secondary">คำตอบจากผู้ประเมินที่ส่งแล้ว {responses.length} คน แสดงตามส่วนของฟอร์ม ในหน้าตาเดียวกับตอนประเมิน</Typography>
       </Box>
-      {!responses.length && <Typography color="text.secondary">ยังไม่มีคำตอบที่ส่งแล้ว</Typography>}
+      {!responses.length && <EmptyState size="sm" icon={QuestionAnswerOutlinedIcon} title="ยังไม่มีคำตอบที่ส่งแล้ว" />}
       {responses.length > 0 && draft === undefined && <Stack spacing={1.5}>{[0, 1, 2].map((key) => <Skeleton key={key} variant="rounded" height={120} />)}</Stack>}
 
       {/* schema โหลดไม่ได้ — แสดงคำตอบเป็นข้อความ */}

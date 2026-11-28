@@ -1,5 +1,6 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
 import { Alert, Autocomplete, Box, Card, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Grid, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
@@ -30,6 +31,7 @@ import { cacheSeries, cacheSeriesScores, selectViewScorePageCache } from '@/redu
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { errorMessage } from '@/utils/errorMessage';
+import EmptyState from '@/components/common/EmptyState';
 
 const PASS = ACCENT.green;
 const FAIL = ACCENT.red;
@@ -162,7 +164,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
           <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }} data-testid="series-scores-row">
             <Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 1.5, display: 'grid', placeItems: 'center', bgcolor: alpha(tone, 0.1), color: tone }}>{row.target_type === 'group' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="series-scores-row-name">{row.target_name ?? '—'}</Typography>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="series-scores-row-name">{row.target_name ?? '-'}</Typography>
               <Typography variant="caption" color="text.secondary">{row.target_type === 'group' ? 'กลุ่ม' : `รายบุคคล ${row.target_code ?? ''}`}</Typography>
             </Box>
           </Stack>
@@ -175,7 +177,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
     })),
     {
       field: 'total_percent', headerName: 'คะแนนรวม', width: 120, align: 'center', headerAlign: 'center', sortable: false,
-      renderCell: ({ row }) => <Typography sx={{ fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums', color: ACCENT.violet }} data-testid="series-scores-row-total">{row.total_percent == null ? '—' : `${row.total_percent.toFixed(1)}%`}</Typography>,
+      renderCell: ({ row }) => <Typography sx={{ fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums', color: ACCENT.violet }} data-testid="series-scores-row-total">{row.total_percent == null ? '-' : `${row.total_percent.toFixed(1)}%`}</Typography>,
     },
     {
       field: 'graded_rounds', headerName: 'ความคืบหน้า', width: 140, align: 'center', headerAlign: 'center', sortable: false,
@@ -194,15 +196,15 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
   const cardSx = (t: Theme) => ({ ...softCard(t), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%' });
   return (
     <Stack spacing={3}>
-      {firstLoad ? <PageSkeleton variant="dashboard" header={false} label="กำลังโหลดชุดการประเมิน" /> : (<>
-      {seriesError && <Alert severity="error">{seriesError}</Alert>}
-      {scoresError && <Alert severity="error">{scoresError}</Alert>}
+      {firstLoad ? <PageSkeleton filter={{ fields: 4 }} variant="analytics" header={false} label="กำลังโหลดชุดการประเมิน" /> : (<>
+      {seriesError && <ToastMessage message={seriesError} />}
+      {scoresError && <ToastMessage message={scoresError} />}
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-targets" label="ผู้ถูกประเมินทั้งหมด" value={targets ? filteredTargets.length : '—'} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${scored.length} รายมีคะแนนแล้ว`} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-average" label="คะแนนรวมเฉลี่ย" value={avgTotal == null ? '—' : `${avgTotal.toFixed(1)}%`} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption={current ? `คิดแบบ${SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}` : 'ยังไม่ได้เลือกชุด'} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-pass-rate" label="อัตราผ่าน" value={passRate == null ? '—' : `${passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผ่าน ${passedCount} ราย ไม่ผ่าน ${failedCount} ราย`} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-rounds" label="ประเมินแล้ว" value={current ? `${current.round_count}/${current.total_rounds ?? '—'} รอบ` : '—'} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption={current?.name ?? 'ยังไม่มีชุดการประเมิน'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-targets" label="ผู้ถูกประเมินทั้งหมด" value={targets ? filteredTargets.length : '-'} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${scored.length} รายมีคะแนนแล้ว`} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-average" label="คะแนนรวมเฉลี่ย" value={avgTotal == null ? '-' : `${avgTotal.toFixed(1)}%`} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption={current ? `คิดแบบ${SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}` : 'ยังไม่ได้เลือกชุด'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-pass-rate" label="อัตราผ่าน" value={passRate == null ? '-' : `${passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผ่าน ${passedCount} ราย ไม่ผ่าน ${failedCount} ราย`} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-rounds" label="ประเมินแล้ว" value={current ? `${current.round_count}/${current.total_rounds ?? '-'} รอบ` : '-'} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption={current?.name ?? 'ยังไม่มีชุดการประเมิน'} /></Grid>
       </Grid>
 
       <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: 2.5, '& [data-filter-bar] > .MuiBox-root, & [data-filter-bar] .MuiFormControl-root': { flex: { md: '1 1 0' }, minWidth: { md: 0 } }, '& [data-filter-bar] .MuiFormControl-root:first-of-type': { flexGrow: { md: 1.6 } }, '& [data-filter-bar] > .MuiBox-root > .MuiButton-root:last-child': { mr: { md: -1.5 } } })}>
@@ -222,7 +224,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
       </Card>
 
       {!list.length ? (
-        <Card data-testid="series-scores-empty" sx={(t) => ({ ...softCard(t), borderRadius: 2, py: 6, textAlign: 'center' })}><Typography color="text.secondary">ยังไม่มีชุดการประเมิน งานที่ไม่อยู่ในชุดดูได้ที่แท็บภาพรวมงานประเมิน</Typography></Card>
+        <EmptyState panel testId="series-scores-empty" icon={TimelineOutlinedIcon} title="ยังไม่มีชุดการประเมิน" description="งานที่ไม่อยู่ในชุดดูได้ที่แท็บภาพรวมงานประเมิน" />
       ) : current && (
         <>
           <Grid container spacing={2}>
@@ -370,7 +372,7 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
                 {!list ? <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>กำลังโหลด…</Typography>
                   : visible.map((t) => (
                     <FormControlLabel key={t.target_id} sx={{ display: 'flex' }} data-testid="series-export-target-option" control={<Checkbox size="small" checked={picked.includes(t.target_id)} onChange={() => setPicked((current) => (current.includes(t.target_id) ? current.filter((id) => id !== t.target_id) : [...current, t.target_id]))} slotProps={{ input: { 'data-testid': 'series-export-target-checkbox' } as React.InputHTMLAttributes<HTMLInputElement> }} />}
-                      label={<Typography variant="body2">{t.target_name ?? '—'}{t.target_code ? <Typography component="span" variant="caption" color="text.secondary">, {t.target_code}</Typography> : null}</Typography>} />
+                      label={<Typography variant="body2">{t.target_name ?? '-'}{t.target_code ? <Typography component="span" variant="caption" color="text.secondary">, {t.target_code}</Typography> : null}</Typography>} />
                   ))}
               </Box>
             </Box>
@@ -398,7 +400,7 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
 
 /** One round's score as a soft pill: green = passed, red = not passed, dash = not graded yet. */
 function RoundScore({ round }: { round?: SeriesTargetScoreDto['rounds'][number] }) {
-  if (!round || round.score_percent == null) return <Typography variant="body2" color="text.disabled">—</Typography>;
+  if (!round || round.score_percent == null) return <Typography variant="body2" color="text.disabled">-</Typography>;
   const color = round.is_passed === false ? FAIL : round.is_passed ? PASS : ACCENT.slate;
   return (
     <Box component="span" sx={{ display: 'inline-block', minWidth: 52, px: 1, py: 0.35, borderRadius: 1.5, bgcolor: alpha(color, 0.1), color, fontWeight: 600, fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
@@ -439,7 +441,7 @@ function SeriesPicker({ groups, value, onChange, sx, testId }: { groups: Evaluat
           <li key={key} {...rest} data-testid="select-option">
             <Box>
               <Typography variant="body2" sx={{ fontWeight: 500 }}>{option.name}</Typography>
-              <Typography variant="caption" color="text.secondary">ประเมินแล้ว {option.round_count}/{option.total_rounds ?? '—'} รอบ</Typography>
+              <Typography variant="caption" color="text.secondary">ประเมินแล้ว {option.round_count}/{option.total_rounds ?? '-'} รอบ</Typography>
             </Box>
           </li>
         );

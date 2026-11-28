@@ -1,8 +1,9 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Card, Stack, Typography } from '@mui/material';
+import { Stack } from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import Button from '@/components/common/Button';
@@ -14,7 +15,8 @@ import ScoreResultDetail from '@/components/score/ScoreResultDetail';
 import { toRows } from '@/components/score/scoreResultRows';
 import { useScoreReport } from '@/components/score/useScoreReport';
 import { fromReportAssignment, targetInAssignment } from '@/models/scoreReport.model';
-import { softCard } from '@/theme/surfaces';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
 /** One of the user's results on its own page — same layout as score/view-scores/view. */
 export default function MyScoreDetailPage() {
@@ -42,17 +44,14 @@ export default function MyScoreDetailPage() {
   );
 
   // first load: page skeleton, like the other pages
-  if (loading && !row) return <PageSkeleton variant="detail" />;
+  if (loading && !row) return <PageSkeleton variant="detail" kpis={4} />;
 
   if (!row) {
     return (
       <Stack spacing={3}>
         {header}
-        {error && <Alert severity="error" data-testid="my-score-detail-error-alert">{error}</Alert>}
-        <Card data-testid="my-score-detail-not-found" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
-          <Typography sx={{ fontWeight: 600 }}>ไม่พบผลการประเมินนี้</Typography>
-          <Typography variant="body2" color="text.secondary">ลองกลับไปเลือกจากรายการอีกครั้ง</Typography>
-        </Card>
+        {error && <ToastMessage message={error} testId="my-score-detail-error-alert" />}
+        <EmptyState size="lg" testId="my-score-detail-not-found" icon={SearchOffRoundedIcon} title="ไม่พบผลการประเมินนี้" description="ลองกลับไปเลือกจากรายการอีกครั้ง" />
       </Stack>
     );
   }

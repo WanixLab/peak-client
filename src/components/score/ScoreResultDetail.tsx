@@ -23,6 +23,8 @@ import { answerText, evaluationTypeMeta, evaluatorName, isSubmitted } from '@/mo
 import { ACCENT } from '@/theme/accents';
 import { CATEGORY_COLORS, CATEGORY_ICONS, STATUS_META } from '@/config';
 import { softCard } from '@/theme/surfaces';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
 const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
 const dateTimeFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -109,9 +111,9 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
 
       {/* headline numbers */}
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-score`} label="คะแนนที่บันทึก" value={result?.final_score != null && result?.max_score ? raw(result.final_score, result.max_score) : row.score == null ? (assignment.has_scoring ? '—' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`} icon={EmojiEventsOutlinedIcon} color={state.color} caption={row.score != null && result?.max_score ? `คิดเป็น ${row.score.toFixed(1)}%, ${state.label}` : state.label} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-average`} label="คะแนนเฉลี่ยผู้ประเมิน" value={rawScores.length ? raw(mean(rawScores.map((r) => r.got)), mean(rawScores.map((r) => r.max))) : values.length ? `${average.toFixed(1)}%` : '—'} icon={InsightsOutlinedIcon} color={ACCENT.blue} caption={values.length ? `คิดเป็น ${average.toFixed(1)}%, จาก ${values.length} คะแนน` : 'ยังไม่มีคะแนน'} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-range`} label="ต่ำสุด ถึง สูงสุด" value={rawScores.length ? <>{fmtScore(round2(Math.min(...rawScores.map((r) => r.got))))} ถึง {raw(Math.max(...rawScores.map((r) => r.got)), rawScores[0].max)}</> : values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%` : '—'} icon={StackedLineChartOutlinedIcon} color={ACCENT.amber} caption={values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%, ห่างกัน ${(Math.max(...values) - Math.min(...values)).toFixed(1)}%` : 'ยังไม่มีคะแนน'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-score`} label="คะแนนที่บันทึก" value={result?.final_score != null && result?.max_score ? raw(result.final_score, result.max_score) : row.score == null ? (assignment.has_scoring ? '-' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`} icon={EmojiEventsOutlinedIcon} color={state.color} caption={row.score != null && result?.max_score ? `คิดเป็น ${row.score.toFixed(1)}%, ${state.label}` : state.label} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-average`} label="คะแนนเฉลี่ยผู้ประเมิน" value={rawScores.length ? raw(mean(rawScores.map((r) => r.got)), mean(rawScores.map((r) => r.max))) : values.length ? `${average.toFixed(1)}%` : '-'} icon={InsightsOutlinedIcon} color={ACCENT.blue} caption={values.length ? `คิดเป็น ${average.toFixed(1)}%, จาก ${values.length} คะแนน` : 'ยังไม่มีคะแนน'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-range`} label="ต่ำสุด ถึง สูงสุด" value={rawScores.length ? <>{fmtScore(round2(Math.min(...rawScores.map((r) => r.got))))} ถึง {raw(Math.max(...rawScores.map((r) => r.got)), rawScores[0].max)}</> : values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%` : '-'} icon={StackedLineChartOutlinedIcon} color={ACCENT.amber} caption={values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%, ห่างกัน ${(Math.max(...values) - Math.min(...values)).toFixed(1)}%` : 'ยังไม่มีคะแนน'} /></Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-submitted`} label="ผู้ประเมินส่งแล้ว" value={`${row.submittedCount}/${row.evaluatorCount}`} icon={HowToRegOutlinedIcon} color={ACCENT.violet} caption={`คิดเป็น ${completion}%`} /></Grid>
       </Grid>
 
@@ -139,7 +141,7 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
       <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: 2.5, pt: 0.5 })}>
         {shownFields.length
           ? <AnswerResults assignment={{ ...assignment, fields: shownFields }} matches={shownMatches} testId={`${testId}-answers`} scope={scope} />
-          : <Typography color="text.secondary" sx={{ pt: 2 }} data-testid={`${testId}-answers-empty`}>ไม่พบคำถามหรือคำตอบที่ตรงกับ “{search}”</Typography>}
+          : <EmptyState size="sm" icon={SearchOffRoundedIcon} title={`ไม่พบคำถามหรือคำตอบที่ตรงกับ “${search}”`} description="ลองใช้คำค้นอื่น" testId={`${testId}-answers-empty`} />}
       </Card>
 
       {footer}

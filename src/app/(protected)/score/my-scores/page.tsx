@@ -1,8 +1,9 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
 import { isSubmitted, resultStateFor } from '@/models/scoreReport.model';
-import { Alert, Box, Card, Grid, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Box, Card, Grid, Stack, Tab, Tabs, Typography } from '@mui/material';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
@@ -31,6 +32,7 @@ import {
   EVALUATION_TYPE_META,
   targetInAssignment,
 } from '@/models/scoreReport.model';
+import EmptyState from '@/components/common/EmptyState';
 
 /** Results per page: 3 × 3 cards, or 10 list rows. */
 const CARDS_PER_PAGE = 9;
@@ -123,7 +125,7 @@ export default function MyScoresPage() {
     const scores = results.flatMap((result) => result.score_percent == null ? [] : [result.score_percent]);
     const allMatches = filteredViews.flatMap((view) => view.assignment.matches.filter((match) => match.assignment_target_id === view.target.id));
     const submitted = allMatches.filter((match) => isSubmitted(match.task.latest_response)).length;
-    return { average: mean(scores), judged: results.filter((result) => result.is_passed != null).length, scored: scores.length, published: filteredViews.filter((view) => view.assignment.matches.some((match) => match.assignment_target_id === view.target.id && isSubmitted(match.task.latest_response))).length, passed: results.filter((result) => result.is_passed).length, completion: allMatches.length ? Math.round((submitted / allMatches.length) * 100) : 0 };
+    return { average: mean(scores), judged: results.filter((result) => result.is_passed != null).length, scored: scores.length, published: filteredViews.filter((view) => view.assignment.matches.some((match) => match.assignment_target_id === view.target.id && isSubmitted(match.task.latest_response))).length, passed: results.filter((result) => result.is_passed).length, completion: allMatches.length ? Math.round((submitted / allMatches.length) * 100) : null };
   })();
 
   const trend = filteredViews.flatMap((view) => view.result?.score_percent == null ? [] : [{ id: `${view.assignment.id}__${view.target.id}`, href: `/score/my-scores/view/${encodeURIComponent(resultKey(view))}`, team: view.target.target_type === 'GROUP', teamName: view.target.name ?? '', type: view.assignment.evaluation_type, round: view.assignment.series?.round_no ?? null, title: view.assignment.title, course: view.assignment.course.course_code, score: view.result.score_percent, got: view.result.final_score != null && view.result.max_score ? view.result.final_score : view.result.score_percent, max: view.result.final_score != null && view.result.max_score ? view.result.max_score : 100, threshold: view.assignment.pass_threshold ?? null, passed: view.result.is_passed, date: view.result.calculated_at ?? view.assignment.due_at }]).sort((a, b) => a.date.localeCompare(b.date));
@@ -161,7 +163,7 @@ export default function MyScoresPage() {
     <Stack spacing={3}>
       <PageHeader testId="my-scores-header" eyebrow="ผลการประเมิน" title="ผลการประเมินของฉัน" description="ติดตามผลการประเมินของคุณและกลุ่มที่คุณเป็นสมาชิก พร้อมดูความคืบหน้าและรายละเอียดจากผู้ประเมิน" icon={AssessmentOutlinedIcon} gradientTo={ACCENT.violet} />
 
-      {loadError && <Alert severity="error" data-testid="my-scores-error-alert">{loadError}</Alert>}
+      {loadError && <ToastMessage message={loadError} testId="my-scores-error-alert" />}
 
       {/* results | rounds of the evaluation series the user is in (real data from GET /view-score/my) */}
       <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
@@ -173,12 +175,12 @@ export default function MyScoresPage() {
       <KeepMountedTabPanels value={tab} testIdPrefix="my-scores" panels={[
         { value: 'series', content: <SeriesProgressCard views={seriesViews} loading={loading} /> },
         // first load of this tab: skeleton (loading and no results yet), like the other pages
-        { value: 'results', content: loading && reportAssignments.length === 0 ? <PageSkeleton variant="report" header={false} label="กำลังโหลดผลประเมิน" /> : (
+        { value: 'results', content: loading && reportAssignments.length === 0 ? <PageSkeleton filter={{ fields: 5, toggle: true }} variant="report" header={false} label="กำลังโหลดผลประเมิน" /> : (
       <Stack spacing={3}>
         <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-average" label="คะแนนเฉลี่ย" value={summary.scored ? `${summary.average.toFixed(1)}%` : '—'} delta={scoreDelta != null && scoreDelta !== 0 ? { value: Number(scoreDelta.toFixed(1)), period: 'จากงานก่อนหน้า' } : undefined} caption={scoreDelta == null || scoreDelta === 0 ? `${summary.scored} ผลที่มีคะแนน` : undefined} icon={InsightsOutlinedIcon} color={ACCENT.violet} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-passed" label="ผ่านเกณฑ์" value={summary.judged ? `${summary.passed}/${summary.judged}` : '—'} caption="เฉพาะผลที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-response" label="การตอบกลับ" value={`${summary.completion}%`} caption="สัดส่วนผู้ประเมินที่ส่งแล้ว" icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-average" label="คะแนนเฉลี่ย" value={summary.scored ? `${summary.average.toFixed(1)}%` : '-'} delta={scoreDelta != null && scoreDelta !== 0 ? { value: Number(scoreDelta.toFixed(1)), period: 'จากงานก่อนหน้า' } : undefined} caption={scoreDelta == null || scoreDelta === 0 ? `${summary.scored} ผลที่มีคะแนน` : undefined} icon={InsightsOutlinedIcon} color={ACCENT.violet} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-passed" label="ผ่านเกณฑ์" value={summary.judged ? `${summary.passed}/${summary.judged}` : '-'} caption="เฉพาะผลที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-response" label="การตอบกลับ" value={summary.completion == null ? '-' : `${summary.completion}%`} caption="สัดส่วนผู้ประเมินที่ส่งแล้ว" icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-total" label="งานทั้งหมด" value={filteredViews.length} caption={nextDue ? `งานถัดไป ${deadlineText(nextDue.assignment)}` : 'ไม่มีงานที่รอครบกำหนด'} icon={EventOutlinedIcon} color={ACCENT.amber} /></Grid>
         </Grid>
 
@@ -237,7 +239,7 @@ export default function MyScoresPage() {
                   </Stack>
                 </>
               ) : (
-                <Box sx={{ height: 220, display: 'grid', placeItems: 'center' }} data-testid="my-scores-trend-empty"><Typography color="text.secondary">ยังไม่มีคะแนนที่ประกาศแล้ว</Typography></Box>
+                <Box sx={{ minHeight: 220, display: 'flex' }}><EmptyState fill size="sm" icon={AssessmentOutlinedIcon} title="ยังไม่มีคะแนนที่ประกาศแล้ว" testId="my-scores-trend-empty" /></Box>
               )}
             </Card>
           </Grid>
@@ -264,7 +266,7 @@ export default function MyScoresPage() {
                   </Stack></Box>
                 </Box>
               ) : (
-                <Box sx={{ flex: 1, minHeight: 220, display: 'grid', placeItems: 'center' }} data-testid="my-scores-type-empty"><Typography color="text.secondary">ยังไม่มีคะแนนที่ประกาศแล้ว</Typography></Box>
+                <Box sx={{ flex: 1, minHeight: 220, display: 'flex' }}><EmptyState fill size="sm" icon={AssessmentOutlinedIcon} title="ยังไม่มีคะแนนที่ประกาศแล้ว" testId="my-scores-type-empty" /></Box>
               )}
             </Card>
           </Grid>
@@ -279,10 +281,10 @@ export default function MyScoresPage() {
               </Grid>
             ))}
           </Grid>
-        ) : filteredViews.length > 0 && <MyResultTable views={sortedViews} showTarget={mode === 'ALL'} />}
+        ) : <MyResultTable views={sortedViews} showTarget={mode === 'ALL'} loading={loading} emptyDescription={<span data-testid="my-scores-empty-text">{filtersActive ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'ยังไม่มีงานประเมินของคุณหรือกลุ่มของคุณ'}</span>} />}
         {/* same pagination as the other card lists (groups, assignments, forms) */}
         {viewMode === 'card' && <AppPagination testId="my-scores-pagination" page={page + 1} pageSize={perPage} total={filteredViews.length} onPageChange={(next) => { setPageState({ key: filterKey, page: next - 1 }); }} />}
-        {!loading && !filteredViews.length && <Card data-testid="my-scores-empty" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}><AssessmentOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} /><Typography sx={{ mt: 1, fontWeight: 600 }}>ไม่พบผลประเมิน</Typography><Typography variant="body2" color="text.secondary" data-testid="my-scores-empty-text">{filtersActive ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'ยังไม่มีงานประเมินของคุณหรือกลุ่มของคุณ'}</Typography></Card>}
+        {viewMode === 'card' && !loading && !filteredViews.length && <EmptyState panel testId="my-scores-empty" icon={AssessmentOutlinedIcon} title="ไม่พบผลประเมิน" description={<span data-testid="my-scores-empty-text">{filtersActive ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'ยังไม่มีงานประเมินของคุณหรือกลุ่มของคุณ'}</span>} />}
       </Stack>
       </Stack>
         ) },

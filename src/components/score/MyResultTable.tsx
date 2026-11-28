@@ -13,11 +13,12 @@ import { evaluatorName, isSubmitted } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { deadlineText, fmtScore, resultInfo, resultKey, TargetChip, type TargetResultView } from './MyResultCard';
+import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 
 type Row = TargetResultView & { id: string; info: ReturnType<typeof resultInfo> };
 
 /** List view of the user's results — the same DataTable as the other list pages. */
-export default function MyResultTable({ views, showTarget = false }: { views: TargetResultView[]; showTarget?: boolean }) {
+export default function MyResultTable({ views, showTarget = false, loading = false, emptyDescription }: { views: TargetResultView[]; showTarget?: boolean; loading?: boolean; emptyDescription?: React.ReactNode }) {
   const router = useRouter();
   const rows = React.useMemo<Row[]>(() => views.map((view) => ({ ...view, id: resultKey(view), info: resultInfo(view) })), [views]);
 
@@ -103,7 +104,7 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
       align: 'right',
       headerAlign: 'right',
       valueGetter: (_v, row) => row.info.score ?? -1,
-      renderCell: ({ row }) => row.info.raw == null ? <Typography color="text.disabled" data-testid="my-scores-table-row-score">—</Typography> : (
+      renderCell: ({ row }) => row.info.raw == null ? <Typography color="text.disabled" data-testid="my-scores-table-row-score">-</Typography> : (
         <Box sx={{ textAlign: 'right', lineHeight: 1.2 }} data-testid="my-scores-table-row-score">
           <Typography component="span" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{fmtScore(row.info.raw.got)}</Typography>
           <Typography component="span" variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}> / {fmtScore(row.info.raw.max)}</Typography>
@@ -137,6 +138,10 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
         disableColumnMenu
         onRowClick={({ row }) => router.push(`/score/my-scores/view/${encodeURIComponent(row.id)}`)}
         noRowsLabel="ไม่พบผลประเมิน"
+        noRowsDescription={emptyDescription}
+        noRowsIcon={AssessmentOutlinedIcon}
+        noRowsTestId="my-scores-empty"
+        loading={loading}
         sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
       />
     </Card>
