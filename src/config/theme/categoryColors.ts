@@ -8,6 +8,13 @@ import GroupOffIcon from '@mui/icons-material/GroupOffOutlined';
 import HelpIcon from '@mui/icons-material/HelpOutlineOutlined';
 import SupervisorIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import StarIcon from '@mui/icons-material/StarOutlineRounded';
+import AssignmentIcon from '@mui/icons-material/AssignmentOutlined';
+import TaskAltIcon from '@mui/icons-material/TaskAltOutlined';
+import CampaignIcon from '@mui/icons-material/CampaignOutlined';
+import RateReviewIcon from '@mui/icons-material/RateReviewOutlined';
+import NotificationsActiveIcon from '@mui/icons-material/NotificationsActiveOutlined';
+import SecurityIcon from '@mui/icons-material/SecurityOutlined';
+import PriorityHighIcon from '@mui/icons-material/PriorityHighRounded';
 
 /**
  * สีของ "หมวดหมู่" ที่ไม่ใช่สถานะ (ประเภทผู้ใช้, รูปแบบการประเมิน, ข้อมูลทั่วไป)
@@ -52,6 +59,16 @@ export const CATEGORY_COLORS = {
     OPTIONAL: ACCENT.cyan, // เลือกได้
   },
 
+  /** ประเภทการแจ้งเตือน */
+  notificationCategory: {
+    assignment: ACCENT.blue,
+    evaluation: ACCENT.violet,
+    result: ACCENT.teal,
+    comment: ACCENT.cyan,
+    system: ACCENT.indigo,
+    security: ACCENT.pink,
+  },
+
   /** Chip ข้อมูลทั่วไปที่ไม่ใช่สถานะ */
   info: {
     CODE: ACCENT.blue, // รหัสวิชา
@@ -64,6 +81,7 @@ export const CATEGORY_COLORS = {
     EMPTY: ACCENT.gray, // ยังไม่มี...
     HIGHLIGHT: ACCENT.violet, // ตัวเลือก/ข้อมูลหลักของหน้า
     NEW: ACCENT.amber, // รายการใหม่ (เช่น ทีมที่จะสร้างใหม่ตอน import)
+    IMPORTANT: ACCENT.red, // รายการสำคัญ (เช่น การแจ้งเตือนสำคัญ)
   },
 } as const;
 
@@ -81,6 +99,19 @@ export const CATEGORY_ICONS = {
     group: GroupsIcon,
     both: Diversity3Icon,
     UNKNOWN: HelpIcon,
+  },
+  /** ประเภทการแจ้งเตือน */
+  notificationCategory: {
+    assignment: AssignmentIcon,
+    evaluation: TaskAltIcon,
+    result: CampaignIcon,
+    comment: RateReviewIcon,
+    system: NotificationsActiveIcon,
+    security: SecurityIcon,
+  },
+  /** ป้ายข้อมูลทั่วไป */
+  info: {
+    IMPORTANT: PriorityHighIcon,
   },
   /** สังกัดกลุ่มของนักศึกษา */
   groupMembership: {

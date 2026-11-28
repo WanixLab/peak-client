@@ -20,6 +20,8 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOffOutlined';
 import UpdateIcon from '@mui/icons-material/UpdateOutlined';
 import SearchIcon from '@mui/icons-material/SearchOutlined';
 import HelpIcon from '@mui/icons-material/HelpOutlineOutlined';
+import MarkEmailUnreadIcon from '@mui/icons-material/MarkEmailUnreadOutlined';
+import DraftsReadIcon from '@mui/icons-material/MarkEmailReadOutlined';
 
 /**
  * สถานะกลางของระบบ: คำที่แสดง, สี และ icon ของทุกสถานะอยู่ที่ไฟล์นี้ไฟล์เดียว
@@ -107,6 +109,8 @@ export const STATUS = {
   REVIEWING: s('กำลังตรวจสอบ', 'active', SearchIcon),
   WAITING_INFO: s('รอข้อมูลเพิ่ม', 'warning', HelpIcon),
   RESOLVED: s('แก้ไขแล้ว', 'success', TaskAltIcon),
+  UNREAD: s('ยังไม่ได้อ่าน', 'active', MarkEmailUnreadIcon),
+  READ: s('อ่านแล้ว', 'pending', DraftsReadIcon),
 } as const satisfies Record<string, StatusMeta>;
 
 /** code ของแต่ละโดเมน → สถานะใน `STATUS` */
@@ -153,6 +157,11 @@ export const STATUS_META = {
     REVIEWING: STATUS.REVIEWING,
     WAITING_INFO: STATUS.WAITING_INFO,
     RESOLVED: STATUS.RESOLVED,
+  },
+  /** การแจ้งเตือน */
+  notification: {
+    UNREAD: STATUS.UNREAD,
+    READ: STATUS.READ,
   },
   /** การประเมินของฉัน (my-evaluations) */
   evaluation: {

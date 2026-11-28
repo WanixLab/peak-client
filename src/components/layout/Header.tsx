@@ -29,12 +29,13 @@ import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
 import NewReleasesOutlinedIcon from "@mui/icons-material/NewReleasesOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
-import DoneAllOutlinedIcon from "@mui/icons-material/DoneAllOutlined";
+import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import MoreHorizOutlinedIcon from "@mui/icons-material/MoreHorizOutlined";
 import { useAppDispatch } from "@/redux/hooks";
 import { toggleSidebar } from "@/redux/slices/uiSlice";
 import { logoutUser } from "@/redux/slices/authSlice";
 import { useSession } from "@/hooks/useSession";
+import { canUseDevTools } from "@/lib/devTools";
 import { appConfig, layoutConfig } from "@/config";
 import { ACCENT } from "@/theme/accents";
 import { userTypeColor } from "@/theme/userTypeColors";
@@ -50,6 +51,7 @@ import { useNotifications } from "@/components/notifications/NotificationProvide
 import Breadcrumbs from "./Breadcrumbs";
 import AccountMenuContent from "./AccountMenuContent";
 import ThemeToggle from "./ThemeToggle";
+import AppButton from "@/components/common/Button";
 
 /** Help, system updates and notifications are not in use yet — flip to show them again. */
 const SHOW_HEADER_TOOLS = false;
@@ -542,161 +544,164 @@ export default function Header() {
                 </MenuItem>
               )}
             </Menu>
-
-            <Tooltip title="การแจ้งเตือน">
-              <IconButton
-                color="inherit"
-                aria-label="เปิดเมนูการแจ้งเตือน"
-                aria-controls={
-                  notificationAnchorEl ? "notifications-menu" : undefined
-                }
-                aria-haspopup="true"
-                aria-expanded={notificationAnchorEl ? "true" : undefined}
-                onClick={(event) =>
-                  setNotificationAnchorEl(event.currentTarget)
-                }
-              >
-                <Badge
-                  color="error"
-                  badgeContent={unreadNotificationCount}
-                  max={9}
-                  overlap="circular"
-                >
-                  <NotificationsNoneIcon />
-                </Badge>
-              </IconButton>
-            </Tooltip>
-
-            <Menu
-              id="notifications-menu"
-              anchorEl={notificationAnchorEl}
-              open={Boolean(notificationAnchorEl)}
-              onClose={() => setNotificationAnchorEl(null)}
-              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-              transformOrigin={{ vertical: "top", horizontal: "right" }}
-              slotProps={{
-                paper: {
-                  sx: {
-                    width: { xs: 340, sm: 410 },
-                    maxWidth: "calc(100vw - 24px)",
-                    mt: 1,
-                  },
-                },
-              }}
-            >
-              <Stack
-                direction="row"
-                sx={{
-                  px: 2,
-                  py: 1.25,
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                    การแจ้งเตือน
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {unreadNotificationCount > 0
-                      ? `มี ${unreadNotificationCount} รายการที่ยังไม่ได้อ่าน`
-                      : "คุณอ่านรายการล่าสุดครบแล้ว"}
-                  </Typography>
-                </Box>
-                {unreadNotificationCount > 0 && (
-                  <ButtonBase
-                    onClick={markAllNotificationsRead}
-                    sx={{
-                      color: "primary.main",
-                      borderRadius: 1,
-                      px: 1,
-                      py: 0.5,
-                    }}
-                  >
-                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                      อ่านทั้งหมด
-                    </Typography>
-                  </ButtonBase>
-                )}
-              </Stack>
-              <Divider />
-              {headerNotificationItems.map((notification) => {
-                const unread = !notification.read;
-                const color = notificationColors[notification.category];
-                return (
-                  <MenuItem
-                    key={notification.id}
-                    onClick={() =>
-                      handleOpenNotification(notification.id, notification.href)
-                    }
-                    sx={{
-                      py: 1.35,
-                      alignItems: "flex-start",
-                      whiteSpace: "normal",
-                      bgcolor: unread
-                        ? (theme) => alpha(theme.palette.primary.main, 0.045)
-                        : undefined,
-                    }}
-                  >
-                    <ListItemIcon sx={{ mt: 0.25, color }}>
-                      <NotificationsNoneIcon fontSize="small" />
-                    </ListItemIcon>
-                    <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        sx={{ alignItems: "center" }}
-                      >
-                        <Typography
-                          variant="body2"
-                          sx={{ fontWeight: unread ? 700 : 600, flexGrow: 1 }}
-                        >
-                          {notification.title}
-                        </Typography>
-                        {unread && (
-                          <Box
-                            aria-label="ยังไม่ได้อ่าน"
-                            sx={{
-                              width: 7,
-                              height: 7,
-                              borderRadius: "50%",
-                              bgcolor: "error.main",
-                              flexShrink: 0,
-                            }}
-                          />
-                        )}
-                      </Stack>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ display: "block", mt: 0.25 }}
-                      >
-                        {notification.message}
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{ display: "block", mt: 0.5, color }}
-                      >
-                        {notificationCategoryLabels[notification.category]}{" "}
-                        {notification.createdAt}
-                      </Typography>
-                    </Box>
-                  </MenuItem>
-                );
-              })}
-              <Divider />
-              <MenuItem
-                onClick={() => handleOpenNotification()}
-                sx={{ justifyContent: "center", color: "primary.main" }}
-              >
-                <DoneAllOutlinedIcon fontSize="small" sx={{ mr: 1 }} />
-                <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                  ดูการแจ้งเตือนทั้งหมด
-                </Typography>
-              </MenuItem>
-            </Menu>
           </>
         )}
+
+        <Tooltip title="การแจ้งเตือน">
+          <IconButton
+            color="inherit"
+            aria-label="เปิดเมนูการแจ้งเตือน"
+            aria-controls={
+              notificationAnchorEl ? "notifications-menu" : undefined
+            }
+            aria-haspopup="true"
+            aria-expanded={notificationAnchorEl ? "true" : undefined}
+            onClick={(event) =>
+              setNotificationAnchorEl(event.currentTarget)
+            }
+          >
+            <Badge
+              color="error"
+              badgeContent={unreadNotificationCount}
+              max={9}
+              overlap="circular"
+            >
+              <NotificationsNoneIcon />
+            </Badge>
+          </IconButton>
+        </Tooltip>
+
+        <Menu
+          id="notifications-menu"
+          anchorEl={notificationAnchorEl}
+          open={Boolean(notificationAnchorEl)}
+          onClose={() => setNotificationAnchorEl(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+          transformOrigin={{ vertical: "top", horizontal: "right" }}
+          slotProps={{
+            paper: {
+              sx: {
+                width: { xs: 340, sm: 410 },
+                maxWidth: "calc(100vw - 24px)",
+                mt: 1,
+              },
+            },
+          }}
+        >
+          <Stack
+            direction="row"
+            sx={{
+              px: 2,
+              py: 1.25,
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                การแจ้งเตือน
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {unreadNotificationCount > 0
+                  ? `มี ${unreadNotificationCount} รายการที่ยังไม่ได้อ่าน`
+                  : "คุณอ่านรายการล่าสุดครบแล้ว"}
+              </Typography>
+            </Box>
+            {unreadNotificationCount > 0 && (
+              <ButtonBase
+                onClick={markAllNotificationsRead}
+                sx={{
+                  color: "primary.main",
+                  borderRadius: 1,
+                  px: 1,
+                  py: 0.5,
+                }}
+              >
+                <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                  อ่านทั้งหมด
+                </Typography>
+              </ButtonBase>
+            )}
+          </Stack>
+          <Divider />
+          {headerNotificationItems.map((notification) => {
+            const unread = !notification.read;
+            const color = notificationColors[notification.category];
+            return (
+              <MenuItem
+                key={notification.id}
+                onClick={() =>
+                  handleOpenNotification(notification.id, notification.href)
+                }
+                sx={{
+                  py: 1.35,
+                  alignItems: "flex-start",
+                  whiteSpace: "normal",
+                  bgcolor: unread
+                    ? (theme) => alpha(theme.palette.primary.main, 0.045)
+                    : undefined,
+                }}
+              >
+                <ListItemIcon sx={{ mt: 0.25, color }}>
+                  <NotificationsNoneIcon fontSize="small" />
+                </ListItemIcon>
+                <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{ alignItems: "center" }}
+                  >
+                    <Typography
+                      variant="body2"
+                      sx={{ fontWeight: unread ? 700 : 600, flexGrow: 1 }}
+                    >
+                      {notification.title}
+                    </Typography>
+                    {unread && (
+                      <Box
+                        aria-label="ยังไม่ได้อ่าน"
+                        sx={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: "50%",
+                          bgcolor: "error.main",
+                          flexShrink: 0,
+                        }}
+                      />
+                    )}
+                  </Stack>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: "block", mt: 0.25 }}
+                  >
+                    {notification.message}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ display: "block", mt: 0.5, color }}
+                  >
+                    {notificationCategoryLabels[notification.category]}{" "}
+                    {notification.createdAt}
+                  </Typography>
+                </Box>
+              </MenuItem>
+            );
+          })}
+          <Divider />
+          <Box sx={{ p: 1.5 }}>
+            <AppButton
+              variant="soft"
+              color={ACCENT.violet}
+              fullWidth
+              endIcon={ArrowForwardRoundedIcon}
+              data-testid="header-notifications-view-all-button"
+              onClick={() => handleOpenNotification()}
+            >
+              ดูการแจ้งเตือนทั้งหมด
+            </AppButton>
+          </Box>
+        </Menu>
 
         <Divider
           orientation="vertical"
@@ -808,7 +813,12 @@ export default function Header() {
             onOpenProfile={handleOpenProfile}
             onOpenSecurity={() => handleOpenAccountPage("/profile#security")}
             onOpenNotificationSettings={() =>
-              handleOpenAccountPage("/settings/notification-settings")
+              handleOpenAccountPage("/profile/notifications")
+            }
+            onOpenDevTools={
+              canUseDevTools(appConfig.env, user?.userType?.code ?? user?.role)
+                ? () => handleOpenAccountPage("/settings/dev-tools")
+                : undefined
             }
             onLogout={() => void handleLogout()}
           />
