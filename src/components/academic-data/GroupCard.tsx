@@ -9,6 +9,8 @@ import { ACCENT } from '@/theme/accents';
 import { softCardHover } from '@/theme/surfaces';
 import { groupRoleColor, groupRolesConfig, type GroupRoleCode } from '@/config';
 import type { GroupDto } from '@/models';
+import EmptyState from '@/components/common/EmptyState';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 
 type GroupMember = GroupDto['members'][number];
 /** ข้อมูลที่อวาตาร์ใช้จริง — รองรับทั้งสมาชิกเต็มและแบบย่อ (member-previews) */
@@ -125,7 +127,7 @@ export default function GroupCard({ group, canManage = true, showCourse = false,
       <Divider />
       <Stack spacing={1.5} sx={{ px: 2.5, py: 2, flexGrow: 1 }}>
         {members.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">ยังไม่มีสมาชิก</Typography>
+          <EmptyState size="sm" icon={GroupsOutlinedIcon} title="ยังไม่มีสมาชิก" />
         ) : (
           <>
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>

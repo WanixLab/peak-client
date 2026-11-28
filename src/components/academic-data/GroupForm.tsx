@@ -4,30 +4,33 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 
 
 import * as React from 'react';
-import { Box, Card, CardContent, FormLabel, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, Divider, Stack, Typography } from '@mui/material';
+import SectionHeader from '@/components/common/SectionHeader';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Button from '@/components/common/Button';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
-import StudentMembersPicker, {
-  type MemberCandidate,
-  type StudentGroupMembership,
-} from '@/components/academic-data/StudentMembersPicker';
+import type { MemberCandidate, StudentGroupMembership } from '@/components/academic-data/StudentMembersPicker';
+import GroupMembersEditor from '@/components/academic-data/GroupMembersEditor';
+import type { SystemUserDto } from '@/models';
 import {
   groupFormSchema,
   type GroupFormValues,
 } from '@/components/validate/groupForm';
-import { labelSx, RHFText } from './formKit';
+import { RHFText } from './formKit';
+import FormActionBar from '@/components/common/FormActionBar';
 
 export type { GroupFormValues };
 
 /** Shared page form for creating and editing a team. */
 export default function GroupForm({
   subject,
+  users,
   students,
-  emptyStudentsText,
   initial,
   onClose,
   onSubmit,
@@ -36,14 +39,15 @@ export default function GroupForm({
   subject: { code: string; name: string } | null;
   /** ช่องเลือกรายวิชา (หน้าเพิ่มกลุ่ม) — แสดงแทนชื่อรายวิชา */
   courseField?: React.ReactNode;
-  /** ผู้ใช้ที่เลือกเป็นสมาชิกได้ (ทุกประเภทผู้ใช้) */
+  /** ผู้ใช้ที่ใช้งานอยู่ทั้งหมด (ตัวเลือกสมาชิก) */
+  users: SystemUserDto[];
+  /** ชื่อ/รหัสของทุกคนที่อาจเป็นสมาชิก รวมสมาชิกเดิมที่บัญชีถูกปิด */
   students: MemberCandidate[];
-  emptyStudentsText?: string;
   initial?: GroupFormValues;
   onClose: () => void;
   onSubmit: (input: GroupFormValues) => void;
 }) {
-  const { control, handleSubmit, setValue, formState } = useForm<GroupFormValues>({
+  const { control, handleSubmit, setValue, getValues, formState } = useForm<GroupFormValues>({
     resolver: zodResolver(groupFormSchema),
     defaultValues: initial ?? { name: '', memberships: [] },
     mode: 'onTouched',
@@ -62,8 +66,10 @@ export default function GroupForm({
     <Box component="form" id="group-editor-form" onSubmit={submit}>
       <Card sx={softCard}>
       <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
-      <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>ข้อมูลกลุ่ม</Typography>
-      {courseField ?? <Typography color="text.secondary" sx={{ mb: 3 }} data-testid="group-form-course-name">{subject?.code} — {subject?.name}</Typography>}
+      <SectionHeader icon={GroupsOutlinedIcon} title="ข้อมูลกลุ่ม" description="รายวิชาและชื่อของกลุ่ม" />
+      <Box sx={{ mt: 2.5 }}>
+        {courseField ?? <Typography color="text.secondary" sx={{ mb: 2 }} data-testid="group-form-course-name">{subject?.code} {subject?.name}</Typography>}
+      </Box>
       <Stack spacing={2} sx={{ mt: 1 }}>
         <RHFText
           control={control}
@@ -75,20 +81,21 @@ export default function GroupForm({
           errorMessage={errors.name?.message}
           helperText="ชื่อที่จะแสดงบนการ์ดกลุ่ม"
         />
+        <Divider sx={{ mx: { xs: -2.25, sm: -3 } }} />
         <Box>
-          <FormLabel sx={labelSx}>สมาชิกและบทบาทในกลุ่ม</FormLabel>
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ display: 'block', mb: 1.25 }}
-          >
-            เลือกผู้ใช้ (นักศึกษา อาจารย์ หรือบุคลากร) กำหนดบทบาท และระบุตำแหน่งหน้าที่ของแต่ละคน
-          </Typography>
-          <StudentMembersPicker
-            students={students}
+          <Box sx={{ mb: 2.5 }}>
+            <SectionHeader
+              icon={PeopleAltOutlinedIcon}
+              title="สมาชิกและบทบาทในกลุ่ม"
+              description="เลือกผู้ใช้เข้ากลุ่ม แล้วกำหนดบทบาทและตำแหน่ง 1 คนอยู่ได้หลายกลุ่ม"
+            />
+          </Box>
+          <GroupMembersEditor
+            users={users}
+            people={students}
             memberships={memberships}
+            getMemberships={() => getValues('memberships')}
             onChange={setMemberships}
-            emptyText={emptyStudentsText}
           />
           {errors.memberships?.message && (
             <Typography variant="caption" color="error" sx={{ display: 'block', mt: 1 }} data-testid="group-form-memberships-helper">
@@ -99,10 +106,12 @@ export default function GroupForm({
       </Stack>
       </CardContent>
       </Card>
-      <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'flex-end', mt: 3 }}>
+      <Box sx={{ mt: 3 }}>
+      <FormActionBar>
         <Button variant="solid" color={ACCENT.red} onClick={onClose} startIcon={CloseRoundedIcon} data-testid="group-form-cancel-button">ยกเลิก</Button>
         <Button type="submit" color={ACCENT.green} startIcon={SaveOutlinedIcon} data-testid="group-form-save-button">บันทึกกลุ่ม</Button>
-      </Stack>
+      </FormActionBar>
+      </Box>
     </Box>
   );
 }

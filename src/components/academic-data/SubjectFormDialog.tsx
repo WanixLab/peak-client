@@ -102,6 +102,8 @@ export default function SubjectFormDialog({
 
   return (
     <FormDialogShell
+      sectionTitle="ข้อมูลรายวิชา"
+      sectionDescription="รหัส ชื่อวิชา ภาควิชา และรูปแบบการประเมิน"
       open={open}
       isDirty={isDirty}
       onClose={onClose}
@@ -116,7 +118,7 @@ export default function SubjectFormDialog({
           <Button variant="solid" color={ACCENT.red} disabled={isSubmitting} onClick={close} startIcon={CloseRoundedIcon} data-testid="course-form-cancel-button">
             ยกเลิก
           </Button>
-          <Button variant="outlined" color={ACCENT.green} disabled={isSubmitting} onClick={saveDraft} startIcon={SaveOutlinedIcon} data-testid="course-form-save-draft-button">
+          <Button variant="solid" color={ACCENT.slate} disabled={isSubmitting} onClick={saveDraft} startIcon={SaveOutlinedIcon} data-testid="course-form-save-draft-button">
             บันทึกฉบับร่าง
           </Button>
           <Button variant="solid" color={ACCENT.green} loading={isSubmitting} onClick={submit} startIcon={SaveOutlinedIcon} data-testid="course-form-save-button">

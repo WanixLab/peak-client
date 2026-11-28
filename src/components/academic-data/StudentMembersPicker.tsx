@@ -24,6 +24,9 @@ import { softCard } from "@/theme/surfaces";
 import { userTypeColor } from "@/theme/userTypeColors";
 import { groupRoleIcon, groupRolesConfig } from "@/config";
 import type { SvgIconComponent } from "@mui/icons-material";
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 
 export type GroupMemberRole = "ADVISOR" | "LEADER" | "MEMBER";
 export interface StudentGroupMembership {
@@ -328,9 +331,11 @@ export default function StudentMembersPicker({
 
       <Stack spacing={0.75} sx={{ maxHeight: 420, overflowY: "auto", pr: 0.5 }}>
         {(students.length === 0 || rows.length === 0) && (
-          <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-            {students.length === 0 ? emptyText : "ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข"}
-          </Typography>
+          <EmptyState
+            size="sm"
+            icon={students.length === 0 ? PeopleOutlinedIcon : SearchOffRoundedIcon}
+            title={students.length === 0 ? emptyText : "ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข"}
+          />
         )}
         {rows.map((person) => {
           const member = selected.get(person.id);

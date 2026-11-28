@@ -1,5 +1,6 @@
 "use client";
 
+import { ToastMessage } from '@/components/common/AppToast';
 import { toBeYear } from "@/components/validate/studentForm";
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
 import UploadIcon from '@mui/icons-material/UploadFileOutlined';
@@ -8,7 +9,6 @@ import StudentImportDialog from '@/components/academic-data/StudentImportDialog'
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  Alert,
   Avatar,
   Box,
   Card,
@@ -56,6 +56,7 @@ import DataTable, { orderColumn } from "@/components/common/DataTable";
 import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import { CATEGORY_COLORS, CATEGORY_ICONS } from '@/config';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 const initials = (name: string) =>
   name
@@ -138,7 +139,7 @@ export default function StudentsPage() {
     )
       return;
     try {
-      await dispatch(deleteStudent(student.id)).unwrap();
+      await pageLoading.run(() => dispatch(deleteStudent(student.id)).unwrap(), PAGE_LOADING.remove);
       void reload();
     } catch (message) {
       await alert.error("ลบไม่สำเร็จ", String(message));
@@ -331,7 +332,7 @@ export default function StudentsPage() {
     firstPage();
   };
 
-  if (loadStatus === "idle" || (loadStatus === "loading" && students.length === 0)) return <PageSkeleton variant="list" />;
+  if (loadStatus === "idle" || (loadStatus === "loading" && students.length === 0)) return <PageSkeleton filter={{ fields: 2 }} variant="list" kpis={4} />;
 
   return (
     <>
@@ -431,7 +432,7 @@ export default function StudentsPage() {
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         {loadError && (
-          <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
+          <ToastMessage message={loadError} />
         )}
         <DataTable<StudentDto>
           testId="students-table"
@@ -450,6 +451,7 @@ export default function StudentsPage() {
           columnHeaderHeight={64}
           rowHeight={64}
           noRowsLabel={filtersActive ? "ไม่พบนักศึกษาที่ตรงกับเงื่อนไขการค้นหา" : "ยังไม่มีข้อมูลนักศึกษา"}
+          noRowsActions={canManage ? <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} data-testid="students-empty-add-button" onClick={openAdd}>เพิ่มนักศึกษา</Button> : undefined}
         />
       </Card>
 

@@ -55,6 +55,8 @@ export default function SemesterFormDialog({
 
   return (
     <FormDialogShell
+      sectionTitle="ข้อมูลภาคเรียน"
+      sectionDescription="ชื่อภาคเรียนและช่วงวันที่"
       open={open}
       isDirty={isDirty}
       onClose={onClose}

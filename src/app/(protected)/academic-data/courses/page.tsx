@@ -1,9 +1,9 @@
 "use client";
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  Alert,
   Avatar,
   Box,
   Card,
@@ -52,6 +52,7 @@ import DataTable, { orderColumn } from "@/components/common/DataTable";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import PageSkeleton from "@/components/common/PageSkeleton";
 import { STATUS_META, CATEGORY_COLORS, CATEGORY_ICONS } from '@/config';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 type Subject = CourseDto;
 const isDraft = (course: CourseDto) => course.status.code === DRAFT_STATUS_CODE;
@@ -134,7 +135,7 @@ export default function CoursesPage() {
     )
       return;
     try {
-      await dispatch(deleteCourse(subject.id)).unwrap();
+      await pageLoading.run(() => dispatch(deleteCourse(subject.id)).unwrap(), PAGE_LOADING.remove);
       void reload();
     } catch (message) {
       await alert.error("ลบไม่สำเร็จ", String(message));
@@ -245,7 +246,7 @@ export default function CoursesPage() {
           <Stack sx={{ height: "100%", justifyContent: "center", minWidth: 0, width: "100%" }}>
             <Tooltip title={params.row.description || ""}>
               <Typography variant="body2" color="text.secondary" noWrap data-testid="courses-row-description">
-                {params.row.description?.trim() || "—"}
+                {params.row.description?.trim() || "-"}
               </Typography>
             </Tooltip>
           </Stack>
@@ -350,7 +351,7 @@ export default function CoursesPage() {
     firstPage();
   };
 
-  if (loadStatus === "idle" || (loadStatus === "loading" && courses.length === 0)) return <PageSkeleton variant="list" />;
+  if (loadStatus === "idle" || (loadStatus === "loading" && courses.length === 0)) return <PageSkeleton filter={{ fields: 3 }} variant="list" kpis={4} />;
 
   return (
     <Stack spacing={3}>
@@ -461,7 +462,7 @@ export default function CoursesPage() {
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         {loadError && (
-          <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
+          <ToastMessage message={loadError} />
         )}
         <DataTable<Subject>
           testId="courses-table"
@@ -477,6 +478,7 @@ export default function CoursesPage() {
           sortModel={sortModel}
           onSortModelChange={(model) => { setSortModel(model); firstPage(); }}
           noRowsLabel={filtersActive ? "ไม่พบรายวิชาที่ตรงกับเงื่อนไขการค้นหา" : "ยังไม่มีข้อมูลรายวิชา"}
+          noRowsActions={canManage ? <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} data-testid="courses-empty-add-button" onClick={openAdd}>เพิ่มวิชา</Button> : undefined}
           columnHeaderHeight={64}
           rowHeight={64}
         />

@@ -1,5 +1,6 @@
 "use client";
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Box, Card, Grid, Stack, Typography } from "@mui/material";
@@ -38,6 +39,7 @@ import {
   selectGroupSubjectId,
   setGroupSubjectId,
 } from "@/redux/slices/groupSlice";
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
@@ -125,7 +127,7 @@ export default function GroupsPage() {
     );
     if (!ok) return;
     try {
-      await dispatch(deleteGroup({ id: group.id, courseId: group.course.id })).unwrap();
+      await pageLoading.run(() => dispatch(deleteGroup({ id: group.id, courseId: group.course.id })).unwrap(), PAGE_LOADING.remove);
     } catch (err) {
       await alert.error("ลบไม่สำเร็จ", typeof err === "string" ? err : String(err));
       return;
@@ -206,7 +208,7 @@ export default function GroupsPage() {
   }, [allCourses, canManage, openEdit, pagination.page, pagination.pageSize, requestDelete]);
 
   if (status === "idle" || (status === "loading" && groups.length === 0)) {
-    return <PageSkeleton variant="list" />;
+    return <PageSkeleton filter={{ fields: 1 }} variant="list" kpis={4} />;
   }
 
   return (
@@ -283,8 +285,8 @@ export default function GroupsPage() {
         onReset={() => { setSearch(""); changeSubject(ALL_COURSES); }}
       />
 
-      {coursesError && <Alert severity="error">{coursesError}</Alert>}
-      {error && <Alert severity="error">{error}</Alert>}
+      {coursesError && <ToastMessage message={coursesError} />}
+      {error && <ToastMessage message={error} />}
       {coursesStatus === "succeeded" && courses.length === 0 && (
         <Alert severity="info" data-testid="groups-no-course-message">ยังไม่มีรายวิชาที่ประเมินแบบกลุ่ม — ตั้งรูปแบบการประเมินของรายวิชาเป็น “เป็นกลุ่ม” หรือ “ได้ทั้งสองแบบ” ก่อน</Alert>
       )}
@@ -304,6 +306,7 @@ export default function GroupsPage() {
           columnHeaderHeight={64}
           onRowClick={({ row }) => openView(row)}
           noRowsLabel={search ? "ไม่พบกลุ่มที่ค้นหา" : allCourses ? "ยังไม่มีกลุ่มในรายวิชาใด" : "ยังไม่มีกลุ่มในวิชานี้"}
+          noRowsActions={canManage ? <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} data-testid="groups-empty-add-button" onClick={openAdd}>เพิ่มกลุ่มใหม่</Button> : undefined}
         />
       </Card>
     </Stack>

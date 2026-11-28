@@ -142,6 +142,8 @@ export default function StudentFormDialog({
 
   return (
     <FormDialogShell
+      sectionTitle="ข้อมูลนักศึกษา"
+      sectionDescription="บัญชีผู้ใช้ รหัสนักศึกษา สาขา และปีที่เข้าศึกษา"
       open={open}
       isDirty={isDirty}
       onClose={onClose}

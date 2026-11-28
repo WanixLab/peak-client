@@ -42,7 +42,7 @@ function InfoList({ items }: { items: [string, React.ReactNode][] }) {
       {items.map(([label, value]) => (
         <Grid key={label} size={{ xs: 12, sm: 6 }}>
           <Typography variant="caption" color="text.secondary">{label}</Typography>
-          <Typography variant="body2" component="div" sx={{ overflowWrap: 'anywhere' }}>{value || '—'}</Typography>
+          <Typography variant="body2" component="div" sx={{ overflowWrap: 'anywhere' }}>{value || '-'}</Typography>
         </Grid>
       ))}
     </Grid>
@@ -90,7 +90,7 @@ export default function StudentDetailPage() {
 
   const back = () => router.push(LIST_PATH);
 
-  if (!loaded) return <PageSkeleton variant="detail" />;
+  if (!loaded) return <PageSkeleton variant="detail" aside="left" />;
   if (loadError || !student) {
     return <Stack spacing={2}><Alert severity="warning" data-testid="student-detail-not-found-message">{loadError ?? 'ไม่พบนักศึกษา'}</Alert><Button onClick={back} data-testid="student-detail-back-button">กลับหน้ารายการ</Button></Stack>;
   }
@@ -138,7 +138,7 @@ export default function StudentDetailPage() {
           ['รหัสนักศึกษา', student.student_code],
           ['คณะ', department?.faculty.name],
           ['ภาควิชา / สาขา', `${student.department.name} (${student.department.code})`],
-        ] as const).map(([label, value]) => <Box key={label}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{value || '—'}</Typography></Box>)}</Stack>
+        ] as const).map(([label, value]) => <Box key={label}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{value || '-'}</Typography></Box>)}</Stack>
       </Card></Grid>
       <Grid size={{ xs: 12, lg: 8 }} sx={{ display: 'flex' }}>
         <Card sx={(theme) => ({ ...softCard(theme), p: 3, flex: 1 })}>

@@ -21,6 +21,8 @@ import * as groupService from '@/services/groupService';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { RoleSummary, roleCountsOf } from './GroupCard';
+import EmptyState from '@/components/common/EmptyState';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 
 const LIST_PATH = '/academic-data/groups';
 const ROLE_ORDER: GroupRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
@@ -62,7 +64,7 @@ export default function GroupDetailPage() {
 
   const back = () => router.push(LIST_PATH);
 
-  if (!loaded) return <PageSkeleton variant="detail" />;
+  if (!loaded) return <PageSkeleton variant="detail" aside="left" />;
   if (loadError || !group) {
     return <Stack spacing={2}><Alert severity="warning" data-testid="group-detail-not-found-message">{loadError ?? 'ไม่พบกลุ่ม'}</Alert><Button onClick={back} data-testid="group-detail-back-button">กลับหน้ารายการ</Button></Stack>;
   }
@@ -99,7 +101,7 @@ export default function GroupDetailPage() {
           ['เพิ่มเมื่อ', formatDateTime(group.created_at)],
           ['แก้ไขล่าสุดโดย', group.updated_by],
           ['แก้ไขล่าสุดเมื่อ', formatDateTime(group.updated_at)],
-        ] as const).map(([label, value]) => <Box key={label}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{value || '—'}</Typography></Box>)}</Stack>
+        ] as const).map(([label, value]) => <Box key={label}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{value || '-'}</Typography></Box>)}</Stack>
       </Card></Grid>
       <Grid size={{ xs: 12, lg: 8 }}><Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
@@ -107,7 +109,7 @@ export default function GroupDetailPage() {
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>สมาชิกในกลุ่ม</Typography>
           <Chip size="sm" label={`${members.length} คน`} color={ACCENT.violet} />
         </Stack>
-        {members.length === 0 ? <Alert severity="info">ยังไม่มีสมาชิก</Alert> : <>
+        {members.length === 0 ? <EmptyState size="sm" icon={GroupsOutlinedIcon} title="ยังไม่มีสมาชิก" /> : <>
           <Box sx={{ mb: 2 }}><RoleSummary counts={roleCountsOf(members)} /></Box>
           <Stack divider={<Divider flexItem />}>
             {members.map((m) => {

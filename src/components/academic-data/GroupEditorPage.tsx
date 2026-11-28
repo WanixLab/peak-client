@@ -27,6 +27,7 @@ import {
   selectGroupSubjectId,
   setGroupSubjectId,
 } from '@/redux/slices/groupSlice';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 const ROLE_CODES: GroupMemberRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
 const toRoleCode = (code: string): GroupMemberRoleCode =>
@@ -123,8 +124,8 @@ export default function GroupEditorPage() {
       position: member.position.trim(),
     }));
     try {
-      if (group) await groupService.update(group.id, { course_id: subject.id, name: input.name, members });
-      else await groupService.create({ course_id: subject.id, name: input.name, members });
+      if (group) await pageLoading.run(() => groupService.update(group.id, { course_id: subject.id, name: input.name, members }), PAGE_LOADING.save);
+      else await pageLoading.run(() => groupService.create({ course_id: subject.id, name: input.name, members }), PAGE_LOADING.create);
     } catch (err) {
       await alert.error('บันทึกไม่สำเร็จ', toThaiSaveError(err instanceof Error ? err.message : String(err)));
       return;
@@ -155,7 +156,7 @@ export default function GroupEditorPage() {
         closeText="ปิด"
         renderInput={(inputParams) => <TextField {...withInputTestId(inputParams, 'group-form-course-input')} placeholder="ค้นหาด้วยรหัสวิชาหรือชื่อรายวิชา" />}
       />
-      <FormHelperText sx={helperSx}>เลือกสมาชิกได้จากผู้ใช้ทุกคนในระบบ — 1 คนอยู่ได้หลายกลุ่ม</FormHelperText>
+      <FormHelperText sx={helperSx}>รายวิชาที่กลุ่มนี้สังกัด ค้นหาด้วยรหัสหรือชื่อวิชา</FormHelperText>
     </FormControl>
   );
   return (
@@ -171,8 +172,8 @@ export default function GroupEditorPage() {
         <GroupForm key={group?.id ?? subject?.id ?? 'new'}
           subject={subject ? { code: subject.course_code, name: subject.name } : null}
           courseField={coursePicker}
+          users={users}
           students={candidates}
-          emptyStudentsText="ยังไม่มีผู้ใช้ในระบบ"
           onClose={leave} onSubmit={save}
           initial={group ? {
             name: group.name,

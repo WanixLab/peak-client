@@ -93,7 +93,7 @@ export const flattenOrg = (units: OrgUnit[] = ORGANIZATION): OrgUnit[] =>
 
 export const DEPARTMENTS = flattenOrg().filter((u) => u.kind === 'department');
 
-export const departmentName = (id: string) => flattenOrg().find((u) => u.id === id)?.name ?? '—';
+export const departmentName = (id: string) => flattenOrg().find((u) => u.id === id)?.name ?? '-';
 
 export const facultyOfDepartment = (departmentId: string) =>
   ORGANIZATION.find((f) => f.children?.some((d) => d.id === departmentId));
@@ -253,7 +253,7 @@ const PEER_STUDENTS: Student[] = [
 export const STUDENTS: Student[] = [...T5_STUDENTS, ...T3_STUDENTS, ...T7_STUDENTS, ...PEER_STUDENTS];
 
 export const studentById = (id: string) => STUDENTS.find((s) => s.id === id);
-export const studentName = (id: string) => studentById(id)?.name ?? '—';
+export const studentName = (id: string) => studentById(id)?.name ?? '-';
 
 // --- Group (กลุ่ม/ทีม รายวิชา) ------------------------------------------------
 

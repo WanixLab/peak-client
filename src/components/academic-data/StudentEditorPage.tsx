@@ -16,6 +16,7 @@ import { createStudent, createStudentWithAccount, updateStudent } from '@/redux/
 import { toCeYear } from '@/components/validate/studentForm';
 import StudentFormDialog, { type StudentInput } from './StudentFormDialog';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 const LIST_PATH = '/academic-data/students';
 /** ย้อนหลังกี่ปีในตัวเลือกปีที่เข้าศึกษา */
@@ -116,17 +117,17 @@ export default function StudentEditorPage({ mode }: { mode: 'add' | 'edit' }) {
       admission_year: Number(input.enrollYear),
     };
     try {
-      if (student) await dispatch(updateStudent({ id: student.id, input: payload })).unwrap();
+      if (student) await pageLoading.run(() => dispatch(updateStudent({ id: student.id, input: payload })).unwrap(), PAGE_LOADING.save);
       else if (input.accountMode === 'new') {
         // ชื่อบัญชี/ประเภท/สถานะ/รูปโปรไฟล์ไม่ส่ง — backend ใช้ค่าเริ่มต้น (ชื่อนักศึกษา, STUDENT, ACTIVE, ไม่มีรูป)
         // และบังคับเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบเสมอ
-        await dispatch(createStudentWithAccount({
+        await pageLoading.run(() => dispatch(createStudentWithAccount({
           ...payload,
           username: input.username,
           email: input.email,
           password: input.password,
-        })).unwrap();
-      } else await dispatch(createStudent({ ...payload, user_id: input.userId })).unwrap();
+        })).unwrap(), PAGE_LOADING.create);
+      } else await pageLoading.run(() => dispatch(createStudent({ ...payload, user_id: input.userId })).unwrap(), PAGE_LOADING.create);
     } catch (message) {
       await alert.error('บันทึกไม่สำเร็จ', toThaiSaveError(String(message)));
       return;

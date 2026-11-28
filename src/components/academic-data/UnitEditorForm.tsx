@@ -20,6 +20,10 @@ import { softCard } from '@/theme/surfaces';
 import type { DepartmentDto, FacultyDto } from '@/models';
 import { buildUnitFormSchema, type UnitDraft } from '@/components/validate/orgUnitForm';
 import { FormTestIdProvider, RHFSelect, RHFText } from './formKit';
+import FormActionBar from '@/components/common/FormActionBar';
+import SectionHeader from '@/components/common/SectionHeader';
+import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
+import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 
 export type { UnitDraft };
 
@@ -64,10 +68,9 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
             <Box component="fieldset" disabled={isSubmitting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
               <Stack spacing={3}>
                 <Box>
-                  <Typography id="unit-kind-label" variant="subtitle1" sx={{ fontWeight: 700 }}>01 ประเภทหน่วยงาน</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-                    {mode === 'add' ? 'เลือกตำแหน่งของหน่วยงานในโครงสร้าง' : 'ประเภทหน่วยงานและคณะต้นสังกัดที่เลือก'}
-                  </Typography>
+                  <Box id="unit-kind-label" sx={{ mb: 2 }}>
+                    <SectionHeader icon={CategoryOutlinedIcon} title="ประเภทหน่วยงาน" description={mode === 'add' ? 'เลือกตำแหน่งของหน่วยงานในโครงสร้าง' : 'ประเภทหน่วยงานและคณะต้นสังกัดที่เลือก'} />
+                  </Box>
                   {mode === 'add' ? <>
                     <RadioGroup aria-labelledby="unit-kind-label" value={kind} onChange={(_event, value) => {
                       setValue('kind', value as UnitDraft['kind'], { shouldDirty: true });
@@ -88,7 +91,7 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
                 </Box>
                 <Divider />
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>02 ข้อมูลหน่วยงาน</Typography>
+                  <Box sx={{ mb: 2 }}><SectionHeader icon={BadgeOutlinedIcon} title="ข้อมูลหน่วยงาน" description="รหัส ชื่อ และสังกัดของหน่วยงาน" /></Box>
                   <Stack spacing={1.5}>
                     {isDepartment && <RHFSelect control={control} name="parentId" label="คณะต้นสังกัด" required options={faculties.map((faculty) => ({ value: faculty.id, label: `${faculty.code} ${faculty.name}` }))} errorMessage={errors.parentId?.message} helperText="หน่วยงานนี้จะปรากฏภายใต้คณะที่เลือก" onValueChange={revalidate} />}
                     <RHFText control={control} name="code" label={isDepartment ? 'รหัสภาควิชา / สาขา' : 'รหัสคณะ'} required placeholder={isDepartment ? 'เช่น CPE' : 'เช่น ENG'} errorMessage={errors.code?.message} helperText={isDepartment ? 'ห้ามซ้ำกับภาควิชาอื่นในคณะเดียวกัน' : 'ห้ามซ้ำกับคณะอื่น'} />
@@ -99,10 +102,10 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
             </Box>
           </Card>
 
-      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+      <FormActionBar>
         <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={isSubmitting} onClick={leave} data-testid="organization-form-cancel-button">ยกเลิก</Button>
         <Button type="submit" variant="solid" color={ACCENT.green} startIcon={SaveIcon} loading={isSubmitting} data-testid="organization-form-save-button">บันทึก</Button>
-      </Stack>
+      </FormActionBar>
     </Stack>
     </FormTestIdProvider>
   );

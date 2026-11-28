@@ -28,6 +28,8 @@ import { alpha, type Breakpoint } from '@mui/material/styles';
 import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
+import FormActionBar from '@/components/common/FormActionBar';
+import SectionHeader from '@/components/common/SectionHeader';
 
 // --- Shared field styles -----------------------------------------------------
 
@@ -257,6 +259,8 @@ export function FormDialogShell({
   children,
   actions,
   testId,
+  sectionTitle,
+  sectionDescription,
 }: {
   open: boolean;
   isDirty: boolean;
@@ -268,6 +272,10 @@ export function FormDialogShell({
   maxWidth?: Breakpoint;
   children: React.ReactNode;
   actions: (close: () => void) => React.ReactNode;
+  /** หัวข้อโซนของฟอร์มในโหมดหน้า เช่น "ข้อมูลรายวิชา" */
+  sectionTitle?: string;
+  /** คำอธิบายใต้หัวข้อโซน */
+  sectionDescription?: string;
   /**
    * Test-id prefix of this form (e.g. `course-form`). Fields inside name
    * themselves from it; the shell adds `<prefix>-back-button` (page mode)
@@ -284,8 +292,13 @@ export function FormDialogShell({
     <FormTestIdProvider value={testId}>
       <Stack spacing={3} data-testid={testId}>
         <PageHeader testId={testId} eyebrow="ข้อมูลวิชาการ" icon={Icon} gradientTo={ACCENT.violet} title={String(title)} description={typeof subtitle === 'string' ? subtitle : undefined} actions={<HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" onClick={close} testId={testId ? `${testId}-back-button` : undefined} /></HeaderActionGroup>} />
-        <Card sx={{ p: { xs: 2, sm: 3 } }}>{children}</Card>
-        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>{actions(close)}</Stack>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mb: 2.5 }}>
+            <SectionHeader icon={Icon} color={iconColor} title={sectionTitle ?? 'รายละเอียด'} description={sectionDescription ?? 'กรอกข้อมูลให้ครบถ้วน ช่องที่มี * ต้องกรอก'} />
+          </Box>
+          {children}
+        </Card>
+        <FormActionBar>{actions(close)}</FormActionBar>
       </Stack>
     </FormTestIdProvider>
   );

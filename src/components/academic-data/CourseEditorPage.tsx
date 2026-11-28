@@ -15,6 +15,7 @@ import { useAppDispatch } from '@/redux/hooks';
 import { createCourse, updateCourse } from '@/redux/slices/courseSlice';
 import SubjectFormDialog, { type SubjectInput } from './SubjectFormDialog';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 const LIST_PATH = '/academic-data/courses';
 
@@ -101,8 +102,8 @@ export default function CourseEditorPage({ mode }: { mode: 'add' | 'edit' }) {
       status_code: input.status === 'draft' ? DRAFT_STATUS_CODE : ACTIVE_STATUS_CODE,
     };
     try {
-      if (course) await dispatch(updateCourse({ id: course.id, input: payload })).unwrap();
-      else await dispatch(createCourse(payload)).unwrap();
+      if (course) await pageLoading.run(() => dispatch(updateCourse({ id: course.id, input: payload })).unwrap(), PAGE_LOADING.save);
+      else await pageLoading.run(() => dispatch(createCourse(payload)).unwrap(), PAGE_LOADING.create);
     } catch (message) {
       await alert.error('บันทึกไม่สำเร็จ', toThaiSaveError(String(message)));
       return;

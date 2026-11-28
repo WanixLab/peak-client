@@ -48,6 +48,8 @@ export default function YearFormDialog({
 
   return (
     <FormDialogShell
+      sectionTitle="ข้อมูลปีการศึกษา"
+      sectionDescription="ปีการศึกษา (พ.ศ.) ที่ภาคเรียนจะสังกัด"
       open={open}
       isDirty={isDirty}
       onClose={onClose}
