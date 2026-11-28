@@ -1,10 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { Accordion, AccordionDetails, AccordionSummary, Stack, Typography } from '@mui/material';
+import { Accordion, AccordionDetails, AccordionSummary, Stack } from '@mui/material';
 import type { SvgIconComponent } from '@mui/icons-material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { softCard } from '@/theme/surfaces';
+import SectionHeader from '@/components/common/SectionHeader';
 
 /**
  * Collapsible section shell — a MUI Accordion styled to match the app's soft
@@ -46,22 +47,12 @@ export default function SectionAccordion({
       <AccordionSummary
         expandIcon={<ExpandMoreIcon />}
         data-testid={testId ? `${testId}-toggle` : undefined}
-        sx={{ '& .MuiAccordionSummary-content': { alignItems: 'center' }, px: 2, minHeight: 56 }}
+        sx={{ '& .MuiAccordionSummary-content': { alignItems: 'center' }, px: { xs: 2, sm: 3 }, minHeight: 56, py: 1 }}
       >
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-          <Icon fontSize="small" sx={{ color: 'primary.main' }} />
-          <Typography variant="subtitle1">
-            {title}
-          </Typography>
-        </Stack>
+        <SectionHeader icon={Icon} title={title} description={hint} />
       </AccordionSummary>
-      <AccordionDetails sx={{ px: 2, pt: 0, pb: 2.5 }}>
+      <AccordionDetails sx={{ px: { xs: 2, sm: 3 }, pt: 0, pb: { xs: 2, sm: 3 } }}>
         <Stack spacing={2}>
-          {hint && (
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-              {hint}
-            </Typography>
-          )}
           {children}
         </Stack>
       </AccordionDetails>

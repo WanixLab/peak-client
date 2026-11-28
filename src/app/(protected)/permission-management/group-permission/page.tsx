@@ -51,6 +51,7 @@ import {
 import type { GroupPermissionListItemDto } from '@/models';
 import * as groupPermissionService from '@/services/groupPermissionService';
 import { STATUS_META, statusColor } from '@/config';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 
 const STATUS_ICONS: Record<string, SvgIconComponent> = {
@@ -191,7 +192,7 @@ export default function GroupPermissionPage() {
     );
     if (!ok) return;
     try {
-      await dispatch(deleteGroupPermission(g.id)).unwrap();
+      await pageLoading.run(() => dispatch(deleteGroupPermission(g.id)).unwrap(), PAGE_LOADING.remove);
       reload();
       await alert.success('ลบแล้ว', `ลบกลุ่ม “${g.name}” เรียบร้อย`);
     } catch (err) {
@@ -216,7 +217,7 @@ export default function GroupPermissionPage() {
         renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center' }}>
             <Typography variant="body2" color="text.secondary" noWrap>
-              {params.row.description || '—'}
+              {params.row.description || '-'}
             </Typography>
           </Stack>
         ),
@@ -340,7 +341,7 @@ export default function GroupPermissionPage() {
     return base;
   }, [canManage, goEdit, pagination.page, pagination.pageSize, requestDelete]);
 
-  if (status === 'idle' || (status === 'loading' && groups.length === 0)) return <PageSkeleton variant="list" />;
+  if (status === 'idle' || (status === 'loading' && groups.length === 0)) return <PageSkeleton filter={{ fields: 1 }} variant="list" />;
 
   return (
     <>
@@ -393,6 +394,7 @@ export default function GroupPermissionPage() {
           onPaginationModelChange={setPagination}
           columnHeaderHeight={64}
           noRowsLabel="ไม่พบกลุ่มสิทธิ์"
+          noRowsActions={canManage ? <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} data-testid="group-permissions-empty-add-button" onClick={goAdd}>เพิ่มกลุ่มสิทธิ์</Button> : undefined}
           testId="group-permissions-table"
         />
       </Card>

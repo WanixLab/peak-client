@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Box, Checkbox, Stack, Typography } from '@mui/material';
+import { Box, Checkbox, LinearProgress, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
@@ -22,7 +22,11 @@ import type { SvgIconComponent } from '@mui/icons-material';
 import type { GroupMenuNodeDto } from '@/models';
 
 /** Fixed width of each access-checkbox column, so headers and rows line up. */
-const COL_W = 120;
+const COL_W = 136;
+
+/** Accent and icon per access column — view reads blue, manage reads green. */
+const COL_COLOR = { view: ACCENT.blue, manage: ACCENT.green } as const;
+const COL_ICON = { view: VisibilityIcon, manage: EditIcon } as const;
 
 /** Page ids a node governs: its own id when it's a leaf, else its leaves'. */
 const leafIdsOf = (node: GroupMenuNodeDto): string[] => leafNodesOf(node).map((n) => n.id);
@@ -87,35 +91,56 @@ function MenuRailItem({
   return (
     <Stack
       direction="row"
-      spacing={1}
+      spacing={1.25}
       data-testid="group-menu-access-rail-item"
       onClick={onSelect}
       sx={(theme) => ({
         alignItems: 'center',
-        px: 1.5,
-        py: 1.25,
+        px: 1,
+        py: 0.875,
         borderRadius: 1.5,
         cursor: 'pointer',
-        transition: 'background-color .15s ease, color .15s ease',
+        border: '1px solid',
+        transition: 'background-color .15s ease, border-color .15s ease, box-shadow .15s ease',
         ...(active
-          ? { bgcolor: 'primary.main', color: 'primary.contrastText' }
+          ? {
+              bgcolor: 'primary.main',
+              borderColor: 'primary.main',
+              color: 'primary.contrastText',
+              boxShadow: `0 6px 16px -6px ${alpha(theme.palette.primary.main, 0.55)}`,
+            }
           : {
               bgcolor: 'background.paper',
               color: 'text.primary',
-              border: '1px solid',
               borderColor: 'divider',
-              '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.06), borderColor: 'primary.main' },
+              '&:hover': {
+                bgcolor: alpha(theme.palette.primary.main, 0.04),
+                borderColor: alpha(theme.palette.primary.main, 0.4),
+              },
             }),
       })}
     >
-      <Icon
-        fontSize="small"
-        sx={{ flexShrink: 0, color: active ? 'inherit' : 'text.secondary' }}
-      />
+      <Box
+        sx={(theme) => ({
+          width: 32,
+          height: 32,
+          borderRadius: 1.25,
+          flexShrink: 0,
+          display: 'grid',
+          placeItems: 'center',
+          transition: 'background-color .15s ease',
+          bgcolor: active
+            ? alpha(theme.palette.common.white, 0.18)
+            : alpha(theme.palette.primary.main, 0.08),
+          color: active ? 'inherit' : 'primary.main',
+        })}
+      >
+        <Icon sx={{ fontSize: 18 }} />
+      </Box>
       <Typography variant="body2" sx={{ flexGrow: 1, minWidth: 0, fontWeight: active ? 700 : 500 }} noWrap>
         {node.name}
       </Typography>
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0, pr: 0.5 }}>
         {empty ? (
           <Box
             sx={(theme) => ({
@@ -129,10 +154,10 @@ function MenuRailItem({
         ) : (
           <>
             {viewOnly > 0 && (
-              <StatusChip icon={VisibilityIcon} count={viewOnly} color={ACCENT.blue} active={active} />
+              <StatusChip icon={VisibilityIcon} count={viewOnly} color={COL_COLOR.view} active={active} />
             )}
             {manage > 0 && (
-              <StatusChip icon={EditIcon} count={manage} color={ACCENT.green} active={active} />
+              <StatusChip icon={EditIcon} count={manage} color={COL_COLOR.manage} active={active} />
             )}
           </>
         )}
@@ -145,21 +170,30 @@ function MenuRailItem({
 // Detail pane — pages of the selected menu with access checkboxes.
 // ---------------------------------------------------------------------------
 
-/** A checkbox sized to one aligned column. */
+/** A checkbox sized to one aligned column, tinted with its column's accent. */
 function ColCheckbox({
   checked,
   indeterminate,
   onToggle,
   testId,
+  color,
 }: {
   checked: boolean;
   indeterminate?: boolean;
   onToggle: () => void;
   testId?: string;
+  color: string;
 }) {
   return (
     <Box sx={{ width: COL_W, display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
-      <Checkbox size="small" checked={checked} indeterminate={indeterminate} onChange={onToggle} slotProps={{ input: { 'data-testid': testId } as React.InputHTMLAttributes<HTMLInputElement> }} />
+      <Checkbox
+        size="small"
+        checked={checked}
+        indeterminate={indeterminate}
+        onChange={onToggle}
+        sx={{ '&.Mui-checked, &.MuiCheckbox-indeterminate': { color } }}
+        slotProps={{ input: { 'data-testid': testId } as React.InputHTMLAttributes<HTMLInputElement> }}
+      />
     </Box>
   );
 }
@@ -181,24 +215,44 @@ function AccessRow({
       data-testid="group-menu-access-row"
       sx={{
         alignItems: 'center',
-        px: 2,
-        py: 1,
+        px: 2.5,
+        py: 0.75,
         borderBottom: last ? 'none' : '1px solid',
         borderColor: 'divider',
         transition: 'background-color .12s ease',
         '&:hover': { bgcolor: 'action.hover' },
       }}
     >
-      <Typography variant="body2" sx={{ flexGrow: 1, minWidth: 0 }} noWrap>
+      {/* Level dot — hollow when no access, filled with the level's accent. */}
+      <Box
+        sx={{
+          width: 8,
+          height: 8,
+          borderRadius: '50%',
+          flexShrink: 0,
+          mr: 1.25,
+          transition: 'background-color .15s ease',
+          ...(level === 'none'
+            ? { border: '1.5px solid', borderColor: 'divider' }
+            : { bgcolor: COL_COLOR[level] }),
+        }}
+      />
+      <Typography
+        variant="body2"
+        sx={{ flexGrow: 1, minWidth: 0, color: level === 'none' ? 'text.secondary' : 'text.primary' }}
+        noWrap
+      >
         {title}
       </Typography>
       <ColCheckbox
         checked={level !== 'none'}
+        color={COL_COLOR.view}
         testId="group-menu-access-view-checkbox"
         onToggle={() => onChange(level === 'none' ? 'view' : 'none')}
       />
       <ColCheckbox
         checked={level === 'manage'}
+        color={COL_COLOR.manage}
         testId="group-menu-access-manage-checkbox"
         onToggle={() => onChange(level === 'manage' ? 'view' : 'manage')}
       />
@@ -208,14 +262,14 @@ function AccessRow({
 
 function MenuDetail({
   node,
+  icon: Icon,
   levelOf,
   onChange,
-  grantedTotal,
 }: {
   node: GroupMenuNodeDto;
+  icon: SvgIconComponent;
   levelOf: (id: string) => PermLevel;
   onChange: (id: string, level: PermLevel) => void;
-  grantedTotal: number;
 }) {
   // A top-level menu that is itself a page has no submenu rows — it gets a
   // single "เข้าถึงหน้านี้" row instead, and no master checkboxes.
@@ -228,26 +282,45 @@ function MenuDetail({
   const someManage = childIds.some((id) => levelOf(id) === 'manage');
   const setMany = (next: PermLevel) => childIds.forEach((id) => onChange(id, next));
   const subCount = childIds.length;
+  // Pages this menu governs (itself when it's a page) and how many are granted.
+  const ownIds = isPage ? [node.id] : childIds;
+  const ownGranted = ownIds.filter((id) => levelOf(id) !== 'none').length;
 
   return (
     <Box>
-      {/* Purple header bar */}
+      {/* Header — tinted band with the menu's icon tile */}
       <Stack
         direction="row"
-        sx={{
+        spacing={1.5}
+        sx={(theme) => ({
           alignItems: 'center',
-          gap: 1,
-          px: 2,
-          py: 1.5,
-          bgcolor: 'primary.main',
-          color: 'primary.contrastText',
-        }}
+          px: 2.5,
+          py: 2,
+          bgcolor: alpha(theme.palette.primary.main, 0.05),
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+        })}
       >
+        <Box
+          sx={(theme) => ({
+            width: 40,
+            height: 40,
+            borderRadius: 1.5,
+            flexShrink: 0,
+            display: 'grid',
+            placeItems: 'center',
+            bgcolor: 'primary.main',
+            color: 'primary.contrastText',
+            boxShadow: `0 6px 14px -6px ${alpha(theme.palette.primary.main, 0.6)}`,
+          })}
+        >
+          <Icon sx={{ fontSize: 22 }} />
+        </Box>
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 700 }} noWrap>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.3 }} noWrap>
             {node.name}
           </Typography>
-          <Typography variant="caption" sx={{ opacity: 0.85 }}>
+          <Typography variant="caption" color="text.secondary">
             {subCount > 0 ? `${subCount} เมนูย่อย` : 'หน้าเดี่ยว'}
           </Typography>
         </Box>
@@ -256,49 +329,57 @@ function MenuDetail({
             px: 1.25,
             py: 0.4,
             borderRadius: 999,
-            fontSize: 13,
+            fontSize: 12,
             fontWeight: 700,
             whiteSpace: 'nowrap',
-            bgcolor: alpha(theme.palette.common.white, 0.2),
+            fontVariantNumeric: 'tabular-nums',
+            color: ownGranted > 0 ? 'primary.main' : 'text.secondary',
+            bgcolor:
+              ownGranted > 0
+                ? alpha(theme.palette.primary.main, 0.1)
+                : alpha(theme.palette.text.primary, 0.05),
           })}
         >
-          {grantedTotal} เมนูที่กำหนดสิทธิ์
+          กำหนดแล้ว {ownGranted}/{ownIds.length}
         </Box>
       </Stack>
 
       {/* Column header row with master checkboxes */}
       <Stack
         direction="row"
-        sx={{ alignItems: 'center', px: 2, py: 1, borderBottom: '1px solid', borderColor: 'divider' }}
+        sx={{ alignItems: 'center', px: 2.5, py: 1, borderBottom: '1px solid', borderColor: 'divider' }}
       >
         <Typography
           variant="caption"
           sx={{ flexGrow: 1, fontWeight: 700, letterSpacing: '0.04em', color: 'text.secondary' }}
         >
-          เมนูย่อย
+          {isPage ? 'สิทธิ์' : 'เมนูย่อย'}
         </Typography>
-        {(['view', 'manage'] as const).map((k) => (
-          <Box key={k} sx={{ width: COL_W, textAlign: 'center', flexShrink: 0 }}>
-            <Typography
-              variant="caption"
-              sx={{ display: 'block', color: 'text.secondary', fontWeight: 700 }}
-            >
-              {PERM_META[k].label}
-            </Typography>
-            {!isPage && (
-              <Checkbox
-                size="small"
-                sx={{ p: 0.25 }}
-                checked={k === 'view' ? allView : allManage}
-                indeterminate={k === 'view' ? !allView && someView : !allManage && someManage}
-                slotProps={{ input: { 'data-testid': `group-menu-access-all-${k}-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }}
-                onChange={() =>
-                  k === 'view' ? setMany(allView ? 'none' : 'view') : setMany(allManage ? 'view' : 'manage')
-                }
-              />
-            )}
-          </Box>
-        ))}
+        {(['view', 'manage'] as const).map((k) => {
+          const ColIcon = COL_ICON[k];
+          return (
+            <Stack key={k} sx={{ width: COL_W, alignItems: 'center', flexShrink: 0 }}>
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: COL_COLOR[k] }}>
+                <ColIcon sx={{ fontSize: 14 }} />
+                <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                  {PERM_META[k].label}
+                </Typography>
+              </Stack>
+              {!isPage && (
+                <Checkbox
+                  size="small"
+                  sx={{ p: 0.25, '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: COL_COLOR[k] } }}
+                  checked={k === 'view' ? allView : allManage}
+                  indeterminate={k === 'view' ? !allView && someView : !allManage && someManage}
+                  slotProps={{ input: { 'data-testid': `group-menu-access-all-${k}-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }}
+                  onChange={() =>
+                    k === 'view' ? setMany(allView ? 'none' : 'view') : setMany(allManage ? 'view' : 'manage')
+                  }
+                />
+              )}
+            </Stack>
+          );
+        })}
       </Stack>
 
       {/* Rows */}
@@ -352,10 +433,11 @@ export default function MenuAccessSection({
     [catalog],
   );
 
-  // Total granted pages across every menu — shown in the detail header badge.
+  // Total granted pages across every menu — shown in the summary progress.
   const grantedTotal = allLeafIds.filter((id) => levelOf(id) !== 'none').length;
   const allView = allLeafIds.length > 0 && grantedTotal === allLeafIds.length;
   const allManage = allLeafIds.length > 0 && allLeafIds.every((id) => levelOf(id) === 'manage');
+  const grantedPct = allLeafIds.length > 0 ? (grantedTotal / allLeafIds.length) * 100 : 0;
 
   /** Apply one level to every page across all menus. */
   const setAll = (level: PermLevel) => allLeafIds.forEach((id) => onChange(id, level));
@@ -369,96 +451,121 @@ export default function MenuAccessSection({
       onToggle={onToggle}
       testId="group-form-menu-section"
     >
-      <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
-      {/* Summary + bulk actions across every menu */}
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
-          กำหนดสิทธิ์แล้ว{' '}
-          <Box component="span" sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
-            {grantedTotal}
-          </Box>
-          /{allLeafIds.length} หน้า
-        </Typography>
-        <Button
-          size="sm"
-          variant="ghost"
-          color={ACCENT.gray}
-          startIcon={VisibilityIcon}
-          data-testid="group-menu-access-view-all-button"
-          onClick={() => setAll('view')}
-          disabled={allView}
+      <Box>
+        {/* Summary progress + bulk actions across every menu */}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{ alignItems: { xs: 'stretch', sm: 'center' }, mb: 2 }}
         >
-          ดูได้ทั้งหมด
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          color={ACCENT.gray}
-          startIcon={EditIcon}
-          data-testid="group-menu-access-manage-all-button"
-          onClick={() => setAll('manage')}
-          disabled={allManage}
-        >
-          จัดการได้ทั้งหมด
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          color={ACCENT.red}
-          startIcon={ClearAllIcon}
-          data-testid="group-menu-access-clear-all-button"
-          onClick={() => setAll('none')}
-          disabled={grantedTotal === 0}
-        >
-          ล้างทั้งหมด
-        </Button>
-      </Stack>
-
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
-          gap: 2,
-          alignItems: 'flex-start',
-        }}
-      >
-        {/* Left rail */}
-        <Stack spacing={1} sx={{ width: { xs: '100%', md: 260 }, flexShrink: 0 }}>
-          {catalog.map((node) => {
-            const levels = leafIdsOf(node).map((id) => levelOf(id));
-            const viewOnly = levels.filter((l) => l === 'view').length;
-            const manage = levels.filter((l) => l === 'manage').length;
-            return (
-              <MenuRailItem
-                key={node.id}
-                node={node}
-                icon={railIcons.get(node.id) ?? resolveIcon(null)}
-                viewOnly={viewOnly}
-                manage={manage}
-                active={node.id === selected?.id}
-                onSelect={() => setSelectedId(node.id)}
+          <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+            <Box sx={{ maxWidth: 360 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
+                กำหนดสิทธิ์แล้ว{' '}
+                <Box component="span" sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
+                  {grantedTotal}
+                </Box>
+                /{allLeafIds.length} หน้า
+              </Typography>
+              <LinearProgress
+                variant="determinate"
+                value={grantedPct}
+                sx={(theme) => ({
+                  height: 6,
+                  borderRadius: 8,
+                  bgcolor: alpha(theme.palette.primary.main, 0.1),
+                  '& .MuiLinearProgress-bar': { borderRadius: 8, bgcolor: 'primary.main' },
+                })}
               />
-            );
-          })}
+            </Box>
+          </Box>
+          <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+            <Button
+              size="sm"
+              variant="solid"
+              color={COL_COLOR.view}
+              startIcon={VisibilityIcon}
+              data-testid="group-menu-access-view-all-button"
+              onClick={() => setAll('view')}
+              disabled={allView}
+            >
+              ดูได้ทั้งหมด
+            </Button>
+            <Button
+              size="sm"
+              variant="solid"
+              color={COL_COLOR.manage}
+              startIcon={EditIcon}
+              data-testid="group-menu-access-manage-all-button"
+              onClick={() => setAll('manage')}
+              disabled={allManage}
+            >
+              จัดการได้ทั้งหมด
+            </Button>
+            <Box sx={{ width: '1px', height: 20, bgcolor: 'divider', mx: 0.5 }} />
+            <Button
+              size="sm"
+              variant="solid"
+              color={ACCENT.red}
+              startIcon={ClearAllIcon}
+              data-testid="group-menu-access-clear-all-button"
+              onClick={() => setAll('none')}
+              disabled={grantedTotal === 0}
+            >
+              ล้างทั้งหมด
+            </Button>
+          </Stack>
         </Stack>
 
-        {/* Detail pane */}
         <Box
           sx={{
-            flexGrow: 1,
-            minWidth: 0,
-            width: '100%',
-            borderRadius: 1.25,
-            border: '1px solid',
-            borderColor: 'divider',
-            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            gap: 2,
+            alignItems: 'flex-start',
           }}
         >
-          {selected && (
-            <MenuDetail node={selected} levelOf={levelOf} onChange={onChange} grantedTotal={grantedTotal} />
-          )}
+          {/* Left rail */}
+          <Stack spacing={0.75} sx={{ width: { xs: '100%', md: 260 }, flexShrink: 0 }}>
+            {catalog.map((node) => {
+              const levels = leafIdsOf(node).map((id) => levelOf(id));
+              const viewOnly = levels.filter((l) => l === 'view').length;
+              const manage = levels.filter((l) => l === 'manage').length;
+              return (
+                <MenuRailItem
+                  key={node.id}
+                  node={node}
+                  icon={railIcons.get(node.id) ?? resolveIcon(null)}
+                  viewOnly={viewOnly}
+                  manage={manage}
+                  active={node.id === selected?.id}
+                  onSelect={() => setSelectedId(node.id)}
+                />
+              );
+            })}
+          </Stack>
+
+          {/* Detail pane */}
+          <Box
+            sx={(theme) => ({
+              ...softCard(theme),
+              flexGrow: 1,
+              minWidth: 0,
+              width: '100%',
+              bgcolor: 'background.paper',
+              overflow: 'hidden',
+            })}
+          >
+            {selected && (
+              <MenuDetail
+                node={selected}
+                icon={railIcons.get(selected.id) ?? resolveIcon(null)}
+                levelOf={levelOf}
+                onChange={onChange}
+              />
+            )}
+          </Box>
         </Box>
-      </Box>
       </Box>
     </SectionAccordion>
   );

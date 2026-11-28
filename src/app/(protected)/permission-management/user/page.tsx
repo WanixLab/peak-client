@@ -1,9 +1,9 @@
 "use client";
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  Alert,
   Avatar,
   Box,
   Card,
@@ -61,6 +61,7 @@ import { softCard } from "@/theme/surfaces";
 import { errorMessage } from "@/utils/errorMessage";
 import ImportReviewDialog from "@/components/common/ImportReviewDialog";
 import { activeColor } from "@/config";
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 function initials(name: string): string {
   return name
@@ -578,7 +579,7 @@ export default function UserPage() {
       if (!confirmed) return;
       setBusy(user.id, true);
       try {
-        await userService.remove(user.id);
+        await pageLoading.run(() => userService.remove(user.id), PAGE_LOADING.remove);
         loadUsers();
         await alert.success("ลบแล้ว", `ลบผู้ใช้งาน “${user.name}” เรียบร้อย`);
       } catch (error) {
@@ -595,7 +596,7 @@ export default function UserPage() {
       const code = active ? "ACTIVE" : "INACTIVE";
       setBusy(user.id, true);
       try {
-        replaceUser(await userService.update(user.id, { status_code: code }));
+        replaceUser(await pageLoading.run(() => userService.update(user.id, { status_code: code }), PAGE_LOADING.status));
       } catch (error) {
         await alert.error("เปลี่ยนสถานะไม่สำเร็จ", errorMessage(error));
       } finally {
@@ -644,8 +645,8 @@ export default function UserPage() {
       setBusy(user.id, true);
       try {
         const result = locked
-          ? await userService.unlock(user.id)
-          : await userService.lock(user.id, suspendUntil?.toISOString());
+          ? await pageLoading.run(() => userService.unlock(user.id), PAGE_LOADING.status)
+          : await pageLoading.run(() => userService.lock(user.id, suspendUntil?.toISOString()), PAGE_LOADING.status);
         setUsers((current) =>
           current.map((item) =>
             item.id === user.id
@@ -680,7 +681,7 @@ export default function UserPage() {
       if (!confirmed) return;
       setBusy(user.id, true);
       try {
-        const result = await userService.resetPassword(user.id);
+        const result = await pageLoading.run(() => userService.resetPassword(user.id), PAGE_LOADING.save);
         setUsers((current) =>
           current.map((item) =>
             item.id === user.id
@@ -822,6 +823,7 @@ export default function UserPage() {
       );
       const results: ImportResultRow[] = [];
       const failures: string[] = [];
+      const stopImportLoading = pageLoading.start(PAGE_LOADING.import);
       try {
         for (const candidate of importReviewRowsRef.current) {
           if (!canSelectUserImport(candidate)) {
@@ -871,6 +873,7 @@ export default function UserPage() {
             });
           }
         }
+        stopImportLoading();
         loadUsers();
         const importedCount = results.filter(
           (row) => row.status === "สำเร็จ",
@@ -900,6 +903,7 @@ export default function UserPage() {
         }
         importReviewRowsRef.current = [];
       } finally {
+        stopImportLoading();
         setImporting(false);
       }
     },
@@ -1200,7 +1204,7 @@ export default function UserPage() {
     return base;
   }, [busyIds, canManage, pagination.page, pagination.pageSize, removeUser, resetPassword, router, toggleLock, toggleStatus]);
 
-  if (loading && !loadedOnce) return <PageSkeleton variant="list" />;
+  if (loading && !loadedOnce) return <PageSkeleton filter={{ fields: 2 }} variant="list" />;
 
   return (
     <>
@@ -1227,7 +1231,7 @@ export default function UserPage() {
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 แถว {row.rowNumber} {row.email || "ไม่มีอีเมล"} กลุ่มสิทธิ์:{" "}
-                {row.groups || "—"}
+                {row.groups || "-"}
               </Typography>
               {!canSelectUserImport(row) && (
                 <Typography
@@ -1315,21 +1319,7 @@ export default function UserPage() {
         />
 
         {loadError && (
-          <Alert
-            severity="error"
-            action={
-              <Button
-                variant="ghost"
-                size="sm"
-                data-testid="users-retry-button"
-                onClick={() => void loadUsers()}
-              >
-                ลองใหม่
-              </Button>
-            }
-          >
-            {loadError}
-          </Alert>
+          <ToastMessage message={loadError} testId="users-error" onRetry={() => void loadUsers()} />
         )}
 
         <FilterBar
@@ -1412,6 +1402,7 @@ export default function UserPage() {
               getRowId={(row) => row.id}
               rowHeight={76}
               noRowsLabel="ไม่พบผู้ใช้งาน"
+              noRowsActions={canManage ? <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} data-testid="users-empty-add-button" onClick={() => router.push("/permission-management/user/add")}>เพิ่มผู้ใช้งาน</Button> : undefined}
               testId="users-table"
               sx={{ minHeight: 440 }}
             />

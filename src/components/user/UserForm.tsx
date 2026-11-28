@@ -15,7 +15,6 @@ import {
 } from '@mui/material';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import SectionAccordion from '@/components/group-permission/SectionAccordion';
-import { softCard } from '@/theme/surfaces';
 import type { RefDto, StatusDto } from '@/models';
 
 const ALLOWED_USER_TYPE_CODES = new Set([
@@ -121,10 +120,11 @@ export default function UserForm({
     <SectionAccordion
       icon={PersonOutlineIcon}
       title="ข้อมูลผู้ใช้งาน"
+      hint="ชื่อ บัญชีเข้าสู่ระบบ ประเภทผู้ใช้ และสถานะของบัญชี"
       expanded
       onToggle={() => undefined}
     >
-      <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
+      <Box>
         <Stack spacing={1.5}>
           <FormControl fullWidth required error={touched && !value.name.trim()}>
             <FormLabel sx={labelSx}>ชื่อ-นามสกุล</FormLabel>
