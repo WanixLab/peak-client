@@ -1,8 +1,16 @@
 'use client';
 
 import * as React from 'react';
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
+import * as lifecycle from '@/services/assignmentLifecycleService';
+import type { AssignmentProgressDto } from '@/models/lifecycle.model';
+import { alert } from '@/components/alert/AlertProvider';
+import { formatIsoDateTime } from '@/utils/dateTime';
+import InlineAlert from '@/components/common/InlineAlert';
 import { useParams, useRouter } from 'next/navigation';
-import { Stack } from '@mui/material';
+import { Box, Stack, Tabs, Tab } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentIndOutlined';
@@ -10,17 +18,13 @@ import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
 import { HeaderAction, HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
-import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
-import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
-import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
-import AssignmentDetail, { assignmentScoreState } from '@/components/assignment/AssignmentDetail';
+import AssignmentDetail from '@/components/assignment/AssignmentDetail';
 import SeriesScoresDialog from '@/components/assignment/SeriesScoresDialog';
 import AssignmentResultsDialog from '@/components/assignment/AssignmentResultsDialog';
 import AssignmentLifecycleDialog from '@/components/assignment/AssignmentLifecycleDialog';
 import { useAssignment } from '@/components/assignment/useAssignment';
 import { usePagePermission } from '@/components/layout/PagePermission';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
-import type { EvaluatorAssignmentDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import EmptyState from '@/components/common/EmptyState';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
@@ -30,9 +34,33 @@ export default function ViewAssignmentPage() {
   const router = useRouter();
   const { assignment, loading } = useAssignment(params.id);
   const { canManage } = usePagePermission('/evaluation/assignment');
-  const [seriesId, setSeriesId] = React.useState<string | null>(null);
-  const [resultsOf, setResultsOf] = React.useState<EvaluatorAssignmentDto | null>(null);
-  const [manageOf, setManageOf] = React.useState<EvaluatorAssignmentDto | null>(null);
+  const [progress, setProgress] = React.useState<AssignmentProgressDto | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [revision, setRevision] = React.useState(0);
+  React.useEffect(() => {
+    let active = true;
+    lifecycle.getProgress(params.id).then((value) => { if (active) setProgress(value); }).catch(() => {});
+    return () => { active = false; };
+  }, [params.id, revision]);
+  const changeStage = async (kind: 'close' | 'reopen' | 'release' | 'unrelease') => {
+    const labels = { close: 'ปิดรับการประเมินและล็อกคะแนน', reopen: 'เปิดรับการประเมินอีกครั้ง', release: 'ประกาศผลคะแนน', unrelease: 'ยกเลิกการประกาศผล' };
+    const buttonLabels = { close: 'ปิดรับ', reopen: 'เปิดรับ', release: 'ประกาศผล', unrelease: 'ยกเลิกผล' };
+    const messages = {
+      close: progress?.summary.pending ? `ยังค้างส่ง ${progress.summary.pending} รายการ หลังปิดจะส่งหรือแก้คะแนนไม่ได้` : 'ส่งครบแล้ว หลังปิดรับการประเมินจะส่งหรือแก้คะแนนไม่ได้',
+      reopen: 'ผู้ประเมินจะกลับมาส่งและแก้ไขได้ตามกำหนดเวลา',
+      release: 'ผู้ถูกประเมินจะเห็นคะแนนและได้รับแจ้งเตือนทางระบบและอีเมล',
+      unrelease: 'ผู้ถูกประเมินจะไม่เห็นคะแนนจนกว่าจะประกาศผลอีกครั้ง',
+    };
+    if (!canManage || busy || !await alert.confirm(`${labels[kind]}?`, messages[kind], {
+      icon: kind === 'close' || kind === 'unrelease' ? 'warning' : 'success',
+      danger: kind === 'unrelease', confirmText: buttonLabels[kind], cancelText: 'ยกเลิก',
+    })) return;
+    setBusy(true);
+    try { await lifecycle[kind](params.id); setProgress(await lifecycle.getProgress(params.id)); setRevision((value) => value + 1); await alert.success(`${labels[kind]}แล้ว`); }
+    catch (error) { await alert.error('ดำเนินการไม่สำเร็จ', error instanceof Error ? error.message : 'เกิดข้อผิดพลาด'); }
+    finally { setBusy(false); }
+  };
+  const [tab, setTab] = React.useState('details');
   useBreadcrumbLabel(params.id, assignment?.title);
 
   const back = () => router.push('/evaluation/assignment');
@@ -58,7 +86,6 @@ export default function ViewAssignmentPage() {
     );
   }
 
-  const { scoredTargets, scoredRounds } = assignmentScoreState(assignment);
 
   return (
     <Stack spacing={3}>
@@ -71,17 +98,14 @@ export default function ViewAssignmentPage() {
         description="ข้อมูลงาน ความคืบหน้า ผู้ประเมิน และผู้ถูกประเมิน"
         actions={
           <HeaderActionGroup>
-            <HeaderAction intent="preview" icon={InsightsOutlinedIcon} disabled={scoredTargets === 0} title={scoredTargets === 0 ? 'ยังไม่มีผลคะแนน' : undefined} testId="assignment-detail-results-button" onClick={() => setResultsOf(assignment)}>
-              ดูผลคะแนน
-            </HeaderAction>
-            {assignment.series && (
-              <HeaderAction intent="neutral" icon={TimelineOutlinedIcon} disabled={scoredRounds === 0} title={scoredRounds === 0 ? 'ชุดการประเมินนี้ยังไม่มีผลคะแนน' : undefined} testId="assignment-detail-series-button" onClick={() => setSeriesId(assignment.series!.id)}>
-                คะแนนรวมทุกครั้ง
-              </HeaderAction>
-            )}
-            <HeaderAction intent="publish" icon={FactCheckOutlinedIcon} testId="assignment-detail-manage-button" onClick={() => setManageOf(assignment)}>
-              ติดตามและประกาศผล
-            </HeaderAction>
+            {canManage && progress && <>
+              {!progress.closed_at && <HeaderAction intent="close" icon={LockOutlinedIcon} disabled={busy} onClick={() => void changeStage('close')}>ปิดรับการประเมิน</HeaderAction>}
+              {progress.closed_at && !progress.results_released_at && <>
+                <HeaderAction intent="restore" icon={LockOutlinedIcon} disabled={busy} onClick={() => void changeStage('reopen')}>เปิดรับอีกครั้ง</HeaderAction>
+                <HeaderAction intent="publish" icon={CampaignOutlinedIcon} disabled={busy} onClick={() => void changeStage('release')}>ประกาศผล</HeaderAction>
+              </>}
+              {progress.results_released_at && <HeaderAction intent="unpublish" icon={VisibilityOffOutlinedIcon} disabled={busy} onClick={() => void changeStage('unrelease')}>ยกเลิกประกาศผล</HeaderAction>}
+            </>}
             {canManage && (
               <HeaderAction intent="edit" icon={EditOutlinedIcon} testId="assignment-detail-edit-button" onClick={() => router.push(`/evaluation/assignment/edit/${encodeURIComponent(assignment.id)}`)}>
                 แก้ไข
@@ -91,10 +115,21 @@ export default function ViewAssignmentPage() {
           </HeaderActionGroup>
         }
       />
-      <AssignmentDetail a={assignment} />
-      <AssignmentResultsDialog a={resultsOf} onClose={() => setResultsOf(null)} />
-      <AssignmentLifecycleDialog a={manageOf} canManage={canManage} onClose={() => setManageOf(null)} />
-      <SeriesScoresDialog seriesId={seriesId} onClose={() => setSeriesId(null)} />
+      <Tabs value={tab} onChange={(_, value: string) => setTab(value)} variant="scrollable" scrollButtons="auto" aria-label="รายละเอียดงานประเมิน" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <Tab value="details" label="รายละเอียด" id="assignment-tab-details" aria-controls="assignment-panel-details" />
+        <Tab value="results" label="ผลคะแนน" id="assignment-tab-results" aria-controls="assignment-panel-results" />
+        {assignment.series && <Tab value="series" label="คะแนนรวมทุกครั้ง" id="assignment-tab-series" aria-controls="assignment-panel-series" />}
+        <Tab value="manage" label="ติดตามการประเมิน" id="assignment-tab-manage" aria-controls="assignment-panel-manage" />
+      </Tabs>
+      <Box role="tabpanel" id={`assignment-panel-${tab}`} aria-labelledby={`assignment-tab-${tab}`} sx={{ minWidth: 0 }}>
+        {tab === 'details' && <AssignmentDetail a={assignment} />}
+        {tab === 'results' && <Stack spacing={3}>
+          {progress && <InlineAlert severity={progress.results_released_at ? 'success' : 'info'}>{progress.results_released_at ? `ประกาศผลเมื่อ ${formatIsoDateTime(progress.results_released_at)} โดย ${progress.results_released_by ?? '-'} ผู้ถูกประเมินเห็นคะแนนได้แล้ว` : 'ยังไม่ได้ประกาศผล ผู้ถูกประเมินยังไม่เห็นคะแนน'}</InlineAlert>}
+          <AssignmentResultsDialog key={revision} embedded a={assignment} onClose={() => setTab('details')} />
+        </Stack>}
+        {tab === 'manage' && <AssignmentLifecycleDialog key={revision} embedded a={assignment} canManage={canManage} onClose={() => setTab('details')} />}
+        {tab === 'series' && assignment.series && <SeriesScoresDialog embedded seriesId={assignment.series.id} onClose={() => setTab('details')} />}
+      </Box>
     </Stack>
   );
 }

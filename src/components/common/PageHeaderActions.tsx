@@ -103,6 +103,8 @@ export type HeaderActionIntent =
   | 'preview'
   | 'copy'
   | 'archive'
+  | 'close'
+  | 'unpublish'
   | 'back'
   | 'neutral';
 
@@ -114,6 +116,8 @@ const INTENT_COLOR: Record<HeaderActionIntent, string> = {
   preview: ACCENT.cyan,
   copy: ACCENT.indigo,
   archive: ACCENT.red,
+  close: ACCENT.amber,
+  unpublish: ACCENT.red,
   back: '#ffffff',
   neutral: '#4C1D95',
 };
