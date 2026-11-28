@@ -73,3 +73,9 @@ export async function pending(): Promise<PendingConsentDto[]> {
 export async function submit(answers: ConsentAnswerInput[]): Promise<void> {
   await apiClient.post<ApiEnvelope<null>>('/me/consents', { answers });
 }
+
+/** Load a topic directly for the edit page. */
+export async function getById(id: string): Promise<ConsentTopicDto> {
+  const res = await apiClient.get<ApiEnvelope<ConsentTopicDto>>(`/consent-topics/${id}`);
+  return res.data;
+}
