@@ -14,7 +14,6 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
-  InputAdornment,
   MenuItem,
   Stack,
   TextField,
@@ -28,10 +27,8 @@ import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import FilterListOutlinedIcon from '@mui/icons-material/FilterListOutlined';
 import PublishOutlinedIcon from '@mui/icons-material/PublishOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
-import SearchIcon from '@mui/icons-material/Search';
 import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import PageHeader from '@/components/common/PageHeader';
@@ -47,6 +44,9 @@ import {
 import { ACCENT } from '@/theme/accents';
 import { softCard, softCardHover } from '@/theme/surfaces';
 import { STATUS_COLORS } from '@/config';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import FilterBar from '@/components/common/FilterBar';
 
 const categoryMeta: Record<
   SystemUpdateCategory,
@@ -297,47 +297,32 @@ export default function SystemUpdatesCenter() {
         })}
       </Box>
 
-      <Card sx={softCard}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={2}
-          sx={{ p: 2.5, alignItems: { md: 'center' } }}
-        >
-          <TextField
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="ค้นหาชื่อประกาศ เวอร์ชัน หรือรายละเอียด"
-            sx={{ flexGrow: 1 }}
-            slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }}
-          />
-          <TextField select label="ประเภท" value={category} onChange={(event) => setCategory(event.target.value as typeof category)} sx={{ minWidth: 180 }}>
-            <MenuItem value="all">ทุกประเภท</MenuItem>
-            {Object.entries(systemUpdateCategoryLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-          </TextField>
-          {canManage && (
-            <TextField select label="สถานะ" value={status} onChange={(event) => setStatus(event.target.value as typeof status)} sx={{ minWidth: 170 }}>
-              <MenuItem value="all">ทุกสถานะ</MenuItem>
-              {Object.entries(systemUpdateStatusLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-            </TextField>
-          )}
-          <Button
-            variant="outlined"
-            startIcon={<FilterListOutlinedIcon />}
-            onClick={() => { setSearch(''); setCategory('all'); setStatus(canManage ? 'all' : 'published'); }}
-          >
-            ล้างตัวกรอง
-          </Button>
-        </Stack>
-      </Card>
+      <FilterBar
+        testId="system-updates-filter"
+        search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อประกาศ เวอร์ชัน หรือรายละเอียด' }}
+        filters={[
+          {
+            key: 'category',
+            label: 'ประเภท',
+            value: category,
+            onChange: (value) => setCategory(value as typeof category),
+            options: [{ value: 'all', label: 'ทุกประเภท' }, ...Object.entries(systemUpdateCategoryLabels).map(([value, label]) => ({ value, label }))],
+          },
+          ...(canManage ? [{
+            key: 'status',
+            label: 'สถานะ',
+            value: status,
+            onChange: (value: string) => setStatus(value as typeof status),
+            options: [{ value: 'all', label: 'ทุกสถานะ' }, ...Object.entries(systemUpdateStatusLabels).map(([value, label]) => ({ value, label }))],
+          }] : []),
+        ]}
+        active={Boolean(search.trim()) || category !== 'all' || status !== (canManage ? 'all' : 'published')}
+        onReset={() => { setSearch(''); setCategory('all'); setStatus(canManage ? 'all' : 'published'); }}
+      />
 
       <Stack spacing={2}>
         {visibleUpdates.length === 0 && (
-          <Card sx={softCard}>
-            <Box sx={{ p: 4, textAlign: 'center' }}>
-              <Typography sx={{ fontWeight: 700 }}>ไม่พบประกาศที่ตรงกับตัวกรอง</Typography>
-              <Typography color="text.secondary" sx={{ mt: .5 }}>ลองเปลี่ยนคำค้นหาหรือประเภทประกาศ</Typography>
-            </Box>
-          </Card>
+          <EmptyState icon={SearchOffRoundedIcon} title="ไม่พบประกาศที่ตรงกับตัวกรอง" description="ลองเปลี่ยนคำค้นหาหรือประเภทประกาศ" />
         )}
 
         {visibleUpdates.map((update) => {

@@ -1,8 +1,9 @@
 'use client';
 
+import EmptyState from '@/components/common/EmptyState';
 import * as React from 'react';
 import Link from 'next/link';
-import { Alert, Avatar, Box, Card, CircularProgress, Grid, LinearProgress, Skeleton, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Card, CircularProgress, Grid, LinearProgress, Skeleton, Stack, Typography } from '@mui/material';
 import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
@@ -23,6 +24,7 @@ import { getReport } from '@/services/scoreReportService';
 import { list as listTerms } from '@/services/academicTermService';
 import type { AcademicTermDto, ScoreReportDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
+import { useToastOnChange } from '@/components/common/AppToast';
 import { getHomeContent, getRoleIcon, getRoleMeta } from './homeContent';
 
 const noop = () => () => {};
@@ -363,14 +365,6 @@ function ListSkeleton({ rows = 3 }: { rows?: number }) {
   );
 }
 
-function EmptyState({ icon: Icon, text, testId }: { icon: SvgIconComponent; text: string; testId: string }) {
-  return (
-    <Stack spacing={1} sx={{ alignItems: 'center', py: 3, color: 'text.secondary' }} data-testid={testId}>
-      <Icon sx={{ fontSize: 36, opacity: 0.5 }} />
-      <Typography variant="body2">{text}</Typography>
-    </Stack>
-  );
-}
 
 const scoreColor = (percent: number) => (percent >= 80 ? ACCENT.green : percent >= 60 ? ACCENT.blue : percent >= 50 ? ACCENT.amber : ACCENT.red);
 
@@ -388,6 +382,8 @@ export default function HomePage() {
   const results = React.useMemo(() => latestResults(extras.report), [extras.report]);
   const average = results.length ? Math.round(results.reduce((sum, r) => sum + r.percent, 0) / results.length) : null;
 
+  useToastOnChange(error, { severity: 'error', title: 'โหลดข้อมูลหน้าหลักไม่สำเร็จ', position: 'top-center', id: 'home-error', testId: 'home-error-alert' });
+
   const kpis = [
     { id: 'todo', label: 'งานที่ต้องประเมิน', value: summary.todo.length, caption: 'เปิดรับอยู่และยังไม่ส่ง', icon: PendingActionsIcon, color: ACCENT.amber },
     { id: 'due', label: 'ครบกำหนดใน 7 วัน', value: summary.dueSoon.length, caption: 'ควรทำให้เสร็จก่อน', icon: ScheduleIcon, color: ACCENT.red },
@@ -404,8 +400,6 @@ export default function HomePage() {
         eyebrow={roleMeta.label}
         icon={getRoleIcon(role)}
       />
-
-      {error && <Alert severity="error" data-testid="home-error-alert">{error}</Alert>}
 
       {/* แถว KPI — คำนวณจากงานประเมินจริงของผู้ใช้ */}
       <Grid container spacing={2}>
@@ -457,7 +451,7 @@ export default function HomePage() {
                 );
               })
             ) : (
-              <EmptyState icon={EventAvailableIcon} text="ไม่มีงานค้าง เยี่ยมมาก!" testId="home-todo-empty" />
+              <EmptyState size="sm" icon={EventAvailableIcon} color={ACCENT.green} title="ไม่มีงานค้าง เยี่ยมมาก!" testId="home-todo-empty" />
             )}
           </SoftCard>
         </Grid>
@@ -570,7 +564,7 @@ export default function HomePage() {
                 />
               ))
             ) : (
-              <EmptyState icon={TaskAltIcon} text="ยังไม่มีการส่งการประเมิน" testId="home-submitted-empty" />
+              <EmptyState size="sm" icon={TaskAltIcon} title="ยังไม่มีการส่งการประเมิน" testId="home-submitted-empty" />
             )}
           </SoftCard>
         </Grid>

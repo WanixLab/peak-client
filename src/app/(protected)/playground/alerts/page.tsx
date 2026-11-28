@@ -17,7 +17,7 @@ function DemoGroup({ title, children }: { title: string; children: React.ReactNo
 }
 
 export default function AlertsPlaygroundPage() {
-  const [lastResult, setLastResult] = React.useState<string>('—');
+  const [lastResult, setLastResult] = React.useState<string>('-');
 
   const handleConfirm = async () => {
     const ok = await alert.confirm('Delete this user?', 'This action cannot be undone.', {

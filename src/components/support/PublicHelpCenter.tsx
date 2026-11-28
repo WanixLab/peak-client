@@ -36,6 +36,8 @@ import { alert } from '@/components/alert/AlertProvider';
 import { publicHelpTopics, supportChannels, type PublicHelpTopic } from '@/data/support';
 import { ACCENT } from '@/theme/accents';
 import { softCard, softCardHover } from '@/theme/surfaces';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
 const topicIcons: Record<PublicHelpTopic['icon'], typeof PasswordOutlinedIcon> = {
   password: PasswordOutlinedIcon,
@@ -220,17 +222,12 @@ export default function PublicHelpCenter() {
             </Box>
 
             {normalizedSearch && filteredTopics.length === 0 && (
-              <Card sx={softCard}>
-                <Box sx={{ p: 3, textAlign: 'center' }}>
-                  <Typography sx={{ fontWeight: 700 }}>ยังไม่พบคำตอบที่ตรงกับ “{search.trim()}”</Typography>
-                  <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                    ส่งรายละเอียดให้ทีม Support ช่วยตรวจสอบได้จากแบบฟอร์มด้านล่าง
-                  </Typography>
-                  <Button onClick={scrollToContact} sx={{ mt: 1.5 }}>
-                    ไปที่แบบฟอร์มติดต่อ
-                  </Button>
-                </Box>
-              </Card>
+              <EmptyState
+                  icon={SearchOffRoundedIcon}
+                  title={`ยังไม่พบคำตอบที่ตรงกับ “${search.trim()}”`}
+                  description="ส่งรายละเอียดให้ทีม Support ช่วยตรวจสอบได้จากแบบฟอร์มด้านล่าง"
+                  actions={<Button onClick={scrollToContact}>ไปที่แบบฟอร์มติดต่อ</Button>}
+                />
             )}
 
             <Box

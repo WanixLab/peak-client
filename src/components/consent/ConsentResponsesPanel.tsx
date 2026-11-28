@@ -1,7 +1,8 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
-import { Alert, Avatar, Box, Card, Stack, Tooltip, Typography } from '@mui/material';
+import { Avatar, Box, Card, Stack, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import type { GridColDef } from '@mui/x-data-grid';
 import CheckCircleIcon from '@mui/icons-material/CheckCircleOutlineRounded';
@@ -207,7 +208,7 @@ export default function ConsentResponsesPanel({
       sortable: false,
       renderCell: ({ row }) => (
         <Typography variant="body2" color={row.ip_address ? 'text.primary' : 'text.disabled'} sx={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 13 }}>
-          {row.ip_address ?? 'ไม่มีข้อมูล'}
+          {row.ip_address ?? '-'}
         </Typography>
       ),
     },
@@ -218,16 +219,7 @@ export default function ConsentResponsesPanel({
   return (
     <Stack spacing={2.5}>
       {table.error && (
-        <Alert
-          severity="error"
-          action={
-            <Button variant="ghost" size="sm" onClick={table.reload}>
-              ลองใหม่
-            </Button>
-          }
-        >
-          {table.error}
-        </Alert>
+        <ToastMessage message={table.error} onRetry={table.reload} />
       )}
       <FilterBar
         testId="consent-responses"

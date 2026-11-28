@@ -1,5 +1,6 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
 import {
   Alert,
@@ -48,6 +49,7 @@ import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { RichTextField } from '@/components/form-management/renderer/RichTextWidget';
 import { richTextToPlainText } from '@/components/form-management/renderer/richText';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 const EMPTY_FORM: Required<ConsentTopicInput> = {
   code: '',
@@ -199,8 +201,8 @@ export default function ConsentSettingsPage() {
     setSaving(true);
     setFormError('');
     try {
-      if (editing) await consentService.update(editing.id, input);
-      else await consentService.create(input);
+      if (editing) await pageLoading.run(() => consentService.update(editing.id, input), PAGE_LOADING.save);
+      else await pageLoading.run(() => consentService.create(input), PAGE_LOADING.create);
       setDialogOpen(false);
       table.reload();
       await alert.success(
@@ -223,7 +225,7 @@ export default function ConsentSettingsPage() {
     );
     if (!confirmed) return;
     try {
-      await consentService.remove(row.id);
+      await pageLoading.run(() => consentService.remove(row.id), PAGE_LOADING.remove);
       table.reload();
       await alert.success('ลบแล้ว', `ลบหัวข้อ "${row.title}" เรียบร้อยแล้ว`);
     } catch (error) {
@@ -363,7 +365,7 @@ export default function ConsentSettingsPage() {
     ),
   });
 
-  if (table.initialLoading) return <PageSkeleton variant="list" />;
+  if (table.initialLoading) return <PageSkeleton filter={{ fields: 1 }} variant="list" tabs />;
 
   return (
     <Stack spacing={3}>
@@ -398,16 +400,7 @@ export default function ConsentSettingsPage() {
       ) : (
       <>
       {table.error && (
-        <Alert
-          severity="error"
-          action={
-            <Button variant="ghost" size="sm" data-testid="consent-retry-button" onClick={table.reload}>
-              ลองใหม่
-            </Button>
-          }
-        >
-          {table.error}
-        </Alert>
+        <ToastMessage message={table.error} testId="consent-error" onRetry={table.reload} />
       )}
       <FilterBar
         testId="consent"
@@ -441,6 +434,7 @@ export default function ConsentSettingsPage() {
           rowHeight={64}
           columnHeaderHeight={52}
           noRowsLabel="ยังไม่มีหัวข้อความยินยอม"
+          noRowsActions={canManage ? <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} data-testid="consent-empty-add-button" onClick={openCreate}>เพิ่มหัวข้อ</Button> : undefined}
           {...table.gridProps}
         />
       </Card>

@@ -36,6 +36,7 @@ import * as authService from '@/services/authService';
 import { ACCENT } from '@/theme/accents';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 interface ProfileFormValue {
   name: string;
@@ -160,11 +161,11 @@ export default function ProfilePage() {
     if (!profileValid || !profileDirty) return;
     setSavingProfile(true);
     try {
-      await authService.updateProfile({
+      await pageLoading.run(() => authService.updateProfile({
         name: profile.name.trim(),
         email: profile.email.trim(),
         profile_url: profile.profile_url.trim(),
-      });
+      }), PAGE_LOADING.save);
       await dispatch(fetchSession()).unwrap();
       setProfileEdits({});
       await alert.success('บันทึกโปรไฟล์แล้ว', 'ข้อมูลของคุณได้รับการอัปเดตเรียบร้อย');
@@ -179,10 +180,10 @@ export default function ProfilePage() {
     if (!passwordValid) return;
     setSavingPassword(true);
     try {
-      await authService.changePassword({
+      await pageLoading.run(() => authService.changePassword({
         currentPassword: password.current,
         newPassword: password.next,
-      });
+      }), PAGE_LOADING.save);
       await dispatch(fetchSession()).unwrap();
       setPassword({ current: '', next: '', confirm: '' });
       setPasswordVisible({ current: false, next: false, confirm: false });

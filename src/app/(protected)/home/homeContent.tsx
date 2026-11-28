@@ -68,7 +68,7 @@ const student: HomeContent = {
     { id: 'tasks', title: 'การประเมินของฉัน', description: 'ทำแบบประเมินตนเอง', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
     { id: 'scores', title: 'ดูคะแนน', description: 'ดูผลลัพธ์ของคุณ', href: '/score/my-scores', icon: ScoreIcon, color: ACCENT.green },
     { id: 'subjects', title: 'รายวิชา', description: 'ดูวิชาของคุณ', href: '/academic-data/courses', icon: MenuBookIcon, color: ACCENT.cyan },
-    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/settings/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.blue },
+    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/profile/notifications', icon: NotificationsActiveIcon, color: ACCENT.blue },
   ],
 };
 
@@ -128,7 +128,7 @@ const evaluatee: HomeContent = {
     { id: 'scores', title: 'ดูคะแนน', description: 'ดูผลลัพธ์ของคุณ', href: '/score/my-scores', icon: ScoreIcon, color: ACCENT.green },
     { id: 'tasks', title: 'การประเมินของฉัน', description: 'ทำแบบประเมินตนเอง', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.violet },
     { id: 'subjects', title: 'รายวิชา', description: 'ดูวิชาของคุณ', href: '/academic-data/courses', icon: MenuBookIcon, color: ACCENT.cyan },
-    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/settings/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.blue },
+    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/profile/notifications', icon: NotificationsActiveIcon, color: ACCENT.blue },
   ],
 };
 
@@ -151,7 +151,7 @@ const fallback: HomeContent = {
     { id: 'dashboard', title: 'แดชบอร์ด', description: 'ดูภาพรวมของคุณ', href: '/dashboard', icon: DashboardIcon, color: ACCENT.violet },
     { id: 'tasks', title: 'การประเมินของฉัน', description: 'เปิดงานของคุณ', href: '/evaluation/my-evaluations', icon: AssignmentTurnedInIcon, color: ACCENT.blue },
     { id: 'scores', title: 'ดูคะแนน', description: 'ตรวจสอบผลลัพธ์', href: '/score/view-scores', icon: ScoreIcon, color: ACCENT.green },
-    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/settings/notification-settings', icon: NotificationsActiveIcon, color: ACCENT.amber },
+    { id: 'notify', title: 'การแจ้งเตือน', description: 'จัดการการแจ้งเตือนของคุณ', href: '/profile/notifications', icon: NotificationsActiveIcon, color: ACCENT.amber },
   ],
 };
 

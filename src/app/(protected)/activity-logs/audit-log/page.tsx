@@ -1,5 +1,6 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import ManageSearchOutlinedIcon from '@mui/icons-material/ManageSearchOutlined';
 import * as React from 'react';
 import {
@@ -48,7 +49,7 @@ import KpiCard from '@/components/common/KpiCard';
 import FilterBar, { type DateRangeValue } from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
-import { orderColumn, rowOpenColumn, rowOpenSx } from '@/components/common/DataTable';
+import { GRID_EMPTY_HEIGHT, gridEmptySlots, orderColumn, rowOpenColumn, rowOpenSx } from '@/components/common/DataTable';
 import { ApiError } from '@/services/apiClient';
 import * as auditLogService from '@/services/auditLogService';
 import type {
@@ -333,7 +334,7 @@ function AuditDetailDialog({
             {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} variant="rounded" height={40} />)}
           </Stack>
         )}
-        {!loading && error && <Alert severity="error">{error}</Alert>}
+        {!loading && error && <ToastMessage message={error} />}
         {!loading && !error && log && result && (
           <Stack spacing={2.5}>
             {resultOf(log) !== 'SUCCESS' && (
@@ -360,7 +361,7 @@ function AuditDetailDialog({
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap data-testid="audit-log-detail-actor">{log.actor_name ?? 'ระบบ'}</Typography>
                   <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-                    {log.actor_user?.email ?? (log.actor_type === 'SYSTEM' ? 'งานอัตโนมัติของระบบ' : '—')}
+                    {log.actor_user?.email ?? (log.actor_type === 'SYSTEM' ? 'งานอัตโนมัติของระบบ' : '-')}
                   </Typography>
                 </Box>
                 <Chip
@@ -385,7 +386,7 @@ function AuditDetailDialog({
                   <Typography variant="body2">{SOURCE_LABELS[log.source_type] ?? log.source_type}</Typography>
                 </InfoRow>
                 <InfoRow label="รายการที่เกี่ยวข้อง">
-                  <Typography variant="body2">{log.entity_type ?? '—'}</Typography>
+                  <Typography variant="body2">{log.entity_type ?? '-'}</Typography>
                   {log.entity_id && (
                     <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }} data-testid="audit-log-detail-entity-id">{log.entity_id}</Typography>
                   )}
@@ -622,7 +623,7 @@ export default function AuditLogPage() {
     borderRadius: 2,
   });
 
-  if (!loaded) return <PageSkeleton variant="list" />;
+  if (!loaded) return <PageSkeleton filter={{ fields: 4 }} variant="list" kpis={4} />;
 
   return (
     <Stack spacing={3}>
@@ -725,7 +726,7 @@ export default function AuditLogPage() {
         />
       </Card>
 
-      {loadError && <Alert severity="error" data-testid="audit-log-error">{loadError}</Alert>}
+      {loadError && <ToastMessage message={loadError} testId="audit-log-error" />}
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         <DataGrid<AuditLogDto>
@@ -746,7 +747,8 @@ export default function AuditLogPage() {
           onRowClick={(params) => void openDetails(params.row)}
           columnHeaderHeight={58}
           rowHeight={64}
-          sx={[dataGridSx, rowOpenSx] as never}
+          slots={gridEmptySlots('ไม่พบบันทึกกิจกรรม', 'ยังไม่มีกิจกรรมในช่วงหรือตัวกรองที่เลือก', undefined, 'audit-log-table')}
+          sx={[dataGridSx, rowOpenSx, { '--DataGrid-overlayHeight': `${GRID_EMPTY_HEIGHT}px` }] as never}
         />
       </Card>
 

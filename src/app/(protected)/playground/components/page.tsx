@@ -435,8 +435,8 @@ export default function ComponentsPlaygroundPage() {
             <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
               Active:{' '}
               {filtersActive
-                ? `role=${role}, status=${status}, depts=[${departments.join(', ') || '—'}], ` +
-                  `date=${date || '—'}, range=${range.from || '…'}→${range.to || '…'}, q=“${barSearch}”`
+                ? `role=${role}, status=${status}, depts=[${departments.join(', ') || '-'}], ` +
+                  `date=${date || '-'}, range=${range.from || '…'}→${range.to || '…'}, q=“${barSearch}”`
                 : 'none'}
             </Typography>
           </Box>
