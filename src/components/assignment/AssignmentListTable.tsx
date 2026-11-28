@@ -5,7 +5,7 @@ import { Box, Card, LinearProgress, Stack, Typography } from '@mui/material';
 import type { GridColDef, GridSortModel } from '@mui/x-data-grid';
 import Chip from '@/components/common/Chip';
 import { ASSIGNMENT_STATUS_META } from '@/data/formManagement';
-import DataTable, { orderColumn } from '@/components/common/DataTable';
+import DataTable, { orderColumn, type DataTableProps } from '@/components/common/DataTable';
 import type { EvaluatorAssignmentDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
@@ -30,6 +30,7 @@ export default function AssignmentListTable({
   sortModel,
   onSortModelChange,
   noRowsLabel,
+  empty,
   ...actions
 }: {
   rows: EvaluatorAssignmentDto[];
@@ -46,6 +47,8 @@ export default function AssignmentListTable({
   sortModel: GridSortModel;
   onSortModelChange: (model: GridSortModel) => void;
   noRowsLabel: string;
+  /** รายละเอียดหน้าว่างในตาราง (คำอธิบาย ไอคอน ปุ่ม สี) ส่งต่อให้ DataTable */
+  empty?: Pick<DataTableProps<EvaluatorAssignmentDto>, 'noRowsDescription' | 'noRowsIcon' | 'noRowsActions' | 'noRowsColor' | 'noRowsTestId'>;
 } & AssignmentActions) {
   const { onEdit, onDelete } = actions;
   const offset = (page - 1) * pageSize;
@@ -177,6 +180,7 @@ export default function AssignmentListTable({
         }}
         onRowClick={({ row }) => actions.onView(row)}
         noRowsLabel={noRowsLabel}
+        {...empty}
         sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
       />
     </>

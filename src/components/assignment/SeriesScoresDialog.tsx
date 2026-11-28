@@ -25,9 +25,11 @@ import { get as getSeries, listScores } from '@/services/evaluationSeriesService
 import type { EvaluationSeriesDetailDto, SeriesTargetScoreDto } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
 import { SCORE_METHOD_LABEL } from './SeriesPicker';
+import EmptyState from '@/components/common/EmptyState';
+import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 
 const fmt = (value: number | null, digits = 2) =>
-  value == null ? '—' : value.toLocaleString('th-TH', { maximumFractionDigits: digits });
+  value == null ? '-' : value.toLocaleString('th-TH', { maximumFractionDigits: digits });
 
 /** คะแนนรายครั้ง + คะแนนรวมของผู้ถูกประเมินทุกคนในชุดการประเมิน */
 export default function SeriesScoresDialog({ seriesId, onClose }: { seriesId: string | null; onClose: () => void }) {
@@ -73,7 +75,7 @@ export default function SeriesScoresDialog({ seriesId, onClose }: { seriesId: st
         ) : current.error ? (
           <Alert severity="error">{current.error}</Alert>
         ) : current.scores.length === 0 ? (
-          <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>ยังไม่มีผู้ถูกประเมินในชุดนี้</Typography>
+          <EmptyState size="sm" icon={PeopleOutlinedIcon} title="ยังไม่มีผู้ถูกประเมินในชุดนี้" />
         ) : (
           <TableContainer>
             <Table size="small" stickyHeader>
@@ -98,7 +100,7 @@ export default function SeriesScoresDialog({ seriesId, onClose }: { seriesId: st
                 {current.scores.map((t) => (
                   <TableRow key={`${t.target_type}:${t.target_id}`} hover>
                     <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{t.target_name ?? '—'}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{t.target_name ?? '-'}</Typography>
                       <Typography variant="caption" color="text.secondary">
                         {t.target_type === 'group' ? 'กลุ่ม' : t.target_code}
                       </Typography>
@@ -108,7 +110,7 @@ export default function SeriesScoresDialog({ seriesId, onClose }: { seriesId: st
                       return (
                         <TableCell key={no} align="right">
                           {r?.score_percent == null ? (
-                            <Typography variant="body2" color="text.disabled">—</Typography>
+                            <Typography variant="body2" color="text.disabled">-</Typography>
                           ) : (
                             <>
                               <Typography variant="body2">{fmt(r.score_percent)}%</Typography>
@@ -121,7 +123,7 @@ export default function SeriesScoresDialog({ seriesId, onClose }: { seriesId: st
                     <TableCell align="right">{t.graded_rounds}/{t.total_rounds}</TableCell>
                     <TableCell align="right">
                       <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                        {t.total_percent == null ? '—' : `${fmt(t.total_percent)}%`}
+                        {t.total_percent == null ? '-' : `${fmt(t.total_percent)}%`}
                       </Typography>
                       {t.score_method === 'SUM' && t.total_score != null && (
                         <Typography variant="caption" color="text.secondary">{fmt(t.total_score)}/{fmt(t.total_max_score)}</Typography>
@@ -134,7 +136,7 @@ export default function SeriesScoresDialog({ seriesId, onClose }: { seriesId: st
           </TableContainer>
         )}
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-          คะแนนรวมคิดจากรอบที่มีผลแล้วเท่านั้น, รอบที่ขึ้น “—” ยังไม่มีผลคะแนน
+          คะแนนรวมคิดจากรอบที่มีผลแล้วเท่านั้น, รอบที่ขึ้น “-” ยังไม่มีผลคะแนน
         </Typography>
       </DialogContent>
       <DialogActions>

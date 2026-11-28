@@ -1,10 +1,10 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Alert,
   Avatar,
   Box,
   Card,
@@ -401,7 +401,7 @@ export default function EvaluationHistoryPage() {
 
   const filtersActive = Boolean(search.trim() || evaluationType !== 'all' || dateRange.from || dateRange.to);
 
-  if (status === 'idle' || (loading && rows.length === 0)) return <PageSkeleton variant="list" />;
+  if (status === 'idle' || (loading && rows.length === 0)) return <PageSkeleton filter={{ fields: 2 }} variant="list" kpis={4} />;
 
   return (
     <Stack spacing={3}>
@@ -430,8 +430,7 @@ export default function EvaluationHistoryPage() {
         </Grid>
       </Grid>
 
-      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
-        <Stack spacing={2}>
+      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 2.5 } })}>
           <FilterBar
             testId="evaluation-history"
             disableCard
@@ -462,11 +461,12 @@ export default function EvaluationHistoryPage() {
             onReset={resetFilters}
             active={filtersActive}
           />
+      </Card>
 
-          {loadError && <Alert severity="error">{loadError}</Alert>}
+      {loadError && <ToastMessage message={loadError} />}
 
-          {/* ตารางกว้างเต็มการ์ด (ชดเชย padding ด้านข้างของการ์ด) */}
-          <Box sx={{ position: 'relative', mx: { xs: -2, sm: -3 } }}>
+      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+          <Box sx={{ position: 'relative' }}>
             <DataTable<EvaluationHistoryItemDto>
               testId="evaluation-history-table"
               rows={rows}
@@ -488,7 +488,6 @@ export default function EvaluationHistoryPage() {
               sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
             />
           </Box>
-        </Stack>
       </Card>
 
       <HistoryDetailDialog record={selected} onClose={() => setSelected(null)} onOpenAnswers={openAnswers} />

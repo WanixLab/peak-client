@@ -1,5 +1,6 @@
 "use client";
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from "react";
 import type { GridSortModel } from "@mui/x-data-grid";
 import { z } from "zod";
@@ -92,9 +93,10 @@ import {
   listTemplates,
 } from "@/services/formManagementService";
 import { ACCENT } from "@/theme/accents";
-import { softCard } from "@/theme/surfaces";
+import {  } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
 import { CATEGORY_COLORS } from '@/config';
+import EmptyState from '@/components/common/EmptyState';
 
 const PAGE_SIZE = 9;
 
@@ -615,7 +617,7 @@ export default function TemplateLibraryPage() {
   );
   const firstLoad = loading && templates.length === 0;
 
-  if (firstLoad) return <PageSkeleton variant="cards" />;
+  if (firstLoad) return <PageSkeleton filter={{ fields: 4, toggle: true }} variant="cards" kpis={4} />;
 
   return (
     <>
@@ -788,22 +790,7 @@ export default function TemplateLibraryPage() {
         </Box>
 
         {error && (
-          <Alert
-            severity="error"
-            action={
-              <Button
-                variant="ghost"
-                color={ACCENT.red}
-                size="sm"
-                data-testid="templates-retry-button"
-                onClick={refresh}
-              >
-                ลองใหม่
-              </Button>
-            }
-          >
-            {error}
-          </Alert>
+          <ToastMessage message={error} testId="templates-error" onRetry={refresh} />
         )}
 
         {viewMode === "list" ? (
@@ -821,6 +808,40 @@ export default function TemplateLibraryPage() {
             onRowClick={(row) =>
               router.push(`/form-management/forms/${row.id}`)
             }
+            empty={{
+              noRowsDescription: filtersActive
+                    ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
+                    : canManageTemplates
+                      ? "สร้างแม่แบบจาก Builder แล้วเผยแพร่ Version เพื่อให้ผู้ใช้คนอื่นนำไปสร้างแบบฟอร์มได้"
+                      : "ยังไม่มีแม่แบบที่คุณสามารถดูได้",
+              noRowsIcon: FolderCopyOutlinedIcon,
+              noRowsActions: filtersActive ? (
+                  <Button
+                    variant="soft"
+                    color={ACCENT.indigo}
+                    data-testid="templates-empty-reset-button"
+                    onClick={resetFilters}
+                  >
+                    ล้างตัวกรอง
+                  </Button>
+                ) : canManageTemplates ? (
+                  <Box
+                    component={Link}
+                    href="/form-management/builder/add?type=template"
+                    sx={{ textDecoration: "none" }}
+                  >
+                    <Button
+                      variant="solid"
+                      color={ACCENT.indigo}
+                      startIcon={AddRoundedIcon}
+                      data-testid="templates-empty-add-button"
+                    >
+                      สร้างแม่แบบแรก
+                    </Button>
+                  </Box>
+                ) : null,
+              noRowsTestId: "templates-empty",
+            }}
             noRowsLabel={
               filtersActive ? "ไม่พบแม่แบบที่ตรงกับตัวกรอง" : "ยังไม่มีแม่แบบ"
             }
@@ -871,48 +892,20 @@ export default function TemplateLibraryPage() {
             ))}
           </Grid>
         ) : templates.length === 0 ? (
-          <Card
-            sx={[softCard, { border: "1px dashed", borderColor: "divider" }]}
-          >
-            <CardContent>
-              <Stack
-                spacing={1.25}
-                sx={{
-                  py: { xs: 5, sm: 7 },
-                  alignItems: "center",
-                  textAlign: "center",
-                }}
-              >
-                <Box
-                  sx={{
-                    display: "grid",
-                    placeItems: "center",
-                    width: 64,
-                    height: 64,
-                    borderRadius: 1.5,
-                    color: ACCENT.indigo,
-                    bgcolor: alpha(ACCENT.indigo, 0.1),
-                  }}
-                >
-                  <FolderCopyOutlinedIcon sx={{ fontSize: 32 }} />
-                </Box>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                  {filtersActive
+          <EmptyState
+            panel
+            testId="templates-empty"
+            icon={FolderCopyOutlinedIcon}
+            color={ACCENT.indigo}
+            title={filtersActive
                     ? "ไม่พบแม่แบบที่ตรงกับตัวกรอง"
                     : "ยังไม่มีแม่แบบในระบบ"}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ maxWidth: 460 }}
-                >
-                  {filtersActive
+            description={filtersActive
                     ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
                     : canManageTemplates
                       ? "สร้างแม่แบบจาก Builder แล้วเผยแพร่ Version เพื่อให้ผู้ใช้คนอื่นนำไปสร้างแบบฟอร์มได้"
                       : "ยังไม่มีแม่แบบที่คุณสามารถดูได้"}
-                </Typography>
-                {filtersActive ? (
+            actions={filtersActive ? (
                   <Button
                     variant="soft"
                     color={ACCENT.indigo}
@@ -937,9 +930,7 @@ export default function TemplateLibraryPage() {
                     </Button>
                   </Box>
                 ) : null}
-              </Stack>
-            </CardContent>
-          </Card>
+          />
         ) : (
           <Grid container spacing={2}>
             {templates.map((template) => (

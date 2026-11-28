@@ -10,7 +10,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  InputAdornment,
   Stack,
   TextField,
   Tooltip,
@@ -22,7 +21,6 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 import { alert } from '@/components/alert/AlertProvider';
 import Button, { type ButtonVariant } from '@/components/common/Button';
@@ -38,6 +36,10 @@ import {
 import { ACCENT } from '@/theme/accents';
 import TagLabel from './TagLabel';
 import { zodFieldErrors, type FieldErrors } from './formValidation';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import FilterBar from '@/components/common/FilterBar';
 
 const tagInputSchema = z.object({
   name: z.string().trim().min(1, 'กรุณากรอกชื่อแท็ก').max(500, 'ชื่อแท็กต้องไม่เกิน 500 ตัวอักษร'),
@@ -143,10 +145,11 @@ export default function TagManagementDialog({
         name,
         description: editor.description.trim() || undefined,
       };
-      if (editor.mode === 'edit' && editor.tagId) {
-        await updateTag(editor.tagId, input);
+      const tagId = editor.mode === 'edit' ? editor.tagId : null;
+      if (tagId) {
+        await pageLoading.run(() => updateTag(tagId, input), PAGE_LOADING.save);
       } else {
-        await createTag(input);
+        await pageLoading.run(() => createTag(input), PAGE_LOADING.create);
       }
       setEditor(null);
       await load();
@@ -173,7 +176,7 @@ export default function TagManagementDialog({
 
     setDeletingId(tag.id);
     try {
-      await deleteTag(tag.id);
+      await pageLoading.run(() => deleteTag(tag.id), PAGE_LOADING.remove);
       if (editor?.tagId === tag.id) setEditor(null);
       await load();
       void dispatch(fetchFormBuilderLookups());
@@ -234,24 +237,18 @@ export default function TagManagementDialog({
 
         <DialogContent sx={{ p: 0 }}>
           <Stack spacing={2} sx={{ p: { xs: 2, sm: 3 } }}>
-              <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="ค้นหาจากชื่อหรือคำอธิบายแท็ก"
-                  slotProps={{
-                    htmlInput: { 'data-testid': 'tags-search-input' },
-                    input: {
-                      startAdornment: <InputAdornment position="start"><SearchRoundedIcon color="action" /></InputAdornment>,
-                    },
-                  }}
-                />
-                <Button variant="solid" color={ACCENT.green} startIcon={AddRoundedIcon} data-testid="tags-add-button" onClick={beginCreate} disabled={saving} style={{ flexShrink: 0 }}>
-                  แท็กใหม่
-                </Button>
-              </Stack>
+              <FilterBar
+                disableCard
+                testId="tags"
+                search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาจากชื่อหรือคำอธิบายแท็ก' }}
+                active={Boolean(search.trim())}
+                onReset={() => setSearch('')}
+                actions={
+                  <Button variant="solid" color={ACCENT.green} startIcon={AddRoundedIcon} data-testid="tags-add-button" onClick={beginCreate} disabled={saving} style={{ flexShrink: 0 }}>
+                    แท็กใหม่
+                  </Button>
+                }
+              />
               {editor && (
                 <Box sx={{ p: { xs: 2, sm: 2.5 }, border: '1px solid', borderColor: alpha(ACCENT.violet, 0.35), borderRadius: 1.25 }}>
                   <Stack spacing={2}>
@@ -355,13 +352,12 @@ export default function TagManagementDialog({
                   <Typography variant="body2" color="text.secondary">กำลังโหลดรายการแท็ก…</Typography>
                 </Stack>
               ) : filteredTags.length === 0 ? (
-                <Box sx={{ py: 6, textAlign: 'center', border: '1px dashed', borderColor: 'divider', borderRadius: 1.25 }}>
-                  <LocalOfferOutlinedIcon sx={{ fontSize: 36, color: 'text.disabled' }} />
-                  <Typography sx={{ mt: 1, fontWeight: 600 }}>{tags.length ? 'ไม่พบแท็กที่ตรงกับคำค้น' : 'ยังไม่มีแท็ก'}</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    {tags.length ? 'ลองใช้คำค้นอื่น หรือสร้างแท็กใหม่' : 'สร้างแท็กแรกเพื่อเริ่มจัดหมวดหมู่แบบฟอร์ม'}
-                  </Typography>
-                </Box>
+                <EmptyState
+                  card
+                  icon={tags.length ? SearchOffRoundedIcon : LocalOfferOutlinedIcon}
+                  title={tags.length ? 'ไม่พบแท็กที่ตรงกับคำค้น' : 'ยังไม่มีแท็ก'}
+                  description={tags.length ? 'ลองใช้คำค้นอื่น หรือสร้างแท็กใหม่' : 'สร้างแท็กแรกเพื่อเริ่มจัดหมวดหมู่แบบฟอร์ม'}
+                />
               ) : (
                 <Stack spacing={1} sx={{ maxHeight: { md: 380 }, overflowY: 'auto', m: -0.5, p: 0.5, '& > *': { flexShrink: 0 } }}>
                   {filteredTags.map((tag) => {

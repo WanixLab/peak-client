@@ -109,6 +109,7 @@ import {
 } from "@/models";
 import { useBreadcrumbLabel } from "@/components/layout/breadcrumbLabels";
 import { CATEGORY_COLORS } from '@/config';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 const versionInputSchema = z.object({
   sourceVersionId: z.string().min(1, "กรุณาเลือก Version ต้นฉบับ"),
@@ -265,13 +266,13 @@ export default function FormDetailPage() {
     setVersionErrors({});
     setCreatingVersion(true);
     try {
-      const created = await createFormVersion({
+      const created = await pageLoading.run(() => createFormVersion({
         form_id: form.id,
         status_code: DRAFT_STATUS_CODE,
         name: versionName.trim(),
         description: changeSummary.trim() || undefined,
         source_version_id: sourceVersionId,
-      });
+      }), PAGE_LOADING.create);
       setCreateDialogOpen(false);
       await alert.success(
         `สร้าง v${created.version_no} สำเร็จ`,
@@ -333,10 +334,10 @@ export default function FormDetailPage() {
         },
       );
       if (!confirmed) return;
-      const publishedVersion = await publishFormVersion(
+      const publishedVersion = await pageLoading.run(() => publishFormVersion(
         versionId,
         ACTIVE_STATUS_CODE,
-      );
+      ), PAGE_LOADING.status);
       await dispatch(fetchFormDetails(formId)).unwrap();
       await dispatch(fetchFormVersionDetails(versionId)).unwrap();
       await alert.success(
@@ -384,7 +385,7 @@ export default function FormDetailPage() {
     if (!confirmed) return;
     setLifecycleAction(`deactivate:${versionId}`);
     try {
-      await deactivateFormVersion(versionId);
+      await pageLoading.run(() => deactivateFormVersion(versionId), PAGE_LOADING.status);
       await dispatch(fetchFormDetails(formId)).unwrap();
       await dispatch(fetchFormVersionDetails(versionId)).unwrap();
       await alert.success(
@@ -448,7 +449,7 @@ export default function FormDetailPage() {
     if (!confirmed) return;
     setLifecycleAction("archive");
     try {
-      await archiveForm(form.id);
+      await pageLoading.run(() => archiveForm(form.id), PAGE_LOADING.status);
       await dispatch(fetchFormDetails(formId)).unwrap();
       await alert.success(
         "เก็บถาวรแล้ว",
@@ -470,7 +471,7 @@ export default function FormDetailPage() {
     if (!form) return;
     setLifecycleAction("restore");
     try {
-      await restoreForm(form.id);
+      await pageLoading.run(() => restoreForm(form.id), PAGE_LOADING.status);
       await dispatch(fetchFormDetails(formId)).unwrap();
       await alert.success(
         "นำรายการกลับมาแล้ว",
@@ -522,12 +523,12 @@ export default function FormDetailPage() {
     setTemplateErrors({});
     setCloningTemplate(true);
     try {
-      const created = await cloneFormAsTemplate(form.id, {
+      const created = await pageLoading.run(() => cloneFormAsTemplate(form.id, {
         source_version_id: templateSourceVersionId,
         name: templateName.trim(),
         description: templateDescription.trim() || undefined,
         is_private: form.is_private,
-      });
+      }), PAGE_LOADING.create);
       setTemplateDialogOpen(false);
       await alert.success(
         "สร้างแม่แบบแล้ว",
@@ -548,7 +549,7 @@ export default function FormDetailPage() {
 
   if (loading) {
     return (
-      <PageSkeleton variant="detail" />
+      <PageSkeleton variant="detail" kpis={4} />
     );
   }
 
@@ -656,7 +657,7 @@ export default function FormDetailPage() {
           ))}
         </Stack>
       ) : (
-        "—"
+        "-"
       ),
     },
   ];

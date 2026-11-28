@@ -8,17 +8,14 @@ import {
   Card,
   CardContent,
   Grid,
-  InputAdornment,
   LinearProgress,
   Pagination,
   Stack,
-  TextField,
   Typography,
   useMediaQuery,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
@@ -35,6 +32,10 @@ import { ASSIGNMENT_STATUS_META, EVAL_TYPE_META } from '@/data/formManagement';
 import type { EvaluatorAssignmentDto } from '@/models';
 import { dueInfo, dueTone, formulaLabelOf, initials, percentTone, thaiLongDate, thaiTime } from './formKit';
 import { STATUS_ICON } from './AssignmentCard';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import FilterBar from '@/components/common/FilterBar';
 
 const PEOPLE_PAGE_SIZE = 10;
 const GROUP_VIEW_PATH = '/academic-data/groups/view';
@@ -95,7 +96,7 @@ function PeopleList({ items, color, testId, emptyLabel }: { items: PersonItem[];
   const [query, setQuery] = React.useState('');
   const [page, setPage] = React.useState(1);
   if (!items.length) {
-    return <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>{emptyLabel}</Typography>;
+    return <EmptyState size="sm" icon={PeopleOutlinedIcon} color={color} title={emptyLabel} />;
   }
   const q = query.trim().toLocaleLowerCase();
   const matched = items.filter((p) => !q || [p.name, p.sub].filter(Boolean).join(' ').toLocaleLowerCase().includes(q));
@@ -106,24 +107,16 @@ function PeopleList({ items, color, testId, emptyLabel }: { items: PersonItem[];
 
   return (
     <Stack spacing={1.5} sx={{ flex: 1 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <TextField
-          size="small"
-          fullWidth
-          value={query}
-          onChange={(event) => { setQuery(event.target.value); setPage(1); }}
-          placeholder="ค้นหาชื่อหรือรหัส"
-          slotProps={{
-            input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ fontSize: 19 }} /></InputAdornment> },
-            htmlInput: { 'aria-label': 'ค้นหารายชื่อ', 'data-testid': `${testId}-search` },
-          }}
-        />
-        {matched.length !== items.length && (
-          <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>{matched.length} จาก {items.length}</Typography>
-        )}
-      </Stack>
+      <FilterBar
+        disableCard
+        testId={testId}
+        search={{ value: query, onChange: (value) => { setQuery(value); setPage(1); }, placeholder: 'ค้นหาชื่อหรือรหัส' }}
+        active={Boolean(query.trim())}
+        onReset={() => { setQuery(''); setPage(1); }}
+        actions={matched.length !== items.length ? <Typography variant="caption" color="text.secondary">{matched.length} จาก {items.length}</Typography> : undefined}
+      />
 
-      {!shown.length && <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>ไม่พบรายชื่อที่ตรงกับคำค้น</Typography>}
+      {!shown.length && <EmptyState size="sm" icon={SearchOffRoundedIcon} title="ไม่พบรายชื่อที่ตรงกับคำค้น" description="ลองใช้คำค้นอื่น" />}
       <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 1 }} data-testid={`${testId}-list`}>
         {shown.map((p) => {
           const Icon = p.icon;
@@ -191,7 +184,7 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
     <Stack spacing={3} data-testid="assignment-detail-page">
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard testId="assignment-detail-progress-kpi" label="ความคืบหน้า" value={`${pct}%`} icon={TaskAltIcon} color={progressTone} caption={`ส่งแล้ว ${a.submitted_count} จาก ${total} งาน`} />
+          <KpiCard testId="assignment-detail-progress-kpi" label="ความคืบหน้า" value={total ? `${pct}%` : '-'} icon={TaskAltIcon} color={progressTone} caption={`ส่งแล้ว ${a.submitted_count} จาก ${total} งาน`} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard testId="assignment-detail-evaluators-kpi" label="ผู้ประเมิน" value={a.evaluators.length} icon={AssignmentIndOutlinedIcon} color={ACCENT.blue} caption="คน" />
@@ -232,7 +225,7 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
         >
           <DetailField label="แบบฟอร์ม" value={a.form.name} />
           <DetailField label="เกณฑ์การให้คะแนน" value={rubric?.name ?? 'ยังไม่มีเกณฑ์'} hint={rubric ? undefined : 'ยังไม่ได้กำหนด'} tone={ACCENT.amber} />
-          <DetailField label="วิธีคิดผล" value={rubric ? formulaLabelOf(rubric.formula_type) : '—'} />
+          <DetailField label="วิธีคิดผล" value={rubric ? formulaLabelOf(rubric.formula_type) : '-'} />
           <DetailField label="เกณฑ์ผ่าน" value={rubric?.pass_threshold != null ? `≥ ${rubric.pass_threshold}%` : 'ไม่กำหนด'} />
           <DetailField label="เริ่มประเมิน" value={`${thaiLongDate(a.start_at)} ${thaiTime(a.start_at)}`} />
           <DetailField label="กำหนดส่ง" value={`${thaiLongDate(a.due_at)} ${thaiTime(a.due_at)}`} hint={due.label} tone={dueColor} />
@@ -242,7 +235,7 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
             <>
               <DetailField label="ชุดการประเมิน" value={a.series.name} />
               <DetailField label="ครั้งที่" value={`${a.round_no}${seriesRounds ? ` จาก ${seriesRounds}` : ''}`} />
-              <DetailField label="น้ำหนักคะแนน" value={a.weight != null ? `${a.weight}` : '—'} />
+              <DetailField label="น้ำหนักคะแนน" value={a.weight != null ? `${a.weight}` : '-'} />
               <DetailField label="ชุดนี้มีผลคะแนนแล้ว" value={`${scoredRounds} ครั้ง`} />
             </>
           )}

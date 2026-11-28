@@ -1,5 +1,6 @@
 "use client";
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from "react";
 import type { GridSortModel } from "@mui/x-data-grid";
 import Link from "next/link";
@@ -90,9 +91,10 @@ import FormPublicationStatus, {
   VersionLine,
 } from "@/components/form-management/FormPublicationStatus";
 import { ACCENT } from "@/theme/accents";
-import { softCard } from "@/theme/surfaces";
+import {  } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
 import { CATEGORY_COLORS } from '@/config';
+import EmptyState from '@/components/common/EmptyState';
 
 // Three cards per row on wide screens, so a page fills two rows.
 const PAGE_SIZE = 6;
@@ -768,7 +770,7 @@ export default function FormListPage() {
     categoryId !== "all" ||
     sort !== "updated_desc";
 
-  if (firstLoad) return <PageSkeleton variant="list" />;
+  if (firstLoad) return <PageSkeleton filter={{ fields: 4, toggle: true }} variant="list" kpis={4} />;
 
   return (
     <>
@@ -949,22 +951,7 @@ export default function FormListPage() {
         </Box>
 
         {error && (
-          <Alert
-            severity="error"
-            action={
-              <Button
-                variant="ghost"
-                color={ACCENT.red}
-                size="sm"
-                data-testid="forms-retry-button"
-                onClick={refresh}
-              >
-                ลองใหม่
-              </Button>
-            }
-          >
-            {error}
-          </Alert>
+          <ToastMessage message={error} testId="forms-error" onRetry={refresh} />
         )}
 
         {viewMode === "list" ? (
@@ -986,6 +973,27 @@ export default function FormListPage() {
             }}
             onRowClick={(row) => router.push(`/form-management/forms/${row.id}`)}
             testId="forms-table"
+            empty={{
+              noRowsDescription: filtersActive
+                    ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
+                    : canManagePage
+                      ? "เริ่มสร้างแบบฟอร์มแรก เพื่อเตรียมไว้ใช้กับการมอบหมายในขั้นตอนถัดไป"
+                      : "ยังไม่มีแบบฟอร์มที่คุณสามารถดูได้",
+              noRowsIcon: DescriptionOutlinedIcon,
+              noRowsActions: filtersActive ? (
+                  <Button
+                    variant="soft"
+                    color={ACCENT.violet}
+                    data-testid="forms-empty-reset-button"
+                    onClick={resetFilters}
+                  >
+                    ล้างตัวกรอง
+                  </Button>
+                ) : canManagePage ? (
+                  <CreateFormChooser variant="solid" color={ACCENT.violet} testId="forms-empty-create" />
+                ) : null,
+              noRowsTestId: "forms-empty",
+            }}
             noRowsLabel={
               filtersActive
                 ? "ไม่พบแบบฟอร์มที่ตรงกับตัวกรอง"
@@ -1001,48 +1009,20 @@ export default function FormListPage() {
             ))}
           </Grid>
         ) : forms.length === 0 ? (
-          <Card
-            sx={[softCard, { border: "1px dashed", borderColor: "divider" }]}
-          >
-            <CardContent>
-              <Stack
-                spacing={1.25}
-                sx={{
-                  py: { xs: 5, sm: 7 },
-                  alignItems: "center",
-                  textAlign: "center",
-                }}
-              >
-                <Box
-                  sx={{
-                    display: "grid",
-                    placeItems: "center",
-                    width: 64,
-                    height: 64,
-                    borderRadius: 1.5,
-                    color: ACCENT.violet,
-                    bgcolor: alpha(ACCENT.violet, 0.1),
-                  }}
-                >
-                  <DescriptionOutlinedIcon sx={{ fontSize: 32 }} />
-                </Box>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                  {filtersActive
+          <EmptyState
+            panel
+            testId="forms-empty"
+            icon={DescriptionOutlinedIcon}
+            color={ACCENT.violet}
+            title={filtersActive
                     ? "ไม่พบแบบฟอร์มที่ตรงกับตัวกรอง"
                     : "ยังไม่มีแบบฟอร์มในระบบ"}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ maxWidth: 440 }}
-                >
-                  {filtersActive
+            description={filtersActive
                     ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
                     : canManagePage
                       ? "เริ่มสร้างแบบฟอร์มแรก เพื่อเตรียมไว้ใช้กับการมอบหมายในขั้นตอนถัดไป"
                       : "ยังไม่มีแบบฟอร์มที่คุณสามารถดูได้"}
-                </Typography>
-                {filtersActive ? (
+            actions={filtersActive ? (
                   <Button
                     variant="soft"
                     color={ACCENT.violet}
@@ -1054,9 +1034,7 @@ export default function FormListPage() {
                 ) : canManagePage ? (
                   <CreateFormChooser variant="solid" color={ACCENT.violet} testId="forms-empty-create" />
                 ) : null}
-              </Stack>
-            </CardContent>
-          </Card>
+          />
         ) : (
           <Grid container spacing={2}>
             {forms.map((form) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from "react";
 import {
   Alert,
@@ -97,6 +98,7 @@ import {
   type FieldChoice,
 } from "./rubricConfig";
 import { statusColor } from '@/config';
+import EmptyState from '@/components/common/EmptyState';
 
 /** "100%" / "33.33%" — drop trailing zeros so whole numbers read cleanly. */
 const formatPercent = (value: number) => `${Number(value.toFixed(2))}%`;
@@ -669,7 +671,7 @@ export default function RubricWorkspace({
       0,
     ) ?? 0) + 1;
 
-  if (!embedded && initialLoading) return <PageSkeleton variant="detail" />;
+  if (!embedded && initialLoading) return <PageSkeleton variant="detail" kpis={4} aside="left" />;
 
   return (
     <>
@@ -819,22 +821,7 @@ export default function RubricWorkspace({
         )}
 
         {error && (
-          <Alert
-            severity="error"
-            action={
-              <Button
-                variant="ghost"
-                color={ACCENT.red}
-                size="sm"
-                data-testid="rubric-retry-button"
-                onClick={() => void refresh()}
-              >
-                ลองใหม่
-              </Button>
-            }
-          >
-            {error}
-          </Alert>
+          <ToastMessage message={error} testId="rubric-error" onRetry={() => void refresh()} />
         )}
         {!embedded && !initialLoading && !forms.length && (
           <Alert severity="info">ยังไม่มีแบบฟอร์มที่คุณสามารถเข้าถึงได้</Alert>
@@ -1103,17 +1090,11 @@ export default function RubricWorkspace({
                           );
                         })
                       ) : (
-                        <Box sx={{ py: 6, textAlign: "center" }}>
-                          <RuleIcon
-                            sx={{ fontSize: 46, color: "text.disabled" }}
-                          />
-                          <Typography
-                            variant="subtitle2"
-                            sx={{ mt: 1, mb: 2, fontWeight: 600 }}
-                          >
-                            ยังไม่มีชุดเกณฑ์
-                          </Typography>
-                          {editable && (
+                        <EmptyState
+                          size="sm"
+                          icon={RuleIcon}
+                          title="ยังไม่มีชุดเกณฑ์"
+                          actions={editable && (
                             <Button
                               variant="soft"
                               color={ACCENT.violet}
@@ -1124,7 +1105,7 @@ export default function RubricWorkspace({
                               สร้างชุดเกณฑ์แรก
                             </Button>
                           )}
-                        </Box>
+                        />
                       )}
                     </Stack>
                   </CardContent>
@@ -1727,42 +1708,21 @@ export default function RubricWorkspace({
                               );
                             })
                           ) : (
-                            <Box
-                              sx={{
-                                py: 6,
-                                textAlign: "center",
-                                border: "1px dashed",
-                                borderColor: "divider",
-                                borderRadius: 1.5,
-                              }}
-                            >
-                              <ScaleIcon
-                                sx={{ fontSize: 44, color: "text.disabled" }}
-                              />
-                              <Typography
-                                variant="subtitle2"
-                                sx={{ mt: 1, mb: 2, fontWeight: 600 }}
-                              >
-                                ยังไม่มีหัวข้อ
-                              </Typography>
-                              {selectedMode === "FIELD" &&
-                                !allScoredFields.length && (
-                                  <Typography
-                                    variant="body2"
-                                    color="text.secondary"
-                                    sx={{ mb: 2, px: 2 }}
-                                  >
-                                    ฟอร์มนี้ยังไม่มีคำถามที่เปิดให้คะแนน เปิดใน
-                                    Form Builder ก่อนเพิ่มหัวข้อ
-                                  </Typography>
-                                )}
-                              {editable && (
+                            <EmptyState
+                              card
+                              size="sm"
+                              icon={ScaleIcon}
+                              title="ยังไม่มีหัวข้อ"
+                              description={selectedMode === "FIELD" && !allScoredFields.length
+                                ? "ฟอร์มนี้ยังไม่มีคำถามที่เปิดให้คะแนน เปิดใน Form Builder ก่อนเพิ่มหัวข้อ"
+                                : undefined}
+                              actions={editable && (
                                 <AddCriterionButton
                                   blockedReason={addCriterionBlockedReason}
                                   onClick={() => openCriterion(null)}
                                 />
                               )}
-                            </Box>
+                            />
                           )}
                         </Stack>
                       </CardContent>
@@ -1777,24 +1737,12 @@ export default function RubricWorkspace({
                         placeItems: "center",
                       }}
                     >
-                      <Box sx={{ textAlign: "center", maxWidth: 420 }}>
-                        <FormulaIcon
-                          sx={{ fontSize: 58, color: "text.disabled" }}
-                        />
-                        <Typography
-                          variant="h6"
-                          sx={{ mt: 1, fontWeight: 600 }}
-                        >
-                          เลือกหรือสร้างชุดเกณฑ์
-                        </Typography>
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{ mb: 2 }}
-                        >
-                          เลือกวิธีให้คะแนน สูตร และเกณฑ์ผ่านได้ตอนสร้าง
-                        </Typography>
-                        {editable && (
+                      <EmptyState
+                        size="lg"
+                        icon={FormulaIcon}
+                        title="เลือกหรือสร้างชุดเกณฑ์"
+                        description="เลือกวิธีให้คะแนน สูตร และเกณฑ์ผ่านได้ตอนสร้าง"
+                        actions={editable && (
                           <Button
                             variant="solid"
                             color={ACCENT.violet}
@@ -1805,7 +1753,7 @@ export default function RubricWorkspace({
                             สร้างชุดเกณฑ์แรก
                           </Button>
                         )}
-                      </Box>
+                      />
                     </CardContent>
                   </Card>
                 )}

@@ -27,10 +27,12 @@ import type { AssignmentResultRowDto, EvaluatorAssignmentDto } from '@/models';
 import { getResults } from '@/services/evaluatorAssignmentService';
 import { ACCENT } from '@/theme/accents';
 import { errorMessage } from '@/utils/errorMessage';
+import EmptyState from '@/components/common/EmptyState';
+import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 
 const MAIN = ACCENT.blue;
 const fmt = (value: number | null | undefined) =>
-  value == null ? '—' : Number(value.toFixed(2)).toLocaleString('th-TH');
+  value == null ? '-' : Number(value.toFixed(2)).toLocaleString('th-TH');
 
 function ResultChip({ row }: { row: AssignmentResultRowDto }) {
   if (!row.result) {
@@ -85,7 +87,7 @@ function ResultRow({ row, index }: { row: AssignmentResultRowDto; index: number 
               />
             </>
           ) : (
-            <Typography variant="body2" color="text.disabled">—</Typography>
+            <Typography variant="body2" color="text.disabled">-</Typography>
           )}
         </Box>
         <Box sx={{ width: 76, textAlign: 'right' }}><ResultChip row={row} /></Box>
@@ -176,7 +178,7 @@ export default function AssignmentResultsDialog({ a, onClose }: { a: EvaluatorAs
               {[
                 { label: 'มีผลแล้ว', value: `${scored.length}/${rows.length}`, hint: 'ราย' },
                 ...(hasThreshold ? [{ label: 'ผ่านเกณฑ์', value: `${passed}`, hint: `ราย (≥ ${a.rubric!.pass_threshold}%)` }] : []),
-                { label: 'เกณฑ์', value: a.rubric?.name ?? '—', hint: '' },
+                { label: 'เกณฑ์', value: a.rubric?.name ?? '-', hint: '' },
               ].map((item) => (
                 <Box key={item.label} sx={{ px: 1.5, py: 0.75, borderRadius: 1, bgcolor: 'action.hover' }}>
                   <Typography variant="caption" color="text.secondary">{item.label} </Typography>
@@ -188,7 +190,7 @@ export default function AssignmentResultsDialog({ a, onClose }: { a: EvaluatorAs
 
             <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1.25, overflow: 'hidden' }}>
               {rows.length === 0 ? (
-                <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>ยังไม่มีผู้ถูกประเมิน</Typography>
+                <EmptyState size="sm" icon={PeopleOutlinedIcon} title="ยังไม่มีผู้ถูกประเมิน" />
               ) : (
                 rows.map((row, index) => <ResultRow key={`${row.target.type}:${row.target.id}`} row={row} index={index} />)
               )}

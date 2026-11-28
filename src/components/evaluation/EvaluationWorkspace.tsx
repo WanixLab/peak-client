@@ -1,5 +1,6 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
 import { percentTone } from '@/components/assignment/formKit';
 import { useRouter } from 'next/navigation';
@@ -205,7 +206,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
         actions={<Button variant="solid" color="#ffffff" startIcon={ArrowBackRoundedIcon} onClick={goBack} data-testid="evaluation-workspace-back-button">{backLabel}</Button>}
       />
 
-      {(loadError || saveError) && <Alert severity="error" data-testid="evaluation-workspace-error">{saveError || loadError}</Alert>}
+      {(loadError || saveError) && <ToastMessage message={saveError || loadError} testId="evaluation-workspace-error" />}
 
       {/* ระหว่างทำ: แค่เส้นความคืบหน้าบาง ๆ ติดด้านบน — ปุ่มบันทึก/ส่งอยู่ท้ายฟอร์ม */}
       {!locked && <Box sx={{ position: 'sticky', top: { xs: 64, md: 76 }, zIndex: 5, py: 0.75, bgcolor: 'background.default' }}>

@@ -3,7 +3,8 @@
 import * as React from 'react';
 import { dueInfo, percentTone, thaiLongDate } from '@/components/assignment/formKit';
 import { useRouter } from 'next/navigation';
-import { Alert, Avatar, Box, Card, CardContent, Divider, Grid, LinearProgress, Stack, Typography } from '@mui/material';
+import { useToastOnChange } from '@/components/common/AppToast';
+import { Avatar, Box, Card, CardContent, Divider, Grid, LinearProgress, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
@@ -15,6 +16,8 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import SearchOffIcon from '@mui/icons-material/SearchOff';
+import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
+import EmptyState from '@/components/common/EmptyState';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
@@ -81,6 +84,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
     status: tab === 'all' ? undefined : (tab as 'pending' | 'draft' | 'submitted'),
     ...sortQuery,
   });
+  useToastOnChange(error, { title: 'โหลดงานประเมินไม่สำเร็จ', id: 'my-evaluations-error', testId: 'my-evaluations-error-alert' });
   const counts = summary;
   const currentPage = page;
   const filtersActive = Boolean(category !== 'all' || search || course !== 'all' || targetType !== 'all' || tab !== 'all' || sort !== 'due');
@@ -144,11 +148,11 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
     },
   ];
 
-  if (!ready) return <PageSkeleton variant="cards" />;
+  const noTasks = summary.all === 0;
+  if (!ready) return <PageSkeleton filter={{ fields: 4, toggle: true }} variant="cards" kpis={4} />;
 
   return <Stack spacing={3}>
     <PageHeader testId="my-evaluations-header" title={title} eyebrow={eyebrow} icon={icon} description={description} />
-    {error && <Alert severity="error">{error}</Alert>}
     <Grid container spacing={2}>
       {([
         ['all', 'งานทั้งหมด', AssignmentOutlinedIcon, ACCENT.violet, 'รายการที่ได้รับมอบหมาย'],
@@ -187,7 +191,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
       </Box>
     </Card>
 
-    {total === 0 && !loading ? <Card sx={softCard}><Stack spacing={1.5} sx={{ alignItems: 'center', py: 7, px: 2 }}><SearchOffIcon sx={{ fontSize: 48, color: 'text.disabled' }} />{summary.all === 0 ? <><Typography variant="h6">ยังไม่มีงานประเมินที่ได้รับมอบหมาย</Typography><Typography color="text.secondary">เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่</Typography></> : <><Typography variant="h6">ไม่พบงานประเมินที่ตรงกับการค้นหา</Typography><Typography color="text.secondary">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</Typography><Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button></>}</Stack></Card> : viewMode === 'list' ? <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+    {viewMode === 'list' ? <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
       <DataTable<EvaluationTask>
         rows={tasks}
         columns={listColumns}
@@ -203,10 +207,14 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         paginationModel={listPage}
         onPaginationModelChange={setListPage}
         onRowClick={(params) => router.push(`${detailPath}/${params.row.id}`)}
-        noRowsLabel="ไม่พบงานประเมิน"
+        noRowsLabel={noTasks ? 'ยังไม่มีงานประเมินที่ได้รับมอบหมาย' : 'ไม่พบงานประเมินที่ตรงกับการค้นหา'}
+        noRowsDescription={noTasks ? 'เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่' : 'ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง'}
+        noRowsIcon={noTasks ? AssignmentTurnedInOutlinedIcon : SearchOffIcon}
+        noRowsActions={noTasks ? undefined : <Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button>}
+        noRowsTestId="my-evaluations-empty"
         sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
       />
-    </Card> : <Grid container spacing={2.5}>
+    </Card> : total === 0 && !loading ? summary.all === 0 ? <EmptyState panel icon={AssignmentTurnedInOutlinedIcon} title="ยังไม่มีงานประเมินที่ได้รับมอบหมาย" description="เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่" testId="my-evaluations-empty" /> : <EmptyState panel icon={SearchOffIcon} title="ไม่พบงานประเมินที่ตรงกับการค้นหา" description="ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง" actions={<Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button>} testId="my-evaluations-empty" /> : <Grid container spacing={2.5}>
       {tasks.map((task) => {
         const status = statusOf(task); const meta = statusMeta[status]; const schedule = scheduleOf(task, now);
         const answers = answerProgress(task.assignment.form_version.draft, task.response.answers);

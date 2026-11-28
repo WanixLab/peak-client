@@ -2,11 +2,10 @@
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
+import { Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentIndOutlined';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
@@ -23,7 +22,8 @@ import { usePagePermission } from '@/components/layout/PagePermission';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 import type { EvaluatorAssignmentDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
-import { softCard } from '@/theme/surfaces';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
 export default function ViewAssignmentPage() {
   const params = useParams<{ id: string }>();
@@ -37,25 +37,23 @@ export default function ViewAssignmentPage() {
 
   const back = () => router.push('/evaluation/assignment');
 
-  if (loading && !assignment) return <PageSkeleton variant="detail" />;
+  if (loading && !assignment) return <PageSkeleton variant="detail" kpis={4} />;
 
   if (!assignment) {
     return (
       <Stack spacing={3}>
         <PageHeader eyebrow="การประเมิน" icon={AssignmentIndIcon} title="รายละเอียดการมอบหมายงานประเมิน" description="ข้อมูลงาน ความคืบหน้า ผู้ประเมิน และผู้ถูกประเมิน" />
-        <Card sx={softCard}>
-          <CardContent sx={{ textAlign: 'center', py: 6 }}>
-            <InfoOutlinedIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-            <Typography color="text.secondary" sx={{ mt: 1 }} data-testid="assignment-detail-not-found-message">
-              ไม่พบการมอบหมายที่ต้องการดู
-            </Typography>
-            <Box sx={{ mt: 2 }}>
-              <Button variant="soft" color={ACCENT.violet} startIcon={ArrowBackIcon} data-testid="assignment-detail-back-button" onClick={back}>
-                กลับไปหน้ารายการ
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
+        <EmptyState
+            size="lg"
+            icon={SearchOffRoundedIcon}
+            title={<span data-testid="assignment-detail-not-found-message">ไม่พบการมอบหมายที่ต้องการดู</span>}
+            description="อาจถูกลบไปแล้ว หรือคุณไม่มีสิทธิ์เข้าถึง"
+            actions={
+            <Button variant="soft" color={ACCENT.violet} startIcon={ArrowBackIcon} data-testid="assignment-detail-back-button" onClick={back}>
+              กลับไปหน้ารายการ
+            </Button>
+            }
+          />
       </Stack>
     );
   }

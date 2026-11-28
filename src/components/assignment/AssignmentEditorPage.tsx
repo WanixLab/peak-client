@@ -428,12 +428,11 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
         <Card sx={softCard}>
           <Box sx={{ px: { xs: 2, sm: 3 }, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
             <SectionHeader
+              icon={activeStepMeta.icon}
               title={activeStepMeta.label}
               meta={`ขั้นตอนที่ ${step + 1} จาก ${STEP_META.length}`}
+              description={activeStepMeta.description}
             />
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-              {activeStepMeta.description}
-            </Typography>
           </Box>
           <CardContent
             sx={{
@@ -452,7 +451,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
           {/* ขั้นที่ 1 — แบบฟอร์ม & เกณฑ์ */}
           {step === 0 && (
             <Stack spacing={2.5}>
-              <Typography variant="subtitle2">ข้อมูลการมอบหมาย</Typography>
+              <SectionHeader level={2} title="ข้อมูลการมอบหมาย" description="ชื่อและคำอธิบายที่ผู้ประเมินจะเห็น" />
               <FormControl fullWidth required>
                 <FormLabel sx={fieldLabelSx}>ชื่อการมอบหมาย</FormLabel>
                 <OutlinedInput
@@ -511,8 +510,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                   })}
                 </Box>
               </FormControl>
-              <Divider />
-              <Typography variant="subtitle2">รายวิชาและชุดการประเมิน</Typography>
+              <SectionHeader level={2} title="รายวิชาและชุดการประเมิน" description="รายวิชาของงาน และชุดการประเมินถ้าประเมินหลายรอบ" />
               <CoursePicker
                 testId="assignment-form-course"
                 disabled={lockStructure}
@@ -533,8 +531,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                 loading={seriesLoading}
                 onCreated={reloadSeries}
               />
-              <Divider />
-              <Typography variant="subtitle2">แบบฟอร์มและเกณฑ์ให้คะแนน</Typography>
+              <SectionHeader level={2} title="แบบฟอร์มและเกณฑ์ให้คะแนน" description="แบบฟอร์มที่ใช้ประเมิน และชุดเกณฑ์ที่ใช้คิดคะแนน" />
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <FormControl fullWidth required>
@@ -690,7 +687,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
           {/* ขั้นที่ 3 — แบ่งหัวข้อการให้คะแนน */}
           {step === 2 && lockStructure && (
             <Stack spacing={1.5}>
-              <Typography variant="subtitle2">การแบ่งหัวข้อปัจจุบัน</Typography>
+              <SectionHeader level={2} title="การแบ่งหัวข้อปัจจุบัน" description="มีผู้ส่งงานแล้ว จึงดูได้อย่างเดียว" />
               {assignment && assignment.topic_split.length > 0 ? (
                 assignment.topic_split.map((s) => (
                   <Stack key={s.evaluator_user_id} direction="row" spacing={2} sx={{ py: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
@@ -997,7 +994,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
           {step === 3 && (
             <Stack spacing={3}>
               <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1.5 }}>ระยะเวลาการประเมิน</Typography>
+              <Box sx={{ mb: 1.5 }}><SectionHeader level={2} title="ระยะเวลาการประเมิน" description="วันที่เริ่มเปิดให้ประเมิน และวันครบกำหนดส่ง" /></Box>
                 <Grid container spacing={2}>
                   <Grid size={{ xs: 12, md: 6 }}>
                     <Box>

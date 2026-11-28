@@ -43,6 +43,7 @@ import * as lifecycle from '@/services/assignmentLifecycleService';
 import { ACCENT } from '@/theme/accents';
 import { formatIsoDateTime } from '@/utils/dateTime';
 import { errorMessage } from '@/utils/errorMessage';
+import EmptyState from '@/components/common/EmptyState';
 
 const MAIN = ACCENT.indigo;
 
@@ -324,7 +325,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
             <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{`ผู้ประเมิน (${p.evaluators.length})`}</Typography>
               <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1.25, overflow: 'hidden' }}>
                 {p.evaluators.length === 0 ? (
-                  <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }} data-testid="lifecycle-evaluators-empty">ยังไม่มีผู้ประเมิน</Typography>
+                  <EmptyState size="sm" icon={PeopleOutlinedIcon} title="ยังไม่มีผู้ประเมิน" testId="lifecycle-evaluators-empty" />
                 ) : (
                   p.evaluators.map((e, index) => (
                     <EvaluatorRow

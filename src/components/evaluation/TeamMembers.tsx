@@ -1,14 +1,17 @@
 'use client';
 
 import * as React from 'react';
-import { Avatar, Box, InputAdornment, MenuItem, Pagination, Stack, TextField, Tooltip, Typography, useMediaQuery } from '@mui/material';
+import { Avatar, Box, Pagination, Stack, Tooltip, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import { alpha } from '@mui/material/styles';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import type { MyEvaluationTargetMemberDto } from '@/models';
 import { RADIUS } from '@/theme/surfaces';
 import { groupRoleColor } from '@/config';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import FilterBar from '@/components/common/FilterBar';
 
 const LEADER = 'LEADER';
 /** แสดงสูงสุด 3 แถวต่อหน้า เกินนั้นแบ่งหน้า */
@@ -25,7 +28,7 @@ export default function TeamMembers({ members, compact = false }: { members: MyE
   const [role, setRole] = React.useState('all');
   const [page, setPage] = React.useState(1);
   if (!members.length) {
-    return <Typography variant="caption" color="text.secondary">ยังไม่มีสมาชิกในรายวิชานี้</Typography>;
+    return <EmptyState size="sm" icon={GroupsOutlinedIcon} title="ยังไม่มีสมาชิกในรายวิชานี้" />;
   }
 
   if (compact) {
@@ -65,35 +68,26 @@ export default function TeamMembers({ members, compact = false }: { members: MyE
 
   return (
     <Stack spacing={1.5}>
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.25} sx={{ justifyContent: 'space-between', alignItems: { md: 'center' } }}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
-          <Typography variant="subtitle2">สมาชิกในทีม</Typography>
-          <Typography variant="caption" color="text.secondary">{matched.length === members.length ? `${members.length} คน` : `${matched.length} จาก ${members.length} คน`}</Typography>
-        </Stack>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ ml: { md: 'auto' } }}>
-          <TextField
-            size="small"
-            value={query}
-            onChange={(event) => { setQuery(event.target.value); setPage(1); }}
-            placeholder="ค้นหาชื่อหรือรหัส"
-            slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ fontSize: 19 }} /></InputAdornment> }, htmlInput: { 'aria-label': 'ค้นหาสมาชิก' } }}
-            sx={{ width: { sm: 240 } }}
-          />
-          {roles.length > 1 && <TextField
-            select
-            size="small"
-            value={role}
-            onChange={(event) => { setRole(event.target.value); setPage(1); }}
-            slotProps={{ htmlInput: { 'aria-label': 'กรองตามบทบาท' } }}
-            sx={{ width: { sm: 180 } }}
-          >
-            <MenuItem value="all">ทุกบทบาท</MenuItem>
-            {roles.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
-          </TextField>}
-        </Stack>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
+        <Typography variant="subtitle2">สมาชิกในทีม</Typography>
+        <Typography variant="caption" color="text.secondary">{matched.length === members.length ? `${members.length} คน` : `${matched.length} จาก ${members.length} คน`}</Typography>
       </Stack>
+      <FilterBar
+        disableCard
+        testId="team-members"
+        search={{ value: query, onChange: (value) => { setQuery(value); setPage(1); }, placeholder: 'ค้นหาชื่อหรือรหัส' }}
+        filters={roles.length > 1 ? [{
+          key: 'role',
+          label: 'บทบาท',
+          value: role,
+          onChange: (value) => { setRole(value); setPage(1); },
+          options: [{ value: 'all', label: 'ทุกบทบาท' }, ...roles.map((name) => ({ value: name, label: name }))],
+        }] : []}
+        active={Boolean(query.trim()) || role !== 'all'}
+        onReset={() => { setQuery(''); setRole('all'); setPage(1); }}
+      />
 
-      {!shown.length && <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>ไม่พบสมาชิกที่ตรงกับเงื่อนไข</Typography>}
+      {!shown.length && <EmptyState size="sm" icon={SearchOffRoundedIcon} title="ไม่พบสมาชิกที่ตรงกับเงื่อนไข" description="ลองเปลี่ยนคำค้นหาหรือตัวกรอง" />}
       <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 1 }}>
         {shown.map((member) => {
           const leader = member.role === LEADER;
