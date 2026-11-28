@@ -210,6 +210,10 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
 
       {/* ระหว่างทำ: แค่เส้นความคืบหน้าบาง ๆ ติดด้านบน — ปุ่มบันทึก/ส่งอยู่ท้ายฟอร์ม */}
       {!locked && <Box sx={{ position: 'sticky', top: { xs: 64, md: 76 }, zIndex: 5, py: 0.75, bgcolor: 'background.default' }}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5, gap: 1 }}>
+          <Typography variant="caption" color="text.secondary">ความคืบหน้าการกรอกแบบประเมิน</Typography>
+          <Typography variant="caption" sx={{ fontWeight: 600 }}>{percent}%</Typography>
+        </Stack>
         <LinearProgress
           variant="determinate"
           value={percent}
