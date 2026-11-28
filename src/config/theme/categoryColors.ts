@@ -77,6 +77,7 @@ export const CATEGORY_COLORS = {
     TEMPLATE: ACCENT.indigo, // แม่แบบ
     VERSION: ACCENT.violet, // เลขเวอร์ชัน
     COUNT: ACCENT.violet, // จำนวน (กลุ่ม, หัวข้อ ฯลฯ)
+    SCORE_METHOD: ACCENT.cyan, // วิธีคำนวณคะแนน
     COURSE_COUNT: ACCENT.cyan, // จำนวนวิชา
     EMPTY: ACCENT.gray, // ยังไม่มี...
     HIGHLIGHT: ACCENT.violet, // ตัวเลือก/ข้อมูลหลักของหน้า

@@ -144,6 +144,25 @@ export const STATUS_META = {
     PARTIAL: STATUS.PARTIAL,
     PENDING: STATUS.PENDING,
   },
+  /** ผลคะแนนและการติดตามในหน้ารายละเอียดการมอบหมาย */
+  assignmentResult: {
+    pending: { ...STATUS.PENDING, label: 'รอผล' },
+    calculating: { ...STATUS.IN_PROGRESS, label: 'กำลังคิดผล' },
+    scored: { ...STATUS.COMPLETED, label: 'มีผลแล้ว' },
+    passed: STATUS.PASSED,
+    failed: STATUS.FAILED,
+  },
+  assignmentTask: {
+    pending: STATUS.PENDING,
+    draft: { ...STATUS.IN_PROGRESS, label: 'มีร่าง' },
+    submitted: STATUS.SUBMITTED,
+    resubmitting: { ...STATUS.IN_PROGRESS, label: 'กำลังแก้ไข' },
+  },
+  assignmentStage: {
+    open: { ...STATUS.IN_PROGRESS, label: 'เปิดรับการประเมิน' },
+    closed: { ...STATUS.CLOSED, label: 'ปิดรับการประเมินแล้ว รอประกาศผล' },
+    released: { ...STATUS.PUBLISHED, label: 'ประกาศผลแล้ว' },
+  },
   /** ความยินยอม (PDPA) */
   consent: {
     PUBLISHED: STATUS.PUBLISHED, // ผู้ใช้ถูกถามหัวข้อนี้
