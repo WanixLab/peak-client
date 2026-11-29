@@ -5,8 +5,7 @@ import * as React from 'react';
 import { percentTone } from '@/components/assignment/formKit';
 import { useRouter } from 'next/navigation';
 import {
-  Alert, Avatar, Box, Card, Dialog, DialogActions,
-  DialogContent, DialogTitle, LinearProgress, Snackbar, Stack, Typography,
+  Alert, Box, Card, LinearProgress, Stack, Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
@@ -19,7 +18,6 @@ import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
 import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded';
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
@@ -42,6 +40,11 @@ import LevelScoring from './LevelScoring';
 import TeamMembers from './TeamMembers';
 import { softCard, RADIUS } from '@/theme/surfaces';
 import { ACCENT } from '@/theme/accents';
+import { confirmLeave } from '@/utils/confirmLeave';
+import FormActionBar from '@/components/common/FormActionBar';
+import { userTypeColor } from '@/theme/userTypeColors';
+import UserAvatar from '@/components/common/UserAvatar';
+import { alert } from '@/components/alert/AlertProvider';
 
 type Response = EvaluationTask['response'];
 interface Props {
@@ -64,9 +67,6 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
   const [levels, setLevels] = React.useState(task.response.level_scores);
   const [savedLevels, setSavedLevels] = React.useState(task.response.level_scores);
   const [showErrors, setShowErrors] = React.useState(false);
-  const [confirmSubmit, setConfirmSubmit] = React.useState(false);
-  const [confirmLeave, setConfirmLeave] = React.useState(false);
-  const [notice, setNotice] = React.useState('');
   const [saveError, setSaveError] = React.useState('');
   const [saving, setSaving] = React.useState(false);
   // บันทึกร่าง/ส่ง: ผู้ใช้แค่รอ จึงแสดง overlay ทั้งหน้า
@@ -75,12 +75,28 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
   const errorRef = React.useRef<HTMLDivElement>(null);
   // ส่งซ้ำ: กด "แก้ไขและส่งใหม่" แล้วแก้คำตอบชุดเดิมได้ — บันทึกครั้งแรกจะสร้าง attempt ใหม่ที่ server
   const [editing, setEditing] = React.useState(false);
-  const [confirmResubmit, setConfirmResubmit] = React.useState(false);
   const submitted = Boolean(task.response.submitted_at);
   const locked = submitted && !editing;
   const schedule = scheduleOf(task, now);
   const readOnly = !canManage || !task.is_mine || locked || schedule !== 'open';
   const left = resubmitsLeft(task);
+  const targetLabel = `${task.target.code ? `${task.target.code} ` : ''}${task.target.name}`;
+  const whoSees = task.target.type === 'group' ? 'ทีม' : 'นักศึกษา';
+  /** แก้ไขและส่งใหม่: ยืนยันก่อนเปิดให้แก้ไข */
+  const requestResubmit = async () => {
+    const ok = await alert.confirm(
+      'แก้ไขและส่งใหม่?',
+      <>
+        <span style={{ display: 'block' }}>{targetLabel}</span>
+        <span style={{ display: 'block' }}>เมื่อส่งใหม่ คะแนนที่{whoSees}เห็นจะถูกแทนที่ด้วยคะแนนจากคำตอบใหม่</span>
+        <span style={{ display: 'block' }}>ถ้ายังไม่กดส่ง ผลคะแนนจะยังใช้คำตอบครั้งก่อน ส่งใหม่ได้อีก {left} ครั้ง</span>
+      </>,
+      { icon: 'warning', confirmText: 'เริ่มแก้ไข', cancelText: 'ยกเลิก' },
+    );
+    if (!ok) return;
+    setEditing(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const resubmittable = canManage && canResubmit(task, now);
   // ร่างของการส่งซ้ำ (บันทึกไว้แล้ว หรือกำลังแก้อยู่) — คำตอบครั้งก่อนยังใช้คิดคะแนนจนกว่าจะส่ง
   const resubmitDraft = (!submitted && task.submitted_count > 0) || editing;
@@ -117,7 +133,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
           action: editing ? <Button size="sm" variant="soft" color={ACCENT.slate} disabled={saving} onClick={() => { setAnswers(savedAnswers); setLevels(savedLevels); setEditing(false); }}>ยกเลิกการแก้ไข</Button> : undefined,
         }
         : locked && resubmittable
-          ? { text: `ต้องการปรับคำตอบ? ส่งใหม่ได้อีก ${left} ครั้ง ภายใน ${evaluationDate(task.assignment.due_at)}`, color: task.color, icon: EditNoteRoundedIcon, action: <Button variant="soft" color={task.color} startIcon={EditNoteRoundedIcon} onClick={() => setConfirmResubmit(true)}>แก้ไขและส่งใหม่</Button> }
+          ? { text: `ต้องการปรับคำตอบ? ส่งใหม่ได้อีก ${left} ครั้ง ภายใน ${evaluationDate(task.assignment.due_at)}`, color: task.color, icon: EditNoteRoundedIcon, action: <Button variant="soft" color={task.color} startIcon={EditNoteRoundedIcon} onClick={() => void requestResubmit()}>แก้ไขและส่งใหม่</Button> }
           : locked && task.assignment.can_resubmit && left === 0
             ? { text: `ส่งครบ ${task.assignment.max_attempts} ครั้งแล้ว ส่งใหม่ไม่ได้อีก`, color: ACCENT.slate, icon: CheckCircleRoundedIcon }
             : locked && task.assignment.can_resubmit && schedule === 'closed'
@@ -145,11 +161,42 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, [dirty]);
 
-  const goBack = () => { if (dirty) setConfirmLeave(true); else router.push(backPath); };
+  const goBack = async () => {
+    // ใช้ alert มาตรฐานของระบบ — ถ้อยคำ/สี/ลำดับปุ่มเหมือนหน้าอื่นที่มีข้อมูลยังไม่บันทึก
+    if (dirty && !(await confirmLeave(true))) return;
+    router.push(backPath);
+  };
   const jumpToSection = (index: number) => {
     const section = formRef.current?.querySelector<HTMLElement>(`[data-form-section="section_${index + 1}"]`);
     section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     section?.focus({ preventScroll: true });
+  };
+  /** ปุ่มยกเลิกท้ายฟอร์ม: ยืนยันทุกครั้งก่อนออก */
+  const cancel = async () => {
+    if (await confirmLeave(dirty)) router.push(backPath);
+  };
+  /** บันทึกร่าง: ยืนยันก่อนบันทึก */
+  const requestDraft = async () => {
+    if (await alert.confirm('บันทึกร่าง?', 'บันทึกคำตอบไว้ทำต่อภายหลัง ยังไม่ส่งการประเมิน', { icon: 'question', confirmText: 'บันทึกร่าง', cancelText: 'ยกเลิก' })) void save(false);
+  };
+  /** ส่งการประเมิน: ยืนยันด้วย alert ของระบบ — ยังให้คะแนนไม่ครบจะเตือนและยกเลิกแล้วพาไปข้อแรกที่ขาด */
+  const confirmAndSubmit = async () => {
+    const after = task.assignment.can_resubmit && task.submitted_count + 1 < task.assignment.max_attempts
+      ? `หลังส่งยังแก้ไขและส่งใหม่ได้อีก ${task.assignment.max_attempts - task.submitted_count - 1} ครั้ง`
+      : 'หลังส่งจะดูคำตอบได้อย่างเดียว ไม่สามารถแก้ไขได้อีก';
+    const lines = [
+      targetLabel,
+      unscored.length ? `ยังไม่ได้ให้คะแนน ${unscored.length} ข้อ ถ้าส่งเลยข้อเหล่านี้จะนับเป็น 0 คะแนน` : null,
+      resubmitDraft ? `นี่คือการส่งครั้งที่ ${nextAttempt} คะแนนที่${whoSees}เห็นจะถูกแทนที่ด้วยคะแนนจากคำตอบนี้` : null,
+      after,
+    ].filter(Boolean);
+    const ok = await alert.confirm(
+      unscored.length ? 'ยังให้คะแนนไม่ครบทุกข้อ' : 'ยืนยันส่งการประเมิน?',
+      <>{lines.map((line, index) => <span key={index} style={{ display: 'block' }}>{line}</span>)}</>,
+      { icon: unscored.length ? 'warning' : 'question', confirmText: unscored.length ? 'ส่งเลย' : 'ยืนยันส่ง', cancelText: unscored.length ? 'กลับไปให้คะแนน' : 'ยกเลิก' },
+    );
+    if (ok) void save(true);
+    else if (unscored.length) jumpToSection(unscored[0].section);
   };
   const requestSubmit = () => {
     setShowErrors(true);
@@ -157,12 +204,11 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
       requestAnimationFrame(() => errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       return;
     }
-    setConfirmSubmit(true);
+    void confirmAndSubmit();
   };
   const save = async (submit: boolean) => {
     if (readOnly || saving) return;
     if (submit && blocked) {
-      setConfirmSubmit(false);
       requestSubmit();
       return;
     }
@@ -173,12 +219,10 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
       setSavedAnswers(answers);
       setSavedLevels(levels);
       setSaveError('');
-      setConfirmSubmit(false);
-      setNotice(submit ? 'ส่งการประเมินเรียบร้อยแล้ว' : 'บันทึกร่างเรียบร้อยแล้ว');
       setEditing(false);
       if (submit) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      void alert.success(submit ? 'ส่งการประเมินเรียบร้อยแล้ว' : 'บันทึกร่างเรียบร้อยแล้ว');
     } catch (error) {
-      setConfirmSubmit(false);
       setSaveError(error instanceof Error ? error.message : 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง');
     } finally {
       setSaving(false);
@@ -227,9 +271,9 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
           <Card sx={softCard}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ p: { xs: 2.5, sm: 3 }, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
               <Stack direction="row" spacing={1.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-                <Avatar variant="rounded" sx={{ width: 52, height: 52, borderRadius: RADIUS.card, bgcolor: alpha(task.color, 0.1), color: task.color }}>
-                  {task.target.type === 'group' ? <GroupsOutlinedIcon /> : <PersonOutlinedIcon />}
-                </Avatar>
+                {task.target.type === 'group'
+                  ? <UserAvatar name={task.target.name} color={userTypeColor(null)} size={52}><GroupsOutlinedIcon /></UserAvatar>
+                  : <UserAvatar name={task.target.name} src={task.target.profile_url} color={userTypeColor(task.target.user_type_code)} size={52} />}
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'ผู้รับการประเมิน'}</Typography>
                   <Typography variant="h6" sx={{ lineHeight: 1.3, overflowWrap: 'anywhere' }} data-testid="evaluation-workspace-target">{task.target.name}</Typography>
@@ -300,63 +344,13 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
           </Box>}
 
           {/* ท้ายฟอร์ม — แบบ Google Forms: ส่งได้เมื่อเลื่อนมาถึงข้อสุดท้าย */}
-          {!readOnly && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', px: 0.5 }}>
-            <Typography variant="body2" color="text.secondary">คำถามที่มี * จำเป็นต้องตอบ ส่วนคำถามอื่นเว้นได้</Typography>
-            <Stack direction="row" spacing={1}>
-              <Button variant="soft" color={ACCENT.violet} startIcon={SaveOutlinedIcon} loading={saving} onClick={() => void save(false)} data-testid="evaluation-workspace-save-draft-button">บันทึกร่าง</Button>
-              <Button variant="solid" color={ACCENT.green} startIcon={SendRoundedIcon} disabled={saving} onClick={requestSubmit} data-testid="evaluation-workspace-submit-button">ส่งการประเมิน</Button>
-            </Stack>
-          </Stack>}
+          {!readOnly && <FormActionBar message="บันทึกร่างไว้ทำต่อภายหลังได้ ตรวจคำตอบให้ครบก่อนกดส่งการประเมิน" testId="evaluation-workspace-actions">
+            <Button variant="solid" color={ACCENT.red} startIcon={CloseRoundedIcon} disabled={saving} onClick={() => void cancel()} data-testid="evaluation-workspace-cancel-button">ยกเลิก</Button>
+            <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} loading={saving} onClick={() => void requestDraft()} data-testid="evaluation-workspace-save-draft-button">บันทึกร่าง</Button>
+            <Button variant="solid" color={ACCENT.green} startIcon={SendRoundedIcon} disabled={saving} onClick={requestSubmit} data-testid="evaluation-workspace-submit-button">ส่งการประเมิน</Button>
+          </FormActionBar>}
         </Stack>
 
-      <Dialog open={confirmSubmit} onClose={() => setConfirmSubmit(false)} fullWidth maxWidth="xs" aria-labelledby="submit-evaluation-title" data-testid="evaluation-submit-dialog">
-        <DialogTitle id="submit-evaluation-title" data-testid="evaluation-submit-dialog-title">{unscored.length ? 'คุณยังให้คะแนนไม่ครบทุกข้อ' : 'พร้อมส่งการประเมินแล้ว?'}</DialogTitle>
-        <DialogContent><Stack spacing={2}>
-          {unscored.length ? <Alert severity="warning">
-            <Typography variant="body2" sx={{ mb: 0.75 }}>ยังไม่ได้ให้คะแนน {unscored.length} ข้อ — ถ้าส่งเลย ข้อเหล่านี้จะนับเป็น 0 คะแนน</Typography>
-            <Stack component="ul" spacing={0.25} sx={{ m: 0, pl: 2.5 }}>
-              {unscored.map((item, index) => <Typography key={index} component="li" variant="body2">{item.label}</Typography>)}
-            </Stack>
-          </Alert> : <Alert severity="success">{progress.required ? `ตอบข้อบังคับครบ ${progress.required} ข้อแล้ว` : 'ให้คะแนนครบทุกข้อแล้ว'}</Alert>}
-          {resubmitDraft && <Alert severity="warning">นี่คือการส่งครั้งที่ {nextAttempt} — คะแนนที่{task.target.type === 'group' ? 'ทีม' : 'นักศึกษา'}เห็นจะถูกแทนที่ด้วยคะแนนจากคำตอบนี้</Alert>}
-          <Typography variant="body2">{task.target.code ? `${task.target.code} ` : ''}{task.target.name}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {task.assignment.can_resubmit && task.submitted_count + 1 < task.assignment.max_attempts
-              ? `หลังส่งยังแก้ไขและส่งใหม่ได้อีก ${task.assignment.max_attempts - task.submitted_count - 1} ครั้ง`
-              : 'หลังส่งจะดูคำตอบได้อย่างเดียว ไม่สามารถแก้ไขได้อีก'}
-          </Typography>
-        </Stack></DialogContent>
-        <DialogActions sx={{ p: 2.5 }}>
-          {unscored.length
-            ? <Button variant="soft" color={ACCENT.slate} disabled={saving} onClick={() => { setConfirmSubmit(false); jumpToSection(unscored[0].section); }} data-testid="evaluation-submit-dialog-back-button">กลับไปให้คะแนนให้ครบ</Button>
-            : <Button variant="soft" color={ACCENT.slate} disabled={saving} onClick={() => setConfirmSubmit(false)} data-testid="evaluation-submit-dialog-back-button">กลับไปตรวจสอบ</Button>}
-          <Button variant="solid" color={ACCENT.green} disabled={readOnly} loading={saving} onClick={() => void save(true)} startIcon={SendRoundedIcon} data-testid="evaluation-submit-dialog-confirm-button">{unscored.length ? 'ส่งเลย' : 'ยืนยันส่ง'}</Button>
-        </DialogActions>
-      </Dialog>
-      <Dialog open={confirmResubmit} onClose={() => setConfirmResubmit(false)} fullWidth maxWidth="xs" aria-labelledby="resubmit-evaluation-title">
-        <DialogTitle id="resubmit-evaluation-title" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <WarningAmberRoundedIcon sx={{ color: 'warning.main' }} />แก้ไขและส่งใหม่?
-        </DialogTitle>
-        <DialogContent><Stack spacing={2}>
-          <Alert severity="warning">
-            เมื่อส่งใหม่ <strong>คะแนนที่{task.target.type === 'group' ? 'ทีม' : 'นักศึกษา'}เห็นในหน้าผลคะแนนจะถูกแทนที่ด้วยคะแนนจากคำตอบใหม่</strong> คะแนนเดิมจะไม่ถูกนำมาคิดอีก
-          </Alert>
-          <Typography variant="body2">{task.target.code ? `${task.target.code} ` : ''}{task.target.name}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            คำตอบเดิมจะถูกโหลดมาให้แก้ไข ถ้ายังไม่กดส่ง ผลคะแนนจะยังใช้คำตอบครั้งก่อน, ส่งใหม่ได้อีก {left} ครั้ง
-          </Typography>
-        </Stack></DialogContent>
-        <DialogActions sx={{ p: 2.5 }}>
-          <Button variant="solid" color={ACCENT.red} startIcon={CloseRoundedIcon} onClick={() => setConfirmResubmit(false)}>ยกเลิก</Button>
-          <Button variant="solid" color={ACCENT.green} startIcon={EditNoteRoundedIcon} onClick={() => { setConfirmResubmit(false); setEditing(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>เริ่มแก้ไข</Button>
-        </DialogActions>
-      </Dialog>
-      <Dialog open={confirmLeave} onClose={() => setConfirmLeave(false)} fullWidth maxWidth="xs" aria-labelledby="leave-evaluation-title">
-        <DialogTitle id="leave-evaluation-title">มีคำตอบที่ยังไม่ได้บันทึก</DialogTitle>
-        <DialogContent>กลับไปบันทึกร่างก่อนออก เพื่อเก็บคำตอบไว้ทำต่อ</DialogContent>
-        <DialogActions sx={{ p: 2 }}><Button variant="solid" color={ACCENT.red} onClick={() => router.push(backPath)}>ออกโดยไม่บันทึก</Button><Button variant="solid" color={ACCENT.green} onClick={() => setConfirmLeave(false)}>กลับไปทำต่อ</Button></DialogActions>
-      </Dialog>
-      <Snackbar open={Boolean(notice)} autoHideDuration={4000} onClose={() => setNotice('')} message={notice} data-testid="evaluation-workspace-notice" />
     </Stack>
   );
 }

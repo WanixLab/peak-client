@@ -63,6 +63,7 @@ import {
 import { ACCENT } from '@/theme/accents';
 import { softCard, RADIUS } from '@/theme/surfaces';
 import { formatIsoDateTime } from '@/utils/dateTime';
+import UserAvatar from '@/components/common/UserAvatar';
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'ทุกประเภท' },
@@ -108,7 +109,7 @@ function PersonBlock({ label, avatar, name, caption, color }: {
     <Box sx={{ p: 1.75, borderRadius: RADIUS.card, border: '1px solid', borderColor: 'divider', height: '100%' }}>
       <Typography variant="caption" color="text.secondary" >{label}</Typography>
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mt: 1 }}>
-        <Avatar sx={{ width: 40, height: 40, fontSize: 15, bgcolor: alpha(color, 0.12), color }}>{avatar}</Avatar>
+        <UserAvatar name={name} color={color}>{avatar}</UserAvatar>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2"  noWrap>{name}</Typography>
           <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{caption}</Typography>
@@ -262,6 +263,8 @@ export default function EvaluationHistoryPage() {
   const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
   const [selected, setSelected] = React.useState<EvaluationHistoryItemDto | null>(null);
   const [sortModel, setSortModel] = React.useState<GridSortModel>([]);
+  // ค่าเริ่มต้นเห็นเฉพาะของตัวเอง — ผู้ดูแลระบบสลับดูของทุกคนได้
+  const [scope, setScope] = React.useState<'mine' | 'all'>('mine');
 
   React.useEffect(() => {
     // A new search starts again from the first page.
@@ -282,8 +285,9 @@ export default function EvaluationHistoryPage() {
       to: dateRange.to ? `${dateRange.to}T23:59:59+07:00` : undefined,
       sort_by: sortModel[0]?.field as EvaluationHistoryQuery['sort_by'],
       sort_order: sortModel[0]?.sort ?? undefined,
+      scope: canViewAll ? scope : undefined,
     }));
-  }, [dateRange.from, dateRange.to, debouncedSearch, dispatch, evaluationType, pagination, sortModel]);
+  }, [canViewAll, scope, dateRange.from, dateRange.to, debouncedSearch, dispatch, evaluationType, pagination, sortModel]);
 
   React.useEffect(() => {
     reload();
@@ -297,6 +301,7 @@ export default function EvaluationHistoryPage() {
     setSearch('');
     setEvaluationType('all');
     setDateRange({ from: '', to: '' });
+    setScope('mine');
     resetPage();
   }, [resetPage]);
 
@@ -399,7 +404,7 @@ export default function EvaluationHistoryPage() {
     },
   ], [pagination.page, pagination.pageSize]);
 
-  const filtersActive = Boolean(search.trim() || evaluationType !== 'all' || dateRange.from || dateRange.to);
+  const filtersActive = Boolean(search.trim() || evaluationType !== 'all' || dateRange.from || dateRange.to || scope !== 'mine');
 
   if (status === 'idle' || (loading && rows.length === 0)) return <PageSkeleton filter={{ fields: 2 }} variant="list" kpis={4} />;
 
@@ -410,7 +415,7 @@ export default function EvaluationHistoryPage() {
         eyebrow="การประเมิน"
         icon={HistoryOutlinedIcon}
         title="ประวัติการประเมิน"
-        description={canViewAll
+        description={canViewAll && scope === 'all'
           ? 'การประเมินที่ส่งแล้วทั้งหมดในระบบ (อ่านอย่างเดียว)'
           : 'การประเมินที่คุณส่งแล้ว (อ่านอย่างเดียว)'}
       />
@@ -441,6 +446,14 @@ export default function EvaluationHistoryPage() {
               minWidth: 330,
             }}
             filters={[
+              ...(canViewAll ? [{
+                key: 'scope',
+                label: 'แสดงงาน',
+                value: scope,
+                onChange: (value: string) => { setScope(value === 'all' ? 'all' : 'mine'); resetPage(); },
+                minWidth: 150,
+                options: [{ value: 'mine', label: 'ของฉัน' }, { value: 'all', label: 'ของทุกคน' }],
+              }] : []),
               {
                 key: 'type',
                 label: 'ประเภท',

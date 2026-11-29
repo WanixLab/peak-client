@@ -101,6 +101,7 @@ export function useMyEvaluationsPage(query: MyEvaluationsPageQuery) {
     total: loaded?.data?.total_count ?? 0,
     summary: loaded?.data?.summary ?? { all: 0, pending: 0, draft: 0, submitted: 0 },
     filterOptions: loaded?.data?.filter_options ?? { evaluation_types: [], courses: [] },
+    canSeeAll: loaded?.data?.can_see_all ?? false,
     /** โหลดหน้าแรกเสร็จแล้ว (ใช้แสดง PageSkeleton ก่อนหน้านั้น) */
     ready: loaded !== null && now > 0,
     loading: loaded?.key !== requestKey,

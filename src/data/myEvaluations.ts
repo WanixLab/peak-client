@@ -30,8 +30,10 @@ export interface EvaluationTask {
   category: string;
   color: string;
   minutes: number;
-  target: { type: 'group' | 'student'; code: string; name: string; members?: MyEvaluationTargetMemberDto[] };
+  target: { type: 'group' | 'student' | 'user'; code: string; name: string; members?: MyEvaluationTargetMemberDto[]; profile_url?: string | null; user_type_code?: string };
   evaluator_name: string;
+  evaluator_profile_url: string | null;
+  evaluator_user_type_code: string | null;
   /** Times this task has been submitted; a draft with submitted_count > 0 is a resubmission in progress. */
   submitted_count: number;
   /** `false` = the user is not this task's evaluator (admin view) — read-only. */

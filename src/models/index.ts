@@ -210,6 +210,7 @@ export type {
   ResetPasswordResult,
   SystemUserDto,
   UpdateSystemUserInput,
+  UserTypeKind,
 } from './user.model';
 export type {
   AuditCatalogDto,

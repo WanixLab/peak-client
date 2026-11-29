@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Avatar, Box, Pagination, Stack, Tooltip, Typography, useMediaQuery } from '@mui/material';
+import { Box, Pagination, Stack, Tooltip, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { alpha } from '@mui/material/styles';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
@@ -12,11 +12,11 @@ import EmptyState from '@/components/common/EmptyState';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import FilterBar from '@/components/common/FilterBar';
+import UserAvatar from '@/components/common/UserAvatar';
 
 const LEADER = 'LEADER';
 /** แสดงสูงสุด 3 แถวต่อหน้า เกินนั้นแบ่งหน้า */
 const ROWS = 3;
-const initial = (name: string) => name.replace(/^(นาย|นางสาว|นาง)\s*/, '').trim().charAt(0) || '?';
 
 /** รายชื่อสมาชิกของทีมที่ถูกประเมิน — `compact` แสดงเป็นแถวอวาตาร์ (การ์ด), ปกติแสดงเป็นรายการเต็ม */
 export default function TeamMembers({ members, compact = false }: { members: MyEvaluationTargetMemberDto[]; compact?: boolean }) {
@@ -36,19 +36,16 @@ export default function TeamMembers({ members, compact = false }: { members: MyE
     const MAX = 4;
     const visible = members.slice(0, MAX);
     const rest = members.length - visible.length;
-    const ring = { width: 28, height: 28, fontSize: 12, border: '2px solid', borderColor: 'background.paper', ml: -0.75, '&:first-of-type': { ml: 0 } };
     return (
       <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'nowrap' }}>
         {visible.map((member) => (
           <Tooltip key={member.user_id} title={`${member.code ? `${member.code} ` : ''}${member.name}, ${member.role_name}`}>
-            <Avatar sx={{ ...ring, bgcolor: alpha(groupRoleColor(member.role), 0.18), color: groupRoleColor(member.role) }}>
-              {initial(member.name)}
-            </Avatar>
+            <UserAvatar name={member.name} color={groupRoleColor(member.role)} size={28} sx={{ ml: -0.75, '&:first-of-type': { ml: 0 } }} />
           </Tooltip>
         ))}
         {rest > 0 && (
           <Tooltip title={`สมาชิกทั้งหมด ${members.length} คน`}>
-            <Avatar sx={{ ...ring, fontSize: 11, fontWeight: 600, bgcolor: 'action.selected', color: 'text.secondary' }}>+{rest}</Avatar>
+            <UserAvatar size={28} sx={{ ml: -0.75, background: (theme) => theme.palette.mode === 'dark' ? theme.palette.grey[800] : theme.palette.grey[200], color: 'text.secondary', fontSize: 11 }}>+{rest}</UserAvatar>
           </Tooltip>
         )}
       </Stack>
@@ -94,7 +91,7 @@ export default function TeamMembers({ members, compact = false }: { members: MyE
           const color = groupRoleColor(member.role);
           return (
             <Stack key={member.user_id} direction="row" spacing={1.25} sx={{ alignItems: 'center', px: 1.25, py: 1, borderRadius: RADIUS.card, bgcolor: alpha(theme.palette.text.primary, 0.03), minWidth: 0 }}>
-              <Avatar sx={{ width: 34, height: 34, fontSize: 14, bgcolor: alpha(color, 0.14), color }}>{initial(member.name)}</Avatar>
+              <UserAvatar name={member.name} color={color} size={34} />
               <Box sx={{ minWidth: 0 }}>
                 <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
                   <Typography variant="body2" noWrap >{member.name}</Typography>

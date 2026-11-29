@@ -1,8 +1,8 @@
 /**
  * Evaluation-history contracts — `/evaluation/history`.
  *
- * One row per submitted evaluation task. Regular users see what they submitted;
- * admins (ADMIN / SYSTEM_MANAGER) see everyone's.
+ * One row per submitted evaluation task. Defaults to the user's own submissions;
+ * admins (ADMIN / SYSTEM_MANAGER) may pass `scope: 'all'` to see everyone's.
  */
 
 export interface EvaluationHistoryItemDto {
@@ -20,7 +20,7 @@ export interface EvaluationHistoryItemDto {
   form_version_no: number;
   evaluator: { id: string; name: string };
   is_mine: boolean;
-  target: { type: 'student' | 'group'; code: string; name: string };
+  target: { type: 'student' | 'group' | 'user'; code: string; name: string };
   answered_count: number;
   /** From the submitted answers on scored fields; `null` when the form has none. */
   score: { raw: number; max: number; percent: number } | null;
@@ -37,6 +37,8 @@ export interface EvaluationHistoryResult {
   items: EvaluationHistoryItemDto[];
   total_count: number;
   summary: EvaluationHistorySummary;
+  /** ผู้ใช้ขอดูของทุกคนได้ (ADMIN / SYSTEM_MANAGER) */
+  can_see_all: boolean;
 }
 
 export interface EvaluationHistoryQuery {
@@ -49,4 +51,6 @@ export interface EvaluationHistoryQuery {
   to?: string;
   sort_by?: 'submitted_at' | 'assignment_title' | 'evaluator' | 'evaluation_type';
   sort_order?: 'asc' | 'desc';
+  /** mine (ค่าเริ่มต้น) หรือ all — all ใช้ได้เฉพาะผู้ดูแลระบบ */
+  scope?: 'mine' | 'all';
 }

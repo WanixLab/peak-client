@@ -15,6 +15,8 @@ import RateReviewIcon from '@mui/icons-material/RateReviewOutlined';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import SecurityIcon from '@mui/icons-material/SecurityOutlined';
 import PriorityHighIcon from '@mui/icons-material/PriorityHighRounded';
+import SchoolIcon from '@mui/icons-material/SchoolOutlined';
+import GavelIcon from '@mui/icons-material/GavelOutlined';
 
 /**
  * สีของ "หมวดหมู่" ที่ไม่ใช่สถานะ (ประเภทผู้ใช้, รูปแบบการประเมิน, ข้อมูลทั่วไป)
@@ -88,6 +90,13 @@ export const CATEGORY_COLORS = {
 
 /** icon ของหมวดหมู่ ใช้คู่กับ CATEGORY_COLORS */
 export const CATEGORY_ICONS = {
+  /** ประเภทการประเมิน (สีอยู่ใน CATEGORY_COLORS.evaluationType) */
+  evaluationType: {
+    SELF: PersonIcon,
+    PEER: Diversity3Icon,
+    ADVISOR: SchoolIcon,
+    COMMITTEE: GavelIcon,
+  },
   /** บทบาทในกลุ่ม (สี/ชื่ออยู่ใน groupRoles.config.json) */
   groupRole: {
     ADVISOR: SupervisorIcon,
@@ -124,3 +133,7 @@ export const CATEGORY_ICONS = {
 /** icon ของบทบาทในกลุ่ม — code ที่ไม่รู้จักใช้ icon ของสมาชิก */
 export const groupRoleIcon = (code: string | null | undefined): SvgIconComponent =>
   CATEGORY_ICONS.groupRole[(code ?? '').toUpperCase() as keyof typeof CATEGORY_ICONS.groupRole] ?? CATEGORY_ICONS.groupRole.MEMBER;
+
+/** icon ของประเภทการประเมิน (self/peer/advisor/committee ไม่สนตัวพิมพ์) */
+export const evaluationTypeIcon = (code: string | null | undefined): SvgIconComponent | undefined =>
+  CATEGORY_ICONS.evaluationType[(code ?? '').toUpperCase() as keyof typeof CATEGORY_ICONS.evaluationType];
