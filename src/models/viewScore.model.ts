@@ -80,7 +80,7 @@ export interface ScoreExportRowDto {
   /** `assignment_targets.id` */
   target_id: string;
   target_name: string;
-  target_type: 'student' | 'group';
+  target_type: 'student' | 'group' | 'user';
   /** "ผู้ประเมินคนที่ n" when the assignment is anonymous. */
   evaluator_name: string;
   status: 'submitted' | 'pending';

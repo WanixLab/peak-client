@@ -2,18 +2,17 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Avatar, AvatarGroup, Box, Card, Stack, Tooltip, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { AvatarGroup, Box, Card, Stack, Tooltip, Typography } from '@mui/material';
 import type { GridColDef } from '@mui/x-data-grid';
 import Chip from '@/components/common/Chip';
 import DataTable, { orderColumn } from '@/components/common/DataTable';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
-import { initials } from '@/components/assignment/formKit';
 import { evaluatorName, isSubmitted } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { deadlineText, fmtScore, resultInfo, resultKey, TargetChip, type TargetResultView } from './MyResultCard';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
+import UserAvatar from '@/components/common/UserAvatar';
 
 type Row = TargetResultView & { id: string; info: ReturnType<typeof resultInfo> };
 
@@ -75,13 +74,7 @@ export default function MyResultTable({ views, showTarget = false, loading = fal
               const photo = hidden ? undefined : match.evaluator.user.profile_url || undefined;
               return (
                 <Tooltip key={match.id} title={`${hidden ? 'ไม่เปิดเผยผู้ประเมิน' : name}, ${done ? 'ส่งแล้ว' : 'ยังไม่ส่ง'}`}>
-                  <Avatar
-                    src={photo}
-                    alt={hidden ? 'ไม่เปิดเผยผู้ประเมิน' : name}
-                    sx={{ bgcolor: hidden ? alpha(ACCENT.slate, 0.14) : alpha(done ? ACCENT.violet : ACCENT.slate, 0.16), color: hidden ? ACCENT.slate : done ? ACCENT.violet : ACCENT.slate, opacity: done ? 1 : 0.55 }}
-                  >
-                    {hidden ? <VisibilityOffOutlinedIcon sx={{ fontSize: 14 }} /> : initials(name)}
-                  </Avatar>
+                  <UserAvatar plain name={hidden ? 'ไม่เปิดเผยผู้ประเมิน' : name} src={photo} color={hidden || !done ? ACCENT.slate : ACCENT.violet} size={26} sx={{ opacity: done ? 1 : 0.55 }}>{hidden ? <VisibilityOffOutlinedIcon sx={{ fontSize: 14 }} /> : undefined}</UserAvatar>
                 </Tooltip>
               );
             })}

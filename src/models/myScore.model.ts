@@ -18,7 +18,7 @@ import { ASSIGNMENT_STATUS_META } from './scoreReport.model';
 export interface MyScoreTargetOptionDto {
   /** `students.id` or `groups.id` */
   entity_id: string;
-  type: 'student' | 'group';
+  type: 'student' | 'group' | 'user';
   name: string;
   /** Student code, or the group's course code. */
   code: string;
@@ -91,7 +91,7 @@ export interface MyScoreItemDto {
     rubric: MyScoreRubricDto | null;
   };
   /** `id` is `assignment_targets.id`; `entity_id` is `students.id` / `groups.id`. */
-  target: { id: string; entity_id: string; type: 'student' | 'group' };
+  target: { id: string; entity_id: string; type: 'student' | 'group' | 'user' };
   /** null until an evaluator submits. */
   result: {
     final_score: number | null;
@@ -124,7 +124,7 @@ const PERIOD_STATUS: Record<MyScoreItemDto['assignment']['period'], AssignmentSt
   closed: 'CLOSED',
 };
 
-const toTargetType = (type: 'student' | 'group'): TargetType => (type === 'group' ? 'GROUP' : 'STUDENT');
+const toTargetType = (type: 'student' | 'group' | 'user'): TargetType => (type === 'group' ? 'GROUP' : 'STUDENT');
 
 /**
  * Adapts one API item to the report shape the score pages render, so the
@@ -165,7 +165,7 @@ export function toAssignmentReport(
       entity_id: item.target.entity_id,
       name: target.name,
       code: target.code,
-      user_id: null,
+      user_id: item.target.type === 'user' ? item.target.entity_id : null,
       member_user_ids: [],
     }],
     matches: item.evaluators.map((evaluator, index) => ({

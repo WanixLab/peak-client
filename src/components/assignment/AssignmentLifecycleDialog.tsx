@@ -109,7 +109,7 @@ function ExtendDialog({ evaluator, dueAt, onClose, onSave }: {
             <Button variant="soft" color={ACCENT.red} onClick={() => onSave(null)} data-testid="lifecycle-extend-clear-button">ยกเลิกการขยายเวลา</Button>
           )}
           <Button variant="outlined" color={ACCENT.slate} onClick={onClose} data-testid="lifecycle-extend-cancel-button">ยกเลิก</Button>
-          <Button color={MAIN} disabled={!value || (min != null && value <= min)} onClick={() => onSave(value)} data-testid="lifecycle-extend-save-button">
+          <Button color={ACCENT.green} disabled={!value || (min != null && value <= min)} onClick={() => onSave(value)} data-testid="lifecycle-extend-save-button">
             บันทึก
           </Button>
         </Stack>

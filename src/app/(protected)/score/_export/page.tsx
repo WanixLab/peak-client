@@ -55,7 +55,7 @@ const toEntry = (row: ScoreExportRowDto): ReportEntry => ({
   evalType: row.evaluation_type.toUpperCase() as EvaluationType,
   evaluator: row.evaluator_name,
   target: row.target_name,
-  targetKind: row.target_type,
+  targetKind: row.target_type === 'group' ? 'group' : 'student',
   status: row.status,
   scorePercent: row.score?.percent ?? null,
   rawScore: row.score?.raw ?? null,

@@ -6,7 +6,6 @@ import { formatPercent } from './formatPercent';
 import AssignmentKpiGrid from './AssignmentKpiGrid';
 import Link from 'next/link';
 import {
-  Avatar,
   Box,
   Card,
   CardContent,
@@ -32,13 +31,14 @@ import { ACCENT } from '@/theme/accents';
 import { RADIUS, softCard } from '@/theme/surfaces';
 import { ASSIGNMENT_STATUS_META, EVAL_TYPE_META } from '@/data/formManagement';
 import type { EvaluatorAssignmentDto } from '@/models';
-import { dueInfo, dueTone, formulaLabelOf, initials, percentTone, thaiLongDate, thaiTime } from './formKit';
+import { dueInfo, dueTone, formulaLabelOf, percentTone, thaiLongDate, thaiTime } from './formKit';
 import { STATUS_ICON } from './AssignmentCard';
 import EmptyState from '@/components/common/EmptyState';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import FilterBar from '@/components/common/FilterBar';
+import UserAvatar from '@/components/common/UserAvatar';
 
 const PEOPLE_PAGE_SIZE = 10;
 const GROUP_VIEW_PATH = '/academic-data/groups/view';
@@ -118,9 +118,7 @@ function PeopleList({ items, color, testId, emptyLabel }: { items: PersonItem[];
           const Icon = p.icon;
           const content = (
             <>
-              <Avatar src={p.url || undefined} alt={p.name} sx={{ width: 34, height: 34, fontSize: 14, bgcolor: alpha(color, 0.14), color }}>
-                {Icon ? <Icon sx={{ fontSize: 18 }} /> : initials(p.name)}
-              </Avatar>
+              <UserAvatar name={p.name} src={p.url} color={color} size={34}>{Icon ? <Icon sx={{ fontSize: 18 }} /> : undefined}</UserAvatar>
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography variant="body2" noWrap data-testid={`${testId}-name`}>{p.name}</Typography>
                 {p.sub && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{p.sub}</Typography>}
@@ -273,7 +271,7 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
             {topicRows.map((row) => (
               <Box key={row.id} sx={{ p: 1.5, borderRadius: RADIUS.card, bgcolor: alpha(theme.palette.text.primary, 0.03), minWidth: 0 }}>
                 <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0, pb: 1, mb: 1, borderBottom: 1, borderColor: 'divider' }}>
-                  <Avatar src={row.url || undefined} alt={row.name} sx={{ width: 30, height: 30, fontSize: 12, bgcolor: alpha(ACCENT.cyan, 0.14), color: ACCENT.cyan }}>{initials(row.name)}</Avatar>
+                  <UserAvatar name={row.name} src={row.url} color={ACCENT.cyan} size={30} />
                   <Typography variant="body2" noWrap sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{row.name}</Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
                     {row.topics ? `${row.topics.length} หัวข้อ` : 'ทุกหัวข้อ'}

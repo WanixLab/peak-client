@@ -1,15 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import { Avatar, Box, ButtonBase, Card, Pagination, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, ButtonBase, Card, Pagination, Stack, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
-import { initials } from '@/components/assignment/formKit';
 import { AttemptHistory, fmtScore } from '@/components/score/MyResultCard';
 import { evaluatorName, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
+import UserAvatar from '@/components/common/UserAvatar';
 
 /** Evaluators per page — same pager as the team members list. */
 const PER_PAGE = 5;
@@ -99,9 +99,7 @@ export default function EvaluatorScoreCompare({ assignment, matches, allMatches,
             >
               {/* who */}
               <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
-                <Avatar src={hidden ? undefined : match.evaluator.user.profile_url || undefined} sx={{ width: 34, height: 34, fontSize: 13, bgcolor: alpha(hidden ? ACCENT.slate : ACCENT.violet, 0.14), color: hidden ? ACCENT.slate : ACCENT.violet }}>
-                  {hidden ? <VisibilityOffOutlinedIcon sx={{ fontSize: 17 }} /> : initials(name)}
-                </Avatar>
+                <UserAvatar name={hidden ? undefined : name} src={hidden ? undefined : match.evaluator.user.profile_url} color={hidden ? ACCENT.slate : ACCENT.violet} size={34}>{hidden ? <VisibilityOffOutlinedIcon sx={{ fontSize: 17 }} /> : undefined}</UserAvatar>
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="body2" noWrap sx={{ fontWeight: 600 }} data-testid={`${testId}-evaluator-row-name`}>{name}</Typography>
                   <Typography variant="caption" color="text.disabled" noWrap component="div">
