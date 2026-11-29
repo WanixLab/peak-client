@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  Avatar,
   Box,
   Divider,
   ListItemIcon,
@@ -17,16 +16,7 @@ import PersonIcon from '@mui/icons-material/Person';
 import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import Chip from '@/components/common/Chip';
 import { userTypeColor } from '@/theme/userTypeColors';
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-}
+import UserAvatar from '@/components/common/UserAvatar';
 
 interface AccountMenuContentProps {
   name: string;
@@ -56,28 +46,11 @@ export default function AccountMenuContent({
   onOpenDevTools,
   onLogout,
 }: AccountMenuContentProps) {
-  const hasProfile = Boolean(avatarUrl);
 
   return (
     <>
       <Stack direction="row" spacing={1.5} sx={{ px: 2, py: 1.75, alignItems: 'center' }}>
-        <Avatar
-          src={avatarUrl}
-          alt={name}
-          sx={{
-            width: 46,
-            height: 46,
-            flexShrink: 0,
-            fontSize: 13,
-            fontWeight: 700,
-            color: hasProfile ? undefined : avatarColor,
-            bgcolor: hasProfile ? 'action.hover' : alpha(avatarColor, 0.12),
-            border: '1px solid',
-            borderColor: hasProfile ? 'divider' : alpha(avatarColor, 0.24),
-          }}
-        >
-          {initials(name)}
-        </Avatar>
+        <UserAvatar name={name} src={avatarUrl} color={avatarColor} size={46} />
         <Box sx={{ minWidth: 0, flexGrow: 1 }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
             {name}

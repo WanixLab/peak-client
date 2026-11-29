@@ -2,7 +2,7 @@
 
 import { thaiGridLocaleText } from '@/theme/dataGrid';
 import * as React from 'react';
-import { Avatar, Box, Checkbox, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Box, Checkbox, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
 import { GRID_EMPTY_HEIGHT, gridEmptySlots } from '@/components/common/DataTable';
@@ -13,9 +13,10 @@ import Chip from '@/components/common/Chip';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { ACCENT } from '@/theme/accents';
 import { userTypeOptions, type UserTypeOption } from '../groupPermissionForm';
-import type { SystemUserDto } from '@/models';
+import type { SystemUserDto, UserTypeKind } from '@/models';
 import { useDebounced, useServerTable, type ServerTableQuery } from '@/components/common/useServerTable';
 import * as userService from '@/services/userService';
+import UserAvatar from '@/components/common/UserAvatar';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
@@ -29,13 +30,6 @@ const colorOfType = (types: UserTypeOption[], typeId: string): string => {
  * (อ. ดร. ผศ. …) and any "(…)" suffix, then takes the first character of the
  * remaining name. Falls back to the raw first character.
  */
-const userInitial = (name: string): string => {
-  const cleaned = name
-    .replace(/\([^)]*\)/g, '')
-    .replace(/^(อ\.|ดร\.|ผศ\.|รศ\.|ศ\.|นาย|นางสาว|นาง|พี่)+/g, '')
-    .trim();
-  return (cleaned || name).charAt(0);
-};
 
 // ---------------------------------------------------------------------------
 // Individual users — DataGrid with a checkbox column bound to `userIds`.
@@ -149,19 +143,7 @@ function UsersGrid({
         const color = colorOfType(types, p.row.user_type.id);
         return (
           <Stack direction="row" spacing={1.5} sx={{ height: '100%', alignItems: 'center' }}>
-            <Avatar
-              src={p.row.profile_url || undefined}
-              alt={p.row.name}
-              sx={{
-                width: 36,
-                height: 36,
-                fontSize: 14,
-                color,
-                bgcolor: alpha(color, 0.14),
-              }}
-            >
-              {userInitial(p.row.name)}
-            </Avatar>
+            <UserAvatar name={p.row.name} src={p.row.profile_url} color={color} size={36} />
             <Box
               sx={{
                 minWidth: 0,
@@ -342,6 +324,7 @@ export function MembersPicker({
   onToggleType,
   onSetMany,
   statusCode,
+  typeKinds = ['USER'],
   testId = 'group-members',
 }: {
   /** Every user in the system (`GET /user`) — ใช้นับและเลือกตามประเภท */
@@ -354,11 +337,16 @@ export function MembersPicker({
   onSetMany?: (ids: string[], selected: boolean) => void;
   /** กรองตารางรายบุคคลตามสถานะบัญชี เช่น `ACTIVE` (ไม่ส่ง = ทุกสถานะ) */
   statusCode?: string;
+  /** แท็บ "ตามประเภท" แสดงเฉพาะ `user_type.kind` เหล่านี้ — ค่าเริ่มต้นเฉพาะประเภทผู้ใช้หลัก (USER) */
+  typeKinds?: UserTypeKind[];
   /** `data-testid` prefix ค่าเริ่มต้น `group-members` */
   testId?: string;
 }) {
   const [tab, setTab] = React.useState(0);
-  const typeOptions = React.useMemo(() => userTypeOptions(users), [users]);
+  const typeOptions = React.useMemo(
+    () => userTypeOptions(users.filter((user) => typeKinds.includes(user.user_type.kind ?? 'USER'))),
+    [users, typeKinds],
+  );
 
   /**
    * Toggling a type also (un)ticks every individual user of that type, so the

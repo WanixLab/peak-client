@@ -4,7 +4,6 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   AppBar,
-  Avatar,
   Badge,
   Box,
   ButtonBase,
@@ -52,6 +51,7 @@ import Breadcrumbs from "./Breadcrumbs";
 import AccountMenuContent from "./AccountMenuContent";
 import ThemeToggle from "./ThemeToggle";
 import AppButton from "@/components/common/Button";
+import UserAvatar from '@/components/common/UserAvatar';
 
 /** Help, system updates and notifications are not in use yet — flip to show them again. */
 const SHOW_HEADER_TOOLS = false;
@@ -64,16 +64,6 @@ const notificationColors: Record<NotificationCategory, string> = {
   system: ACCENT.amber,
   security: ACCENT.red,
 };
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
 
 /**
  * Top header bar for the content column: sidebar toggle + breadcrumb trail on
@@ -91,7 +81,6 @@ export default function Header() {
   const userAvatarColor = userTypeColor(
     user?.userType?.code ?? user?.role ?? "USER",
   );
-  const hasProfile = Boolean(user?.profile_url);
   const {
     notifications,
     unreadCount: unreadNotificationCount,
@@ -750,34 +739,7 @@ export default function Header() {
               {user?.userType?.name ?? user?.role ?? ""}
             </Typography>
           </Box>
-          <Avatar
-            src={user?.profile_url ?? undefined}
-            alt={user?.name ?? "User"}
-            sx={{
-              width: { xs: 36, sm: 40 },
-              height: { xs: 36, sm: 40 },
-              flexShrink: 0,
-              fontSize: 13,
-              fontWeight: 700,
-              letterSpacing: 0.4,
-              ...(hasProfile
-                ? {
-                    bgcolor: "action.hover",
-                    border: "2px solid",
-                    borderColor: "background.paper",
-                    boxShadow: (theme) =>
-                      `0 0 0 1px ${alpha(theme.palette.divider, 0.8)}`,
-                  }
-                : {
-                    color: userAvatarColor,
-                    background: alpha(userAvatarColor, 0.12),
-                    border: `1px solid ${alpha(userAvatarColor, 0.24)}`,
-                    boxShadow: `0 3px 10px ${alpha(userAvatarColor, 0.14)}`,
-                  }),
-            }}
-          >
-            {initials(user?.name ?? "User")}
-          </Avatar>
+          <UserAvatar name={user?.name ?? 'User'} src={user?.profile_url} color={userAvatarColor} size={40} sx={{ width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 } }} />
           <KeyboardArrowDownIcon
             sx={{
               color: "text.secondary",

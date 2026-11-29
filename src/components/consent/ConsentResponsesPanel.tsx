@@ -2,8 +2,7 @@
 
 import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
-import { Avatar, Box, Card, Stack, Tooltip, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { Box, Card, Stack, Tooltip, Typography } from '@mui/material';
 import type { GridColDef } from '@mui/x-data-grid';
 import CheckCircleIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import CancelIcon from '@mui/icons-material/HighlightOffRounded';
@@ -19,39 +18,20 @@ import * as consentService from '@/services/consentService';
 import { softCard } from '@/theme/surfaces';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { formatThaiDate } from '@/utils/buddhistYear';
+import UserAvatar from '@/components/common/UserAvatar';
 
 function formatRespondedAt(value: string): string {
   const time = value.match(/[T ](\d{2}:\d{2})/)?.[1];
   return `${formatThaiDate(value.slice(0, 10))}${time ? ` ${time} น.` : ''}`;
 }
 
-function initials(name: string): string {
-  return name.split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-}
-
 /** Profile photo, or initials tinted by user type (same treatment as the user management page). */
-function UserAvatar({ row, size = 36 }: { row: ConsentResponseDto; size?: number }) {
+function ResponderAvatar({ row, size = 36 }: { row: ConsentResponseDto; size?: number }) {
   const color = userTypeColor(row.user_type_code);
   const url = row.profile_url;
   return (
     <Tooltip title={row.user_type_name ?? ''} disableHoverListener={!row.user_type_name}>
-      <Avatar
-        src={url ?? undefined}
-        alt={row.name}
-        sx={{
-          width: size,
-          height: size,
-          flexShrink: 0,
-          fontSize: size * 0.34,
-          fontWeight: 700,
-          letterSpacing: 0.4,
-          ...(url
-            ? { bgcolor: 'action.hover', border: '2px solid', borderColor: 'background.paper' }
-            : { color, background: alpha(color, 0.12), border: `1px solid ${alpha(color, 0.24)}` }),
-        }}
-      >
-        {initials(row.name)}
-      </Avatar>
+      <UserAvatar name={row.name} src={url} color={color} size={size} />
     </Tooltip>
   );
 }
@@ -139,7 +119,7 @@ export default function ConsentResponsesPanel({
       sortable: false,
       renderCell: ({ row }) => (
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0, height: '100%' }}>
-          <UserAvatar row={row} />
+          <ResponderAvatar row={row} />
           <Box sx={{ minWidth: 0 }}>
             <Typography
               variant="body2"

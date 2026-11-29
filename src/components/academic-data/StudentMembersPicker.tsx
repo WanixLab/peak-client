@@ -27,6 +27,7 @@ import type { SvgIconComponent } from "@mui/icons-material";
 import EmptyState from '@/components/common/EmptyState';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import UserAvatar from '@/components/common/UserAvatar';
 
 export type GroupMemberRole = "ADVISOR" | "LEADER" | "MEMBER";
 export interface StudentGroupMembership {
@@ -60,14 +61,6 @@ const ALL = "__all__";
 const SELECTED = "__selected__";
 const OTHER_TYPE = "ไม่ระบุประเภท";
 
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
 const typeKey = (person: MemberCandidate) => person.typeLabel ?? OTHER_TYPE;
 const colorOf = (person?: MemberCandidate) =>
@@ -275,9 +268,7 @@ export default function StudentMembersPicker({
                   borderColor: alpha(color, 0.4),
                 }}
               >
-                <Avatar sx={{ width: 22, height: 22, fontSize: 10, bgcolor: alpha(color, 0.16), color }}>
-                  {initials(person?.name ?? "?")}
-                </Avatar>
+                <UserAvatar plain name={person?.name} color={color} size={22} />
                 <Typography variant="caption" sx={{ fontWeight: 600 }}>
                   {person?.name ?? member.userId}
                 </Typography>
@@ -369,11 +360,7 @@ export default function StudentMembersPicker({
                 slotProps={{ input: { 'data-testid': `${tid}-option-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }}
                 sx={{ p: 0.25, mt: { xs: 0.25, sm: 0 }, color, "&.Mui-checked": { color } }}
               />
-              <Avatar
-                sx={{ width: 34, height: 34, fontSize: 12, flexShrink: 0, bgcolor: alpha(color, 0.14), color }}
-              >
-                {initials(person.name)}
-              </Avatar>
+              <UserAvatar name={person.name} color={color} size={34} />
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
                   {person.name}

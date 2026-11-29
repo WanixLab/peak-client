@@ -23,6 +23,7 @@ import { softCard } from '@/theme/surfaces';
 import { RoleSummary, roleCountsOf } from './GroupCard';
 import EmptyState from '@/components/common/EmptyState';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import UserAvatar from '@/components/common/UserAvatar';
 
 const LIST_PATH = '/academic-data/groups';
 const ROLE_ORDER: GroupRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
@@ -115,9 +116,7 @@ export default function GroupDetailPage() {
             {members.map((m) => {
               const color = groupRoleColor(m.role.code);
               return <Stack key={m.id} direction="row" spacing={1.5} sx={{ py: 1.25, alignItems: 'center' }} data-testid="group-detail-member">
-                <Avatar src={m.user.profile_url || undefined} alt={memberName(m)} sx={{ width: 36, height: 36, fontSize: 14, bgcolor: alpha(color, 0.14), color }}>
-                  {memberName(m).slice(0, 1)}
-                </Avatar>
+                <UserAvatar name={memberName(m)} src={m.user.profile_url} color={color} size={36} />
                 <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap data-testid="group-detail-member-name">{memberName(m)}</Typography>
                   <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }} data-testid="group-detail-member-position">

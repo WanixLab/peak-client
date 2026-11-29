@@ -5,7 +5,6 @@ import ManageSearchOutlinedIcon from '@mui/icons-material/ManageSearchOutlined';
 import * as React from 'react';
 import {
   Alert,
-  Avatar,
   Box,
   Card,
   Dialog,
@@ -65,6 +64,7 @@ import { dataGridSx } from '@/theme/dataGrid';
 import { softCard } from '@/theme/surfaces';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { CATEGORY_COLORS } from '@/config';
+import UserAvatar from '@/components/common/UserAvatar';
 
 const EMPTY_SUMMARY: AuditLogSummary = { total: 0, success: 0, warning: 0, failed: 0 };
 
@@ -135,10 +135,6 @@ function relativeTime(value: string): string {
   return '';
 }
 
-function initials(name: string): string {
-  return name.split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-}
-
 /** บรรทัดในเซลล์ตาราง: กัน line-height ของ DataGrid (= ความสูงแถว) ทำให้ข้อความเหลื่อม */
 const cellLine = { display: 'block', lineHeight: 1.4 } as const;
 
@@ -167,27 +163,12 @@ function ActionIcon({ action, size = 36 }: { action: string; size?: number }) {
 function ActorAvatar({ log, size = 36 }: { log: AuditLogDto; size?: number }) {
   if (log.actor_type === 'SYSTEM' || !log.actor_name) {
     return (
-      <Avatar sx={{ width: size, height: size, bgcolor: alpha(ACCENT.slate, 0.12), color: ACCENT.slate }}>
-        <SmartToyOutlinedIcon sx={{ fontSize: size * 0.55 }} />
-      </Avatar>
+      <UserAvatar size={size} color={ACCENT.slate}><SmartToyOutlinedIcon sx={{ fontSize: size * 0.55 }} /></UserAvatar>
     );
   }
   const color = userTypeColor(log.actor_user?.user_type_code);
-  const url = log.actor_user?.profile_url;
   return (
-    <Avatar
-      src={url ?? undefined}
-      alt={log.actor_name}
-      sx={{
-        width: size, height: size, flexShrink: 0,
-        fontSize: size * 0.34, fontWeight: 700, letterSpacing: 0.4,
-        ...(url
-          ? { bgcolor: 'action.hover', border: '2px solid', borderColor: 'background.paper' }
-          : { color, background: alpha(color, 0.12), border: `1px solid ${alpha(color, 0.24)}` }),
-      }}
-    >
-      {initials(log.actor_name)}
-    </Avatar>
+    <UserAvatar name={log.actor_name} src={log.actor_user?.profile_url} color={userTypeColor(log.actor_user?.user_type_code)} size={size} />
   );
 }
 

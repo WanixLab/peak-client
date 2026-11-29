@@ -3,7 +3,6 @@
 import * as React from 'react';
 import {
   Alert,
-  Avatar,
   Box,
   Card,
   CardContent,
@@ -37,21 +36,12 @@ import { ACCENT } from '@/theme/accents';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import UserAvatar from '@/components/common/UserAvatar';
 
 interface ProfileFormValue {
   name: string;
   email: string;
   profile_url: string;
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 }
 
 function messageOf(error: unknown): string {
@@ -155,7 +145,6 @@ export default function ProfilePage() {
       && password.next !== password.current,
   );
   const color = userTypeColor(user?.userType?.code ?? user?.role ?? 'USER');
-  const hasProfile = Boolean(profile.profile_url.trim());
 
   const saveProfile = async () => {
     if (!profileValid || !profileDirty) return;
@@ -257,31 +246,7 @@ export default function ProfilePage() {
                   spacing={2.5}
                   sx={{ alignItems: { sm: 'center' }, p: 2, borderRadius: 2, bgcolor: alpha(color, 0.06), border: '1px solid', borderColor: alpha(color, 0.14) }}
                 >
-                  <Avatar
-                    src={profile.profile_url.trim() || undefined}
-                    alt={profile.name || user?.name || 'User'}
-                    sx={{
-                      width: 72,
-                      height: 72,
-                      flexShrink: 0,
-                      fontSize: 22,
-                      fontWeight: 700,
-                      letterSpacing: 0.6,
-                      ...(hasProfile ? {
-                        bgcolor: 'action.hover',
-                        border: '3px solid',
-                        borderColor: 'background.paper',
-                        boxShadow: (theme) => `0 0 0 1px ${alpha(theme.palette.divider, 0.8)}`,
-                      } : {
-                        color,
-                        background: alpha(color, 0.12),
-                        border: `1px solid ${alpha(color, 0.24)}`,
-                        boxShadow: `0 8px 24px ${alpha(color, 0.16)}`,
-                      }),
-                    }}
-                  >
-                    {initials(profile.name || user?.name || 'User')}
-                  </Avatar>
+                  <UserAvatar name={profile.name || user?.name || 'User'} src={profile.profile_url.trim()} color={color} size={72} />
                   <Box sx={{ minWidth: 0 }}>
                     <Typography variant="h6" sx={{ fontWeight: 700 }} noWrap>
                       {profile.name || user?.name || 'ผู้ใช้งาน'}

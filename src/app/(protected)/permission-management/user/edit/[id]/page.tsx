@@ -51,7 +51,9 @@ export default function EditUserPage() {
       .then(([userRow, statusRows, typeRows]) => {
         if (!current) return;
         const selectableStatuses = allowedUserStatuses(statusRows);
-        const selectableTypes = allowedUserTypes(typeRows, canAssignUserType, userRow.user_type.id);
+        // /user/types คืนเฉพาะ kind USER — ถ้าบัญชีนี้เป็นชนิดอื่น (เช่น SYSTEM) ให้ยังเห็นชนิดเดิมของตัวเอง
+        const withCurrent = typeRows.some((type) => type.id === userRow.user_type.id) ? typeRows : [...typeRows, userRow.user_type];
+        const selectableTypes = allowedUserTypes(withCurrent, canAssignUserType, userRow.user_type.id);
         setUser(userRow);
         setStatuses(selectableStatuses);
         setUserTypes(selectableTypes);

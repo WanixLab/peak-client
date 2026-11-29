@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Avatar, AvatarGroup, Box, Card, Divider, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { AvatarGroup, Box, Card, Divider, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
@@ -11,6 +11,7 @@ import { groupRoleColor, groupRolesConfig, type GroupRoleCode } from '@/config';
 import type { GroupDto } from '@/models';
 import EmptyState from '@/components/common/EmptyState';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import UserAvatar from '@/components/common/UserAvatar';
 
 type GroupMember = GroupDto['members'][number];
 /** ข้อมูลที่อวาตาร์ใช้จริง — รองรับทั้งสมาชิกเต็มและแบบย่อ (member-previews) */
@@ -21,9 +22,6 @@ type AvatarMember = Pick<GroupMember, 'id'> & {
 };
 
 const ROLE_ORDER: GroupRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
-
-const initials = (name: string) =>
-  name.replace(/^(นาย|นางสาว|นาง)\s*/, '').split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 
 const memberName = (m: AvatarMember) => m.student?.name ?? m.user.name;
 const memberCode = (m: AvatarMember) => m.student?.student_code ?? m.user.username;
@@ -48,9 +46,7 @@ export function MemberAvatars({ members, max, size, total }: { members: AvatarMe
         const color = groupRoleColor(m.role.code);
         return (
           <Tooltip key={m.id} title={`${memberName(m)} (${memberCode(m)}), ${roleLabel(m.role.code)}`}>
-            <Avatar src={m.user.profile_url || undefined} alt={memberName(m)} sx={{ bgcolor: alpha(color, 0.14), color }}>
-              {initials(memberName(m))}
-            </Avatar>
+            <UserAvatar plain name={memberName(m)} src={m.user.profile_url} color={color} size={size} />
           </Tooltip>
         );
       })}

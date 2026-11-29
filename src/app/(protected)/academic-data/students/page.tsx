@@ -9,7 +9,6 @@ import StudentImportDialog from '@/components/academic-data/StudentImportDialog'
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  Avatar,
   Box,
   Card,
   Grid,
@@ -57,15 +56,8 @@ import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import { CATEGORY_COLORS, CATEGORY_ICONS } from '@/config';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import UserAvatar from '@/components/common/UserAvatar';
 
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
 export default function StudentsPage() {
   const dispatch = useAppDispatch();
@@ -167,18 +159,7 @@ export default function StudentsPage() {
               overflow: "hidden",
             }}
           >
-            <Avatar
-              sx={{
-                width: 34,
-                height: 34,
-                flexShrink: 0,
-                fontSize: 13,
-                bgcolor: alpha(ACCENT.blue, 0.14),
-                color: ACCENT.blue,
-              }}
-            >
-              {initials(params.row.name)}
-            </Avatar>
+            <UserAvatar name={params.row.name} color={ACCENT.blue} size={34} />
             <Box
               sx={{
                 display: "flex",

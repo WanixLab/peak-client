@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Avatar, Box, IconButton, MenuItem, Select, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, IconButton, MenuItem, Select, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
@@ -25,6 +25,7 @@ import Button from '@/components/common/Button';
 import { ACCENT } from '@/theme/accents';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import UserAvatar from '@/components/common/UserAvatar';
 
 /** แสดงช่องค้นหาเมื่อเลือกเกินจำนวนนี้ */
 const ROLE_PAGE_SIZE = 10;
@@ -37,14 +38,6 @@ const rowActionSx = { color: 'error.main', '&:hover': { color: 'error.main', bgc
 
 const stopGridKeys = (event: React.KeyboardEvent) => event.stopPropagation();
 
-const initials = (name: string) =>
-  name
-    .split(' ')
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 
 /**
  * สมาชิกและบทบาทในกลุ่ม
@@ -145,9 +138,7 @@ export default function GroupMembersEditor({
         const color = userTypeColor(person?.typeCode ?? person?.typeLabel);
         return (
           <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
-            <Avatar sx={{ width: 32, height: 32, fontSize: 12, flexShrink: 0, bgcolor: alpha(color, 0.12), color }}>
-              {initials(person?.name ?? '?')}
-            </Avatar>
+            <UserAvatar name={person?.name} color={color} size={32} />
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>{person?.name ?? row.userId}</Typography>
               <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>

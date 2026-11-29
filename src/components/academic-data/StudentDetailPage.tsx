@@ -28,6 +28,7 @@ import { STUDENT_GROUP_ROLES } from './StudentMembersPicker';
 import { MemberAvatars } from './GroupCard';
 import { groupRoleIcon } from '@/config';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
+import UserAvatar from '@/components/common/UserAvatar';
 
 const LIST_PATH = '/academic-data/students';
 const GROUP_VIEW_PATH = '/academic-data/groups/view';
@@ -107,22 +108,7 @@ export default function StudentDetailPage() {
     <Grid container spacing={2.5}>
       <Grid size={{ xs: 12, lg: 4 }} sx={{ display: 'flex' }}><Card sx={(theme) => ({ ...softCard(theme), p: 3, flex: 1 })}>
         <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>
-          <Avatar
-            alt={student.name}
-            sx={{
-              width: 88,
-              height: 88,
-              flexShrink: 0,
-              fontSize: 30,
-              fontWeight: 700,
-              color: studentTypeColor,
-              background: alpha(studentTypeColor, 0.12),
-              border: `1px solid ${alpha(studentTypeColor, 0.24)}`,
-              boxShadow: `0 3px 10px ${alpha(studentTypeColor, 0.14)}`,
-            }}
-          >
-            {student.name.slice(0, 1)}
-          </Avatar>
+          <UserAvatar name={student.name} color={studentTypeColor} size={88} />
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="h6" data-testid="student-detail-name">{student.name}</Typography>
             <Typography color="text.secondary" variant="body2" data-testid="student-detail-code">รหัสนักศึกษา {student.student_code}</Typography>

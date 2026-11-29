@@ -393,7 +393,7 @@ export default function SystemUpdatesCenter() {
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2.5 }}>
             <Button onClick={() => setEditorOpen(false)}>ยกเลิก</Button>
-            <Button type="submit" variant="contained">{editing ? 'บันทึกการแก้ไข' : 'สร้างประกาศ'}</Button>
+            <Button type="submit" variant="contained" sx={{ bgcolor: ACCENT.green, '&:hover': { bgcolor: ACCENT.green, filter: 'brightness(0.95)' } }}>{editing ? 'บันทึกการแก้ไข' : 'สร้างประกาศ'}</Button>
           </DialogActions>
         </Box>
       </Dialog>

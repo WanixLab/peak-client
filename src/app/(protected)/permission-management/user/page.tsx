@@ -4,7 +4,6 @@ import { ToastMessage } from '@/components/common/AppToast';
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  Avatar,
   Box,
   Card,
   IconButton,
@@ -62,16 +61,7 @@ import { errorMessage } from "@/utils/errorMessage";
 import ImportReviewDialog from "@/components/common/ImportReviewDialog";
 import { activeColor } from "@/config";
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
+import UserAvatar from '@/components/common/UserAvatar';
 
 function isLocked(user: SystemUserDto): boolean {
   if (!user.locked_until) return false;
@@ -935,7 +925,6 @@ export default function UserPage() {
         minWidth: 250,
         renderCell: (params: GridRenderCellParams<SystemUserDto>) => {
           const avatarColor = userTypeColor(params.row.user_type.code);
-          const hasProfile = Boolean(params.row.profile_url);
           return (
             <Stack
               direction="row"
@@ -947,34 +936,7 @@ export default function UserPage() {
                 overflow: "hidden",
               }}
             >
-              <Avatar
-                src={params.row.profile_url ?? undefined}
-                alt={params.row.name}
-                sx={{
-                  width: 40,
-                  height: 40,
-                  flexShrink: 0,
-                  fontSize: 13,
-                  fontWeight: 700,
-                  letterSpacing: 0.4,
-                  ...(hasProfile
-                    ? {
-                        bgcolor: "action.hover",
-                        border: "2px solid",
-                        borderColor: "background.paper",
-                        boxShadow: (theme) =>
-                          `0 0 0 1px ${alpha(theme.palette.divider, 0.8)}`,
-                      }
-                    : {
-                        color: avatarColor,
-                        background: alpha(avatarColor, 0.12),
-                        border: `1px solid ${alpha(avatarColor, 0.24)}`,
-                        boxShadow: `0 3px 10px ${alpha(avatarColor, 0.14)}`,
-                      }),
-                }}
-              >
-                {initials(params.row.name)}
-              </Avatar>
+              <UserAvatar name={params.row.name} src={params.row.profile_url} color={avatarColor} />
               <Box
                 sx={{
                   display: "flex",
