@@ -111,12 +111,20 @@ const CONFIRM_COLORS: Record<AlertIcon, string> = {
   question: '', // falls back to the default primary button
 };
 
+/**
+ * ปุ่มยืนยันที่เป็นการบันทึก/ยืนยัน/ส่ง ใช้สีเขียวเสมอ ไม่ว่าไอคอนจะเป็นแบบไหน
+ * (เช่น "บันทึก", "บันทึกร่าง", "ยืนยันส่ง", "ส่งเลย") — ให้ทั้งระบบเหมือนกัน
+ */
+const AFFIRM_PATTERN = /^(ยืนยัน|บันทึก|ส่ง|สร้าง|เปิดรับ|ประกาศผล|save|confirm)/i;
+const isAffirm = (label: React.ReactNode) => typeof label === 'string' && AFFIRM_PATTERN.test(label.trim());
+
 const DANGER_COLOR = 'bg-red-600 text-white hover:bg-red-600/90 focus-visible:ring-red-600/30';
 
-function AlertGlyph({ icon, danger }: { icon: AlertIcon; danger?: boolean }) {
+function AlertGlyph({ icon, danger, affirm }: { icon: AlertIcon; danger?: boolean; affirm?: boolean }) {
   const { Icon } = ICONS[icon];
   // A danger alert always uses the red (error) colour, whatever the icon shape.
-  const className = danger ? ICONS.error.className : ICONS[icon].className;
+  // ยืนยัน/บันทึก/ส่ง ใช้สีเขียวเหมือนปุ่มยืนยัน (คงรูปไอคอนเดิม)
+  const className = danger ? ICONS.error.className : affirm && icon !== 'warning' ? ICONS.success.className : ICONS[icon].className;
   return (
     <div
       className={cn(
@@ -190,7 +198,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
       >
         <DialogContent showCloseButton={false} className="max-w-xs text-center sm:max-w-sm" data-testid="alert-dialog">
           <DialogHeader className="items-center gap-3">
-            {icon && <AlertGlyph icon={icon} danger={danger} />}
+            {icon && <AlertGlyph icon={icon} danger={danger} affirm={isAffirm(confirmText)} />}
             <DialogTitle className="text-lg font-semibold" data-testid="alert-title">{title}</DialogTitle>
             {text ? (
               <DialogDescription className="text-center" data-testid="alert-text">{text}</DialogDescription>
@@ -215,7 +223,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
               variant="default"
               className={cn(
                 'min-w-24',
-                danger ? DANGER_COLOR : icon ? CONFIRM_COLORS[icon] : '',
+                danger ? DANGER_COLOR : isAffirm(confirmText) ? CONFIRM_COLORS.success : icon ? CONFIRM_COLORS[icon] : '',
               )}
               data-testid="alert-confirm-button"
               onClick={() => settle({ isConfirmed: true, isDismissed: false })}
