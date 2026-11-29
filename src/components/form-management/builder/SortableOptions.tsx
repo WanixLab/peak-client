@@ -7,6 +7,7 @@ import { Box, IconButton, Stack, TextField, Typography } from '@mui/material';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import type { BuilderOptionDraft } from '@/models';
+import { alert } from '@/components/alert/AlertProvider';
 
 interface Props {
   options: BuilderOptionDraft[];
@@ -27,7 +28,7 @@ function OptionRow({ option, index, fixed, onUpdate, onDelete }: Pick<Props, 'fi
     </IconButton>
     <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>{index + 1}</Typography>
     <TextField size="small" value={option.label} placeholder={`ตัวเลือกที่ ${index + 1}`} onChange={(event) => onUpdate(option.id, { label: event.target.value })} slotProps={{ htmlInput: { 'aria-label': `ข้อความตัวเลือกที่ ${index + 1}`, 'data-testid': 'builder-option-label-input' } }} fullWidth />
-    {!fixed && <IconButton color="error" size="small" aria-label={`ลบตัวเลือกที่ ${index + 1}`} data-testid="builder-option-delete-button" onClick={() => onDelete(option.id)}><DeleteOutlineIcon fontSize="small" /></IconButton>}
+    {!fixed && <IconButton color="error" size="small" aria-label={`ลบตัวเลือกที่ ${index + 1}`} data-testid="builder-option-delete-button" onClick={() => void (async () => { if (await alert.confirm('ลบตัวเลือก?', `ลบตัวเลือก “${option.label || `ที่ ${index + 1}`}”`, { icon: 'warning', danger: true, confirmText: 'ลบ', cancelText: 'ยกเลิก' })) onDelete(option.id); })()}><DeleteOutlineIcon fontSize="small" /></IconButton>}
   </Box>;
 }
 

@@ -97,7 +97,7 @@ import {
   scoringModeOf,
   type FieldChoice,
 } from "./rubricConfig";
-import { statusColor } from '@/config';
+import { statusColor, statusMeta } from '@/config';
 import EmptyState from '@/components/common/EmptyState';
 
 /** "100%" / "33.33%" — drop trailing zeros so whole numbers read cleanly. */
@@ -1040,6 +1040,7 @@ export default function RubricWorkspace({
                                       label={item.statuses.name}
                                       size="sm"
                                       color={statusColor(item.statuses.code)}
+                                      icon={statusMeta(item.statuses.code).icon}
                                       variant="plain"
                                     />
                                   </Stack>
@@ -1135,6 +1136,7 @@ export default function RubricWorkspace({
                                 label={selected.statuses.name}
                                 size="sm"
                                 color={statusColor(selected.statuses.code)}
+                                icon={statusMeta(selected.statuses.code).icon}
                                 variant="plain"
                               />
                             </Stack>

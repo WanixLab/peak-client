@@ -58,8 +58,9 @@ export default function SectionHeader({ title, meta, action, icon: Icon, color =
   if (Icon || description) {
     // หัวข้อโซนในฟอร์ม: ไอคอน หัวข้อ คำอธิบาย (มาตรฐานเดียวกันทุกหน้าเพิ่ม/แก้ไข)
     return (
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+      // จอเล็ก: ปุ่ม/ข้อมูลด้านขวา (action) ลงไปอยู่บรรทัดล่าง ไม่บีบหัวข้อให้แคบ
+      <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 1.5, rowGap: 1 }}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', minWidth: 0, flex: '1 1 220px' }}>
           {Icon && (
             <Box sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 1.25, color, bgcolor: alpha(color, 0.1) }}>
               <Icon sx={{ fontSize: 20 }} />

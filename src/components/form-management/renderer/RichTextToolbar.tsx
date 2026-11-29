@@ -1,5 +1,6 @@
 'use client';
 
+import { ACCENT } from '@/theme/accents';
 import * as React from 'react';
 import { insertNormalParagraph } from './insertNormalParagraph';
 import {
@@ -601,7 +602,7 @@ function LinkButton() {
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
             {activeLink !== null && <Button color="error" size="small" onClick={remove} sx={{ mr: 'auto' }}>นำลิงก์ออก</Button>}
             <Button size="small" color="inherit" onClick={close}>ยกเลิก</Button>
-            <Button size="small" variant="contained" type="submit" disableElevation>บันทึก</Button>
+            <Button size="small" variant="contained" type="submit" disableElevation sx={{ bgcolor: ACCENT.green, '&:hover': { bgcolor: ACCENT.green, filter: 'brightness(0.95)' } }}>บันทึก</Button>
           </Stack>
         </Stack>
       </Popover>

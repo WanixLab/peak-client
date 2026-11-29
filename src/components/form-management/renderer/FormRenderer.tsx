@@ -26,6 +26,7 @@ import { toRjsfSchema } from '../builder/formBuilder';
 import { activeAnswers, resolveConditions } from '../conditionalLogic';
 import { FORM_WIDGETS } from './FormWidgets';
 import { richTextToPlainText } from './richText';
+import ContainerBreakpoints from './ContainerBreakpoints';
 
 export interface FormRendererStyles {
   header?: SxProps<Theme>;
@@ -227,6 +228,8 @@ export default function FormRenderer({
     <SectionOffsetContext.Provider value={firstSectionNumber - 1}>
     <FormStyleContext.Provider value={styles}>
       <FormSurface {...surfaceProps}>
+        {/* responsive ตามความกว้างกล่องฟอร์ม ไม่ใช่หน้าจอ — ดู ContainerBreakpoints */}
+        <ContainerBreakpoints>
         <Stack spacing={2}>
           {beforeForm}
           {showHeader && <Paper
@@ -299,6 +302,7 @@ export default function FormRenderer({
           </Form>
           {afterForm}
         </Stack>
+        </ContainerBreakpoints>
       </FormSurface>
     </FormStyleContext.Provider>
     </SectionOffsetContext.Provider>

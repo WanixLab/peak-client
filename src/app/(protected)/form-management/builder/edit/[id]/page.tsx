@@ -3,13 +3,15 @@
 import * as React from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Alert, Stack } from "@mui/material";
-import ArrowBackIcon from "@mui/icons-material/ArrowBackRounded";
+import CloseIcon from "@mui/icons-material/CloseRounded";
 import DynamicFormOutlinedIcon from "@mui/icons-material/DynamicFormOutlined";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { alert } from "@/components/alert/AlertProvider";
 import Button from "@/components/common/Button";
 import PageHeader from "@/components/common/PageHeader";
+import { HeaderActionGroup, HeaderBackAction } from "@/components/common/PageHeaderActions";
+import FormActionBar from "@/components/common/FormActionBar";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
 import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
@@ -289,38 +291,9 @@ export default function EditFormBuilderPage() {
           }
           icon={DynamicFormOutlinedIcon}
           actions={
-            <>
-              <Button
-                variant="soft"
-                color="#ffffff"
-                startIcon={ArrowBackIcon}
-                data-testid="builder-edit-back-button"
-                onClick={() => void navigateAway(backHref)}
-                disabled={saving}
-              >
-                กลับหน้ารายการ
-              </Button>
-              <Button
-                variant="outlined"
-                color="#ffffff"
-                startIcon={VisibilityOutlinedIcon}
-                data-testid="builder-edit-preview-button"
-                onClick={openPreview}
-                disabled={!stats.fieldCount}
-              >
-                ตัวอย่างแบบฟอร์ม
-              </Button>
-              <Button
-                variant="solid"
-                color={ACCENT.green}
-                startIcon={SaveOutlinedIcon}
-                data-testid="builder-edit-save-button"
-                onClick={save}
-                loading={saving}
-              >
-                บันทึกการแก้ไข
-              </Button>
-            </>
+            <HeaderActionGroup>
+              <HeaderBackAction label="กลับหน้ารายการ" onClick={() => void navigateAway(backHref)} disabled={saving} testId="builder-edit-back-button" />
+            </HeaderActionGroup>
           }
         />
 
@@ -336,6 +309,18 @@ export default function EditFormBuilderPage() {
           fieldSequenceRef={fieldSequenceRef}
           errors={draftErrors}
         />
+
+        <FormActionBar message="บันทึกการแก้ไขโครงสร้างคำถามของฉบับร่างนี้ ตรวจสอบด้วยตัวอย่างแบบฟอร์มก่อนบันทึก">
+          <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} data-testid="builder-edit-cancel-button" onClick={() => void navigateAway(backHref)} disabled={saving}>
+            ยกเลิก
+          </Button>
+          <Button variant="solid" color={ACCENT.cyan} startIcon={VisibilityOutlinedIcon} data-testid="builder-edit-preview-button" onClick={openPreview} disabled={!stats.fieldCount}>
+            ตัวอย่างแบบฟอร์ม
+          </Button>
+          <Button variant="solid" color={ACCENT.green} startIcon={SaveOutlinedIcon} data-testid="builder-edit-save-button" onClick={save} loading={saving}>
+            บันทึกการแก้ไข
+          </Button>
+        </FormActionBar>
       </Stack>
 
       <FormPreviewDrawer

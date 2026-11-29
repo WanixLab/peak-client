@@ -3,17 +3,15 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Alert, Stack } from "@mui/material";
+import CloseIcon from "@mui/icons-material/CloseRounded";
 import DynamicFormOutlinedIcon from "@mui/icons-material/DynamicFormOutlined";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { alert } from "@/components/alert/AlertProvider";
 import Button from "@/components/common/Button";
 import PageHeader from "@/components/common/PageHeader";
-import {
-  HeaderAction,
-  HeaderActionGroup,
-  HeaderBackAction,
-} from "@/components/common/PageHeaderActions";
+import { HeaderActionGroup, HeaderBackAction } from "@/components/common/PageHeaderActions";
+import FormActionBar from "@/components/common/FormActionBar";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
 import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
@@ -88,6 +86,9 @@ export default function AddFormBuilderPage() {
     setHasPreviewed(true);
     setPreviewOpen(true);
   };
+
+  const leave = () =>
+    void navigateAway(draft.is_template ? "/form-management/templates" : "/form-management/forms");
 
   const save = async () => {
     const result = formDraftSchema.safeParse(draft);
@@ -214,36 +215,7 @@ export default function AddFormBuilderPage() {
           icon={DynamicFormOutlinedIcon}
           actions={
             <HeaderActionGroup>
-              <HeaderAction
-                intent="preview"
-                icon={VisibilityOutlinedIcon}
-                onClick={openPreview}
-                disabled={!stats.fieldCount}
-                testId="builder-add-preview-button"
-              >
-                ตัวอย่างแบบฟอร์ม
-              </HeaderAction>
-              <HeaderAction
-                intent="create"
-                icon={SaveOutlinedIcon}
-                onClick={save}
-                loading={saving}
-                testId="builder-add-save-button"
-              >
-                {draft.is_template ? "บันทึกแม่แบบฉบับร่าง" : "บันทึกฉบับร่าง"}
-              </HeaderAction>
-              <HeaderBackAction
-                label="กลับหน้ารายการ"
-                onClick={() =>
-                  void navigateAway(
-                    draft.is_template
-                      ? "/form-management/templates"
-                      : "/form-management/forms",
-                  )
-                }
-                disabled={saving}
-                testId="builder-add-back-button"
-              />
+              <HeaderBackAction label="กลับหน้ารายการ" onClick={leave} disabled={saving} testId="builder-add-back-button" />
             </HeaderActionGroup>
           }
         />
@@ -260,6 +232,18 @@ export default function AddFormBuilderPage() {
           fieldSequenceRef={fieldSequenceRef}
           errors={draftErrors}
         />
+
+        <FormActionBar message={`“${draft.is_template ? "บันทึกแม่แบบฉบับร่าง" : "บันทึกฉบับร่าง"}” เก็บไว้ก่อน แล้วไปตั้งค่าเกณฑ์คะแนนและเผยแพร่ในหน้ารายละเอียด`}>
+          <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} data-testid="builder-add-cancel-button" onClick={leave} disabled={saving}>
+            ยกเลิก
+          </Button>
+          <Button variant="solid" color={ACCENT.cyan} startIcon={VisibilityOutlinedIcon} data-testid="builder-add-preview-button" onClick={openPreview} disabled={!stats.fieldCount}>
+            ตัวอย่างแบบฟอร์ม
+          </Button>
+          <Button variant="solid" color={ACCENT.green} startIcon={SaveOutlinedIcon} data-testid="builder-add-save-button" onClick={save} loading={saving}>
+            {draft.is_template ? "บันทึกแม่แบบฉบับร่าง" : "บันทึกฉบับร่าง"}
+          </Button>
+        </FormActionBar>
       </Stack>
 
       <FormPreviewDrawer

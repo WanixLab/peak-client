@@ -40,6 +40,7 @@ import EmptyState from '@/components/common/EmptyState';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 import FilterBar from '@/components/common/FilterBar';
+import SectionHeader from '@/components/common/SectionHeader';
 
 const tagInputSchema = z.object({
   name: z.string().trim().min(1, 'กรุณากรอกชื่อแท็ก').max(500, 'ชื่อแท็กต้องไม่เกิน 500 ตัวอักษร'),
@@ -252,16 +253,13 @@ export default function TagManagementDialog({
               {editor && (
                 <Box sx={{ p: { xs: 2, sm: 2.5 }, border: '1px solid', borderColor: alpha(ACCENT.violet, 0.35), borderRadius: 1.25 }}>
                   <Stack spacing={2}>
-                  <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                      {editor.mode === 'create' ? 'สร้างแท็กใหม่' : 'แก้ไขแท็ก'}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {editor.mode === 'create'
-                        ? 'ตั้งชื่อสั้น กระชับ และสื่อความหมายชัดเจน'
-                        : 'การแก้ไขจะมีผลกับทุกแบบฟอร์มที่ใช้แท็กนี้'}
-                    </Typography>
-                  </Box>
+                  <SectionHeader
+                    icon={SellOutlinedIcon}
+                    title={editor.mode === 'create' ? 'สร้างแท็กใหม่' : 'แก้ไขแท็ก'}
+                    description={editor.mode === 'create'
+                      ? 'ตั้งชื่อสั้น กระชับ และสื่อความหมายชัดเจน'
+                      : 'การแก้ไขจะมีผลกับทุกแบบฟอร์มที่ใช้แท็กนี้'}
+                  />
                   <Box
                     sx={{
                       display: 'grid',

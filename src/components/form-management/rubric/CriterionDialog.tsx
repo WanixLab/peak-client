@@ -15,6 +15,8 @@ import type { RubricCriterionDto, RubricMetadataDto, RubricScoringMode, SaveRubr
 import { ACCENT } from '@/theme/accents';
 import { SCORING_MODE_META, SCORING_TYPE_LABEL, fieldScoreSummary, num, type FieldChoice } from './rubricConfig';
 import { zodFieldErrors, type FieldErrors } from '../formValidation';
+import ChecklistRtlOutlinedIcon from '@mui/icons-material/ChecklistRtlOutlined';
+import SectionHeader from '@/components/common/SectionHeader';
 
 const criterionInputSchema = z.object({
   label: z.string().trim().min(1, 'กรุณากรอกชื่อหัวข้อ').max(500, 'ชื่อหัวข้อต้องไม่เกิน 500 ตัวอักษร'),
@@ -83,7 +85,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
   };
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm" data-testid="criterion-editor-dialog">
-      <DialogTitle sx={{ fontWeight: 600 }}>{initial ? 'แก้ไขหัวข้อเกณฑ์' : 'เพิ่มหัวข้อเกณฑ์'}</DialogTitle>
+      <DialogTitle><SectionHeader icon={ChecklistRtlOutlinedIcon} title={initial ? 'แก้ไขหัวข้อเกณฑ์' : 'เพิ่มหัวข้อเกณฑ์'} description="คำถามที่ใช้คิดคะแนน ชื่อหัวข้อ และน้ำหนักในชุดเกณฑ์" /></DialogTitle>
       <DialogContent dividers><Stack spacing={2.25} sx={{ pt: 0.5 }}>
         <Alert severity="info" icon={<modeMeta.Icon />}>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>{modeMeta.label}</Typography>
@@ -152,7 +154,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
         />
         {sourceMode === 'rubric' && !initial && (
           <Box>
-            <Typography variant="subtitle2" sx={{ mb: 0.5, fontWeight: 600 }}>แม่แบบระดับคะแนน</Typography>
+            <Box sx={{ mb: 1 }}><SectionHeader level={2} title="แม่แบบระดับคะแนน" /></Box>
             <Typography variant="caption" color="text.secondary">เลือกได้ทันที ระบบจะสร้างชื่อระดับ คะแนน และคำอธิบายพร้อมหัวข้อนี้ หรือข้ามเพื่อเพิ่มระดับเองภายหลัง</Typography>
             <Grid container spacing={1.25} sx={{ mt: 0.25 }}>
               {levelTemplates.map((template) => {

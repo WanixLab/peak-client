@@ -12,6 +12,8 @@ import { ACTIVE_STATUS_CODE, DRAFT_STATUS_CODE } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { FORMULA_HELP, FORMULA_LABEL, SCORING_MODE_META, num } from './rubricConfig';
 import { zodFieldErrors, type FieldErrors } from '../formValidation';
+import RuleOutlinedIcon from '@mui/icons-material/RuleOutlined';
+import SectionHeader from '@/components/common/SectionHeader';
 
 const rubricInputSchema = z.object({
   name: z.string().trim().min(1, 'กรุณากรอกชื่อชุดเกณฑ์').max(500, 'ชื่อชุดเกณฑ์ต้องไม่เกิน 500 ตัวอักษร'),
@@ -59,7 +61,7 @@ export default function RubricDialog({ open, initial, statuses, metadata, saving
   };
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm" data-testid="rubric-editor-dialog">
-      <DialogTitle sx={{ fontWeight: 600 }}>{initial ? 'แก้ไขชุดเกณฑ์' : 'สร้างชุดเกณฑ์ใหม่'}</DialogTitle>
+      <DialogTitle><SectionHeader icon={RuleOutlinedIcon} title={initial ? 'แก้ไขชุดเกณฑ์' : 'สร้างชุดเกณฑ์ใหม่'} description="ชื่อ คำอธิบาย สูตรคำนวณ และเกณฑ์ผ่านของชุดเกณฑ์" /></DialogTitle>
       <DialogContent dividers><Stack spacing={2.25} sx={{ pt: 0.5 }}>
         <Box>
           <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
