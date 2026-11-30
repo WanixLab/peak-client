@@ -21,6 +21,7 @@ import type { AssignmentTargetReport, EvaluationAssignmentReport, EvaluationResu
 import { ACCENT } from '@/theme/accents';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import EmptyState from '@/components/common/EmptyState';
+import LoadErrorState from '@/components/common/LoadErrorState';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
 const SERIES_PER_PAGE = 5;
@@ -70,7 +71,7 @@ type TargetMode = 'ALL' | 'STUDENT' | `GROUP:${string}`;
  * Same layout as the results tab: KPI row, filter bar, then one card per series
  * (and per self / team) with a tile per round and the running total.
  */
-export default function SeriesProgressCard({ views, loading = false }: { views: SeriesProgressView[]; loading?: boolean }) {
+export default function SeriesProgressCard({ views, loading = false, error, onRetry }: { views: SeriesProgressView[]; loading?: boolean; error?: string | null; onRetry?: () => void }) {
   const [search, setSearch] = React.useState('');
   const [courseId, setCourseId] = React.useState('');
   const [mode, setMode] = React.useState<TargetMode>('ALL');
@@ -85,11 +86,6 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
     groups.set(key, [...(groups.get(key) ?? []), view]);
   }
   if (!groups.size && loading) return <PageSkeleton filter={{ fields: 3 }} variant="report" header={false} label="กำลังโหลดความคืบหน้ารายครั้ง" />;
-  if (!groups.size) {
-    return (
-      <EmptyState panel icon={TimelineOutlinedIcon} title="ยังไม่มีงานประเมินแบบครั้ง" description="เมื่อคุณหรือทีมของคุณอยู่ในชุดการประเมิน คะแนนแต่ละรอบและคะแนนสะสมจะแสดงที่นี่" />
-    );
-  }
 
   const rows = Array.from(groups.values()).map((list) => {
     const series = list[0].assignment.series!;
@@ -277,7 +273,11 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
           );
         })}
         {!shown.length && (
-          <EmptyState panel testId="my-scores-series-empty" icon={SearchOffRoundedIcon} title="ไม่พบชุดการประเมิน" description="ลองเปลี่ยนคำค้นหาหรือตัวกรอง" />
+          error && !groups.size
+            ? <LoadErrorState panel title="โหลดความคืบหน้ารายครั้งไม่สำเร็จ" onRetry={onRetry} testId="my-scores-series-load-error" />
+            : !groups.size
+              ? <EmptyState panel testId="my-scores-series-empty" icon={TimelineOutlinedIcon} title="ยังไม่มีงานประเมินแบบครั้ง" description="เมื่อคุณหรือทีมของคุณอยู่ในชุดการประเมิน คะแนนแต่ละรอบและคะแนนสะสมจะแสดงที่นี่" />
+              : <EmptyState panel testId="my-scores-series-empty" icon={SearchOffRoundedIcon} title="ไม่พบชุดการประเมิน" description="ลองเปลี่ยนคำค้นหาหรือตัวกรอง" />
         )}
         {shown.length > 0 && <AppPagination testId="my-scores-series-pagination" page={page} pageSize={SERIES_PER_PAGE} total={shown.length} onPageChange={(next) => setPageState({ key: filterKey, page: next })} />}
       </Stack>

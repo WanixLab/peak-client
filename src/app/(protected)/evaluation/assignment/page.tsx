@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { Grid, Stack } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
@@ -37,6 +38,7 @@ import {
 import type { EvaluatorAssignmentDto } from '@/models';
 import { remove as deleteAssignment } from '@/services/evaluatorAssignmentService';
 import { errorMessage } from '@/utils/errorMessage';
+import RetryButton from '@/components/common/RetryButton';
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'ทุกประเภท' },
@@ -191,8 +193,9 @@ export default function AssignmentPage() {
       ? 'ลองเปลี่ยนคำค้น ประเภท หรือสถานะ แล้วค้นหาอีกครั้ง'
       : 'เลือกแบบฟอร์ม เกณฑ์ ผู้ประเมิน และผู้ถูกประเมิน ระบบจะสร้างงานประเมินให้อัตโนมัติ';
   const emptyColor = loadFailed ? ACCENT.red : ACCENT.violet;
+  const emptyIcon = loadFailed ? ErrorOutlineRoundedIcon : AssignmentIndIcon;
   const emptyActions = loadFailed ? (
-    <Button variant="soft" color={ACCENT.violet} onClick={retry}>ลองใหม่</Button>
+    <RetryButton onClick={retry} />
   ) : filtersActive ? (
     <Button variant="soft" color={ACCENT.violet} onClick={resetFilters}>ล้างตัวกรอง</Button>
   ) : canManage ? (
@@ -296,10 +299,20 @@ export default function AssignmentPage() {
             </Grid>
           ))}
         </Grid>
+      ) : !loading && (loadFailed || filtered.length === 0) ? (
+        <EmptyState
+          panel
+          testId="assignments-empty"
+          icon={emptyIcon}
+          color={emptyColor}
+          title={emptyTitle}
+          description={emptyDescription}
+          actions={emptyActions}
+        />
       ) : viewMode === 'list' ? (
         <AssignmentListTable
-          rows={loadFailed ? [] : paginatedAssignments}
-          total={loadFailed ? 0 : filtered.length}
+          rows={paginatedAssignments}
+          total={filtered.length}
           loading={loading}
           sortModel={gridSort}
           onSortModelChange={(model) => {
@@ -315,20 +328,10 @@ export default function AssignmentPage() {
           }}
           busyIds={busyIds}
           noRowsLabel={emptyTitle}
-          empty={{ noRowsDescription: emptyDescription, noRowsIcon: AssignmentIndIcon, noRowsColor: emptyColor, noRowsActions: emptyActions, noRowsTestId: 'assignments-empty' }}
+          empty={{ noRowsDescription: emptyDescription, noRowsIcon: emptyIcon, noRowsColor: emptyColor, noRowsActions: emptyActions, noRowsTestId: 'assignments-empty' }}
           onView={viewAssignment}
           onEdit={editAssignment}
           onDelete={removeAssignment}
-        />
-      ) : loadFailed || filtered.length === 0 ? (
-        <EmptyState
-          panel
-          testId="assignments-empty"
-          icon={AssignmentIndIcon}
-          color={emptyColor}
-          title={emptyTitle}
-          description={emptyDescription}
-          actions={emptyActions}
         />
       ) : (
         <Stack spacing={2.5}>

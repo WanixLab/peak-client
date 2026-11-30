@@ -7,7 +7,7 @@ import type { MyEvaluationFormVersionDto, MyEvaluationsDto } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
 import { toEvaluationTask, toLevelScores, toResponseValues } from './myEvaluationAdapter';
 
-const toTasks = (data: MyEvaluationsDto) => {
+export const toTasks = (data: MyEvaluationsDto) => {
   const versions = new Map(data.form_versions.map((version) => [version.id, version]));
   const tasks = data.tasks.map((task) => toEvaluationTask(task, versions)).filter((task): task is EvaluationTask => task !== null);
   return { tasks, versions };
@@ -54,6 +54,7 @@ export function useMyEvaluations() {
   const [tasks, setTasks] = React.useState<EvaluationTask[]>([]);
   const [ready, setReady] = React.useState(false);
   const [error, setError] = React.useState('');
+  const [attempt, setAttempt] = React.useState(0);
   const now = useNow();
 
   React.useEffect(() => {
@@ -68,9 +69,10 @@ export function useMyEvaluations() {
       if (active) setReady(true);
     });
     return () => { active = false; };
-  }, []);
+  }, [attempt]);
 
-  return { tasks, ready: ready && now > 0, now, error };
+  const reload = React.useCallback(() => { setError(''); setAttempt((n) => n + 1); }, []);
+  return { tasks, ready: ready && now > 0, now, error, reload };
 }
 
 /** หน้ารายการ "งานประเมินของฉัน" — ดึงเฉพาะหน้าที่แสดง ตัวกรอง/เรียงทำที่ server */
@@ -78,6 +80,7 @@ export function useMyEvaluationsPage(query: MyEvaluationsPageQuery) {
   const now = useNow();
   const requestKey = JSON.stringify(query);
   const [loaded, setLoaded] = React.useState<{ key: string; data?: MyEvaluationsPageDto; tasks: EvaluationTask[]; error: string } | null>(null);
+  const [attempt, setAttempt] = React.useState(0);
 
   React.useEffect(() => {
     let active = true;
@@ -94,9 +97,10 @@ export function useMyEvaluationsPage(query: MyEvaluationsPageQuery) {
       }
     });
     return () => { active = false; };
-  }, [requestKey]);
+  }, [requestKey, attempt]);
 
   return {
+    reload: React.useCallback(() => setAttempt((n) => n + 1), []),
     tasks: loaded?.tasks ?? [],
     total: loaded?.data?.total_count ?? 0,
     summary: loaded?.data?.summary ?? { all: 0, pending: 0, draft: 0, submitted: 0 },

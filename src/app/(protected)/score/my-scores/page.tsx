@@ -1,16 +1,16 @@
 'use client';
 
+import PanelHeading from '@/components/common/PanelHeading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
 import { isSubmitted, resultStateFor } from '@/models/scoreReport.model';
 import { Box, Card, Grid, Stack, Tab, Tabs, Typography } from '@mui/material';
-import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import KpiCard from '@/components/common/KpiCard';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
-import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import FilterBar from '@/components/common/FilterBar';
@@ -35,7 +35,7 @@ import {
 import EmptyState from '@/components/common/EmptyState';
 
 /** Results per page: 3 × 3 cards, or 10 list rows. */
-const CARDS_PER_PAGE = 9;
+const CARDS_PER_PAGE = 10;
 const ROWS_PER_PAGE = 10;
 
 /**
@@ -60,7 +60,7 @@ const listMemory = {
 
 export default function MyScoresPage() {
   // GET /view-score/my — the signed-in user's own results and their groups'
-  const { assignments: reportAssignments, loading: reportLoading, error: loadError } = useScoreReport('mine');
+  const { assignments: reportAssignments, loading: reportLoading, error: loadError, reload } = useScoreReport('mine');
   const report = React.useMemo(() => ({ assignments: reportAssignments.map(fromReportAssignment) }), [reportAssignments]);
   const loading = reportLoading;
   const [targetMode, setTargetMode] = React.useState<TargetMode>(listMemory.targetMode);
@@ -148,7 +148,7 @@ export default function MyScoresPage() {
     .sort((a, b) => a.assignment.due_at.localeCompare(b.assignment.due_at))[0];
   const modeLabel = mode === 'ALL' ? 'ตัวฉันและทีม' : mode === 'STUDENT' ? 'ตัวฉัน' : `ทีม ${teams.find(([key]) => key === mode)?.[1].name ?? ''}`;
   const filtersActive = Boolean(search || targetMode !== 'ALL' || evaluationType !== 'all' || status !== 'all' || sortBy !== 'latest');
-  const filterKey = `${search}|${course?.id}|${mode}|${evaluationType}|${status}|${sortBy}|${viewMode}`;
+  const filterKey = `${search}|${course?.id}|${mode}|${evaluationType}|${status}|${sortBy}`;
   const perPage = viewMode === 'card' ? CARDS_PER_PAGE : ROWS_PER_PAGE;
   const page = pageState.key === filterKey ? Math.min(pageState.page, Math.max(0, Math.ceil(filteredViews.length / perPage) - 1)) : 0;
   const sortedViews = [...filteredViews].sort((a, b) => {
@@ -167,13 +167,13 @@ export default function MyScoresPage() {
 
       {/* results | rounds of the evaluation series the user is in (real data from GET /view-score/my) */}
       <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
-        <Tab value="results" icon={<AssessmentOutlinedIcon fontSize="small" />} iconPosition="start" label="ผลประเมินทั้งหมด" data-testid="my-scores-results-tab" />
-        <Tab value="series" icon={<TimelineOutlinedIcon fontSize="small" />} iconPosition="start" label="ความคืบหน้ารายครั้ง" data-testid="my-scores-series-tab" />
+        <Tab value="results" label="ผลประเมินทั้งหมด" data-testid="my-scores-results-tab" />
+        <Tab value="series" label="ความคืบหน้ารายครั้ง" data-testid="my-scores-series-tab" />
       </Tabs>
 
       {/* both tabs stay mounted — switching tabs shows the data at once */}
       <KeepMountedTabPanels value={tab} testIdPrefix="my-scores" panels={[
-        { value: 'series', content: <SeriesProgressCard views={seriesViews} loading={loading} /> },
+        { value: 'series', content: <SeriesProgressCard views={seriesViews} loading={loading} error={loadError} onRetry={reload} /> },
         // first load of this tab: skeleton (loading and no results yet), like the other pages
         { value: 'results', content: loading && reportAssignments.length === 0 ? <PageSkeleton filter={{ fields: 5, toggle: true }} variant="report" header={false} label="กำลังโหลดผลประเมิน" /> : (
       <Stack spacing={3}>
@@ -202,13 +202,7 @@ export default function MyScoresPage() {
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, lg: 7 }}>
             <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%' })}>
-              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-                <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนแต่ละงาน</Typography>
-                  <Typography variant="body2" color="text.secondary" data-testid="my-scores-trend-subtitle">{course ? `${course.course_code} ${course.name}, ${modeLabel}` : modeLabel}</Typography>
-                </Box>
-                <QueryStatsOutlinedIcon sx={{ color: ACCENT.violet }} />
-              </Stack>
+              <PanelHeading eyebrow="แนวโน้ม" title="คะแนนแต่ละงาน" caption={<span data-testid="my-scores-trend-subtitle">{course ? `${course.course_code} ${course.name}, ${modeLabel}` : modeLabel}</span>} />
               {trend.length ? (
                 <>
                   <ScoreTrendChart points={trend.map((row) => ({
@@ -239,19 +233,13 @@ export default function MyScoresPage() {
                   </Stack>
                 </>
               ) : (
-                <Box sx={{ minHeight: 220, display: 'flex' }}><EmptyState fill size="sm" icon={AssessmentOutlinedIcon} title="ยังไม่มีคะแนนที่ประกาศแล้ว" testId="my-scores-trend-empty" /></Box>
+                <Box sx={{ minHeight: 220, display: 'flex' }}>{loadError ? <LoadErrorState fill size="sm" onRetry={reload} testId="my-scores-trend-load-error" /> : <EmptyState fill size="sm" icon={AssessmentOutlinedIcon} title="ยังไม่มีคะแนนที่ประกาศแล้ว" testId="my-scores-trend-empty" />}</Box>
               )}
             </Card>
           </Grid>
           <Grid size={{ xs: 12, lg: 5 }}>
             <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%', display: 'flex', flexDirection: 'column' })}>
-              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-                <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนตามรูปแบบการประเมิน</Typography>
-                  <Typography variant="body2" color="text.secondary">คะแนนเฉลี่ย (%) ของแต่ละรูปแบบตามตัวกรอง</Typography>
-                </Box>
-                <InsightsOutlinedIcon sx={{ color: ACCENT.teal }} />
-              </Stack>
+              <PanelHeading eyebrow="รูปแบบการประเมิน" title="คะแนนตามรูปแบบการประเมิน" caption="คะแนนเฉลี่ย (%) ของแต่ละรูปแบบตามตัวกรอง" />
               {byType.length ? (
                 <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
                   <Box sx={{ width: '100%' }}><CategoryBarChart horizontal categoryTitle="รูปแบบการประเมิน" valueTitle="คะแนนเฉลี่ย (%)" data={byType.map((item) => ({ label: item.label, value: item.percent, color: item.color }))} color={ACCENT.teal} max={100} valueLabel={(v, i) => `${v.toFixed(1)}% (${fmtScore(byType[i].value)}/${fmtScore(byType[i].max)})`} height={Math.max(180, byType.length * 56 + 60)} />
@@ -266,14 +254,14 @@ export default function MyScoresPage() {
                   </Stack></Box>
                 </Box>
               ) : (
-                <Box sx={{ flex: 1, minHeight: 220, display: 'flex' }}><EmptyState fill size="sm" icon={AssessmentOutlinedIcon} title="ยังไม่มีคะแนนที่ประกาศแล้ว" testId="my-scores-type-empty" /></Box>
+                <Box sx={{ flex: 1, minHeight: 220, display: 'flex' }}>{loadError ? <LoadErrorState fill size="sm" onRetry={reload} testId="my-scores-type-load-error" /> : <EmptyState fill size="sm" icon={AssessmentOutlinedIcon} title="ยังไม่มีคะแนนที่ประกาศแล้ว" testId="my-scores-type-empty" />}</Box>
               )}
             </Card>
           </Grid>
         </Grid>
 
       <Stack spacing={2}>
-        {viewMode === 'card' ? (
+        {loadError && !loading && !reportAssignments.length ? <LoadErrorState panel title="โหลดผลประเมินไม่สำเร็จ" onRetry={reload} testId="my-scores-load-error" /> : !loading && !filteredViews.length ? null : viewMode === 'card' ? (
           <Grid container spacing={2}>
             {pagedViews.map((view) => (
               <Grid key={resultKey(view)} size={{ xs: 12, sm: 6, lg: 4 }}>
@@ -284,7 +272,7 @@ export default function MyScoresPage() {
         ) : <MyResultTable views={sortedViews} showTarget={mode === 'ALL'} loading={loading} emptyDescription={<span data-testid="my-scores-empty-text">{filtersActive ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'ยังไม่มีงานประเมินของคุณหรือกลุ่มของคุณ'}</span>} />}
         {/* same pagination as the other card lists (groups, assignments, forms) */}
         {viewMode === 'card' && <AppPagination testId="my-scores-pagination" page={page + 1} pageSize={perPage} total={filteredViews.length} onPageChange={(next) => { setPageState({ key: filterKey, page: next - 1 }); }} />}
-        {viewMode === 'card' && !loading && !filteredViews.length && <EmptyState panel testId="my-scores-empty" icon={AssessmentOutlinedIcon} title="ไม่พบผลประเมิน" description={<span data-testid="my-scores-empty-text">{filtersActive ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'ยังไม่มีงานประเมินของคุณหรือกลุ่มของคุณ'}</span>} />}
+        {!loading && !loadError && !filteredViews.length && <EmptyState panel testId="my-scores-empty" icon={AssessmentOutlinedIcon} title="ไม่พบผลประเมิน" description={<span data-testid="my-scores-empty-text">{filtersActive ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'ยังไม่มีงานประเมินของคุณหรือกลุ่มของคุณ'}</span>} />}
       </Stack>
       </Stack>
         ) },

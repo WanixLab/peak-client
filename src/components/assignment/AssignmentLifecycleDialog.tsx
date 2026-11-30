@@ -7,7 +7,6 @@ import AssignmentTabSkeleton from './AssignmentTabSkeleton';
 import AssignmentPanelFrame from './AssignmentPanelFrame';
 import AssignmentSectionCard from './AssignmentSectionCard';
 import {
-  Alert,
   Box,
   Dialog,
   DialogContent,
@@ -49,6 +48,7 @@ import { formatIsoDateTime } from '@/utils/dateTime';
 import { errorMessage } from '@/utils/errorMessage';
 import DataTable from '@/components/common/DataTable';
 import SectionHeader from '@/components/common/SectionHeader';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 const MAIN = ACCENT.indigo;
 
@@ -207,7 +207,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
 
       <DialogContent dividers>
         {error ? (
-          <Alert severity="error">{error}</Alert>
+          <LoadErrorState message={error} title="โหลดข้อมูลการติดตามไม่สำเร็จ" />
         ) : !p ? (
           <AssignmentTabSkeleton />
         ) : (

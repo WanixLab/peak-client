@@ -24,7 +24,6 @@ import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
@@ -34,12 +33,12 @@ import KpiCard from '@/components/common/KpiCard';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
+import UserAvatar from '@/components/common/UserAvatar';
 import { CourseAverageRankChart, ScoreDistributionAreaChart } from '@/components/charts/ScoreReportApexCharts';
 import { fromReportAssignment } from '@/models/scoreReport.model';
 import ExportScoresDialog, { type ExportFilters } from '@/components/score/ExportScoresDialog';
 import SeriesScoresPanel from '@/components/score/SeriesScoresPanel';
 import KeepMountedTabPanels from '@/components/common/KeepMountedTabPanels';
-import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
 import { RESULT_STATE_META as stateMeta, resultDetailHref, toRows, type ScoreResultRow } from '@/components/score/scoreResultRows';
@@ -60,6 +59,8 @@ import {
   type TargetType,
 } from '@/models/scoreReport.model';
 import EmptyState from '@/components/common/EmptyState';
+import LoadErrorState from '@/components/common/LoadErrorState';
+import PanelHeading from '@/components/common/PanelHeading';
 
 /** Icon beside each result label — the state never relies on colour alone. */
 const RESULT_STATE_ICON = {
@@ -98,6 +99,8 @@ function exportCsv(rows: ScoreResultRow[]) {
   anchor.click();
   URL.revokeObjectURL(url);
 }
+
+
 
 export default function ViewScoresPage() {
   const [search, setSearch] = React.useState('');
@@ -192,7 +195,7 @@ export default function ViewScoresPage() {
   const columns = React.useMemo<GridColDef<ScoreResultRow>[]>(() => [
     {
       field: 'target', headerName: 'ผู้ถูกประเมิน', minWidth: 220, flex: 1.25,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}><Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 2.25, display: 'grid', placeItems: 'center', bgcolor: alpha(row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue, 0.1), color: row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue }}>{row.target.target_type === 'GROUP' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box><Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="view-scores-row-target">{row.target.name}</Typography><Typography variant="caption" color="text.secondary" data-testid="view-scores-row-target-type">{row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล'} {row.target.code}</Typography></Box></Stack>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}><UserAvatar name={row.target.name} color={row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue} size={34}>{row.target.target_type === 'GROUP' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : undefined}</UserAvatar><Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="view-scores-row-target">{row.target.name}</Typography><Typography variant="caption" color="text.secondary" data-testid="view-scores-row-target-type">{row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล'} {row.target.code}</Typography></Box></Stack>,
     },
     {
       field: 'course', headerName: 'วิชา / งานประเมิน', minWidth: 250, flex: 1.45,
@@ -237,13 +240,13 @@ export default function ViewScoresPage() {
     <Stack spacing={3}>
       <PageHeader testId="view-scores-header" eyebrow="วิเคราะห์คะแนน" title="ผลการประเมิน" description="ดูผลลัพธ์ระดับผู้ถูกประเมินหนึ่งรายการต่อหนึ่งงาน พร้อมตรวจความคืบหน้า คะแนน และคำตอบรายข้อ" icon={AnalyticsOutlinedIcon} gradientTo={ACCENT.violet} actions={<Button variant="solid" color="#ffffff" startIcon={FileDownloadOutlinedIcon} data-testid="view-scores-export-button" disabled={tab === 'overview' && !(remote?.total ?? table.total)} onClick={() => (tab === 'series' ? setSeriesExportOpen(true) : setExportOpen(true))}>ส่งออก Excel</Button>} />
 
-      {loadError && <ToastMessage message={loadError} testId="view-scores-error-alert" />}
+      {loadError && <ToastMessage message={loadError} testId="view-scores-error-alert" onRetry={table.reload} />}
       {exportError && <ToastMessage message={exportError} title="ส่งออกไม่สำเร็จ" testId="view-scores-export-error-alert" onDismiss={() => setExportError(null)} />}
 
       {/* overview of single assignments | series (groups of rounds, e.g. 1 series = 4 rounds) */}
       <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
-        <Tab value="overview" icon={<AnalyticsOutlinedIcon fontSize="small" />} iconPosition="start" label="ภาพรวมงานประเมิน" data-testid="view-scores-overview-tab" />
-        <Tab value="series" icon={<TimelineOutlinedIcon fontSize="small" />} iconPosition="start" label="ชุดการประเมิน" data-testid="view-scores-series-tab" />
+        <Tab value="overview" label="ภาพรวมงานประเมิน" data-testid="view-scores-overview-tab" />
+        <Tab value="series" label="ชุดการประเมิน" data-testid="view-scores-series-tab" />
       </Tabs>
 
       {/* both tabs stay mounted — switching shows the data at once, and the series tab
@@ -281,18 +284,18 @@ export default function ViewScoresPage() {
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, lg: 8 }}>
             <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%' })}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}><Box><Typography variant="h6" sx={{ fontWeight: 600 }}>การกระจายคะแนน</Typography><Typography variant="body2" color="text.secondary">จำนวนผลลัพธ์ในแต่ละช่วงคะแนน, แตะจุดเพื่อดูรายวิชา</Typography></Box><AnalyticsOutlinedIcon sx={{ color: ACCENT.violet }} /></Stack>
+              <PanelHeading eyebrow="การกระจาย" title="การกระจายคะแนน" caption="จำนวนผลลัพธ์ในแต่ละช่วงคะแนน, แตะจุดเพื่อดูรายวิชา" />
               {summary.scored ? <ScoreDistributionAreaChart data={distribution} />
-                : loading ? <Skeleton variant="rounded" height={240} sx={{ mt: 2 }} /> : <Box sx={{ minHeight: 240, display: 'flex' }}><EmptyState fill size="sm" icon={AnalyticsOutlinedIcon} title="ยังไม่มีข้อมูลคะแนน" /></Box>}
+                : loading ? <Skeleton variant="rounded" height={240} sx={{ mt: 2 }} /> : <Box sx={{ minHeight: 240, display: 'flex' }}>{loadError ? <LoadErrorState fill size="sm" onRetry={table.reload} testId="view-scores-load-error" /> : <EmptyState fill size="sm" icon={AnalyticsOutlinedIcon} title="ยังไม่มีข้อมูลคะแนน" />}</Box>}
             </Card>
           </Grid>
           <Grid size={{ xs: 12, lg: 4 }}>
             <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%' })}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}><Box><Typography variant="subtitle1" sx={{ fontWeight: 600 }}>คะแนนเฉลี่ยรายวิชา</Typography><Typography variant="caption" color="text.secondary">เรียงจากคะแนนสูงไปต่ำ</Typography></Box><SchoolOutlinedIcon sx={{ color: ACCENT.violet, fontSize: 20 }} /></Stack>
+              <PanelHeading eyebrow="ภาพรวมรายวิชา" title="คะแนนเฉลี่ยรายวิชา" caption="เรียงจากคะแนนสูงไปต่ำ" />
               {chartCourses.length
                 // same height as the curve beside it; thinner bars when there are only a few courses
                 ? <CourseAverageRankChart data={chartCourses} height={Math.max(316, chartCourses.length * 40 + 70)} barHeight={chartCourses.length <= 4 ? '38%' : '58%'} />
-                : loading ? <Skeleton variant="rounded" height={240} sx={{ mt: 2 }} /> : <Box sx={{ minHeight: 240, display: 'flex' }}><EmptyState fill size="sm" icon={SchoolOutlinedIcon} title="ยังไม่มีข้อมูลคะแนน" /></Box>}
+                : loading ? <Skeleton variant="rounded" height={240} sx={{ mt: 2 }} /> : <Box sx={{ minHeight: 240, display: 'flex' }}>{loadError ? <LoadErrorState fill size="sm" onRetry={table.reload} /> : <EmptyState fill size="sm" icon={SchoolOutlinedIcon} title="ยังไม่มีข้อมูลคะแนน" />}</Box>}
             </Card>
           </Grid>
         </Grid>
@@ -300,10 +303,9 @@ export default function ViewScoresPage() {
 
         <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 3 } })}>
           <Box sx={{ mb: 2 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>ผลลัพธ์รายผู้ถูกประเมิน</Typography>
-            <Typography variant="body2" color="text.secondary">แต่ละแถวคือผลของผู้ถูกประเมินหนึ่งคน (หรือหนึ่งกลุ่ม) ในงานประเมินหนึ่งงาน</Typography>
+            <PanelHeading eyebrow="ผลลัพธ์" title="ผลลัพธ์รายผู้ถูกประเมิน" caption="แต่ละแถวคือผลของผู้ถูกประเมินหนึ่งคน (หรือหนึ่งกลุ่ม) ในงานประเมินหนึ่งงาน" />
           </Box>
-          <DataTable<ScoreResultRow> {...table.gridProps} testId="view-scores-table" rows={rows} columns={columns} getRowId={(row) => row.id} onRowClick={({ row }) => router.push(resultDetailHref(row))} rowHeight={76} pageSizeOptions={[10, 25, 50]} noRowsLabel={filtersActive ? 'ไม่พบผลการประเมินที่ตรงกับเงื่อนไขการค้นหา' : 'ยังไม่มีผลการประเมิน'} sx={(theme) => ({
+          <DataTable<ScoreResultRow> {...table.gridProps} loadError={loadError} onRetry={table.reload} testId="view-scores-table" rows={rows} columns={columns} getRowId={(row) => row.id} onRowClick={({ row }) => router.push(resultDetailHref(row))} rowHeight={76} pageSizeOptions={[10, 25, 50]} noRowsLabel={filtersActive ? 'ไม่พบผลการประเมินที่ตรงกับเงื่อนไขการค้นหา' : 'ยังไม่มีผลการประเมิน'} sx={(theme) => ({
             ...dataGridSx(theme),
             minHeight: 475,
             '& .MuiDataGrid-columnHeaderTitle': { color: theme.palette.primary.main, fontWeight: 600 },

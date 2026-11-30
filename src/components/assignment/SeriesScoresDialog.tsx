@@ -8,7 +8,6 @@ import AssignmentTabSkeleton from './AssignmentTabSkeleton';
 import AssignmentPanelFrame from './AssignmentPanelFrame';
 import AssignmentSectionCard from './AssignmentSectionCard';
 import {
-  Alert,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -31,6 +30,7 @@ import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 const fmt = (value: number | null, digits = 2) =>
   value == null ? '-' : value.toLocaleString('th-TH', { maximumFractionDigits: digits });
@@ -77,7 +77,7 @@ export default function SeriesScoresDialog({ seriesId, onClose, embedded = false
         {!current ? (
           <AssignmentTabSkeleton />
         ) : current.error ? (
-          <Alert severity="error">{current.error}</Alert>
+          <LoadErrorState message={current.error} title="โหลดคะแนนรวมไม่สำเร็จ" />
         ) : <Stack spacing={2.5}>
           <AssignmentKpiGrid>
             <KpiCard label="ผู้ถูกประเมิน" value={current.scores.length} icon={PeopleOutlinedIcon} color={ACCENT.blue} />

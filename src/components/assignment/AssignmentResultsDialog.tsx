@@ -8,7 +8,6 @@ import AssignmentTabSkeleton from './AssignmentTabSkeleton';
 import AssignmentPanelFrame from './AssignmentPanelFrame';
 import AssignmentSectionCard from './AssignmentSectionCard';
 import {
-  Alert,
   Box,
   DialogActions,
   DialogContent,
@@ -32,6 +31,7 @@ import KpiCard from '@/components/common/KpiCard';
 import SectionHeader from '@/components/common/SectionHeader';
 import type { GridColDef } from '@mui/x-data-grid';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 const MAIN = ACCENT.blue;
 const fmt = (value: number | null | undefined) =>
@@ -94,7 +94,7 @@ export default function AssignmentResultsDialog({ a, onClose, embedded = false }
 
       <DialogContent dividers>
         {error ? (
-          <Alert severity="error">{error}</Alert>
+          <LoadErrorState message={error} title="โหลดผลคะแนนไม่สำเร็จ" />
         ) : !rows ? (
           <AssignmentTabSkeleton />
         ) : (

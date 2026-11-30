@@ -210,6 +210,7 @@ export default function AssignmentPeoplePicker({
         />
       </Box>
       <DataTable<PeoplePickerRow>
+          loadError={filtered ? undefined : table.error} onRetry={table.reload}
         {...table.gridProps}
         rows={rows}
         columns={columns}

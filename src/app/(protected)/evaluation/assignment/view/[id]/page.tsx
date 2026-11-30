@@ -1,5 +1,6 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
 import * as React from 'react';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
@@ -32,7 +33,7 @@ import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 export default function ViewAssignmentPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { assignment, loading } = useAssignment(params.id);
+  const { assignment, loading, error, reload } = useAssignment(params.id);
   const { canManage } = usePagePermission('/evaluation/assignment');
   const [progress, setProgress] = React.useState<AssignmentProgressDto | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -71,8 +72,11 @@ export default function ViewAssignmentPage() {
     return (
       <Stack spacing={3}>
         <PageHeader eyebrow="การประเมิน" icon={AssignmentIndIcon} title="รายละเอียดการมอบหมายงานประเมิน" description="ข้อมูลงาน ความคืบหน้า ผู้ประเมิน และผู้ถูกประเมิน" />
+        {error ? (
+          <LoadErrorState panel message={error} title="โหลดการมอบหมายไม่สำเร็จ" onRetry={reload} testId="assignment-detail-load-error" />
+        ) : (
         <EmptyState
-            size="lg"
+            panel
             icon={SearchOffRoundedIcon}
             title={<span data-testid="assignment-detail-not-found-message">ไม่พบการมอบหมายที่ต้องการดู</span>}
             description="อาจถูกลบไปแล้ว หรือคุณไม่มีสิทธิ์เข้าถึง"
@@ -82,6 +86,7 @@ export default function ViewAssignmentPage() {
             </Button>
             }
           />
+        )}
       </Stack>
     );
   }

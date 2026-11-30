@@ -1,7 +1,9 @@
 'use client';
 
+import PanelHeading from '@/components/common/PanelHeading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 import * as React from 'react';
-import { Alert, Box, Card, MenuItem, Skeleton, Stack, TextField, Typography } from '@mui/material';
+import { Box, Card, MenuItem, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { useColorScheme, useTheme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
@@ -122,17 +124,16 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
   return (
     <Card sx={(t) => ({ ...softCard(t), p: { xs: 2, sm: 2.5 } })}>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: { md: 'center' } }}>
-        <Box><Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนรายครั้ง</Typography><Typography variant="body2" color="text.secondary">แท่ง = คะแนนแต่ละรอบ, เส้น = คะแนนสะสมถึงรอบนั้น{current ? `, ${SCORE_METHOD_LABEL[method] ?? method}` : ''}</Typography></Box>
+        <PanelHeading eyebrow="ความคืบหน้า" title="คะแนนรายครั้ง" caption={`แท่ง = คะแนนแต่ละรอบ, เส้น = คะแนนสะสมถึงรอบนั้น${current ? `, ${SCORE_METHOD_LABEL[method] ?? method}` : ''}`} />
         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
           {shownSeries.length > 1 && <TextField select size="small" label="ชุดการประเมิน" value={current?.id ?? ''} onChange={(e) => setSeriesId(e.target.value)} sx={{ minWidth: 200 }}>{shownSeries.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}</TextField>}
           {shownScores.length > 0 && <TextField select size="small" label="ผู้ถูกประเมิน" value={target?.target_id ?? ''} onChange={(e) => setTargetId(e.target.value)} sx={{ minWidth: 200 }}>{shownScores.map((s) => <MenuItem key={s.target_id} value={s.target_id}>{s.target_name ?? s.target_code ?? s.target_id}</MenuItem>)}</TextField>}
-          <TimelineOutlinedIcon sx={{ color: accent, alignSelf: 'center' }} />
         </Stack>
       </Stack>
 
-      {error && <Alert severity="warning" sx={{ mt: 2 }}>{error}</Alert>}
-
-      {!local && !courseId ? (
+      {error ? (
+        <Box sx={{ minHeight: 200, display: 'flex', mt: 1 }}><LoadErrorState fill size="sm" message={error} testId="series-rounds-load-error" /></Box>
+      ) : !local && !courseId ? (
         <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">เลือกวิชาในตัวกรองด้านล่างเพื่อดูคะแนนรายครั้ง</Typography></Box>
       ) : !error && !current ? (
         <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{emptyText ?? 'วิชานี้ไม่มีครั้ง, แต่ละงานตัดสินแยกกัน'}</Typography></Box>

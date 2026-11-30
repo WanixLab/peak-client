@@ -1,6 +1,6 @@
 'use client';
 
-import { ToastMessage } from '@/components/common/AppToast';
+import LoadErrorState from '@/components/common/LoadErrorState';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Stack } from '@mui/material';
@@ -24,7 +24,8 @@ export default function MyScoreDetailPage() {
   // link id is `${assignment.id}__${target.id}` (see resultKey)
   const key = decodeURIComponent(id);
   const router = useRouter();
-  const { assignments, loading, error } = useScoreReport('mine');
+  const { assignments, loading, error, reload } = useScoreReport('mine');
+  const retry = reload;
 
   const row = React.useMemo(() => toRows(assignments.map(fromReportAssignment))
     .find((item) => targetInAssignment(item.assignment, item.target.entity_id) && `${item.assignment.id}__${item.target.id}` === key), [assignments, key]);
@@ -50,8 +51,7 @@ export default function MyScoreDetailPage() {
     return (
       <Stack spacing={3}>
         {header}
-        {error && <ToastMessage message={error} testId="my-score-detail-error-alert" />}
-        <EmptyState size="lg" testId="my-score-detail-not-found" icon={SearchOffRoundedIcon} title="ไม่พบผลการประเมินนี้" description="ลองกลับไปเลือกจากรายการอีกครั้ง" />
+        {error ? <LoadErrorState panel message={error} title="โหลดผลการประเมินไม่สำเร็จ" onRetry={retry} testId="my-score-detail-load-error" /> : <EmptyState panel testId="my-score-detail-not-found" icon={SearchOffRoundedIcon} title="ไม่พบผลการประเมินนี้" description="ลองกลับไปเลือกจากรายการอีกครั้ง" />}
       </Stack>
     );
   }

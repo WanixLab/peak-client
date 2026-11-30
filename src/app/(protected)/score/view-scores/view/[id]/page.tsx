@@ -1,6 +1,6 @@
 'use client';
 
-import { ToastMessage } from '@/components/common/AppToast';
+import LoadErrorState from '@/components/common/LoadErrorState';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Stack } from '@mui/material';
@@ -27,13 +27,14 @@ export default function ScoreResultDetailPage() {
   const router = useRouter();
   // ดึงเฉพาะผู้ถูกประเมินรายการนี้ ไม่โหลดรายงานทั้งหมด
   const [loaded, setLoaded] = React.useState<{ id: string; assignments: ReportAssignmentDto[]; error: string } | null>(null);
+  const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
     let active = true;
     viewScoreService.getReportOf(targetId)
       .then((data) => { if (active) setLoaded({ id: targetId, assignments: data.assignments, error: '' }); })
       .catch((err: unknown) => { if (active) setLoaded({ id: targetId, assignments: [], error: errorMessage(err, 'โหลดผลการประเมินไม่สำเร็จ') }); });
     return () => { active = false; };
-  }, [targetId]);
+  }, [targetId, attempt]);
   const current = loaded?.id === targetId ? loaded : null;
   const reportAssignments = React.useMemo(() => current?.assignments ?? [], [current]);
   const loading = current === null;
@@ -65,8 +66,7 @@ export default function ScoreResultDetailPage() {
     return (
       <Stack spacing={3}>
         {header}
-        {error && <ToastMessage message={error} testId="view-score-detail-error-alert" />}
-        <EmptyState size="lg" testId="view-score-detail-not-found" icon={SearchOffRoundedIcon} title="ไม่พบผลการประเมินนี้" description="อาจถูกลบไปแล้ว ลองกลับไปเลือกจากตารางอีกครั้ง" />
+        {error ? <LoadErrorState panel message={error} title="โหลดผลการประเมินไม่สำเร็จ" onRetry={() => { setLoaded(null); setAttempt((n) => n + 1); }} testId="view-score-detail-load-error" /> : <EmptyState panel testId="view-score-detail-not-found" icon={SearchOffRoundedIcon} title="ไม่พบผลการประเมินนี้" description="อาจถูกลบไปแล้ว ลองกลับไปเลือกจากตารางอีกครั้ง" />}
       </Stack>
     );
   }

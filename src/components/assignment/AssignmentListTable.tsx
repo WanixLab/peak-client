@@ -48,7 +48,7 @@ export default function AssignmentListTable({
   onSortModelChange: (model: GridSortModel) => void;
   noRowsLabel: string;
   /** รายละเอียดหน้าว่างในตาราง (คำอธิบาย ไอคอน ปุ่ม สี) ส่งต่อให้ DataTable */
-  empty?: Pick<DataTableProps<EvaluatorAssignmentDto>, 'noRowsDescription' | 'noRowsIcon' | 'noRowsActions' | 'noRowsColor' | 'noRowsTestId'>;
+  empty?: Pick<DataTableProps<EvaluatorAssignmentDto>, 'noRowsDescription' | 'noRowsIcon' | 'noRowsActions' | 'noRowsColor' | 'noRowsTestId' | 'loadError' | 'onRetry'>;
 } & AssignmentActions) {
   const { onEdit, onDelete } = actions;
   const offset = (page - 1) * pageSize;

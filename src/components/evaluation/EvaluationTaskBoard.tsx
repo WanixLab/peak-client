@@ -1,11 +1,13 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
+
 import * as React from 'react';
 import { dueInfo, percentTone, thaiLongDate } from '@/components/assignment/formKit';
 import { useRouter } from 'next/navigation';
 import { useToastOnChange } from '@/components/common/AppToast';
 import { Box, Card, CardContent, Divider, Grid, LinearProgress, Stack, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { alpha, type Theme } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
@@ -42,7 +44,6 @@ import { softCard, RADIUS } from '@/theme/surfaces';
 import { STATUS_META } from '@/config';
 import UserAvatar from '@/components/common/UserAvatar';
 
-const PAGE_SIZE = 6;
 const statusMeta = STATUS_META.evaluation;
 
 export interface EvaluationTaskBoardProps {
@@ -59,7 +60,7 @@ export interface EvaluationTaskBoardProps {
  * "งานประเมินของฉัน" และ "การประเมินทีม" ซึ่งเป็นข้อมูลชุดเดียวกันแต่กรองเฉพาะกลุ่ม
  */
 /** กล่องเรียบสีกลางของบุคคลบนการ์ด (ผู้ถูกประเมิน / ผู้ประเมิน) — สีมาจาก avatar อย่างเดียว */
-const personBoxSx = { p: 1.25, borderRadius: RADIUS.card, bgcolor: 'action.hover' } as const;
+const personBoxSx = { p: 1.25, borderRadius: RADIUS.card, bgcolor: (theme: Theme) => alpha(theme.palette.text.primary, 0.022) } as const;
 
 /**
  * ผู้ประเมินของงาน: กล่องเดียวกับผู้ถูกประเมิน + ชื่อ, งานของตัวเองติดชิป "คุณ";
@@ -89,15 +90,15 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
   const [sort, setSort] = React.useState('due');
   // ค่าเริ่มต้นเห็นเฉพาะงานของตัวเอง — ผู้ดูแลระบบสลับดูของทุกคนได้
   const [scope, setScope] = React.useState<'mine' | 'all'>('mine');
-  const [page, setPage] = React.useState(1);
   const keyword = useDebounced(search.trim());
   // ดึงเฉพาะหน้าที่แสดง — ค้นหา กรอง เรียง ทำที่ server
-  const sortQuery = viewMode === 'list' && gridSort[0]?.sort
+  // การ์ดกับรายการใช้หน้าเดียวกัน (10 รายการ) สลับมุมมองแล้วไม่ต้องดึงใหม่
+  const sortQuery = gridSort[0]?.sort
     ? { sort_field: gridSort[0].field, sort_dir: gridSort[0].sort }
     : sort === 'name' ? { sort_field: 'title', sort_dir: 'asc' as const } : {};
-  const { tasks, total, summary, filterOptions, canSeeAll, ready, loading, now, error } = useMyEvaluationsPage({
-    page: viewMode === 'list' ? listPage.page : page - 1,
-    page_size: viewMode === 'list' ? listPage.pageSize : PAGE_SIZE,
+  const { tasks, total, summary, filterOptions, canSeeAll, ready, loading, now, error, reload } = useMyEvaluationsPage({
+    page: listPage.page,
+    page_size: listPage.pageSize,
     keyword: keyword || undefined,
     evaluation_type: category === 'all' ? undefined : category,
     course_id: course === 'all' ? undefined : course,
@@ -108,9 +109,8 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
   });
   useToastOnChange(error, { title: 'โหลดงานประเมินไม่สำเร็จ', id: 'my-evaluations-error', testId: 'my-evaluations-error-alert' });
   const counts = summary;
-  const currentPage = page;
   const filtersActive = Boolean(category !== 'all' || search || course !== 'all' || targetType !== 'all' || tab !== 'all' || sort !== 'due' || scope !== 'mine');
-  const resetPages = () => { setPage(1); setListPage((model) => ({ ...model, page: 0 })); };
+  const resetPages = () => setListPage((model) => ({ ...model, page: 0 }));
   const reset = () => { setCategory('all'); setSearch(''); setCourse('all'); setTargetType('all'); setTab('all'); setSort('due'); setScope('mine'); resetPages(); };
   const changeFilter = (setter: (value: string) => void) => (value: string) => { setter(value); resetPages(); };
 
@@ -190,7 +190,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         ['pending', 'ยังไม่เริ่ม', PendingActionsIcon, ACCENT.amber, 'รอเริ่มการประเมิน'],
         ['draft', 'กำลังประเมิน', EditNoteIcon, ACCENT.blue, 'กลับมาทำต่อได้'],
         ['submitted', 'ส่งแล้ว', CheckCircleOutlineIcon, ACCENT.green, 'ตรวจสอบการประเมินย้อนหลัง'],
-      ] as const).map(([key, label, kpiIcon, color, caption]) => <Grid key={key} size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId={`my-evaluations-${key}-kpi`} label={label} value={counts[key]} icon={kpiIcon} color={color} caption={caption} onClick={() => { setTab(key); resetPages(); }} /></Grid>)}
+      ] as const).map(([key, label, kpiIcon, color, caption]) => <Grid key={key} size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId={`my-evaluations-${key}-kpi`} label={label} value={counts[key]} icon={kpiIcon} color={color} caption={caption} /></Grid>)}
     </Grid>
 
     {/* ค้นหา / กรอง — สถานะเลือกจากการ์ดสรุปด้านบน */}
@@ -214,16 +214,16 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
             { key: 'category', label: 'แบบประเมิน', value: category, onChange: changeFilter(setCategory), minWidth: 170, options: [{ value: 'all', label: 'ทุกแบบประเมิน' }, ...filterOptions.evaluation_types.map((value) => ({ value, label: EVAL_TYPE_META[value as EvalType]?.label ?? value }))] },
             { key: 'course', label: 'รายวิชา', value: course, onChange: changeFilter(setCourse), minWidth: 230, options: [{ value: 'all', label: 'ทุกรายวิชา' }, ...filterOptions.courses.map((item) => ({ value: item.id, label: item.label }))] },
             { key: 'target', label: 'ผู้รับการประเมิน', value: targetType, onChange: changeFilter(setTargetType), minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, { value: 'group', label: 'กลุ่ม / ทีม' }, { value: 'student', label: 'นักศึกษา' }] },
-            { key: 'sort', label: 'เรียงตาม', value: sort, onChange: changeFilter(setSort), minWidth: 190, options: [{ value: 'due', label: 'กำหนดส่งใกล้ที่สุด' }, { value: 'name', label: 'ชื่องานประเมิน' }] },
+            { key: 'sort', label: 'เรียงตาม', value: sort, onChange: changeFilter((value) => { setSort(value); setGridSort([]); }), minWidth: 190, options: [{ value: 'due', label: 'กำหนดส่งใกล้ที่สุด' }, { value: 'name', label: 'ชื่องานประเมิน' }] },
           ]}
-          actions={<ViewModeToggle value={viewMode} onChange={(mode) => { setViewMode(mode); setPage(1); }} testId="my-evaluations-view-mode" />}
+          actions={<ViewModeToggle value={viewMode} onChange={setViewMode} testId="my-evaluations-view-mode" />}
           active={filtersActive}
           onReset={reset}
         />
       </Box>
     </Card>
 
-    {viewMode === 'list' ? <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+    {error && total === 0 ? <LoadErrorState panel title="โหลดงานประเมินไม่สำเร็จ" onRetry={reload} testId="my-evaluations-load-error" /> : total === 0 && !loading ? summary.all === 0 ? <EmptyState panel icon={AssignmentTurnedInOutlinedIcon} title="ยังไม่มีงานประเมินที่ได้รับมอบหมาย" description="เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่" testId="my-evaluations-empty" /> : <EmptyState panel icon={SearchOffIcon} title="ไม่พบงานประเมินที่ตรงกับการค้นหา" description="ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง" actions={<Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button>} testId="my-evaluations-empty" /> : viewMode === 'list' ? <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
       <DataTable<EvaluationTask>
         rows={tasks}
         columns={listColumns}
@@ -246,7 +246,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         noRowsTestId="my-evaluations-empty"
         sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
       />
-    </Card> : total === 0 && !loading ? summary.all === 0 ? <EmptyState panel icon={AssignmentTurnedInOutlinedIcon} title="ยังไม่มีงานประเมินที่ได้รับมอบหมาย" description="เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่" testId="my-evaluations-empty" /> : <EmptyState panel icon={SearchOffIcon} title="ไม่พบงานประเมินที่ตรงกับการค้นหา" description="ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง" actions={<Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button>} testId="my-evaluations-empty" /> : <Grid container spacing={2.5}>
+    </Card> : <Grid container spacing={2.5}>
       {tasks.map((task) => {
         const status = statusOf(task); const meta = statusMeta[status]; const schedule = scheduleOf(task, now);
         const answers = answerProgress(task.assignment.form_version.draft, task.response.answers);
@@ -322,6 +322,6 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         </Grid>;
       })}
     </Grid>}
-    {viewMode === 'card' && <AppPagination page={currentPage} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />}
+    {viewMode === 'card' && <AppPagination page={listPage.page + 1} pageSize={listPage.pageSize} total={total} onPageChange={(next) => setListPage((model) => ({ ...model, page: next - 1 }))} />}
   </Stack>;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
 import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
 import { useParams, useRouter } from 'next/navigation';
 import { Stack } from '@mui/material';
@@ -17,7 +18,7 @@ import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 export default function EditAssignmentPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { assignment, loading } = useAssignment(params.id);
+  const { assignment, loading, error, reload } = useAssignment(params.id);
   useBreadcrumbLabel(params.id, assignment?.title);
 
   if (loading && !assignment) return <PageSkeleton variant="form" />;
@@ -26,8 +27,11 @@ export default function EditAssignmentPage() {
     return (
       <Stack spacing={3}>
         <PageHeader eyebrow="การประเมิน" icon={AssignmentIndOutlinedIcon} title="แก้ไขการมอบหมายงานประเมิน" description="ไม่พบข้อมูลการมอบหมายรายการนี้" />
+        {error ? (
+          <LoadErrorState panel message={error} title="โหลดการมอบหมายไม่สำเร็จ" onRetry={reload} testId="assignment-form-load-error" />
+        ) : (
         <EmptyState
-            size="lg"
+            panel
             icon={SearchOffRoundedIcon}
             title={<span data-testid="assignment-form-not-found-message">ไม่พบการมอบหมายที่ต้องการแก้ไข</span>}
             description="อาจถูกลบไปแล้ว หรือคุณไม่มีสิทธิ์เข้าถึง"
@@ -37,6 +41,7 @@ export default function EditAssignmentPage() {
             </Button>
             }
           />
+        )}
       </Stack>
     );
   }

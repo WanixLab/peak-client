@@ -1,6 +1,8 @@
 'use client';
 
 import { ToastMessage } from '@/components/common/AppToast';
+import PanelHeading from '@/components/common/PanelHeading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 import * as React from 'react';
 import { Alert, Autocomplete, Box, Card, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Grid, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
@@ -8,7 +10,7 @@ import Button from '@/components/common/Button';
 import { alpha, useColorScheme, useTheme, type Theme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
+import UserAvatar from '@/components/common/UserAvatar';
 import ApexChart from '@/components/charts/ApexChart';
 import { SCORE_METHOD_LABEL } from '@/components/assignment/SeriesPicker';
 import DataTable from '@/components/common/DataTable';
@@ -29,12 +31,14 @@ import { saveBlob } from '@/utils/studentImport';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { cacheSeries, cacheSeriesScores, selectViewScorePageCache } from '@/redux/slices/viewScoreSlice';
 import { ACCENT } from '@/theme/accents';
+import { STATUS_COLORS, statusTones } from '@/config/theme/statuses';
 import { softCard } from '@/theme/surfaces';
 import { errorMessage } from '@/utils/errorMessage';
 import EmptyState from '@/components/common/EmptyState';
 
-const PASS = ACCENT.green;
-const FAIL = ACCENT.red;
+// pass/fail colours come from the shared status config, same as the overview tab
+const PASS = STATUS_COLORS.result.PASSED;
+const FAIL = STATUS_COLORS.result.FAILED;
 
 /** Series-level state of one target: pending (nothing graded), failed (any round failed), passed (all rounds graded and passed), partial (otherwise). */
 function targetState(t: SeriesTargetScoreDto): 'pending' | 'failed' | 'passed' | 'partial' {
@@ -59,6 +63,9 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
   const { series: cachedSeries, seriesScores: scores } = useAppSelector(selectViewScorePageCache);
   const series = cachedSeries ?? [];
   const [seriesError, setSeriesError] = React.useState('');
+  // bumped by the retry buttons to re-run the loads below
+  const [seriesAttempt, setSeriesAttempt] = React.useState(0);
+  const [scoresAttempt, setScoresAttempt] = React.useState(0);
   const [selectedId, setSelectedId] = React.useState('');
   const fetchedScores = React.useRef(new Set<string>());
   const [scoresError, setScoresError] = React.useState('');
@@ -76,7 +83,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
       .then((items) => { if (active) { dispatch(cacheSeries(items)); setSeriesError(''); } })
       .catch((err: unknown) => { if (active) setSeriesError(errorMessage(err, 'โหลดชุดการประเมินไม่สำเร็จ')); });
     return () => { active = false; };
-  }, [dispatch]);
+  }, [dispatch, seriesAttempt]);
 
   const list = series;
   // one picker, its options grouped by course (a course may have several series)
@@ -96,7 +103,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
     listScores(currentId)
       .then((items) => { dispatch(cacheSeriesScores({ id: currentId, items })); setScoresError(''); })
       .catch((err: unknown) => { fetchedScores.current.delete(currentId); setScoresError(errorMessage(err, 'โหลดคะแนนรายครั้งไม่สำเร็จ')); });
-  }, [currentId, dispatch]);
+  }, [currentId, dispatch, scoresAttempt]);
 
   const targets = current ? scores[current.id] : undefined;
   // targets of any series, for the export dialog (cache, or GET /evaluation-series/:id/scores)
@@ -143,7 +150,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
 
   const passOptions = React.useMemo<ApexOptions>(() => ({
     chart: { type: 'bar', stacked: true, background: 'transparent', fontFamily: theme.typography.fontFamily ?? 'inherit', toolbar: { show: false }, zoom: { enabled: false } },
-    colors: [PASS, FAIL],
+    colors: [statusTones(dark ? 'dark' : 'light').success, statusTones(dark ? 'dark' : 'light').danger],
     plotOptions: { bar: { columnWidth: '50%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
     dataLabels: { enabled: false },
     legend: { position: 'bottom', fontSize: '12px', labels: { colors: dark ? '#94A3B8' : '#64748B' }, markers: { size: 5 } },
@@ -162,7 +169,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
         const tone = row.target_type === 'group' ? ACCENT.violet : ACCENT.blue;
         return (
           <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }} data-testid="series-scores-row">
-            <Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 1.5, display: 'grid', placeItems: 'center', bgcolor: alpha(tone, 0.1), color: tone }}>{row.target_type === 'group' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : <PersonOutlineIcon sx={{ fontSize: 19 }} />}</Box>
+            <UserAvatar name={row.target_name} color={tone} size={34}>{row.target_type === 'group' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : undefined}</UserAvatar>
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="series-scores-row-name">{row.target_name ?? '-'}</Typography>
               <Typography variant="caption" color="text.secondary">{row.target_type === 'group' ? 'กลุ่ม' : `รายบุคคล ${row.target_code ?? ''}`}</Typography>
@@ -177,7 +184,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
     })),
     {
       field: 'total_percent', headerName: 'คะแนนรวม', width: 120, align: 'center', headerAlign: 'center', sortable: false,
-      renderCell: ({ row }) => <Typography sx={{ fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums', color: ACCENT.violet }} data-testid="series-scores-row-total">{row.total_percent == null ? '-' : `${row.total_percent.toFixed(1)}%`}</Typography>,
+      renderCell: ({ row }) => <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', color: 'text.primary' }} data-testid="series-scores-row-total">{row.total_percent == null ? '-' : `${row.total_percent.toFixed(1)}%`}</Typography>,
     },
     {
       field: 'graded_rounds', headerName: 'ความคืบหน้า', width: 140, align: 'center', headerAlign: 'center', sortable: false,
@@ -193,6 +200,8 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
   // first load of this tab (series list, then the first series' scores): skeleton, like a page load
   const firstLoad = (cachedSeries === null && !seriesError)
     || (Boolean(current) && !targets && !scoresError && Object.keys(scores).length === 0);
+  const seriesFailed = Boolean(seriesError) && !list.length;
+  const retrySeries = () => { setSeriesError(''); setSeriesAttempt((n) => n + 1); };
   const cardSx = (t: Theme) => ({ ...softCard(t), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%' });
   return (
     <Stack spacing={3}>
@@ -203,7 +212,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-targets" label="ผู้ถูกประเมินทั้งหมด" value={targets ? filteredTargets.length : '-'} icon={PeopleAltOutlinedIcon} color={ACCENT.violet} caption={`${scored.length} รายมีคะแนนแล้ว`} /></Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-average" label="คะแนนรวมเฉลี่ย" value={avgTotal == null ? '-' : `${avgTotal.toFixed(1)}%`} icon={QueryStatsOutlinedIcon} color={ACCENT.violet} caption={current ? `คิดแบบ${SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}` : 'ยังไม่ได้เลือกชุด'} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-pass-rate" label="อัตราผ่าน" value={passRate == null ? '-' : `${passRate}%`} icon={TaskAltOutlinedIcon} color={ACCENT.green} caption={`ผ่าน ${passedCount} ราย ไม่ผ่าน ${failedCount} ราย`} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-pass-rate" label="อัตราผ่าน" value={passRate == null ? '-' : `${passRate}%`} icon={TaskAltOutlinedIcon} color={PASS} caption={`ผ่าน ${passedCount} ราย ไม่ผ่าน ${failedCount} ราย`} /></Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="series-scores-kpi-rounds" label="ประเมินแล้ว" value={current ? `${current.round_count}/${current.total_rounds ?? '-'} รอบ` : '-'} icon={HourglassBottomOutlinedIcon} color={ACCENT.amber} caption={current?.name ?? 'ยังไม่มีชุดการประเมิน'} /></Grid>
       </Grid>
 
@@ -223,21 +232,23 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
         />
       </Card>
 
-      {!list.length ? (
-        <EmptyState panel testId="series-scores-empty" icon={TimelineOutlinedIcon} title="ยังไม่มีชุดการประเมิน" description="งานที่ไม่อยู่ในชุดดูได้ที่แท็บภาพรวมงานประเมิน" />
-      ) : current && (
+      {(
         <>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, lg: 8 }}>
               <Card sx={cardSx}>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}><Box><Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนเฉลี่ยแต่ละรอบ</Typography><Typography variant="body2" color="text.secondary">เฉลี่ยจากผู้ถูกประเมินที่มีคะแนนในรอบนั้น</Typography></Box><TimelineOutlinedIcon sx={{ color: ACCENT.violet }} /></Stack>
-                <ApexChart type="bar" options={chartOptions} series={[{ name: 'คะแนนเฉลี่ย', data: roundAverages.map((v) => (v == null ? null : Math.round(v * 10) / 10)) }]} height={300} width="100%" />
+                <PanelHeading eyebrow="แนวโน้ม" title="คะแนนเฉลี่ยแต่ละรอบ" caption="เฉลี่ยจากผู้ถูกประเมินที่มีคะแนนในรอบนั้น" />
+                {current
+                  ? <ApexChart type="bar" options={chartOptions} series={[{ name: 'คะแนนเฉลี่ย', data: roundAverages.map((v) => (v == null ? null : Math.round(v * 10) / 10)) }]} height={300} width="100%" />
+                  : <Box sx={{ minHeight: 300, display: 'flex', mt: 1 }}>{seriesFailed ? <LoadErrorState fill size="sm" onRetry={retrySeries} testId="series-scores-load-error" /> : <EmptyState fill size="sm" testId="series-scores-empty" icon={TimelineOutlinedIcon} title="ยังไม่มีชุดการประเมิน" description="งานที่ไม่อยู่ในชุดดูได้ที่แท็บภาพรวมงานประเมิน" />}</Box>}
               </Card>
             </Grid>
             <Grid size={{ xs: 12, lg: 4 }}>
               <Card sx={cardSx}>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}><Box><Typography variant="subtitle1" sx={{ fontWeight: 600 }}>ผ่าน/ไม่ผ่านแต่ละรอบ</Typography><Typography variant="caption" color="text.secondary">จำนวนผู้ถูกประเมินตามผลในแต่ละรอบ</Typography></Box><TaskAltOutlinedIcon sx={{ color: ACCENT.violet, fontSize: 20 }} /></Stack>
-                <ApexChart type="bar" options={passOptions} series={[{ name: 'ผ่านเกณฑ์', data: roundPass }, { name: 'ไม่ผ่านเกณฑ์', data: roundFail }]} height={300} width="100%" />
+                <PanelHeading eyebrow="ผลการประเมิน" title="ผ่าน/ไม่ผ่านแต่ละรอบ" caption="จำนวนผู้ถูกประเมินตามผลในแต่ละรอบ" />
+                {current
+                  ? <ApexChart type="bar" options={passOptions} series={[{ name: 'ผ่านเกณฑ์', data: roundPass }, { name: 'ไม่ผ่านเกณฑ์', data: roundFail }]} height={300} width="100%" />
+                  : <Box sx={{ minHeight: 300, display: 'flex', mt: 1 }}>{seriesFailed ? <LoadErrorState fill size="sm" onRetry={retrySeries} /> : <EmptyState fill size="sm" icon={TaskAltOutlinedIcon} title="ยังไม่มีผลการประเมิน" />}</Box>}
               </Card>
             </Grid>
           </Grid>
@@ -245,8 +256,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
           <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: { xs: 2, sm: 3 } })}>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mb: 2, justifyContent: 'space-between', alignItems: { md: 'flex-end' } }}>
               <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>คะแนนแต่ละรอบ</Typography>
-                <Typography variant="body2" color="text.secondary">เรียงจากคะแนนรวมสูงไปต่ำ คะแนนรวมคิดแบบ{SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}</Typography>
+                <PanelHeading eyebrow="รายผู้ถูกประเมิน" title="คะแนนแต่ละรอบ" caption={current ? `เรียงจากคะแนนรวมสูงไปต่ำ คะแนนรวมคิดแบบ${SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}` : 'เรียงจากคะแนนรวมสูงไปต่ำ'} />
               </Box>
               <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
                 <LegendDot color={PASS} label="ผ่านเกณฑ์" />
@@ -255,15 +265,16 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
               </Stack>
             </Stack>
             <DataTable<SeriesTargetScoreDto>
-              key={current.id}
+              key={current?.id ?? 'none'}
               testId="series-scores-table"
-              rows={sortedTargets}
+              rows={current ? sortedTargets : []}
               columns={columns}
               getRowId={(row) => `${row.target_type}-${row.target_id}`}
-              loading={!targets && !scoresError}
+              loading={Boolean(current) && !targets && !scoresError}
+              loadError={seriesFailed ? seriesError : targets || !current ? undefined : scoresError} onRetry={seriesFailed ? retrySeries : () => { setScoresError(''); setScoresAttempt((n) => n + 1); }}
               rowHeight={76}
               pageSizeOptions={[10, 25, 50]}
-              noRowsLabel={scoresError ? 'โหลดคะแนนไม่สำเร็จ' : filtersActive ? 'ไม่พบผู้ถูกประเมินที่ตรงกับเงื่อนไขการค้นหา' : 'ยังไม่มีผู้ถูกประเมินในชุดนี้'}
+              noRowsLabel={scoresError ? 'โหลดคะแนนไม่สำเร็จ' : filtersActive ? 'ไม่พบผู้ถูกประเมินที่ตรงกับเงื่อนไขการค้นหา' : current ? 'ยังไม่มีผู้ถูกประเมินในชุดนี้' : 'ยังไม่มีชุดการประเมิน'}
               sx={(t) => ({
                 ...dataGridSx(t),
                 minHeight: 475,
@@ -386,7 +397,7 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
               label={<Box sx={{ py: 0.25 }}><Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.3 }}>{column.label}</Typography><Typography variant="caption" color="text.secondary">{column.hint}</Typography></Box>} />
           ))}
         </Box>
-        {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+        {error && <ToastMessage message={error} position="top-center" />}
         {disabledReason && <Alert severity="info" sx={{ mt: 2 }}>{disabledReason}</Alert>}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
@@ -401,7 +412,7 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
 /** One round's score as a soft pill: green = passed, red = not passed, dash = not graded yet. */
 function RoundScore({ round }: { round?: SeriesTargetScoreDto['rounds'][number] }) {
   if (!round || round.score_percent == null) return <Typography variant="body2" color="text.disabled">-</Typography>;
-  const color = round.is_passed === false ? FAIL : round.is_passed ? PASS : ACCENT.slate;
+  const color = round.is_passed === false ? FAIL : round.is_passed ? PASS : STATUS_COLORS.result.COMPLETED;
   return (
     <Box component="span" sx={{ display: 'inline-block', minWidth: 52, px: 1, py: 0.35, borderRadius: 1.5, bgcolor: alpha(color, 0.1), color, fontWeight: 600, fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
       {round.score_percent.toFixed(1)}%
