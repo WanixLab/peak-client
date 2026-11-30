@@ -106,17 +106,12 @@ export default function EmptyState({
 
   return card ? (
     <Box
-      sx={(theme) => {
-        // เส้นประสั้น 6px เว้น 6px (CSS dashed กำหนดความยาวขีดไม่ได้ จึงวาดด้วย SVG) สีหลักของระบบ
-        const stroke = encodeURIComponent(theme.palette.primary.main);
-        const opacity = theme.palette.mode === 'dark' ? 0.55 : 0.4;
-        return {
-          ...(fill && { flex: 1, alignSelf: 'stretch', display: 'flex', flexDirection: 'column' }),
-          borderRadius: '24px',
-          bgcolor: 'transparent',
-          backgroundImage: `url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='24' ry='24' stroke='${stroke}' stroke-opacity='${opacity}' stroke-width='3' stroke-dasharray='6%2c 6' stroke-linecap='round'/%3e%3c/svg%3e")`,
-        };
-      }}
+      sx={(theme) => ({
+        // พื้นหลังเทาอ่อน ไม่มีเส้นขอบ
+        ...(fill && { flex: 1, alignSelf: 'stretch', display: 'flex', flexDirection: 'column' }),
+        borderRadius: '24px',
+        bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'grey.50',
+      })}
     >
       {content}
     </Box>

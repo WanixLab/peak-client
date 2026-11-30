@@ -9,6 +9,12 @@ import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import type { SvgIconComponent } from '@mui/icons-material';
 import EmptyState from '@/components/common/EmptyState';
 import { Box } from '@mui/material';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
+import RetryButton from '@/components/common/RetryButton';
+import { ACCENT } from '@/theme/accents';
+
+const LOAD_ERROR_TITLE = 'โหลดข้อมูลไม่สำเร็จ';
+const LOAD_ERROR_DESCRIPTION = 'กรุณาลองใหม่อีกครั้ง';
 
 /**
  * The app's standard list grid — a MUI `DataGrid` with the shared borderless
@@ -42,6 +48,14 @@ export interface DataTableProps<R extends GridValidRowModel> extends DataGridPro
    * prop is dropped — DataGrid only forwards `slotProps.root` to the DOM.)
    */
   testId?: string;
+  /**
+   * Load error. When set and there are no rows, the empty area shows the failed-load state
+   * (red icon + retry) instead of `noRowsLabel`, so a failed load never reads as "no data".
+   * The error text itself is the page's toast.
+   */
+  loadError?: React.ReactNode;
+  /** Retry handler for the failed-load state. */
+  onRetry?: () => void;
 }
 
 export default function DataTable<R extends GridValidRowModel>({
@@ -51,6 +65,8 @@ export default function DataTable<R extends GridValidRowModel>({
   noRowsActions,
   noRowsColor,
   noRowsTestId,
+  loadError,
+  onRetry,
   sx,
   slots,
   columnHeaderHeight = 56,
@@ -68,10 +84,27 @@ export default function DataTable<R extends GridValidRowModel>({
     () => (clickable ? [...columns, rowOpenColumn<R>()] : columns),
     [clickable, columns],
   );
+  const failed = Boolean(loadError);
   const emptySlots = React.useMemo(
-    () => gridEmptySlots(noRowsLabel, noRowsDescription, noRowsIcon, testId, { actions: noRowsActions, color: noRowsColor, testId: noRowsTestId }),
-    [noRowsLabel, noRowsDescription, noRowsIcon, testId, noRowsActions, noRowsColor, noRowsTestId],
+    () => (failed
+      ? gridEmptySlots(LOAD_ERROR_TITLE, LOAD_ERROR_DESCRIPTION, ErrorOutlineRoundedIcon, testId, {
+        actions: onRetry && <RetryButton onClick={onRetry} data-testid={testId ? `${testId}-retry-button` : undefined} />,
+        color: ACCENT.red,
+        testId: testId ? `${testId}-load-error` : undefined,
+        flush: true,
+      })
+      : gridEmptySlots(noRowsLabel, noRowsDescription, noRowsIcon, testId, { actions: noRowsActions, color: noRowsColor, testId: noRowsTestId, flush: true })),
+    [failed, onRetry, noRowsLabel, noRowsDescription, noRowsIcon, testId, noRowsActions, noRowsColor, noRowsTestId],
   );
+  // empty / failed-load state: show only the EmptyState, without the column header row
+  const showingEmpty = !props.loading && (props.rows?.length ?? 0) === 0;
+  const hasEmptyActions = failed ? Boolean(onRetry) : Boolean(noRowsActions);
+  // empty / failed load: render the EmptyState alone (no header, footer or grid chrome),
+  // the same 240px box as `<EmptyState panel>` in card view
+  if (showingEmpty) {
+    const NoRows = emptySlots.noRowsOverlay;
+    return <Box data-testid={testId} sx={{ minHeight: GRID_EMPTY_HEIGHT, display: 'flex', width: '100%' }}><NoRows /></Box>;
+  }
   return (
     <DataGrid<R>
       disableRowSelectionOnClick
@@ -100,7 +133,7 @@ export default function DataTable<R extends GridValidRowModel>({
         (theme) => ({
           border: 'none',
           width: '100%',
-          '--DataGrid-overlayHeight': `${noRowsActions ? GRID_EMPTY_HEIGHT_WITH_ACTIONS : GRID_EMPTY_HEIGHT}px`,
+          '--DataGrid-overlayHeight': `${hasEmptyActions ? GRID_EMPTY_HEIGHT_WITH_ACTIONS : GRID_EMPTY_HEIGHT}px`,
           minWidth: 0,
           '& .MuiDataGrid-cell': {
             display: 'flex',
@@ -138,11 +171,11 @@ export function gridEmptySlots(
   description?: React.ReactNode,
   icon?: SvgIconComponent,
   testId?: string,
-  extra: { actions?: React.ReactNode; color?: string; testId?: string } = {},
+  extra: { actions?: React.ReactNode; color?: string; testId?: string; flush?: boolean } = {},
 ) {
   const emptyTestId = extra.testId ?? (testId ? `${testId}-empty` : undefined);
-  const NoRows = () => <Box sx={{ p: 2, height: '100%', display: 'flex' }}><EmptyState fill size="sm" title={title} description={description} icon={icon} color={extra.color} actions={extra.actions} testId={emptyTestId} /></Box>;
-  const NoResults = () => <Box sx={{ p: 2, height: '100%', display: 'flex' }}><EmptyState fill size="sm" title="ไม่พบข้อมูลที่ตรงกับตัวกรอง" description="ลองเปลี่ยนคำค้นหาหรือตัวกรอง" icon={SearchOffRoundedIcon} testId={testId ? `${testId}-empty` : undefined} /></Box>;
+  const NoRows = () => <Box sx={{ p: extra.flush ? 0 : 2, minHeight: '100%', flex: 1, alignSelf: 'stretch', display: 'flex' }}><EmptyState fill size="sm" title={title} description={description} icon={icon} color={extra.color} actions={extra.actions} testId={emptyTestId} /></Box>;
+  const NoResults = () => <Box sx={{ p: 2, minHeight: '100%', flex: 1, alignSelf: 'stretch', display: 'flex' }}><EmptyState fill size="sm" title="ไม่พบข้อมูลที่ตรงกับตัวกรอง" description="ลองเปลี่ยนคำค้นหาหรือตัวกรอง" icon={SearchOffRoundedIcon} testId={testId ? `${testId}-empty` : undefined} /></Box>;
   return { noRowsOverlay: NoRows, noResultsOverlay: NoResults };
 }
 
