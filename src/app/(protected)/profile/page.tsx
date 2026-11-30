@@ -29,6 +29,7 @@ import Chip from '@/components/common/Chip';
 import { alert } from '@/components/alert/AlertProvider';
 import { useSession } from '@/hooks/useSession';
 import { useAppDispatch } from '@/redux/hooks';
+import LoadErrorState from '@/components/common/LoadErrorState';
 import { fetchSession } from '@/redux/slices/authSlice';
 import { ApiError } from '@/services/apiClient';
 import * as authService from '@/services/authService';
@@ -228,6 +229,9 @@ export default function ProfilePage() {
         </Alert>
       )}
 
+      {session.hydrated && !user ? (
+        <LoadErrorState panel title="โหลดข้อมูลโปรไฟล์ไม่สำเร็จ" onRetry={() => { void dispatch(fetchSession()); }} testId="profile-load-error" />
+      ) : (
       <Box
         sx={{
           display: 'grid',
@@ -416,6 +420,7 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
       </Box>
+      )}
     </Stack>
   );
 }

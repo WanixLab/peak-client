@@ -60,6 +60,8 @@ import type {
 } from '@/models';
 import { useAppSelector } from '@/redux/hooks';
 import { ACCENT } from '@/theme/accents';
+import RetryButton from '@/components/common/RetryButton';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import { dataGridSx } from '@/theme/dataGrid';
 import { softCard } from '@/theme/surfaces';
 import { userTypeColor } from '@/theme/userTypeColors';
@@ -465,6 +467,10 @@ export default function AuditLogPage() {
     return () => { current = false; };
   }, [actionType, dateRange.from, dateRange.to, debouncedSearch, moduleCode, pagination, result, sortModel]);
 
+  const auditEmptySlots = loadError && !rows.length
+            ? gridEmptySlots('โหลดบันทึกกิจกรรมไม่สำเร็จ', 'กรุณาลองใหม่อีกครั้ง', ErrorOutlineRoundedIcon, 'audit-log-table', { color: ACCENT.red, testId: 'audit-log-table-load-error', actions: <RetryButton onClick={() => setPagination((current) => ({ ...current }))} /> })
+            : gridEmptySlots('ไม่พบบันทึกกิจกรรม', 'ยังไม่มีกิจกรรมในช่วงหรือตัวกรองที่เลือก', undefined, 'audit-log-table');
+
   const resetPage = React.useCallback(() => {
     setPagination((current) => ({ ...current, page: 0 }));
   }, []);
@@ -710,6 +716,11 @@ export default function AuditLogPage() {
       {loadError && <ToastMessage message={loadError} testId="audit-log-error" />}
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+        {!loading && !rows.length ? (() => {
+          // empty / failed load: EmptyState only, no column header or pagination (same as DataTable)
+          const NoRows = auditEmptySlots.noRowsOverlay;
+          return <Box data-testid="audit-log-table" sx={{ minHeight: GRID_EMPTY_HEIGHT, display: 'flex', width: '100%' }}><NoRows /></Box>;
+        })() : (
         <DataGrid<AuditLogDto>
           slotProps={{ root: { 'data-testid': 'audit-log-table' } as Record<`data-${string}`, string>, row: { 'data-testid': 'audit-log-table-row' } as Record<`data-${string}`, string> }}
           rows={rows}
@@ -728,9 +739,10 @@ export default function AuditLogPage() {
           onRowClick={(params) => void openDetails(params.row)}
           columnHeaderHeight={58}
           rowHeight={64}
-          slots={gridEmptySlots('ไม่พบบันทึกกิจกรรม', 'ยังไม่มีกิจกรรมในช่วงหรือตัวกรองที่เลือก', undefined, 'audit-log-table')}
+          slots={auditEmptySlots}
           sx={[dataGridSx, rowOpenSx, { '--DataGrid-overlayHeight': `${GRID_EMPTY_HEIGHT}px` }] as never}
         />
+        )}
       </Card>
 
       <AuditDetailDialog

@@ -1,5 +1,6 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
 import EmptyState from '@/components/common/EmptyState';
 import * as React from 'react';
 import Link from 'next/link';
@@ -375,7 +376,7 @@ export default function HomePage() {
   const content = getHomeContent(role);
   const roleMeta = getRoleMeta(role);
 
-  const { tasks, ready, now, error } = useMyEvaluations();
+  const { tasks, ready, now, error, reload } = useMyEvaluations();
   const extras = useHomeExtras();
   const summary = React.useMemo(() => summarize(tasks, now), [tasks, now]);
   const semester = React.useMemo(() => currentSemester(extras.terms, now), [extras.terms, now]);
@@ -451,7 +452,7 @@ export default function HomePage() {
                 );
               })
             ) : (
-              <EmptyState size="sm" icon={EventAvailableIcon} color={ACCENT.green} title="ไม่มีงานค้าง เยี่ยมมาก!" testId="home-todo-empty" />
+              error ? <LoadErrorState size="sm" onRetry={reload} testId="home-todo-load-error" /> : <EmptyState size="sm" icon={EventAvailableIcon} color={ACCENT.green} title="ไม่มีงานค้าง เยี่ยมมาก!" testId="home-todo-empty" />
             )}
           </SoftCard>
         </Grid>
@@ -459,9 +460,13 @@ export default function HomePage() {
         {/* ขวา: ความคืบหน้า + ภาคเรียนปัจจุบัน */}
         <Grid size={{ xs: 12, md: 4 }}>
           <Stack spacing={2} sx={{ height: '100%' }}>
-            <SoftCard sx={{ p: 2.5, flexGrow: 1 }}>
+            <SoftCard sx={{ p: 2.5, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
               <CardTitle icon={InsightsIcon} color={ACCENT.green} title="ความคืบหน้าของฉัน" testId="home-progress" />
-              {ready ? (
+              {ready && error && summary.submitted.length + summary.todo.length === 0 ? (
+                <LoadErrorState fill size="sm" onRetry={reload} testId="home-progress-load-error" />
+              ) : ready && summary.submitted.length + summary.todo.length === 0 ? (
+                <EmptyState card fill size="sm" icon={InsightsIcon} color={ACCENT.green} title="ยังไม่มีงานที่เปิดรับ" testId="home-progress-empty" />
+              ) : ready ? (
                 <Stack spacing={2} sx={{ alignItems: 'center' }}>
                   <Ring value={summary.percent} color={ACCENT.green} />
                   <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }} data-testid="home-progress-caption">
@@ -564,7 +569,7 @@ export default function HomePage() {
                 />
               ))
             ) : (
-              <EmptyState size="sm" icon={TaskAltIcon} title="ยังไม่มีการส่งการประเมิน" testId="home-submitted-empty" />
+              error ? <LoadErrorState size="sm" onRetry={reload} testId="home-submitted-load-error" /> : <EmptyState size="sm" icon={TaskAltIcon} title="ยังไม่มีการส่งการประเมิน" testId="home-submitted-empty" />
             )}
           </SoftCard>
         </Grid>

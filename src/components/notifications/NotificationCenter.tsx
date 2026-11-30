@@ -106,7 +106,7 @@ const columns: GridColDef<NotificationItem>[] = [
 
 export default function NotificationCenter() {
   const router = useRouter();
-  const { notifications, unreadCount, loading, markRead, markAllRead } = useNotifications();
+  const { notifications, unreadCount, loading, error, markRead, markAllRead, refresh } = useNotifications();
   const [search, setSearch] = React.useState('');
   const [readFilter, setReadFilter] = React.useState<ReadFilter>('all');
   const [category, setCategory] = React.useState<'all' | NotificationCategory>('all');
@@ -258,6 +258,8 @@ export default function NotificationCenter() {
           columns={columns}
           getRowId={(row) => row.id}
           rowHeight={68}
+          loadError={error && !notifications.length ? 'โหลดการแจ้งเตือนไม่สำเร็จ' : undefined}
+          onRetry={refresh}
           noRowsLabel={filtersActive ? 'ไม่พบการแจ้งเตือนที่ตรงกับตัวกรอง' : 'ยังไม่มีการแจ้งเตือน'}
           onRowClick={({ row }) => openNotification(row)}
           getRowClassName={({ row }) => (row.read ? '' : 'notification-unread')}

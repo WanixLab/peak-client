@@ -13,6 +13,7 @@ interface NotificationContextValue {
   markRead: (id: string) => void;
   markAllRead: () => void;
   refresh: () => void;
+  error: boolean;
 }
 
 const NotificationContext = React.createContext<NotificationContextValue | null>(null);
@@ -68,6 +69,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const [notifications, setNotifications] = React.useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState(false);
 
   const refresh = React.useCallback(() => {
     notificationService
@@ -75,8 +77,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       .then((page) => {
         setNotifications(page.items.map(toItem));
         setUnreadCount(page.unread_count);
+        setError(false);
       })
-      .catch(() => undefined) // the bell stays as it was if the request fails
+      .catch(() => setError(true)) // the bell stays as it was if the request fails
       .finally(() => setLoading(false));
   }, []);
 
@@ -107,8 +110,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const value = React.useMemo<NotificationContextValue>(
-    () => ({ notifications, unreadCount, loading, markRead, markAllRead, refresh }),
-    [loading, markAllRead, markRead, notifications, refresh, unreadCount],
+    () => ({ notifications, unreadCount, loading, error, markRead, markAllRead, refresh }),
+    [error, loading, markAllRead, markRead, notifications, refresh, unreadCount],
   );
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;
