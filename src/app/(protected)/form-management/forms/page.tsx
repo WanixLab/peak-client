@@ -95,9 +95,9 @@ import {  } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
 import { CATEGORY_COLORS } from '@/config';
 import EmptyState from '@/components/common/EmptyState';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 // Three cards per row on wide screens, so a page fills two rows.
-const PAGE_SIZE = 6;
 
 const SORT_OPTIONS = sortOptions();
 
@@ -679,7 +679,7 @@ function FormDetailsDialog({
             </Alert>
           )
         ) : (
-          <Alert severity="error">ไม่สามารถโหลดรายละเอียดแบบฟอร์มได้</Alert>
+          <LoadErrorState message="ไม่สามารถโหลดรายละเอียดแบบฟอร์มได้" />
         )}
       </DialogContent>
     </Dialog>
@@ -711,8 +711,7 @@ export default function FormListPage() {
   const [gridSort, setGridSort] = React.useState<GridSortModel>([]);
   const [page, setPage] = React.useState(1);
   const [viewMode, setViewMode] = React.useState<ViewMode>("card");
-  const [listPageSize, setListPageSize] = React.useState(LIST_PAGE_SIZE);
-  const pageSize = viewMode === "list" ? listPageSize : PAGE_SIZE;
+  const [pageSize, setPageSize] = React.useState(LIST_PAGE_SIZE);
 
   React.useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -727,7 +726,7 @@ export default function FormListPage() {
       page: page - 1,
       page_size: pageSize,
       keyword: keyword || undefined,
-      ...(viewMode === "list" && gridSort[0]?.sort
+      ...(gridSort[0]?.sort
         ? { sort_field: gridSort[0].field, sort_dir: gridSort[0].sort }
         : SORT_QUERY[sort]),
       form_category_id: categoryId === "all" ? undefined : categoryId,
@@ -735,7 +734,7 @@ export default function FormListPage() {
       is_private: visibilityQuery(visibility),
       archived: recordState === "archived",
     };
-  }, [categoryId, gridSort, keyword, page, pageSize, recordState, sort, viewMode, visibility]);
+  }, [categoryId, gridSort, keyword, page, pageSize, recordState, sort, visibility]);
 
   React.useEffect(() => {
     void dispatch(fetchForms(query));
@@ -925,6 +924,7 @@ export default function FormListPage() {
                 value: sort,
                 onChange: (value) => {
                   setSort(value as SortValue);
+                  setGridSort([]);
                   setPage(1);
                 },
                 options: SORT_OPTIONS,
@@ -935,10 +935,8 @@ export default function FormListPage() {
               <ViewModeToggle
                 testId="forms-view-mode"
                 value={viewMode}
-                onChange={(mode) => {
-                  setViewMode(mode);
-                  setPage(1);
-                }}
+                // ข้อมูลหน้าเดียวกันใช้ได้ทั้งสองมุมมอง สลับแล้วไม่ต้องโหลดใหม่
+                onChange={setViewMode}
               />
             }
             onReset={resetFilters}
@@ -954,16 +952,45 @@ export default function FormListPage() {
           <ToastMessage message={error} testId="forms-error" onRetry={refresh} />
         )}
 
-        {viewMode === "list" ? (
+        {!loading && forms.length === 0 && error ? (
+          <LoadErrorState panel onRetry={refresh} testId="forms-load-error" />
+        ) : !loading && forms.length === 0 ? (
+          <EmptyState
+            panel
+            testId="forms-empty"
+            icon={DescriptionOutlinedIcon}
+            color={ACCENT.violet}
+            title={filtersActive
+                    ? "ไม่พบแบบฟอร์มที่ตรงกับตัวกรอง"
+                    : "ยังไม่มีแบบฟอร์มในระบบ"}
+            description={filtersActive
+                    ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
+                    : canManagePage
+                      ? "เริ่มสร้างแบบฟอร์มแรก เพื่อเตรียมไว้ใช้กับการมอบหมายในขั้นตอนถัดไป"
+                      : "ยังไม่มีแบบฟอร์มที่คุณสามารถดูได้"}
+            actions={filtersActive ? (
+                  <Button
+                    variant="soft"
+                    color={ACCENT.violet}
+                    data-testid="forms-empty-reset-button"
+                    onClick={resetFilters}
+                  >
+                    ล้างตัวกรอง
+                  </Button>
+                ) : canManagePage ? (
+                  <CreateFormChooser variant="solid" color={ACCENT.violet} testId="forms-empty-create" />
+                ) : null}
+          />
+        ) : viewMode === "list" ? (
           <FormListTable
             rows={forms}
             total={total}
             page={page}
             loading={loading}
             onPageChange={setPage}
-            pageSize={listPageSize}
+            pageSize={pageSize}
             onPageSizeChange={(size) => {
-              setListPageSize(size);
+              setPageSize(size);
               setPage(1);
             }}
             sortModel={gridSort}
@@ -974,6 +1001,8 @@ export default function FormListPage() {
             onRowClick={(row) => router.push(`/form-management/forms/${row.id}`)}
             testId="forms-table"
             empty={{
+              loadError: forms.length ? undefined : error,
+              onRetry: refresh,
               noRowsDescription: filtersActive
                     ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
                     : canManagePage
@@ -1008,33 +1037,6 @@ export default function FormListPage() {
               </Grid>
             ))}
           </Grid>
-        ) : forms.length === 0 ? (
-          <EmptyState
-            panel
-            testId="forms-empty"
-            icon={DescriptionOutlinedIcon}
-            color={ACCENT.violet}
-            title={filtersActive
-                    ? "ไม่พบแบบฟอร์มที่ตรงกับตัวกรอง"
-                    : "ยังไม่มีแบบฟอร์มในระบบ"}
-            description={filtersActive
-                    ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
-                    : canManagePage
-                      ? "เริ่มสร้างแบบฟอร์มแรก เพื่อเตรียมไว้ใช้กับการมอบหมายในขั้นตอนถัดไป"
-                      : "ยังไม่มีแบบฟอร์มที่คุณสามารถดูได้"}
-            actions={filtersActive ? (
-                  <Button
-                    variant="soft"
-                    color={ACCENT.violet}
-                    data-testid="forms-empty-reset-button"
-                    onClick={resetFilters}
-                  >
-                    ล้างตัวกรอง
-                  </Button>
-                ) : canManagePage ? (
-                  <CreateFormChooser variant="solid" color={ACCENT.violet} testId="forms-empty-create" />
-                ) : null}
-          />
         ) : (
           <Grid container spacing={2}>
             {forms.map((form) => (
@@ -1048,7 +1050,7 @@ export default function FormListPage() {
         {viewMode === "card" && (
           <AppPagination
             page={page}
-            pageSize={PAGE_SIZE}
+            pageSize={pageSize}
             total={total}
             // Stay where the reader is; the cards just swap in place.
             onPageChange={setPage}

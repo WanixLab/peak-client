@@ -49,7 +49,7 @@ export default function FormListTable({
   actionsWidth?: number;
   noRowsLabel: string;
   /** รายละเอียดหน้าว่างในตาราง (คำอธิบาย ไอคอน ปุ่ม) ส่งต่อให้ DataTable */
-  empty?: Pick<DataTableProps<FormDto>, "noRowsDescription" | "noRowsIcon" | "noRowsActions" | "noRowsColor" | "noRowsTestId">;
+  empty?: Pick<DataTableProps<FormDto>, "noRowsDescription" | "noRowsIcon" | "noRowsActions" | "noRowsColor" | "noRowsTestId" | "loadError" | "onRetry">;
   pageSize?: number;
   onPageSizeChange?: (pageSize: number) => void;
   /** การเรียงจากหัวคอลัมน์ (เรียงที่ server) — ไม่ส่ง = กดเรียงไม่ได้ */

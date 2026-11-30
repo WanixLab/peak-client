@@ -110,6 +110,7 @@ import {
 import { useBreadcrumbLabel } from "@/components/layout/breadcrumbLabels";
 import { CATEGORY_COLORS } from '@/config';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 const versionInputSchema = z.object({
   sourceVersionId: z.string().min(1, "กรุณาเลือก Version ต้นฉบับ"),
@@ -564,9 +565,7 @@ export default function FormDetailPage() {
           description="ไม่สามารถเปิดรายละเอียดแบบฟอร์มรายการนี้ได้"
           variant="plain"
         />
-        <Alert severity="error">
-          {error ?? "โหลดรายละเอียดแบบฟอร์มไม่สำเร็จ"}
-        </Alert>
+        <LoadErrorState message={error ?? "โหลดรายละเอียดแบบฟอร์มไม่สำเร็จ"} />
         <Box
           component={Link}
           href="/form-management/forms"

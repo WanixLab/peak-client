@@ -7,7 +7,6 @@ import { z } from "zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Alert,
   Box,
   Card,
   CardContent,
@@ -97,8 +96,8 @@ import {  } from "@/theme/surfaces";
 import { formatIsoDateTime } from "@/utils/dateTime";
 import { CATEGORY_COLORS } from '@/config';
 import EmptyState from '@/components/common/EmptyState';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
-const PAGE_SIZE = 9;
 
 const instantiateTemplateSchema = z.object({
   sourceVersionId: z.string().min(1, "กรุณาเลือก Version ต้นฉบับ"),
@@ -436,7 +435,7 @@ export default function TemplateLibraryPage() {
   const [sort, setSort] = React.useState<SortValue>("updated_desc");
   const [page, setPage] = React.useState(1);
   const [viewMode, setViewMode] = React.useState<ViewMode>("card");
-  const pageSize = viewMode === "list" ? LIST_PAGE_SIZE : PAGE_SIZE;
+  const pageSize = LIST_PAGE_SIZE;
   const [previewTarget, setPreviewTarget] = React.useState<FormDto | null>(
     null,
   );
@@ -475,11 +474,11 @@ export default function TemplateLibraryPage() {
       form_category_id: categoryId === "all" ? undefined : categoryId,
       is_private: visibilityQuery(visibility),
       archived: recordState === "archived",
-      ...(viewMode === "list" && gridSort[0]?.sort
+      ...(gridSort[0]?.sort
         ? { sort_field: gridSort[0].field, sort_dir: gridSort[0].sort }
         : SORT_QUERY[sort]),
     }),
-    [categoryId, gridSort, keyword, page, pageSize, recordState, sort, viewMode, visibility],
+    [categoryId, gridSort, keyword, page, pageSize, recordState, sort, visibility],
   );
 
   React.useEffect(() => {
@@ -764,6 +763,7 @@ export default function TemplateLibraryPage() {
                 value: sort,
                 onChange: (value) => {
                   setSort(value as SortValue);
+                  setGridSort([]);
                   setPage(1);
                 },
                 options: SORT_OPTIONS,
@@ -774,10 +774,8 @@ export default function TemplateLibraryPage() {
               <ViewModeToggle
                 testId="templates-view-mode"
                 value={viewMode}
-                onChange={(mode) => {
-                  setViewMode(mode);
-                  setPage(1);
-                }}
+                // ข้อมูลหน้าเดียวกันใช้ได้ทั้งสองมุมมอง สลับแล้วไม่ต้องโหลดใหม่
+                onChange={setViewMode}
               />
             }
             onReset={resetFilters}
@@ -793,7 +791,49 @@ export default function TemplateLibraryPage() {
           <ToastMessage message={error} testId="templates-error" onRetry={refresh} />
         )}
 
-        {viewMode === "list" ? (
+        {!loading && templates.length === 0 && error ? (
+          <LoadErrorState panel onRetry={refresh} testId="templates-load-error" />
+        ) : !loading && templates.length === 0 ? (
+          <EmptyState
+            panel
+            testId="templates-empty"
+            icon={FolderCopyOutlinedIcon}
+            color={ACCENT.indigo}
+            title={filtersActive
+                    ? "ไม่พบแม่แบบที่ตรงกับตัวกรอง"
+                    : "ยังไม่มีแม่แบบในระบบ"}
+            description={filtersActive
+                    ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
+                    : canManageTemplates
+                      ? "สร้างแม่แบบจาก Builder แล้วเผยแพร่ Version เพื่อให้ผู้ใช้คนอื่นนำไปสร้างแบบฟอร์มได้"
+                      : "ยังไม่มีแม่แบบที่คุณสามารถดูได้"}
+            actions={filtersActive ? (
+                  <Button
+                    variant="soft"
+                    color={ACCENT.indigo}
+                    data-testid="templates-empty-reset-button"
+                    onClick={resetFilters}
+                  >
+                    ล้างตัวกรอง
+                  </Button>
+                ) : canManageTemplates ? (
+                  <Box
+                    component={Link}
+                    href="/form-management/builder/add?type=template"
+                    sx={{ textDecoration: "none" }}
+                  >
+                    <Button
+                      variant="solid"
+                      color={ACCENT.indigo}
+                      startIcon={AddRoundedIcon}
+                      data-testid="templates-empty-add-button"
+                    >
+                      สร้างแม่แบบแรก
+                    </Button>
+                  </Box>
+                ) : null}
+          />
+        ) : viewMode === "list" ? (
           <FormListTable
             rows={templates}
             total={total}
@@ -809,6 +849,8 @@ export default function TemplateLibraryPage() {
               router.push(`/form-management/forms/${row.id}`)
             }
             empty={{
+              loadError: templates.length ? undefined : error,
+              onRetry: refresh,
               noRowsDescription: filtersActive
                     ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
                     : canManageTemplates
@@ -891,46 +933,6 @@ export default function TemplateLibraryPage() {
               </Grid>
             ))}
           </Grid>
-        ) : templates.length === 0 ? (
-          <EmptyState
-            panel
-            testId="templates-empty"
-            icon={FolderCopyOutlinedIcon}
-            color={ACCENT.indigo}
-            title={filtersActive
-                    ? "ไม่พบแม่แบบที่ตรงกับตัวกรอง"
-                    : "ยังไม่มีแม่แบบในระบบ"}
-            description={filtersActive
-                    ? "ลองเปลี่ยนคำค้น หมวด หรือการมองเห็น แล้วค้นหาอีกครั้ง"
-                    : canManageTemplates
-                      ? "สร้างแม่แบบจาก Builder แล้วเผยแพร่ Version เพื่อให้ผู้ใช้คนอื่นนำไปสร้างแบบฟอร์มได้"
-                      : "ยังไม่มีแม่แบบที่คุณสามารถดูได้"}
-            actions={filtersActive ? (
-                  <Button
-                    variant="soft"
-                    color={ACCENT.indigo}
-                    data-testid="templates-empty-reset-button"
-                    onClick={resetFilters}
-                  >
-                    ล้างตัวกรอง
-                  </Button>
-                ) : canManageTemplates ? (
-                  <Box
-                    component={Link}
-                    href="/form-management/builder/add?type=template"
-                    sx={{ textDecoration: "none" }}
-                  >
-                    <Button
-                      variant="solid"
-                      color={ACCENT.indigo}
-                      startIcon={AddRoundedIcon}
-                      data-testid="templates-empty-add-button"
-                    >
-                      สร้างแม่แบบแรก
-                    </Button>
-                  </Box>
-                ) : null}
-          />
         ) : (
           <Grid container spacing={2}>
             {templates.map((template) => (
@@ -949,7 +951,7 @@ export default function TemplateLibraryPage() {
         {viewMode === "card" && (
           <AppPagination
             page={page}
-            pageSize={PAGE_SIZE}
+            pageSize={pageSize}
             total={total}
             onPageChange={(nextPage) => {
               setPage(nextPage);
@@ -987,7 +989,7 @@ export default function TemplateLibraryPage() {
               <Skeleton variant="rounded" height={260} />
             </Stack>
           ) : previewError ? (
-            <Alert severity="error">{previewError}</Alert>
+            <LoadErrorState message={previewError} />
           ) : previewDraft ? (
             <FormRenderer
               draft={previewDraft}
@@ -1117,9 +1119,7 @@ export default function TemplateLibraryPage() {
                 }
               />
               {lookupsStatus === "failed" && (
-                <Alert severity="error">
-                  โหลดสถานะสำหรับสร้างแบบฟอร์มไม่สำเร็จ กรุณาลองใหม่อีกครั้ง
-                </Alert>
+                <ToastMessage message="โหลดสถานะสำหรับสร้างแบบฟอร์มไม่สำเร็จ กรุณาลองใหม่อีกครั้ง" position="top-center" />
               )}
             </Stack>
           )}

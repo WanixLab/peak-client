@@ -44,6 +44,7 @@ import {
 import { getForm, getFormVersion } from "@/services/formManagementService";
 import { ACCENT } from "@/theme/accents";
 import { useBreadcrumbLabel } from "@/components/layout/breadcrumbLabels";
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 /**
  * Edit the schema of an existing form's **unpublished** draft version.
@@ -239,32 +240,11 @@ export default function EditFormBuilderPage() {
           description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
           icon={DynamicFormOutlinedIcon}
         />
-        <Alert
-          severity="error"
-          action={
-            editLoadError ? (
-              <Button
-                variant="ghost"
-                color={ACCENT.red}
-                data-testid="builder-edit-error-back-button"
-                onClick={() => router.replace(backHref)}
-              >
-                กลับหน้ารายละเอียด
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                color={ACCENT.red}
-                data-testid="builder-edit-retry-button"
-                onClick={() => dispatch(fetchFormBuilderLookups())}
-              >
-                ลองใหม่
-              </Button>
-            )
-          }
-        >
-          {editLoadError ?? loadError ?? "โหลดข้อมูลสำหรับแก้ไขฟอร์มไม่สำเร็จ"}
-        </Alert>
+        <LoadErrorState
+          message={editLoadError ?? loadError ?? "โหลดข้อมูลสำหรับแก้ไขฟอร์มไม่สำเร็จ"}
+          onRetry={editLoadError ? undefined : () => dispatch(fetchFormBuilderLookups())}
+          actions={editLoadError ? <Button variant="soft" data-testid="builder-edit-error-back-button" onClick={() => router.replace(backHref)}>กลับหน้ารายละเอียด</Button> : undefined}
+        />
       </Stack>
     );
   }

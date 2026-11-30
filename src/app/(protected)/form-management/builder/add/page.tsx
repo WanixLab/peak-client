@@ -41,6 +41,7 @@ import {
 } from "@/redux/slices/formManagementSlice";
 import { useUnsavedDraftGuard } from "@/hooks/useUnsavedDraftGuard";
 import { ACCENT } from "@/theme/accents";
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 /**
  * Create a new form (or, with `?type=template`, a new template).
@@ -173,21 +174,7 @@ export default function AddFormBuilderPage() {
           description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
           icon={DynamicFormOutlinedIcon}
         />
-        <Alert
-          severity="error"
-          action={
-            <Button
-              variant="ghost"
-              color={ACCENT.red}
-              data-testid="builder-add-retry-button"
-              onClick={() => dispatch(fetchFormBuilderLookups())}
-            >
-              ลองใหม่
-            </Button>
-          }
-        >
-          {loadError ?? "โหลดข้อมูลสำหรับสร้างฟอร์มไม่สำเร็จ"}
-        </Alert>
+        <LoadErrorState message={loadError ?? "โหลดข้อมูลสำหรับสร้างฟอร์มไม่สำเร็จ"} onRetry={() => dispatch(fetchFormBuilderLookups())} />
       </Stack>
     );
   }

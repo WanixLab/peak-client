@@ -99,6 +99,7 @@ import {
 } from "./rubricConfig";
 import { statusColor, statusMeta } from '@/config';
 import EmptyState from '@/components/common/EmptyState';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 /** "100%" / "33.33%" — drop trailing zeros so whole numbers read cleanly. */
 const formatPercent = (value: number) => `${Number(value.toFixed(2))}%`;
@@ -1090,6 +1091,8 @@ export default function RubricWorkspace({
                             </Card>
                           );
                         })
+                      ) : error ? (
+                        <LoadErrorState size="sm" title="โหลดชุดเกณฑ์ไม่สำเร็จ" onRetry={() => void refresh()} testId="rubric-load-error" />
                       ) : (
                         <EmptyState
                           size="sm"

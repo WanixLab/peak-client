@@ -1,5 +1,6 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
 import * as React from 'react';
 import { z } from 'zod';
 import {
@@ -343,7 +344,7 @@ export default function TagManagementDialog({
               </Typography>
 
               {loadError ? (
-                <Alert severity="error" action={<Button size="sm" variant="ghost" color={ACCENT.red} data-testid="tags-retry-button" onClick={() => void load()}>ลองอีกครั้ง</Button>}>{loadError}</Alert>
+                <LoadErrorState card message={loadError} title="โหลดแท็กไม่สำเร็จ" onRetry={() => void load()} retryTestId="tags-retry-button" testId="tags-load-error" />
               ) : loading && tags.length === 0 ? (
                 <Stack spacing={1.5} sx={{ alignItems: 'center', py: 6 }}>
                   <CircularProgress size={30} />
