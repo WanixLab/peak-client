@@ -1,15 +1,15 @@
 # ==============================================================================
 # CI — ตรวจโค้ดทุก push / PR
 # ------------------------------------------------------------------------------
-# lint + typecheck + build เพื่อกันโค้ดพังหลุดขึ้น main (ซึ่ง deploy อัตโนมัติ)
+# lint + typecheck + build เพื่อกันโค้ดพังหลุดขึ้น develop/uat/main (ซึ่ง deploy อัตโนมัติ)
 # ==============================================================================
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, uat, develop]
   pull_request:
-    branches: [main]
+    branches: [main, uat, develop]
 
 # push ติด ๆ กันบน branch เดียว ให้ยกเลิกอันเก่าทิ้ง ประหยัด runner minutes
 concurrency:
