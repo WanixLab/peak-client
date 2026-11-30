@@ -293,6 +293,7 @@ export default function GroupsPage() {
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         <DataTable<CourseGroupRowDto>
+          loadError={error} onRetry={() => void reload()}
           testId="groups-table"
           rows={groups}
           columns={columns}

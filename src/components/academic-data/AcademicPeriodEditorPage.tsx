@@ -39,6 +39,7 @@ import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 import FormActionBar from '@/components/common/FormActionBar';
 import SectionHeader from '@/components/common/SectionHeader';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 const TERM_LABELS = ['ภาคเรียนที่ 1', 'ภาคเรียนที่ 2', 'ภาคฤดูร้อน'];
 const emptySemester = (label = TERM_LABELS[0]) => ({ id: '', label, start: '', end: '' });
@@ -65,7 +66,7 @@ export default function AcademicPeriodEditorPage({ mode, semester = false }: {
   if (!fetched) return <PageSkeleton variant="form" />;
   if (status === 'failed') {
     return <Stack spacing={2}>
-      <Alert severity="error">{error}</Alert>
+      <LoadErrorState message={error} />
       <Button data-testid="academic-period-form-back-button" onClick={() => router.push('/academic-data/academic-period')}>กลับหน้ารายการ</Button>
     </Stack>;
   }

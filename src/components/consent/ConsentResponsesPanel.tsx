@@ -239,6 +239,7 @@ export default function ConsentResponsesPanel({
       />
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         <DataTable<ConsentResponseDto>
+          loadError={table.error} onRetry={table.reload}
           testId="consent-responses-table"
           columns={columns}
           getRowId={(row) => row.id}

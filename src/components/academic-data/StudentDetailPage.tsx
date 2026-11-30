@@ -4,7 +4,7 @@ import PageSkeleton from '@/components/common/PageSkeleton';
 import { toBeYear } from '@/components/validate/studentForm';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Avatar, Box, ButtonBase, Card, Divider, Grid, Stack, Typography } from '@mui/material';
+import { Avatar, Box, ButtonBase, Card, Divider, Grid, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { HeaderAction, HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import EditIcon from '@mui/icons-material/EditOutlined';
@@ -12,7 +12,9 @@ import PersonIcon from '@mui/icons-material/PersonOutlineRounded';
 import SchoolIcon from '@mui/icons-material/SchoolOutlined';
 import GroupsIcon from '@mui/icons-material/GroupsOutlined';
 import ChevronRightIcon from '@mui/icons-material/ChevronRightRounded';
-import Button from '@/components/common/Button';
+import EmptyState from '@/components/common/EmptyState';
+import LoadErrorState from '@/components/common/LoadErrorState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
 import { usePagePermission } from '@/components/layout/PagePermission';
@@ -93,7 +95,13 @@ export default function StudentDetailPage() {
 
   if (!loaded) return <PageSkeleton variant="detail" aside="left" />;
   if (loadError || !student) {
-    return <Stack spacing={2}><Alert severity="warning" data-testid="student-detail-not-found-message">{loadError ?? 'ไม่พบนักศึกษา'}</Alert><Button onClick={back} data-testid="student-detail-back-button">กลับหน้ารายการ</Button></Stack>;
+    return <Stack spacing={3}>
+      <PageHeader testId="student-detail" title="รายละเอียดนักศึกษา" eyebrow="ข้อมูลวิชาการ" icon={PersonIcon} description="ข้อมูลนักศึกษา"
+        actions={<HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" onClick={back} testId="student-detail-back-button" /></HeaderActionGroup>} />
+      {loadError && loadError !== 'ไม่พบนักศึกษา'
+        ? <LoadErrorState panel message={loadError} title="โหลดข้อมูลนักศึกษาไม่สำเร็จ" onRetry={() => window.location.reload()} testId="student-detail-load-error" />
+        : <EmptyState panel icon={SearchOffRoundedIcon} title={<span data-testid="student-detail-not-found-message">ไม่พบนักศึกษา</span>} description="อาจถูกลบไปแล้ว ลองกลับไปเลือกจากรายการอีกครั้ง" />}
+    </Stack>;
   }
 
   const studentTypeColor = userTypeColor('STUDENT');
@@ -150,7 +158,7 @@ export default function StudentDetailPage() {
         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>กลุ่มเรียน / ทีม</Typography>
         <Chip size="sm" label={`${new Set(student.groups.map((group) => group.id)).size} กลุ่ม`} color={ACCENT.violet} testId="student-detail-group-count" />
       </Stack>
-      {!student.groups.length ? <Alert severity="info" data-testid="student-detail-no-group-message">นักศึกษายังไม่ได้อยู่ในทีมใด</Alert> : <Grid container spacing={1.5}>{student.groups.map((membership) => {
+      {!student.groups.length ? <EmptyState size="sm" icon={GroupsIcon} title="นักศึกษายังไม่ได้อยู่ในทีมใด" testId="student-detail-no-group-message" /> : <Grid container spacing={1.5}>{student.groups.map((membership) => {
         const detail = groupDetails.get(`${membership.course.id}:${membership.id}`);
         const role = roleOf(membership.role.code);
         const href = `${GROUP_VIEW_PATH}/${encodeURIComponent(membership.id)}?course=${encodeURIComponent(membership.course.id)}`;

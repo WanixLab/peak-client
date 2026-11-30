@@ -416,6 +416,7 @@ export default function StudentsPage() {
           <ToastMessage message={loadError} />
         )}
         <DataTable<StudentDto>
+          loadError={loadError} onRetry={() => void reload()}
           testId="students-table"
           rows={students}
           columns={columns}

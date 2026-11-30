@@ -280,6 +280,7 @@ export default function ConsentSettingsPage() {
       />
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         <DataTable<ConsentTopicDto>
+          loadError={table.error} onRetry={table.reload}
           testId="consent-table"
           columns={columns}
           getRowId={(row) => row.id}

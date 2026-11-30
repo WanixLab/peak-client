@@ -465,6 +465,7 @@ export default function CoursesPage() {
           <ToastMessage message={loadError} />
         )}
         <DataTable<Subject>
+          loadError={loadError} onRetry={() => void reload()}
           testId="courses-table"
           rows={courses}
           columns={columns}

@@ -3,7 +3,7 @@
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
@@ -27,6 +27,7 @@ import { confirmLeave } from '@/utils/confirmLeave';
 import { errorMessage } from '@/utils/errorMessage';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 import FormActionBar from '@/components/common/FormActionBar';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 
 export default function AddUserPage() {
@@ -136,7 +137,7 @@ export default function AddUserPage() {
         }
       />
       {loadError ? (
-        <Alert severity="error">{loadError}</Alert>
+        <LoadErrorState message={loadError} />
       ) : (
         <>
           <UserForm

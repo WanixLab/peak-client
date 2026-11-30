@@ -22,6 +22,7 @@ import {
 import UnitEditorForm, { type UnitDraft } from './UnitEditorForm';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 /** เพิ่ม/แก้ไขคณะหรือภาควิชา — บันทึกลง `/faculties` และ `/departments` */
 export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' }) {
@@ -45,7 +46,7 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
   const back = () => router.push('/academic-data/organization');
   if (status === 'failed') {
     return <Stack spacing={2}>
-      <Alert severity="error" action={<Button variant="ghost" size="sm" data-testid="organization-form-retry-button" onClick={() => void dispatch(fetchFacultiesWithDepartments())}>ลองใหม่</Button>}>{error}</Alert>
+      <LoadErrorState message={error} onRetry={() => void dispatch(fetchFacultiesWithDepartments())} />
       <Button onClick={back} data-testid="organization-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }

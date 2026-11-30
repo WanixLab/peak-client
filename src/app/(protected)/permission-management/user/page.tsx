@@ -1348,6 +1348,7 @@ export default function UserPage() {
         >
           <Box sx={{ width: "100%", minWidth: 0 }}>
             <DataTable<SystemUserDto>
+              loadError={loadError} onRetry={() => void loadUsers()}
               rows={users}
               columns={columns}
               loading={loading}

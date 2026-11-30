@@ -3,7 +3,7 @@
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Box, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
@@ -28,6 +28,7 @@ import { errorMessage } from '@/utils/errorMessage';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 import FormActionBar from '@/components/common/FormActionBar';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 
 export default function EditUserPage() {
@@ -129,7 +130,7 @@ export default function EditUserPage() {
     return (
       <Stack spacing={3}>
         <PageHeader testId="user-form-header" eyebrow="จัดการผู้ใช้" icon={ManageAccountsOutlinedIcon} title="แก้ไขผู้ใช้งาน" description="ไม่พบข้อมูลผู้ใช้งานรายการนี้" />
-        <Alert severity="error">{loadError ?? 'ไม่พบผู้ใช้งานที่ต้องการแก้ไข'}</Alert>
+        <LoadErrorState panel message={loadError ?? 'ไม่พบผู้ใช้งานที่ต้องการแก้ไข'} />
         <Box>
           <Button
             variant="soft"

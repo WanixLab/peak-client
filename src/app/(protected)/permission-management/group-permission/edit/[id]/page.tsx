@@ -1,5 +1,6 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -39,6 +40,7 @@ import {
   fetchGroupPermission,
   selectCurrentGroupPermission,
   selectCurrentGroupPermissionStatus,
+  selectGroupPermissionError,
   selectGroupPermissionSaving,
   updateGroupPermission,
 } from '@/redux/slices/groupPermissionSlice';
@@ -56,6 +58,7 @@ export default function EditGroupPermissionPage() {
   const group = useAppSelector(selectCurrentGroupPermission);
   useBreadcrumbLabel(params.id, group?.id === params.id ? group.name : undefined);
   const groupStatus = useAppSelector(selectCurrentGroupPermissionStatus);
+  const groupError = useAppSelector(selectGroupPermissionError);
   const saving = useAppSelector(selectGroupPermissionSaving);
   const lookups = useGroupPermissionLookups();
 
@@ -162,8 +165,11 @@ export default function EditGroupPermissionPage() {
     return (
       <Stack spacing={3}>
         <PageHeader testId="group-permission-form-header" eyebrow="สิทธิ์กลุ่มผู้ใช้" icon={AdminPanelSettingsOutlinedIcon} title="แก้ไขกลุ่มสิทธิ์" description="ไม่พบข้อมูลกลุ่มสิทธิ์รายการนี้" />
+        {groupStatus === 'failed' ? (
+          <LoadErrorState panel message={groupError ?? undefined} title="โหลดกลุ่มสิทธิ์ไม่สำเร็จ" onRetry={() => void dispatch(fetchGroupPermission(params.id))} testId="group-edit-load-error" />
+        ) : (
         <EmptyState
-            size="lg"
+            panel
             icon={SearchOffRoundedIcon}
             title={<span data-testid="group-edit-not-found-message">ไม่พบกลุ่มสิทธิ์ที่ต้องการแก้ไข</span>}
             description="อาจถูกลบไปแล้ว หรือคุณไม่มีสิทธิ์เข้าถึง"
@@ -173,6 +179,7 @@ export default function EditGroupPermissionPage() {
             </Button>
             }
           />
+        )}
       </Stack>
     );
   }

@@ -1,5 +1,7 @@
 'use client';
 
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import EmptyState from '@/components/common/EmptyState';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import * as React from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -28,6 +30,7 @@ import {
   setGroupSubjectId,
 } from '@/redux/slices/groupSlice';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 const ROLE_CODES: GroupMemberRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
 const toRoleCode = (code: string): GroupMemberRoleCode =>
@@ -168,7 +171,7 @@ export default function GroupEditorPage() {
         actions={
           <HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" onClick={leave} testId="group-form-back-button" /></HeaderActionGroup>
         } />
-      {error ? <Alert severity="error" data-testid="group-form-load-error">{error}</Alert> : missing ? <Alert severity="warning" data-testid="group-form-not-found-message">ไม่พบกลุ่มหรือรายวิชาที่ต้องการ</Alert> : (
+      {error ? <LoadErrorState panel message={error} testId="group-form-load-error" /> : missing ? <EmptyState panel icon={SearchOffRoundedIcon} title={<span data-testid="group-form-not-found-message">ไม่พบกลุ่มหรือรายวิชาที่ต้องการ</span>} description="อาจถูกลบไปแล้ว ลองกลับไปเลือกจากรายการอีกครั้ง" /> : (
         <GroupForm key={group?.id ?? subject?.id ?? 'new'}
           subject={subject ? { code: subject.course_code, name: subject.name } : null}
           courseField={coursePicker}

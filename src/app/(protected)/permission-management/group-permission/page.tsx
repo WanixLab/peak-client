@@ -39,6 +39,7 @@ import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { useGroupPermissionLookups } from '@/hooks/useGroupPermissionLookups';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { ToastMessage } from '@/components/common/AppToast';
 import {
   deleteGroupPermission,
   fetchGroupPermissions,
@@ -72,6 +73,8 @@ export default function GroupPermissionPage() {
   const dispatch = useAppDispatch();
   const groups = useAppSelector(selectGroupPermissions);
   const status = useAppSelector(selectGroupPermissionsStatus);
+  const listError = useAppSelector((state) => state.groupPermission.error);
+  const loadError = status === 'failed' ? (listError || 'โหลดรายการกลุ่มสิทธิ์ไม่สำเร็จ') : '';
   const totalCount = useAppSelector(selectGroupPermissionsTotal);
   const saving = useAppSelector(selectGroupPermissionSaving);
   const [savingMembers, setSavingMembers] = React.useState(false);
@@ -380,7 +383,9 @@ export default function GroupPermissionPage() {
       />
 
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+        {loadError && <ToastMessage message={loadError} testId="group-permission-error" onRetry={reload} />}
         <DataTable<GroupPermissionListItemDto>
+          loadError={loadError} onRetry={reload}
           rows={groups}
           columns={columns}
           getRowId={(row) => row.id}

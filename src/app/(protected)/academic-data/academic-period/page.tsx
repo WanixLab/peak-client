@@ -202,6 +202,7 @@ export default function AcademicTermPage() {
       />
       <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
         <DataTable<AcademicTermDto>
+          loadError={loadError} onRetry={() => void reload()}
           testId="academic-period-table"
           rows={terms}
           columns={columns}

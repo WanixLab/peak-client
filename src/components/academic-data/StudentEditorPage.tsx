@@ -3,7 +3,7 @@ import PageSkeleton from '@/components/common/PageSkeleton';
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { usePagePermission } from '@/components/layout/PagePermission';
@@ -17,6 +17,7 @@ import { toCeYear } from '@/components/validate/studentForm';
 import StudentFormDialog, { type StudentInput } from './StudentFormDialog';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 const LIST_PATH = '/academic-data/students';
 /** ย้อนหลังกี่ปีในตัวเลือกปีที่เข้าศึกษา */
@@ -88,7 +89,7 @@ export default function StudentEditorPage({ mode }: { mode: 'add' | 'edit' }) {
   if (!loaded) return <PageSkeleton variant="form" />;
   if (loadError) {
     return <Stack spacing={2}>
-      <Alert severity="error" data-testid="student-form-load-error">{loadError}</Alert>
+      <LoadErrorState message={loadError} />
       <Button onClick={back} data-testid="student-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }

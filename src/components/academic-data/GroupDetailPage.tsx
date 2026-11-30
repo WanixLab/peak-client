@@ -1,15 +1,16 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import * as React from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Alert, Avatar, Box, Card, Divider, Grid, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Card, Divider, Grid, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { HeaderAction, HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import GroupsIcon from '@mui/icons-material/GroupsOutlined';
 import PeopleIcon from '@mui/icons-material/PeopleOutlined';
-import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
 import { usePagePermission } from '@/components/layout/PagePermission';
@@ -51,6 +52,7 @@ export default function GroupDetailPage() {
   useBreadcrumbLabel(id, group?.name);
   const [loadError, setLoadError] = React.useState<string>();
   const [loaded, setLoaded] = React.useState(false);
+  const [attempt, setAttempt] = React.useState(0);
 
   React.useEffect(() => {
     let current = true;
@@ -61,13 +63,20 @@ export default function GroupDetailPage() {
       })
       .finally(() => { if (current) setLoaded(true); });
     return () => { current = false; };
-  }, [courseId, groupId]);
+  }, [courseId, groupId, attempt]);
 
   const back = () => router.push(LIST_PATH);
 
   if (!loaded) return <PageSkeleton variant="detail" aside="left" />;
-  if (loadError || !group) {
-    return <Stack spacing={2}><Alert severity="warning" data-testid="group-detail-not-found-message">{loadError ?? 'ไม่พบกลุ่ม'}</Alert><Button onClick={back} data-testid="group-detail-back-button">กลับหน้ารายการ</Button></Stack>;
+  if (!group) {
+    // keep the page frame (header + back) and show the state in a soft card, like the list pages
+    return <Stack spacing={3}>
+      <PageHeader testId="group-detail" title="รายละเอียดกลุ่ม" eyebrow="ข้อมูลวิชาการ" icon={GroupsIcon} gradientTo={ACCENT.violet} description="ข้อมูลกลุ่มและสมาชิก"
+        actions={<HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" onClick={back} testId="group-detail-back-button" /></HeaderActionGroup>} />
+      {loadError && loadError !== 'ไม่พบกลุ่ม'
+        ? <LoadErrorState panel message={loadError} title="โหลดข้อมูลกลุ่มไม่สำเร็จ" onRetry={() => { setLoadError(undefined); setLoaded(false); setAttempt((n) => n + 1); }} testId="group-detail-load-error" />
+        : <EmptyState panel icon={SearchOffRoundedIcon} title={<span data-testid="group-detail-not-found-message">ไม่พบกลุ่ม</span>} description="อาจถูกลบไปแล้ว ลองกลับไปเลือกจากรายการอีกครั้ง" />}
+    </Stack>;
   }
 
   const members = [...group.members].sort((a, b) => ROLE_ORDER.indexOf(a.role.code as GroupRoleCode) - ROLE_ORDER.indexOf(b.role.code as GroupRoleCode));

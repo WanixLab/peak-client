@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Card, CardContent, Grid, Stack } from "@mui/material";
+import { Card, CardContent, Grid, Stack } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import BusinessIcon from "@mui/icons-material/Business";
 import PeopleIcon from "@mui/icons-material/People";
@@ -34,6 +34,7 @@ import {
 } from "@/redux/slices/organizationSlice";
 import EmptyState from '@/components/common/EmptyState';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 export default function OrganizationPage() {
   const router = useRouter();
@@ -175,9 +176,7 @@ export default function OrganizationPage() {
       <Card sx={softCard}>
         <CardContent>
           {status === "failed" ? (
-            <Alert severity="error" action={<Button variant="ghost" size="sm" data-testid="organization-retry-button" onClick={() => void dispatch(fetchFacultiesWithDepartments())}>ลองใหม่</Button>}>
-              {error}
-            </Alert>
+            <LoadErrorState message={error} testId="organization-retry-button" onRetry={() => void dispatch(fetchFacultiesWithDepartments())} />
           ) : organization.length > 0 ? (
             <OrgTree
               units={organization}

@@ -1,5 +1,7 @@
 'use client';
 
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import EmptyState from '@/components/common/EmptyState';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import SectionHeader from '@/components/common/SectionHeader';
@@ -33,6 +35,8 @@ import { softCard } from '@/theme/surfaces';
 import { RichTextField } from '@/components/form-management/renderer/RichTextWidget';
 import { richTextToPlainText } from '@/components/form-management/renderer/richText';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import LoadErrorState from '@/components/common/LoadErrorState';
+import { ToastMessage } from '@/components/common/AppToast';
 
 /** Keep labels above the fields, matching permission forms. */
 function ConsentField({ label, required, sx, ...props }: TextFieldProps) {
@@ -202,8 +206,8 @@ export default function ConsentEditorPage({ id }: { id?: string }) {
       title={id ? 'แก้ไขหัวข้อความยินยอม' : 'เพิ่มหัวข้อความยินยอม'}
       description="กำหนดหัวข้อ เนื้อหา และเงื่อนไขการขอความยินยอมก่อนเข้าใช้งานระบบ"
       actions={<HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" onClick={() => void leave()} disabled={saving} /></HeaderActionGroup>} />
-    {loadError ? <Alert severity="error">{loadError}</Alert> : !canManage ? <Alert severity="warning">คุณไม่มีสิทธิ์จัดการหัวข้อความยินยอม</Alert> : <>
-    {formError && <Alert severity="error">{formError}</Alert>}
+    {loadError ? <LoadErrorState panel message={loadError} testId="consent-form-load-error" /> : !canManage ? <EmptyState panel icon={LockOutlinedIcon} title="คุณไม่มีสิทธิ์จัดการหัวข้อความยินยอม" /> : <>
+    {formError && <ToastMessage message={formError} position="top-center" />}
     {bumpsVersion && <Alert severity="warning" data-testid="consent-version-warning">การแก้ไขนี้จะขึ้นเป็นเวอร์ชัน {version} ผู้ใช้จะได้รับการขอให้ยืนยันหัวข้อนี้อีกครั้ง</Alert>}
     <Box component="fieldset" disabled={saving} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}><Stack spacing={3}>
       <Card sx={[softCard, { p: { xs: 2, sm: 3 } }]}><Stack spacing={2.5}>

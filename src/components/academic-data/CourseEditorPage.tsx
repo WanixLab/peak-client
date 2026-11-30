@@ -3,7 +3,7 @@ import PageSkeleton from '@/components/common/PageSkeleton';
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { usePagePermission } from '@/components/layout/PagePermission';
@@ -16,6 +16,7 @@ import { createCourse, updateCourse } from '@/redux/slices/courseSlice';
 import SubjectFormDialog, { type SubjectInput } from './SubjectFormDialog';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 const LIST_PATH = '/academic-data/courses';
 
@@ -77,7 +78,7 @@ export default function CourseEditorPage({ mode }: { mode: 'add' | 'edit' }) {
   if (!loaded) return <PageSkeleton variant="form" />;
   if (loadError) {
     return <Stack spacing={2}>
-      <Alert severity="error" data-testid="course-form-load-error">{loadError}</Alert>
+      <LoadErrorState message={loadError} />
       <Button onClick={back} data-testid="course-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }
