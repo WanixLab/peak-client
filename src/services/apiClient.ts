@@ -1,5 +1,6 @@
 import { appConfig } from '@/config';
 import { toThaiValidationMessage } from '@/utils/validationMessage';
+import { devToolsApplies, emptyPayload, readDevTools, sleep } from '@/lib/devTools';
 
 /**
  * Thin typed wrapper around `fetch`, shared by all services.
@@ -135,9 +136,9 @@ export function createApiClient(baseUrl: string, clientOptions: ApiClientOptions
       });
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
-        throw new ApiError('Request timed out', 408);
+        throw new ApiError('หมดเวลาเชื่อมต่อ เซิร์ฟเวอร์ไม่ตอบกลับ กรุณาลองใหม่อีกครั้ง', 408);
       }
-      throw new ApiError('Network error', 0, err);
+      throw new ApiError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต', 0, err);
     } finally {
       clearTimeout(timeout);
     }
@@ -161,6 +162,7 @@ export function createApiClient(baseUrl: string, clientOptions: ApiClientOptions
 
   /** Request a binary file (e.g. an .xlsx) with the same auth/refresh handling; error bodies still surface as ApiError. */
   async function requestBlob(path: string, options: RequestOptions): Promise<Blob> {
+    await applyDevToolsBefore(path, options.method ?? 'GET');
     const response = await sendAuthorized(path, options);
     if (!response.ok) {
       const payload: unknown = response.headers.get('content-type')?.includes('application/json')
@@ -172,7 +174,19 @@ export function createApiClient(baseUrl: string, clientOptions: ApiClientOptions
     return response.blob();
   }
 
+  /** Dev tools (/settings/dev-tools): delay, hang or fail the request before it goes out. */
+  async function applyDevToolsBefore(path: string, method: string): Promise<boolean> {
+    if (typeof window === 'undefined') return false;
+    const s = readDevTools();
+    if (!devToolsApplies(path, method, s)) return false;
+    if (s.latency === 'hang') await new Promise<never>(() => {});
+    if (s.latency === 'delay') await sleep(s.delayMs);
+    if (s.dataMode === 'error') throw new ApiError('จำลองข้อผิดพลาดจาก Dev Tools', 500);
+    return s.dataMode === 'empty';
+  }
+
   async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const forceEmpty = await applyDevToolsBefore(path, options.method ?? 'GET');
     const response = await sendAuthorized(path, options);
 
     const isJson = response.headers.get('content-type')?.includes('application/json');
@@ -183,7 +197,7 @@ export function createApiClient(baseUrl: string, clientOptions: ApiClientOptions
       throw new ApiError(message, response.status, payload);
     }
 
-    return payload as T;
+    return (forceEmpty ? emptyPayload(payload) : payload) as T;
   }
 
   return {

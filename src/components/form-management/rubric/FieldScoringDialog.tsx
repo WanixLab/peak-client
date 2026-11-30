@@ -8,6 +8,8 @@ import Button from '@/components/common/Button';
 import type { SaveCriterionFieldScoringInput } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import type { FieldChoice } from './rubricConfig';
+import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
+import SectionHeader from '@/components/common/SectionHeader';
 
 const isNumber = (value: string) => value.trim() !== '' && Number.isFinite(Number(value));
 
@@ -71,7 +73,7 @@ export default function FieldScoringDialog({ open, field, saving, onClose, onSav
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm" data-testid="field-scoring-dialog">
-      <DialogTitle sx={{ fontWeight: 600 }}>ตั้งคะแนนของคำถาม</DialogTitle>
+      <DialogTitle><SectionHeader icon={CalculateOutlinedIcon} title="ตั้งคะแนนของคำถาม" description="กำหนดคะแนนของแต่ละตัวเลือก หรือช่วงคะแนนของคำถาม" /></DialogTitle>
       <DialogContent dividers><Stack spacing={2.25} sx={{ pt: 0.5 }}>
         <Box>
           <Typography variant="caption" color="text.secondary">{field.section}</Typography>
@@ -79,7 +81,7 @@ export default function FieldScoringDialog({ open, field, saving, onClose, onSav
         </Box>
         {optionMode ? (
           <Stack spacing={1}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>คะแนนของแต่ละตัวเลือก</Typography>
+            <SectionHeader level={2} title="คะแนนของแต่ละตัวเลือก" />
             {field.options.map((option, index) => (
               <Box key={option.id} sx={{ display: 'grid', gridTemplateColumns: '22px minmax(0, 1fr) 112px', gap: 1, alignItems: 'center' }}>
                 <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>{index + 1}</Typography>

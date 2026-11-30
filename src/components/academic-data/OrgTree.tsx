@@ -147,7 +147,7 @@ function OrgTreeNode({
                 onDelete(unit);
               }}
               sx={{
-                color: 'text.secondary',
+                color: 'error.main',
                 '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.08) },
               }}
             >

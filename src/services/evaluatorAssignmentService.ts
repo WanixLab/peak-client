@@ -1,7 +1,9 @@
 import { apiClient } from './apiClient';
 import type {
   ApiEnvelope,
-  AssignmentCandidatesDto,
+  AssignmentEvaluatorCandidateDto,
+  AssignmentTargetCandidateDto,
+  AssignmentTargetType,
   AssignmentFormOptionDto,
   AssignmentResultRowDto,
   CreatedEvaluatorAssignmentDto,
@@ -74,11 +76,33 @@ export async function listOptions(): Promise<AssignmentFormOptionDto[]> {
   return res.data;
 }
 
-/** GET /evaluator-assignment/candidates — evaluators and the course's students / groups. */
-export async function listCandidates(courseId: string): Promise<AssignmentCandidatesDto> {
-  const res = await apiClient.get<ApiEnvelope<AssignmentCandidatesDto>>('/evaluator-assignment/candidates', {
-    query: { course_id: courseId },
-  });
+
+export interface CandidatePageQuery {
+  course_id: string;
+  page: number;
+  page_size: number;
+  keyword?: string;
+  /** key ที่เลือกไว้ ใช้คู่กับ selection */
+  selected?: string[];
+  selection?: 'only' | 'exclude';
+  type?: AssignmentTargetType;
+  user_type_id?: string;
+}
+
+const candidateQuery = ({ selected, ...query }: CandidatePageQuery) => ({
+  ...query,
+  ...(selected ? { selected: selected.join(',') } : {}),
+});
+
+/** GET /evaluator-assignment/candidates/evaluators — ผู้ประเมินที่เลือกได้ ทีละหน้า */
+export async function listEvaluatorCandidates(query: CandidatePageQuery): Promise<PagedResult<AssignmentEvaluatorCandidateDto>> {
+  const res = await apiClient.get<ApiEnvelope<PagedResult<AssignmentEvaluatorCandidateDto>>>('/evaluator-assignment/candidates/evaluators', { query: candidateQuery(query) });
+  return res.data;
+}
+
+/** GET /evaluator-assignment/candidates/targets — ผู้ถูกประเมินของรายวิชา ทีละหน้า */
+export async function listTargetCandidates(query: CandidatePageQuery): Promise<PagedResult<AssignmentTargetCandidateDto>> {
+  const res = await apiClient.get<ApiEnvelope<PagedResult<AssignmentTargetCandidateDto>>>('/evaluator-assignment/candidates/targets', { query: candidateQuery(query) });
   return res.data;
 }
 

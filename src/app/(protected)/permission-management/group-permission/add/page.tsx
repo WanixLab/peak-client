@@ -1,5 +1,6 @@
 'use client';
 
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
@@ -35,6 +36,8 @@ import {
   createGroupPermission,
   selectGroupPermissionSaving,
 } from '@/redux/slices/groupPermissionSlice';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import FormActionBar from '@/components/common/FormActionBar';
 
 
 export default function AddGroupPermissionPage() {
@@ -69,7 +72,7 @@ export default function AddGroupPermissionPage() {
    */
   const save = async (values: GroupFormValues, statusCode: string) => {
     try {
-      await dispatch(
+      await pageLoading.run(() => dispatch(
         createGroupPermission(
           toGroupPermissionInput(values, {
             menuCatalog: lookups.menuCatalog,
@@ -77,7 +80,7 @@ export default function AddGroupPermissionPage() {
             statusCode,
           }),
         ),
-      ).unwrap();
+      ).unwrap(), PAGE_LOADING.save);
       await alert.success(
         'บันทึกสำเร็จ',
         statusCode === ACTIVE_STATUS_CODE
@@ -119,6 +122,8 @@ export default function AddGroupPermissionPage() {
     <Stack spacing={3}>
       <PageHeader
         testId="group-permission-form-header"
+        eyebrow="สิทธิ์กลุ่มผู้ใช้"
+        icon={AdminPanelSettingsOutlinedIcon}
         title="เพิ่มกลุ่มสิทธิ์"
         description="กำหนดชื่อกลุ่ม เมนูที่เข้าถึงได้ สมาชิก และขอบเขตคณะ/สาขา"
         actions={
@@ -166,7 +171,7 @@ export default function AddGroupPermissionPage() {
             onToggle={() => toggle('scope')}
           />
 
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+          <FormActionBar message="“บันทึกฉบับร่าง” เก็บไว้ก่อนโดยยังไม่มีผลกับสมาชิก ส่วน “บันทึกและใช้งาน” มีผลทันที">
             <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} data-testid="group-add-cancel-button" onClick={leave} disabled={saving}>
               ยกเลิก
             </Button>
@@ -176,7 +181,7 @@ export default function AddGroupPermissionPage() {
             <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} data-testid="group-add-save-button" onClick={submit(handleSubmit)} disabled={saving}>
               บันทึกและใช้งาน
             </Button>
-          </Stack>
+          </FormActionBar>
         </Stack>
       )}
     </Stack>

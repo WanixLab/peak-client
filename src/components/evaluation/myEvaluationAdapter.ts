@@ -1,4 +1,5 @@
 import { versionToDraft } from '@/components/form-management/builder/formDraftAdapter';
+import { isNumericField } from '@/components/form-management/builder/formBuilder';
 import { EVAL_TYPE_META, type EvalType } from '@/data/formManagement';
 import { hasAnswer, sectionAnswers, type EvaluationTask, type LevelCriterion } from '@/data/myEvaluations';
 import type {
@@ -32,7 +33,11 @@ export function toAnswers(draft: FormDraft, values: MyEvaluationValueDto[]): Rec
       if (field.field_type === 'checkbox') part[field.field_code] = chosen;
       else if (CHOICE_TYPES.includes(field.field_type)) { if (chosen[0] !== undefined) part[field.field_code] = chosen[0]; }
       else if (field.field_type === 'yes_no') { if (value.value_boolean !== null) part[field.field_code] = value.value_boolean; }
-      else if (field.field_type === 'number') { if (value.value_number !== null) part[field.field_code] = value.value_number; }
+      else if (isNumericField(field.field_type)) {
+        // ดาว/สเกลตัวเลขถูกเก็บเป็น value_text ("5.5") — แปลงกลับเป็นตัวเลขให้ widget และ validation ใช้ได้
+        const numeric = value.value_number ?? (value.value_text !== null && value.value_text.trim() !== '' ? Number(value.value_text) : null);
+        if (numeric !== null && Number.isFinite(numeric)) part[field.field_code] = numeric;
+      }
       else if (value.value_text !== null) part[field.field_code] = value.value_text;
     });
     if (Object.keys(part).length) answers[`section_${index + 1}`] = part;
@@ -125,6 +130,8 @@ export function toEvaluationTask(
     minutes: Math.max(1, Math.round(questions / 2)),
     target: dto.target,
     evaluator_name: dto.evaluator.name,
+    evaluator_profile_url: dto.evaluator.profile_url ?? null,
+    evaluator_user_type_code: dto.evaluator.user_type_code ?? null,
     submitted_count: dto.submitted_count ?? 0,
     is_mine: dto.is_mine,
     level_criteria: levelCriteriaOf(dto, version),

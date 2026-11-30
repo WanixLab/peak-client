@@ -1,9 +1,10 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
+import ManageSearchOutlinedIcon from '@mui/icons-material/ManageSearchOutlined';
 import * as React from 'react';
 import {
   Alert,
-  Avatar,
   Box,
   Card,
   Dialog,
@@ -28,7 +29,6 @@ import {
 } from '@mui/x-data-grid';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -48,7 +48,7 @@ import KpiCard from '@/components/common/KpiCard';
 import FilterBar, { type DateRangeValue } from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
-import { orderColumn } from '@/components/common/DataTable';
+import { GRID_EMPTY_HEIGHT, gridEmptySlots, orderColumn, rowOpenColumn, rowOpenSx } from '@/components/common/DataTable';
 import { ApiError } from '@/services/apiClient';
 import * as auditLogService from '@/services/auditLogService';
 import type {
@@ -60,10 +60,13 @@ import type {
 } from '@/models';
 import { useAppSelector } from '@/redux/hooks';
 import { ACCENT } from '@/theme/accents';
+import RetryButton from '@/components/common/RetryButton';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import { dataGridSx } from '@/theme/dataGrid';
 import { softCard } from '@/theme/surfaces';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { CATEGORY_COLORS } from '@/config';
+import UserAvatar from '@/components/common/UserAvatar';
 
 const EMPTY_SUMMARY: AuditLogSummary = { total: 0, success: 0, warning: 0, failed: 0 };
 
@@ -134,10 +137,6 @@ function relativeTime(value: string): string {
   return '';
 }
 
-function initials(name: string): string {
-  return name.split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-}
-
 /** บรรทัดในเซลล์ตาราง: กัน line-height ของ DataGrid (= ความสูงแถว) ทำให้ข้อความเหลื่อม */
 const cellLine = { display: 'block', lineHeight: 1.4 } as const;
 
@@ -166,27 +165,12 @@ function ActionIcon({ action, size = 36 }: { action: string; size?: number }) {
 function ActorAvatar({ log, size = 36 }: { log: AuditLogDto; size?: number }) {
   if (log.actor_type === 'SYSTEM' || !log.actor_name) {
     return (
-      <Avatar sx={{ width: size, height: size, bgcolor: alpha(ACCENT.slate, 0.12), color: ACCENT.slate }}>
-        <SmartToyOutlinedIcon sx={{ fontSize: size * 0.55 }} />
-      </Avatar>
+      <UserAvatar size={size} color={ACCENT.slate}><SmartToyOutlinedIcon sx={{ fontSize: size * 0.55 }} /></UserAvatar>
     );
   }
   const color = userTypeColor(log.actor_user?.user_type_code);
-  const url = log.actor_user?.profile_url;
   return (
-    <Avatar
-      src={url ?? undefined}
-      alt={log.actor_name}
-      sx={{
-        width: size, height: size, flexShrink: 0,
-        fontSize: size * 0.34, fontWeight: 700, letterSpacing: 0.4,
-        ...(url
-          ? { bgcolor: 'action.hover', border: '2px solid', borderColor: 'background.paper' }
-          : { color, background: alpha(color, 0.12), border: `1px solid ${alpha(color, 0.24)}` }),
-      }}
-    >
-      {initials(log.actor_name)}
-    </Avatar>
+    <UserAvatar name={log.actor_name} src={log.actor_user?.profile_url} color={userTypeColor(log.actor_user?.user_type_code)} size={size} />
   );
 }
 
@@ -333,7 +317,7 @@ function AuditDetailDialog({
             {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} variant="rounded" height={40} />)}
           </Stack>
         )}
-        {!loading && error && <Alert severity="error">{error}</Alert>}
+        {!loading && error && <ToastMessage message={error} />}
         {!loading && !error && log && result && (
           <Stack spacing={2.5}>
             {resultOf(log) !== 'SUCCESS' && (
@@ -360,7 +344,7 @@ function AuditDetailDialog({
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap data-testid="audit-log-detail-actor">{log.actor_name ?? 'ระบบ'}</Typography>
                   <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-                    {log.actor_user?.email ?? (log.actor_type === 'SYSTEM' ? 'งานอัตโนมัติของระบบ' : '—')}
+                    {log.actor_user?.email ?? (log.actor_type === 'SYSTEM' ? 'งานอัตโนมัติของระบบ' : '-')}
                   </Typography>
                 </Box>
                 <Chip
@@ -385,7 +369,7 @@ function AuditDetailDialog({
                   <Typography variant="body2">{SOURCE_LABELS[log.source_type] ?? log.source_type}</Typography>
                 </InfoRow>
                 <InfoRow label="รายการที่เกี่ยวข้อง">
-                  <Typography variant="body2">{log.entity_type ?? '—'}</Typography>
+                  <Typography variant="body2">{log.entity_type ?? '-'}</Typography>
                   {log.entity_id && (
                     <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }} data-testid="audit-log-detail-entity-id">{log.entity_id}</Typography>
                   )}
@@ -482,6 +466,10 @@ export default function AuditLogPage() {
       .finally(() => { if (current) { setLoading(false); setLoaded(true); } });
     return () => { current = false; };
   }, [actionType, dateRange.from, dateRange.to, debouncedSearch, moduleCode, pagination, result, sortModel]);
+
+  const auditEmptySlots = loadError && !rows.length
+            ? gridEmptySlots('โหลดบันทึกกิจกรรมไม่สำเร็จ', 'กรุณาลองใหม่อีกครั้ง', ErrorOutlineRoundedIcon, 'audit-log-table', { color: ACCENT.red, testId: 'audit-log-table-load-error', actions: <RetryButton onClick={() => setPagination((current) => ({ ...current }))} /> })
+            : gridEmptySlots('ไม่พบบันทึกกิจกรรม', 'ยังไม่มีกิจกรรมในช่วงหรือตัวกรองที่เลือก', undefined, 'audit-log-table');
 
   const resetPage = React.useCallback(() => {
     setPagination((current) => ({ ...current, page: 0 }));
@@ -609,20 +597,7 @@ export default function AuditLogPage() {
         </Tooltip>
       ),
     },
-    {
-      field: 'open',
-      headerName: '',
-      width: 56,
-      sortable: false,
-      filterable: false,
-      disableColumnMenu: true,
-      align: 'center',
-      renderCell: () => (
-        <Stack sx={{ justifyContent: 'center', alignItems: 'center', height: '100%', color: 'text.disabled' }}>
-          <ChevronRightIcon fontSize="small" />
-        </Stack>
-      ),
-    },
+    rowOpenColumn<AuditLogDto>(),
   ], [pagination.page, pagination.pageSize]);
 
   const filtersActive = Boolean(
@@ -635,12 +610,14 @@ export default function AuditLogPage() {
     borderRadius: 2,
   });
 
-  if (!loaded) return <PageSkeleton variant="list" />;
+  if (!loaded) return <PageSkeleton filter={{ fields: 4 }} variant="list" kpis={4} />;
 
   return (
     <Stack spacing={3}>
       <PageHeader
         testId="audit-log-header"
+        eyebrow="บันทึกกิจกรรม"
+        icon={ManageSearchOutlinedIcon}
         title="บันทึกการตรวจสอบ (Audit Log)"
         description={canViewAll ? 'ติดตามกิจกรรมทั้งหมดที่เกิดขึ้นภายในระบบ' : 'ติดตามกิจกรรมที่เกิดจากบัญชีของคุณ'}
       />
@@ -682,16 +659,6 @@ export default function AuditLogPage() {
         <FilterBar
           testId="audit-log"
           disableCard
-          align="right"
-          leading={(
-            <Stack spacing={0.25}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <Typography variant="subtitle2" data-testid="audit-log-total">พบ {summary.total.toLocaleString('th-TH')} รายการ</Typography>
-                {!canViewAll && <Chip size="sm" variant="plain" color={ACCENT.blue} label="เฉพาะบันทึกของคุณ" testId="audit-log-only-mine" />}
-              </Stack>
-              <Typography variant="caption" color="text.secondary">คลิกที่แถวเพื่อดูรายละเอียด</Typography>
-            </Stack>
-          )}
           search={{
             value: search,
             onChange: (value) => { setSearch(value); resetPage(); },
@@ -746,9 +713,14 @@ export default function AuditLogPage() {
         />
       </Card>
 
-      {loadError && <Alert severity="error" data-testid="audit-log-error">{loadError}</Alert>}
+      {loadError && <ToastMessage message={loadError} testId="audit-log-error" />}
 
-      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 2.5 } })}>
+      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+        {!loading && !rows.length ? (() => {
+          // empty / failed load: EmptyState only, no column header or pagination (same as DataTable)
+          const NoRows = auditEmptySlots.noRowsOverlay;
+          return <Box data-testid="audit-log-table" sx={{ minHeight: GRID_EMPTY_HEIGHT, display: 'flex', width: '100%' }}><NoRows /></Box>;
+        })() : (
         <DataGrid<AuditLogDto>
           slotProps={{ root: { 'data-testid': 'audit-log-table' } as Record<`data-${string}`, string>, row: { 'data-testid': 'audit-log-table-row' } as Record<`data-${string}`, string> }}
           rows={rows}
@@ -767,8 +739,10 @@ export default function AuditLogPage() {
           onRowClick={(params) => void openDetails(params.row)}
           columnHeaderHeight={58}
           rowHeight={64}
-          sx={[dataGridSx, { '& .MuiDataGrid-row': { cursor: 'pointer' } }] as never}
+          slots={auditEmptySlots}
+          sx={[dataGridSx, rowOpenSx, { '--DataGrid-overlayHeight': `${GRID_EMPTY_HEIGHT}px` }] as never}
         />
+        )}
       </Card>
 
       <AuditDetailDialog

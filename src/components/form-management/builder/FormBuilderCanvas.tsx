@@ -13,10 +13,17 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, 
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import AddIcon from "@mui/icons-material/Add";
+import WidgetsOutlinedIcon from "@mui/icons-material/WidgetsOutlined";
+import AutoAwesomeMotionOutlinedIcon from "@mui/icons-material/AutoAwesomeMotionOutlined";
+import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import SectionHeader from "@/components/common/SectionHeader";
 import { Autocomplete, Box, ButtonBase, Card, Chip, MenuItem, Paper, Stack, Switch, TextField, Typography } from "@mui/material";
 import { builderDraftStats } from "./builderDraftStats";
 import type { FormBuilderLookups } from "@/redux/slices/formManagementSlice";
 import type { FieldErrors } from "@/components/form-management/formValidation";
+import SectionOutline from "./SectionOutline";
+/** ระยะตรึงใต้แถบขั้นตอน — ใช้ค่าเดียวกับคลังคำถามด้านขวา ให้ขอบบนสองฝั่งเท่ากัน */
+const BUILDER_STICKY_TOP = "calc(var(--builder-guide-bottom, 72px) + 16px)";
 
 /**
  * The builder's editing surface: general-info fields, the question palette, the
@@ -359,24 +366,24 @@ export default function FormBuilderCanvas({
     >
         <Card variant="outlined" sx={{ borderRadius: 1.5 }}>
           <Stack spacing={2.25} sx={{ p: { xs: 2, md: 3 } }}>
-            <Stack direction="row" spacing={2} sx={{ alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", rowGap: 0.5 }}>
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                  ข้อมูลทั่วไป
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  ชื่อและรายละเอียดที่ผู้ใช้งานจะเห็น
-                </Typography>
-              </Box>
-              <Stack direction="row" spacing={2} sx={{ color: "text.secondary" }}>
-                <Typography variant="body2">{draft.is_template ? "แม่แบบ" : "แบบฟอร์ม"}</Typography>
-                <Typography variant="body2">{draft.sections.length} ส่วน</Typography>
-                <Typography variant="body2">{fieldCount} คำถาม</Typography>
-                {scoredFieldCount > 0 && (
-                  <Typography variant="body2" sx={{ color: ACCENT.amber }}>{scoredFieldCount} ให้คะแนน</Typography>
-                )}
-              </Stack>
-            </Stack>
+            {/* หัวข้อโซนแบบหน้าเพิ่ม/แก้ไขข้อมูลอื่น (academic-data): ไอคอน หัวข้อ คำอธิบาย แล้วแบ่งหัวข้อย่อย */}
+            <SectionHeader
+              icon={DescriptionOutlinedIcon}
+              title="ข้อมูลทั่วไป"
+              description="ชื่อ รายละเอียด และการจัดหมวดหมู่ที่ผู้ใช้งานจะเห็น"
+              action={
+                <Stack direction="row" spacing={2} sx={{ color: "text.secondary" }}>
+                  <Typography variant="body2">{draft.is_template ? "แม่แบบ" : "แบบฟอร์ม"}</Typography>
+                  <Typography variant="body2">{draft.sections.length} ส่วน</Typography>
+                  <Typography variant="body2">{fieldCount} คำถาม</Typography>
+                  {scoredFieldCount > 0 && (
+                    <Typography variant="body2" sx={{ color: ACCENT.amber }}>{scoredFieldCount} ให้คะแนน</Typography>
+                  )}
+                </Stack>
+              }
+            />
+
+            <SectionHeader level={2} title="ชื่อและคำอธิบาย" />
             <TextField
               label="ชื่อแบบฟอร์ม"
               value={draft.name}
@@ -396,10 +403,12 @@ export default function FormBuilderCanvas({
               multiline
               minRows={2}
             />
+
+            <SectionHeader level={2} title="หมวดหมู่และการค้นหา" description="ช่วยให้ค้นหาและจัดกลุ่มแบบฟอร์มได้ง่าย" />
             <Box
               sx={{
                 display: "grid",
-                gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" },
+                gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)" },
                 gap: 2,
               }}
             >
@@ -471,30 +480,7 @@ export default function FormBuilderCanvas({
                   </MenuItem>
                 ))}
               </TextField>
-              <TextField
-                label="ชื่อฉบับ"
-                value={draft.version_name}
-                onChange={(event) =>
-                  setForm("version_name", event.target.value)
-                }
-                placeholder="เช่น ฉบับเริ่มต้น หรือ ภาคเรียนที่ 1/2569"
-                slotProps={{ htmlInput: { 'data-testid': 'builder-form-version-name-input' } }}
-                required
-                error={Boolean(errors.version_name)}
-                helperText={errors.version_name}
-              />
             </Box>
-            <TextField
-              label="สรุปการเปลี่ยนแปลงของฉบับ"
-              value={draft.version_description}
-              onChange={(event) =>
-                setForm("version_description", event.target.value)
-              }
-              placeholder="ระบุสิ่งที่เพิ่ม แก้ไข หรือแตกต่างจากฉบับก่อนหน้า (ไม่บังคับ)"
-              slotProps={{ htmlInput: { 'data-testid': 'builder-form-version-description-input' } }}
-              multiline
-              minRows={2}
-            />
             <Autocomplete
               multiple
               options={lookups.tags}
@@ -527,6 +513,33 @@ export default function FormBuilderCanvas({
                 ))
               }
             />
+
+            <SectionHeader level={2} title="ฉบับของแบบฟอร์ม" description="ชื่อและสรุปการเปลี่ยนแปลงของฉบับนี้" />
+            <TextField
+              label="ชื่อฉบับ"
+              value={draft.version_name}
+              onChange={(event) =>
+                setForm("version_name", event.target.value)
+              }
+              placeholder="เช่น ฉบับเริ่มต้น หรือ ภาคเรียนที่ 1/2569"
+              slotProps={{ htmlInput: { 'data-testid': 'builder-form-version-name-input' } }}
+              required
+              error={Boolean(errors.version_name)}
+              helperText={errors.version_name}
+            />
+            <TextField
+              label="สรุปการเปลี่ยนแปลงของฉบับ"
+              value={draft.version_description}
+              onChange={(event) =>
+                setForm("version_description", event.target.value)
+              }
+              placeholder="ระบุสิ่งที่เพิ่ม แก้ไข หรือแตกต่างจากฉบับก่อนหน้า (ไม่บังคับ)"
+              slotProps={{ htmlInput: { 'data-testid': 'builder-form-version-description-input' } }}
+              multiline
+              minRows={2}
+            />
+
+            <SectionHeader level={2} title="การมองเห็น" />
             <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start", pt: 0.5 }}>
               <Switch
                 checked={draft.is_private}
@@ -561,12 +574,20 @@ export default function FormBuilderCanvas({
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1fr) 280px" },
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 280px", xl: "240px minmax(0, 1fr) 280px" },
             gap: 2.5,
             alignItems: "start",
           }}
         >
-          <Stack spacing={2}>
+          {/* สารบัญส่วน (จอใหญ่): ดูจำนวนส่วน/คำถาม กดเลื่อนไปที่ส่วน และเลื่อนลำดับขึ้นลง */}
+          <Box sx={{ display: { xs: "none", xl: "block" }, position: "sticky", top: BUILDER_STICKY_TOP, zIndex: 1 }}>
+            <SectionOutline
+              sections={draft.sections}
+              activeSectionId={draft.sections.find((section) => section.fields.some((field) => field.id === selectedFieldId))?.id ?? null}
+              onMove={(from, to) => setDraft((current) => ({ ...current, sections: arrayMove(current.sections, from, to) }))}
+            />
+          </Box>
+          <Stack spacing={2} sx={{ minWidth: 0 }}>
             <SortableContext
               items={draft.sections.map((section) => sectionDndId(section.id))}
               strategy={verticalListSortingStrategy}
@@ -626,14 +647,23 @@ export default function FormBuilderCanvas({
             </ButtonBase>
           </Stack>
 
-          <Stack spacing={2} sx={{ position: { lg: "sticky" }, top: { lg: 84 } }}>
+          <Stack
+            spacing={2}
+            sx={{
+              position: { lg: "sticky" },
+              top: { lg: "calc(var(--builder-guide-bottom, 72px) + 16px)" },
+              zIndex: 1,
+              // สูงไม่เกินพื้นที่ใต้แถบขั้นตอน ถ้ายาวกว่าให้เลื่อนในกล่องเอง จะได้เห็นครบทุกรายการ
+              maxHeight: { lg: "calc(100vh - var(--builder-guide-bottom, 72px) - 32px)" },
+              overflowY: { lg: "auto" },
+              pr: { lg: 0.5 },
+              scrollbarWidth: "thin",
+            }}
+          >
             <Paper variant="outlined" sx={{ p: 1, borderRadius: 1.5 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, px: 1.25, pt: 1 }}>
-                คลังคำถาม
-              </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", px: 1.25, pb: 1 }}>
-                กดหรือลากไปวางในส่วนที่ต้องการ
-              </Typography>
+              <Box sx={{ px: 1, pt: 1, pb: 1.5 }}>
+                <SectionHeader icon={WidgetsOutlinedIcon} color={ACCENT.blue} title="คลังคำถาม" description="กดหรือลากไปวางในส่วนที่ต้องการ" />
+              </Box>
               {/* Same list, same order as the "ชนิดคำตอบ" menu on each card. */}
               <Stack spacing={0.25}>
                 {supportedTypes.map((type) => (
@@ -652,9 +682,9 @@ export default function FormBuilderCanvas({
               </Stack>
             </Paper>
             <Paper variant="outlined" sx={{ p: 1, borderRadius: 1.5 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, px: 1.25, pt: 1, pb: 0.75 }}>
-                ชุดหัวข้อประเมิน
-              </Typography>
+              <Box sx={{ px: 1, pt: 1, pb: 1.5 }}>
+                <SectionHeader icon={AutoAwesomeMotionOutlinedIcon} color={ACCENT.amber} title="ชุดหัวข้อประเมิน" description="เพิ่มส่วนพร้อมคำถามสำเร็จรูป" />
+              </Box>
               {SECTION_TEMPLATES.map((template) => (
                 <QuickTemplateCard
                   key={template.id}

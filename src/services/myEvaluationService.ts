@@ -18,6 +18,8 @@ export interface MyEvaluationsPageQuery {
   status?: 'pending' | 'draft' | 'submitted';
   sort_field?: string;
   sort_dir?: 'asc' | 'desc';
+  /** mine = เฉพาะงานที่ตัวเองเป็นผู้ประเมิน (ค่าเริ่มต้น), all = ทุกคน (เฉพาะผู้ดูแลระบบ) */
+  scope?: 'mine' | 'all';
 }
 
 export interface MyEvaluationsPageDto extends MyEvaluationsDto {
@@ -25,9 +27,11 @@ export interface MyEvaluationsPageDto extends MyEvaluationsDto {
   /** นับจากทุกงานของผู้ใช้ ไม่ขึ้นกับตัวกรอง */
   summary: { all: number; pending: number; draft: number; submitted: number };
   filter_options: { evaluation_types: string[]; courses: { id: string; label: string }[] };
+  /** ผู้ใช้ขอดูงานของทุกคนได้ (ADMIN / SYSTEM_MANAGER) */
+  can_see_all: boolean;
 }
 
-/** GET /evaluation/my-tasks — one page of the signed-in user's tasks (admins: all) with their form schemas. */
+/** GET /evaluation/my-tasks — one page of the signed-in user's tasks (admins may pass `scope: 'all'`) with their form schemas. */
 export async function listMinePage(query: MyEvaluationsPageQuery): Promise<MyEvaluationsPageDto> {
   const res = await apiClient.get<ApiEnvelope<MyEvaluationsPageDto>>('/evaluation/my-tasks', { query: { ...query } });
   return res.data;

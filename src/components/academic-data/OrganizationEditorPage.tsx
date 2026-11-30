@@ -21,6 +21,8 @@ import {
 } from '@/redux/slices/organizationSlice';
 import UnitEditorForm, { type UnitDraft } from './UnitEditorForm';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 /** เพิ่ม/แก้ไขคณะหรือภาควิชา — บันทึกลง `/faculties` และ `/departments` */
 export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' }) {
@@ -44,7 +46,7 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
   const back = () => router.push('/academic-data/organization');
   if (status === 'failed') {
     return <Stack spacing={2}>
-      <Alert severity="error" action={<Button variant="ghost" size="sm" data-testid="organization-form-retry-button" onClick={() => void dispatch(fetchFacultiesWithDepartments())}>ลองใหม่</Button>}>{error}</Alert>
+      <LoadErrorState message={error} onRetry={() => void dispatch(fetchFacultiesWithDepartments())} />
       <Button onClick={back} data-testid="organization-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }
@@ -74,10 +76,10 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
     const body = { code: input.code, name: input.name };
     try {
       const payload = { ...body, faculty_id: input.parentId };
-      if (faculty) await dispatch(updateFaculty({ id: faculty.id, input: body })).unwrap();
-      else if (department) await dispatch(updateDepartment({ id: department.id, input: payload })).unwrap();
-      else if (input.kind === 'faculty') await dispatch(createFaculty(body)).unwrap();
-      else await dispatch(createDepartment(payload)).unwrap();
+      if (faculty) await pageLoading.run(() => dispatch(updateFaculty({ id: faculty.id, input: body })).unwrap(), PAGE_LOADING.save);
+      else if (department) await pageLoading.run(() => dispatch(updateDepartment({ id: department.id, input: payload })).unwrap(), PAGE_LOADING.save);
+      else if (input.kind === 'faculty') await pageLoading.run(() => dispatch(createFaculty(body)).unwrap(), PAGE_LOADING.create);
+      else await pageLoading.run(() => dispatch(createDepartment(payload)).unwrap(), PAGE_LOADING.create);
     } catch (reason) {
       await alert.error('บันทึกไม่สำเร็จ', typeof reason === 'string' ? reason : 'บันทึกข้อมูลไม่สำเร็จ');
       return;

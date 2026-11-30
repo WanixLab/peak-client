@@ -8,11 +8,34 @@ import type {
   FormDraft,
   FormFieldType,
 } from '@/models';
+import sectionTemplatesConfigJson from '@/config/domain/sectionTemplates.config.json';
 
-export type SectionTemplateId =
-  | 'team_cycle'
-  | 'performance'
-  | 'competency';
+export interface SectionTemplateOptionConfig { label: string; score?: number }
+export interface SectionTemplateFieldConfig {
+  type: string;
+  label: string;
+  description?: string;
+  required?: boolean;
+  maxLength?: number;
+  options?: SectionTemplateOptionConfig[];
+  optionSet?: string;
+  scoring?: { min?: number; max?: number; decimal?: boolean };
+}
+export interface SectionTemplateConfig {
+  id: string;
+  label: string;
+  description: string;
+  icon: string;
+  color: string;
+  sections: { label?: string; repeatFor?: string[]; description?: string; fields: SectionTemplateFieldConfig[] }[];
+}
+export const SECTION_TEMPLATE_CONFIG = sectionTemplatesConfigJson as unknown as {
+  optionSets: Record<string, SectionTemplateOptionConfig[]>;
+  templates: SectionTemplateConfig[];
+};
+
+/** id ของชุดหัวข้อประเมิน — กำหนดใน `src/config/domain/sectionTemplates.config.json` */
+export type SectionTemplateId = string;
 
 export interface BuilderPresetMeta<T extends string> {
   id: T;
@@ -174,123 +197,45 @@ export function createField(
   return SCORED_BY_DEFAULT.has(type) ? { ...field, ...withScoring(field, true) } : field;
 }
 
-export const SECTION_TEMPLATES: BuilderPresetMeta<SectionTemplateId>[] = [
-  {
-    id: 'team_cycle',
-    label: 'ประเมินกลุ่ม 1 ครั้ง',
-    description: '8 หัวข้อ, คะแนน 1–5 พร้อมความคิดเห็นทุกข้อ',
-  },
-  {
-    id: 'performance',
-    label: 'ประเมินผลการปฏิบัติงาน',
-    description: 'คุณภาพงาน การส่งมอบ และข้อเสนอแนะ',
-  },
-  {
-    id: 'competency',
-    label: 'ประเมินสมรรถนะ',
-    description: 'การสื่อสาร การทำงานร่วมกัน และการแก้ปัญหา',
-  },
-];
+/** ชุดหัวข้อประเมิน — แก้/เพิ่มที่ `sectionTemplates.config.json` ไม่ต้องแก้โค้ด */
+export const SECTION_TEMPLATES: BuilderPresetMeta<SectionTemplateId>[] = SECTION_TEMPLATE_CONFIG.templates.map(
+  ({ id, label, description }) => ({ id, label, description }),
+);
 
+/** สร้างส่วนและคำถามตามชุดหัวข้อใน config (`repeatFor` = สร้างส่วนซ้ำหนึ่งส่วนต่อหัวข้อ) */
 export function createSectionsFromTemplate(
   templateId: SectionTemplateId,
   sectionSequence: number,
   firstFieldSequence: number,
 ): { sections: BuilderSectionDraft[]; nextFieldSequence: number } {
+  const template = SECTION_TEMPLATE_CONFIG.templates.find((item) => item.id === templateId);
   let sequence = firstFieldSequence;
-  const scored = (label: string) => {
+  let sectionIndex = 0;
+  const buildField = (spec: SectionTemplateFieldConfig): BuilderFieldDraft => {
     sequence += 1;
-    return { ...createField('rating_scale', sequence), label };
-  };
-  const textArea = (label: string) => {
-    sequence += 1;
-    return { ...createField('textarea', sequence), label };
-  };
-
-  if (templateId === 'team_cycle') {
-    const topics = [
-      'การตั้งเป้าหมาย ตัวชี้วัดและผลการดำเนินงาน',
-      'การวางแผน ความก้าวหน้าของงาน และผลการดำเนินงาน',
-      'การประชุมกับทีม ประชุมกับพี่โค้ช และประชุมกับลูกค้า',
-      'การจัดทำเอกสารข้อกำหนดความต้องการ',
-      'การออกแบบซอฟต์แวร์ตามมาตรฐานการออกแบบ',
-      'การเขียนโปรแกรมตามมาตรฐานการเขียนโปรแกรม',
-      'การทดสอบซอฟต์แวร์และตรวจความเรียบร้อยของเอกสารซอฟต์แวร์',
-      'การนำกลับมาใช้ใหม่และการควบคุมการเปลี่ยนแปลง',
-    ];
-    const ratingLevels = [
-      { score: 1, label: 'ต้องปรับปรุงเร่งด่วน' },
-      { score: 1.5, label: 'ระหว่างระดับ 1 และ 2' },
-      { score: 2, label: 'ยังไม่ผ่าน ต้องปรับปรุง' },
-      { score: 2.5, label: 'ระหว่างระดับ 2 และ 3' },
-      { score: 3, label: 'ผ่านเกณฑ์ขั้นต่ำ' },
-      { score: 3.5, label: 'ระหว่างระดับ 3 และ 4' },
-      { score: 4, label: 'ดีกว่าที่คาดหวัง' },
-      { score: 4.5, label: 'ระหว่างระดับ 4 และ 5' },
-      { score: 5, label: 'เป็นแบบอย่าง' },
-    ];
-    const sections = topics.map((topic, topicIndex) => {
-      const scoreField = scored('ระดับผลการประเมิน');
-      const commentField = textArea('ความคิดเห็นและหลักฐานประกอบ');
-
-      return {
-        ...createSection(sectionSequence + topicIndex),
-        label: topic,
-        description: 'ประเมินหัวข้อนี้ด้วยคะแนน 1–5 พร้อมบันทึกความคิดเห็นหรือหลักฐานประกอบ',
-        fields: [
-          {
-            ...scoreField,
-            description: 'เลือกระดับที่ตรงกับผลการดำเนินงานของกลุ่มมากที่สุด',
-            is_required: true,
-            options: ratingLevels.map((level, index) => option(level.label, index, level.score)),
-            scoring: {
-              ...scoreField.scoring,
-              min_score: 1,
-              max_score: 5,
-              can_use_decimal: true,
-            },
-          },
-          {
-            ...commentField,
-            description: 'ระบุสิ่งที่พบ จุดเด่น ปัญหา หรือข้อเสนอแนะที่สัมพันธ์กับคะแนนข้างต้น',
-            is_required: true,
-            max_length: 5000,
-          },
-        ],
-      };
-    });
-    return { sections, nextFieldSequence: sequence };
-  }
-
-  if (templateId === 'competency') {
+    const base = createField(spec.type as FormFieldType, sequence);
+    const optionSpecs = spec.options ?? (spec.optionSet ? SECTION_TEMPLATE_CONFIG.optionSets[spec.optionSet] : undefined);
     return {
-      sections: [{
-        ...createSection(sectionSequence),
-        label: 'การประเมินสมรรถนะ',
-        description: 'ประเมินพฤติกรรมและสมรรถนะสำคัญในระดับ 1–5',
-        fields: [
-          scored('การสื่อสารอย่างชัดเจนและเหมาะสม'),
-          scored('การทำงานร่วมกับผู้อื่น'),
-          scored('การวิเคราะห์และแก้ไขปัญหา'),
-        ],
-      }],
-      nextFieldSequence: sequence,
+      ...base,
+      label: spec.label,
+      ...(spec.description ? { description: spec.description } : {}),
+      ...(spec.required ? { is_required: true } : {}),
+      ...(spec.maxLength ? { max_length: spec.maxLength } : {}),
+      ...(optionSpecs ? { options: optionSpecs.map((item, index) => option(item.label, index, item.score)) } : {}),
+      ...(spec.scoring
+        ? { scoring: { ...base.scoring, min_score: spec.scoring.min ?? base.scoring.min_score, max_score: spec.scoring.max ?? base.scoring.max_score, can_use_decimal: spec.scoring.decimal ?? base.scoring.can_use_decimal } }
+        : {}),
     };
-  }
-
-  return {
-    sections: [{
-      ...createSection(sectionSequence),
-      label: 'ผลการปฏิบัติงาน',
-      description: 'ประเมินคุณภาพและความสำเร็จของงานในรอบการประเมิน',
-      fields: [
-        scored('คุณภาพและความถูกต้องของผลงาน'),
-        scored('ความรับผิดชอบและการส่งมอบงานตามกำหนด'),
-        textArea('จุดเด่นและสิ่งที่ควรพัฒนา'),
-      ],
-    }],
-    nextFieldSequence: sequence,
   };
+  const sections = (template?.sections ?? []).flatMap((spec) =>
+    (spec.repeatFor ?? [spec.label ?? '']).map((label) => ({
+      ...createSection(sectionSequence + sectionIndex++),
+      ...(label ? { label } : {}),
+      description: spec.description ?? '',
+      fields: spec.fields.map(buildField),
+    })),
+  );
+  return { sections, nextFieldSequence: sequence };
 }
 
 export function createSection(sequence: number): BuilderSectionDraft {

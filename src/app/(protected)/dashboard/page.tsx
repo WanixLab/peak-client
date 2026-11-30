@@ -1,10 +1,11 @@
 'use client';
 
 
+import LoadErrorState from '@/components/common/LoadErrorState';
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Alert,
   Box,
   Card,
   CardContent,
@@ -18,7 +19,6 @@ import {
 import { alpha, useTheme } from '@mui/material/styles';
 import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
 import AutoGraphOutlinedIcon from '@mui/icons-material/AutoGraphOutlined';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import DonutLargeOutlinedIcon from '@mui/icons-material/DonutLargeOutlined';
 import PendingActionsOutlinedIcon from '@mui/icons-material/PendingActionsOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
@@ -40,6 +40,11 @@ import {
 import ChartLegend from '@/components/charts/ChartLegend';
 import ChartPagination from '@/components/charts/ChartPagination';
 import PageSkeleton from '@/components/common/PageSkeleton';
+import EmptyState from '@/components/common/EmptyState';
+import type { SvgIconComponent } from '@mui/icons-material';
+import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
+import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import { useDashboardWidget, useServerPage } from '@/components/dashboard/useDashboardWidget';
 import * as dashboardService from '@/services/dashboardService';
 import type { DashboardFilterQuery, DashboardPageDto, DashboardUrgentItemDto } from '@/models';
@@ -142,12 +147,13 @@ function UrgentItem({ item, index }: { item: DashboardUrgentItemDto; index: numb
   );
 }
 
-function EmptyChart({ text }: { text: string }) {
+function EmptyChart({ text, description, icon = TaskAltOutlinedIcon, failed, onRetry }: { text: string; description?: string; icon?: SvgIconComponent; failed?: boolean; onRetry?: () => void }) {
   return (
-    <Stack sx={{ height: 300, alignItems: 'center', justifyContent: 'center' }} data-testid="dashboard-empty-chart">
-      <CheckCircleRoundedIcon sx={{ fontSize: 38, color: 'text.disabled' }} />
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{text}</Typography>
-    </Stack>
+    <Box sx={{ flex: 1, minHeight: 300, display: 'flex', mt: 1 }} data-testid="dashboard-empty-chart">
+      {failed
+        ? <LoadErrorState fill size="sm" onRetry={onRetry} testId="dashboard-chart-load-error" />
+        : <EmptyState fill size="sm" icon={icon} title={text} description={description} />}
+    </Box>
   );
 }
 
@@ -238,20 +244,20 @@ export default function DashboardPage() {
   const reload = () => setVersion((current) => current + 1);
 
   // โหลดครั้งแรก (ยังไม่มีข้อมูล) แสดงโครงหน้า ส่วนการรีเฟรชคงข้อมูลเดิมไว้และแสดงแถบโหลดบาง ๆ
-  if (!kpis.data && !kpis.error) return <PageSkeleton variant="dashboard" />;
+  if (!kpis.data && !kpis.error) return <PageSkeleton filter={{ fields: 3, search: false, align: "right" }} variant="dashboard" />;
 
   return (
     <Stack spacing={2.5} sx={{ minWidth: 0 }}>
       <PageHeader
         testId="dashboard-header"
-        eyebrow={`ศูนย์ควบคุมการประเมิน, ข้อมูล ณ ${refreshedAt ? dateFormat.format(refreshedAt) : '—'}`}
+        eyebrow={`ศูนย์ควบคุมการประเมิน, ข้อมูล ณ ${refreshedAt ? dateFormat.format(refreshedAt) : '-'}`}
         title="แดชบอร์ดการประเมิน"
         icon={AutoGraphOutlinedIcon}
         description="มองเห็นจังหวะการส่งงาน กำหนดส่ง และภาระผู้ประเมิน เพื่อจัดการงานที่ต้องลงมือก่อน"
         actions={<Button variant="soft" color="#ffffff" startIcon={RefreshIcon} disabled={loading} onClick={reload} data-testid="dashboard-refresh-button">รีเฟรช</Button>}
       />
       {loading && <LinearProgress aria-label="กำลังรีเฟรชข้อมูล" sx={{ height: 3, borderRadius: 99 }} />}
-      {error && <Alert severity="error" data-testid="dashboard-error">{error}</Alert>}
+      {error && <ToastMessage message={error} testId="dashboard-error" />}
 
       <FilterBar
         testId="dashboard"
@@ -263,12 +269,11 @@ export default function DashboardPage() {
         active={filtersActive}
         align="right"
         onReset={() => { setFacultyId('all'); setAssignmentStatus('all'); setEvaluationType('all'); }}
-        leading={<Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="dashboard-assignment-count">{k?.assignment_count ?? 0} งานมอบหมาย</Typography>}
       />
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard testId="dashboard-progress-kpi" variant="large" label="ความคืบหน้ารวม" value={`${aggregate.progress}%`} caption={`เสร็จแล้ว ${aggregate.completed} จาก ${aggregate.total} task`} icon={DonutLargeOutlinedIcon} color={palette.status.done} />
+          <KpiCard testId="dashboard-progress-kpi" variant="large" label="ความคืบหน้ารวม" value={aggregate.total ? `${aggregate.progress}%` : '-'} caption={`เสร็จแล้ว ${aggregate.completed} จาก ${aggregate.total} task`} icon={DonutLargeOutlinedIcon} color={palette.status.done} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard testId="dashboard-pending-kpi" variant="large" label="งานค้างประเมิน" value={aggregate.pending} caption={`กำลังประเมิน ${aggregate.inProgress} ยังไม่เริ่ม ${aggregate.waiting}`} icon={PendingActionsOutlinedIcon} color={palette.status.active} />
@@ -284,16 +289,22 @@ export default function DashboardPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
           <Panel testId="dashboard-weekly-panel" eyebrow="กิจกรรม" title="จังหวะการทำแบบประเมิน" caption="จำนวน task ที่เริ่มทำและส่ง response ในแต่ละสัปดาห์">
-            <WeeklyActivityChart data={weeklyActivity} height={295} />
+            {weeklyActivity.some((point) => point.started > 0 || point.submitted > 0)
+              ? <WeeklyActivityChart data={weeklyActivity} height={295} />
+              : <EmptyChart icon={AutoGraphOutlinedIcon} text="ยังไม่มีกิจกรรมการทำแบบประเมิน" failed={Boolean(weekly.error)} onRetry={reload} />}
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
           <Panel testId="dashboard-status-panel" eyebrow="สถานะงาน" title="สถานะงานทั้งหมด" caption={`${aggregate.total} task ในมุมมองนี้`}>
-            <TaskStatusDonut segments={statusSegments} centerValue={`${aggregate.progress}%`} height={285} />
-            <ChartLegend items={statusSegments.map((segment) => ({
-              label: `${segment.label} ${segment.value} (${percent(segment.value, aggregate.total)}%)`,
-              color: segment.color,
-            }))} />
+            {aggregate.total > 0 ? (
+              <>
+                <TaskStatusDonut segments={statusSegments} centerValue={`${aggregate.progress}%`} height={285} />
+                <ChartLegend items={statusSegments.map((segment) => ({
+                  label: `${segment.label} ${segment.value} (${percent(segment.value, aggregate.total)}%)`,
+                  color: segment.color,
+                }))} />
+              </>
+            ) : <EmptyChart icon={DonutLargeOutlinedIcon} text="ยังไม่มีงานในมุมมองนี้" failed={Boolean(kpis.error)} onRetry={reload} />}
           </Panel>
         </Grid>
       </Grid>
@@ -316,7 +327,7 @@ export default function DashboardPage() {
                   { label: 'ยังไม่เปิด', color: palette.status.scheduled },
                 ]} />}
               />
-            ) : <EmptyChart text="ไม่มีงานในมุมมองนี้" />}
+            ) : <EmptyChart icon={EventBusyOutlinedIcon} text="ไม่มีงานในมุมมองนี้" failed={Boolean(timeline.error)} onRetry={reload} description="ลองเปลี่ยนตัวกรองเพื่อดูงานอื่น" />}
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
@@ -334,7 +345,7 @@ export default function DashboardPage() {
               </Stack>
               <ServerPagination state={urgentPage} data={urgent.data} unit="งาน" />
               </>
-            ) : <EmptyChart text="ไม่มีงานค้างในมุมมองนี้" />}
+            ) : <EmptyChart text="ไม่มีงานค้างในมุมมองนี้" failed={Boolean(urgent.error)} onRetry={reload} description="งานทั้งหมดเรียบร้อยแล้ว" />}
           </Panel>
         </Grid>
       </Grid>
@@ -342,22 +353,15 @@ export default function DashboardPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 6 }}>
           <Panel testId="dashboard-courses-panel" eyebrow="ภาพรวมรายวิชา" title="ความคืบหน้ารายวิชา" caption="เปอร์เซ็นต์ task ที่เสร็จสิ้น เรียงจากน้อยไปมาก">
-            {(courses.data?.total ?? 0) > 0 ? <CourseProgressChart data={courseProgress} footer={<ServerPagination state={coursePage} data={courses.data} unit="รายวิชา" />} /> : <EmptyChart text="ไม่มีข้อมูลรายวิชา" />}
+            {(courses.data?.total ?? 0) > 0 ? <CourseProgressChart data={courseProgress} footer={<ServerPagination state={coursePage} data={courses.data} unit="รายวิชา" />} /> : <EmptyChart icon={MenuBookOutlinedIcon} text="ไม่มีข้อมูลรายวิชา" failed={Boolean(courses.error)} onRetry={reload} />}
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 6 }}>
           <Panel testId="dashboard-workload-panel" eyebrow="ภาระงาน" title="ภาระงานผู้ประเมิน" caption="แยก task ที่ยังไม่เริ่มและกำลังดำเนินการ">
-            {(workload.data?.total ?? 0) > 0 ? <EvaluatorWorkloadChart data={evaluatorWorkload} max={workload.data?.max ?? 0} footer={<ServerPagination state={workloadPage} data={workload.data} unit="คน" />} /> : <EmptyChart text="ผู้ประเมินส่งงานครบแล้ว" />}
+            {(workload.data?.total ?? 0) > 0 ? <EvaluatorWorkloadChart data={evaluatorWorkload} max={workload.data?.max ?? 0} footer={<ServerPagination state={workloadPage} data={workload.data} unit="คน" />} /> : <EmptyChart text="ผู้ประเมินส่งงานครบแล้ว" failed={Boolean(workload.error)} onRetry={reload} />}
           </Panel>
         </Grid>
       </Grid>
-
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <CheckCircleRoundedIcon sx={{ fontSize: 16, color: 'text.disabled' }} />
-        <Typography variant="caption" color="text.secondary">
-          คำนวณจากงานมอบหมาย → งานประเมินของผู้ประเมิน → คำตอบที่ส่งแล้ว ตามสิทธิ์ที่คุณเห็นได้
-        </Typography>
-      </Stack>
     </Stack>
   );
 }

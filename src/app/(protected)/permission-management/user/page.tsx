@@ -1,10 +1,9 @@
 "use client";
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  Alert,
-  Avatar,
   Box,
   Card,
   IconButton,
@@ -61,16 +60,8 @@ import { softCard } from "@/theme/surfaces";
 import { errorMessage } from "@/utils/errorMessage";
 import ImportReviewDialog from "@/components/common/ImportReviewDialog";
 import { activeColor } from "@/config";
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import UserAvatar from '@/components/common/UserAvatar';
 
 function isLocked(user: SystemUserDto): boolean {
   if (!user.locked_until) return false;
@@ -578,7 +569,7 @@ export default function UserPage() {
       if (!confirmed) return;
       setBusy(user.id, true);
       try {
-        await userService.remove(user.id);
+        await pageLoading.run(() => userService.remove(user.id), PAGE_LOADING.remove);
         loadUsers();
         await alert.success("ลบแล้ว", `ลบผู้ใช้งาน “${user.name}” เรียบร้อย`);
       } catch (error) {
@@ -595,7 +586,7 @@ export default function UserPage() {
       const code = active ? "ACTIVE" : "INACTIVE";
       setBusy(user.id, true);
       try {
-        replaceUser(await userService.update(user.id, { status_code: code }));
+        replaceUser(await pageLoading.run(() => userService.update(user.id, { status_code: code }), PAGE_LOADING.status));
       } catch (error) {
         await alert.error("เปลี่ยนสถานะไม่สำเร็จ", errorMessage(error));
       } finally {
@@ -644,8 +635,8 @@ export default function UserPage() {
       setBusy(user.id, true);
       try {
         const result = locked
-          ? await userService.unlock(user.id)
-          : await userService.lock(user.id, suspendUntil?.toISOString());
+          ? await pageLoading.run(() => userService.unlock(user.id), PAGE_LOADING.status)
+          : await pageLoading.run(() => userService.lock(user.id, suspendUntil?.toISOString()), PAGE_LOADING.status);
         setUsers((current) =>
           current.map((item) =>
             item.id === user.id
@@ -680,7 +671,7 @@ export default function UserPage() {
       if (!confirmed) return;
       setBusy(user.id, true);
       try {
-        const result = await userService.resetPassword(user.id);
+        const result = await pageLoading.run(() => userService.resetPassword(user.id), PAGE_LOADING.save);
         setUsers((current) =>
           current.map((item) =>
             item.id === user.id
@@ -822,6 +813,7 @@ export default function UserPage() {
       );
       const results: ImportResultRow[] = [];
       const failures: string[] = [];
+      const stopImportLoading = pageLoading.start(PAGE_LOADING.import);
       try {
         for (const candidate of importReviewRowsRef.current) {
           if (!canSelectUserImport(candidate)) {
@@ -871,6 +863,7 @@ export default function UserPage() {
             });
           }
         }
+        stopImportLoading();
         loadUsers();
         const importedCount = results.filter(
           (row) => row.status === "สำเร็จ",
@@ -900,6 +893,7 @@ export default function UserPage() {
         }
         importReviewRowsRef.current = [];
       } finally {
+        stopImportLoading();
         setImporting(false);
       }
     },
@@ -931,7 +925,6 @@ export default function UserPage() {
         minWidth: 250,
         renderCell: (params: GridRenderCellParams<SystemUserDto>) => {
           const avatarColor = userTypeColor(params.row.user_type.code);
-          const hasProfile = Boolean(params.row.profile_url);
           return (
             <Stack
               direction="row"
@@ -943,34 +936,7 @@ export default function UserPage() {
                 overflow: "hidden",
               }}
             >
-              <Avatar
-                src={params.row.profile_url ?? undefined}
-                alt={params.row.name}
-                sx={{
-                  width: 40,
-                  height: 40,
-                  flexShrink: 0,
-                  fontSize: 13,
-                  fontWeight: 700,
-                  letterSpacing: 0.4,
-                  ...(hasProfile
-                    ? {
-                        bgcolor: "action.hover",
-                        border: "2px solid",
-                        borderColor: "background.paper",
-                        boxShadow: (theme) =>
-                          `0 0 0 1px ${alpha(theme.palette.divider, 0.8)}`,
-                      }
-                    : {
-                        color: avatarColor,
-                        background: alpha(avatarColor, 0.12),
-                        border: `1px solid ${alpha(avatarColor, 0.24)}`,
-                        boxShadow: `0 3px 10px ${alpha(avatarColor, 0.14)}`,
-                      }),
-                }}
-              >
-                {initials(params.row.name)}
-              </Avatar>
+              <UserAvatar name={params.row.name} src={params.row.profile_url} color={avatarColor} />
               <Box
                 sx={{
                   display: "flex",
@@ -1181,7 +1147,7 @@ export default function UserPage() {
                     data-testid="users-row-delete-button"
                     onClick={() => void removeUser(params.row)}
                     sx={{
-                      color: "text.secondary",
+                      color: "error.main",
                       "&:hover": {
                         color: "error.main",
                         bgcolor: alpha(ACCENT.red, 0.08),
@@ -1200,7 +1166,7 @@ export default function UserPage() {
     return base;
   }, [busyIds, canManage, pagination.page, pagination.pageSize, removeUser, resetPassword, router, toggleLock, toggleStatus]);
 
-  if (loading && !loadedOnce) return <PageSkeleton variant="list" />;
+  if (loading && !loadedOnce) return <PageSkeleton filter={{ fields: 2 }} variant="list" />;
 
   return (
     <>
@@ -1227,7 +1193,7 @@ export default function UserPage() {
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 แถว {row.rowNumber} {row.email || "ไม่มีอีเมล"} กลุ่มสิทธิ์:{" "}
-                {row.groups || "—"}
+                {row.groups || "-"}
               </Typography>
               {!canSelectUserImport(row) && (
                 <Typography
@@ -1291,7 +1257,7 @@ export default function UserPage() {
                   ดาวน์โหลดเทมเพลต
                 </Button>
                 <Button
-                  variant="soft"
+                  variant="outlined"
                   color="#ffffff"
                   startIcon={UploadFileOutlinedIcon}
                   loading={importing}
@@ -1315,30 +1281,10 @@ export default function UserPage() {
         />
 
         {loadError && (
-          <Alert
-            severity="error"
-            action={
-              <Button
-                variant="ghost"
-                size="sm"
-                data-testid="users-retry-button"
-                onClick={() => void loadUsers()}
-              >
-                ลองใหม่
-              </Button>
-            }
-          >
-            {loadError}
-          </Alert>
+          <ToastMessage message={loadError} testId="users-error" onRetry={() => void loadUsers()} />
         )}
 
         <FilterBar
-          align="right"
-          leading={
-            <Typography variant="subtitle2">
-              รายการผู้ใช้งาน {totalCount} รายการ
-            </Typography>
-          }
           filters={[
             {
               key: "userType",
@@ -1397,11 +1343,12 @@ export default function UserPage() {
             ...softCard(theme),
             minWidth: 0,
             overflow: "hidden",
-            p: { xs: 1, sm: 1.5 },
+            p: { xs: 2, sm: 3 },
           })}
         >
           <Box sx={{ width: "100%", minWidth: 0 }}>
             <DataTable<SystemUserDto>
+              loadError={loadError} onRetry={() => void loadUsers()}
               rows={users}
               columns={columns}
               loading={loading}
@@ -1418,6 +1365,7 @@ export default function UserPage() {
               getRowId={(row) => row.id}
               rowHeight={76}
               noRowsLabel="ไม่พบผู้ใช้งาน"
+              noRowsActions={canManage ? <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} data-testid="users-empty-add-button" onClick={() => router.push("/permission-management/user/add")}>เพิ่มผู้ใช้งาน</Button> : undefined}
               testId="users-table"
               sx={{ minHeight: 440 }}
             />

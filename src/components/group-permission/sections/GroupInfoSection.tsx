@@ -14,7 +14,6 @@ import {
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import BadgeIcon from '@mui/icons-material/Badge';
 import SectionAccordion from '../SectionAccordion';
-import { softCard } from '@/theme/surfaces';
 import type { GroupFormValues } from '../groupPermissionForm';
 
 /** Label sits above the input; the required `*` is painted red. */
@@ -41,8 +40,8 @@ export default function GroupInfoSection({
   onToggle: () => void;
 }) {
   return (
-    <SectionAccordion icon={BadgeIcon} title="ข้อมูลกลุ่ม" expanded={open} onToggle={onToggle} testId="group-form-info-section">
-      <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
+    <SectionAccordion icon={BadgeIcon} title="ข้อมูลกลุ่ม" hint="ชื่อและคำอธิบายของกลุ่มสิทธิ์ เพื่อให้รู้ว่ากลุ่มนี้ใช้กับใคร" expanded={open} onToggle={onToggle} testId="group-form-info-section">
+      <Box>
       <Stack spacing={1.5}>
         <FormControl fullWidth required error={Boolean(errors.name)}>
           <FormLabel sx={labelSx}>ชื่อกลุ่มสิทธิ์</FormLabel>

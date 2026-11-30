@@ -1,15 +1,16 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
+import { Card, CardContent, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineRounded';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
@@ -39,10 +40,15 @@ import {
   fetchGroupPermission,
   selectCurrentGroupPermission,
   selectCurrentGroupPermissionStatus,
+  selectGroupPermissionError,
   selectGroupPermissionSaving,
   updateGroupPermission,
 } from '@/redux/slices/groupPermissionSlice';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import FormActionBar from '@/components/common/FormActionBar';
 
 
 export default function EditGroupPermissionPage() {
@@ -52,6 +58,7 @@ export default function EditGroupPermissionPage() {
   const group = useAppSelector(selectCurrentGroupPermission);
   useBreadcrumbLabel(params.id, group?.id === params.id ? group.name : undefined);
   const groupStatus = useAppSelector(selectCurrentGroupPermissionStatus);
+  const groupError = useAppSelector(selectGroupPermissionError);
   const saving = useAppSelector(selectGroupPermissionSaving);
   const lookups = useGroupPermissionLookups();
 
@@ -101,7 +108,7 @@ export default function EditGroupPermissionPage() {
    */
   const save = async (values: GroupFormValues, statusCode: string) => {
     try {
-      await dispatch(
+      await pageLoading.run(() => dispatch(
         updateGroupPermission({
           id: params.id,
           input: toGroupPermissionInput(values, {
@@ -110,7 +117,7 @@ export default function EditGroupPermissionPage() {
             statusCode,
           }),
         }),
-      ).unwrap();
+      ).unwrap(), PAGE_LOADING.save);
       await alert.success(
         'บันทึกการแก้ไขแล้ว',
         statusCode === ACTIVE_STATUS_CODE
@@ -157,20 +164,22 @@ export default function EditGroupPermissionPage() {
   if (!group) {
     return (
       <Stack spacing={3}>
-        <PageHeader testId="group-permission-form-header" title="แก้ไขกลุ่มสิทธิ์" />
-        <Card sx={softCard}>
-          <CardContent sx={{ textAlign: 'center', py: 6 }}>
-            <InfoOutlinedIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-            <Typography color="text.secondary" data-testid="group-edit-not-found-message" sx={{ mt: 1 }}>
-              ไม่พบกลุ่มสิทธิ์ที่ต้องการแก้ไข
-            </Typography>
-            <Box sx={{ mt: 2 }}>
-              <Button variant="soft" startIcon={ArrowBackIcon} data-testid="group-edit-not-found-back-button" onClick={back}>
-                กลับหน้ารายการกลุ่มสิทธิ์
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
+        <PageHeader testId="group-permission-form-header" eyebrow="สิทธิ์กลุ่มผู้ใช้" icon={AdminPanelSettingsOutlinedIcon} title="แก้ไขกลุ่มสิทธิ์" description="ไม่พบข้อมูลกลุ่มสิทธิ์รายการนี้" />
+        {groupStatus === 'failed' ? (
+          <LoadErrorState panel message={groupError ?? undefined} title="โหลดกลุ่มสิทธิ์ไม่สำเร็จ" onRetry={() => void dispatch(fetchGroupPermission(params.id))} testId="group-edit-load-error" />
+        ) : (
+        <EmptyState
+            panel
+            icon={SearchOffRoundedIcon}
+            title={<span data-testid="group-edit-not-found-message">ไม่พบกลุ่มสิทธิ์ที่ต้องการแก้ไข</span>}
+            description="อาจถูกลบไปแล้ว หรือคุณไม่มีสิทธิ์เข้าถึง"
+            actions={
+            <Button variant="soft" startIcon={ArrowBackIcon} data-testid="group-edit-not-found-back-button" onClick={back}>
+              กลับหน้ารายการกลุ่มสิทธิ์
+            </Button>
+            }
+          />
+        )}
       </Stack>
     );
   }
@@ -179,6 +188,8 @@ export default function EditGroupPermissionPage() {
     <Stack spacing={3}>
       <PageHeader
         testId="group-permission-form-header"
+        eyebrow="สิทธิ์กลุ่มผู้ใช้"
+        icon={AdminPanelSettingsOutlinedIcon}
         title="แก้ไขกลุ่มสิทธิ์"
         description={group.name}
         actions={
@@ -238,7 +249,7 @@ export default function EditGroupPermissionPage() {
             onToggle={() => toggle('scope')}
           />
 
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+          <FormActionBar message="“บันทึกฉบับร่าง” เก็บไว้ก่อนโดยยังไม่มีผลกับสมาชิก ส่วน “บันทึกและใช้งาน” มีผลทันที">
             <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} data-testid="group-edit-cancel-button" onClick={leave} disabled={saving}>
               ยกเลิก
             </Button>
@@ -248,7 +259,7 @@ export default function EditGroupPermissionPage() {
             <Button variant="solid" color={ACCENT.green} startIcon={CheckCircleOutlineIcon} data-testid="group-edit-save-button" onClick={submit(handleSubmit)} disabled={saving || group.can_manage === false || !canManage}>
               บันทึกและใช้งาน
             </Button>
-          </Stack>
+          </FormActionBar>
         </Stack>
       )}
     </Stack>

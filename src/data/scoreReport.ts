@@ -84,10 +84,10 @@ export function evaluatorName(assignment: EvaluationAssignmentReport, match: Ass
   return assignment.is_anonymous || !match.evaluator.user.name ? `ผู้ประเมินคนที่ ${index + 1}` : match.evaluator.user.name;
 }
 
-/** "ปีการศึกษา / ภาค" label — "(โดยประมาณ)" when the nearest semester was used; "—" with no semesters. */
+/** "ปีการศึกษา / ภาค" label — "(โดยประมาณ)" when the nearest semester was used; "-" with no semesters. */
 export function termLabel(assignment: EvaluationAssignmentReport): string {
   const term = assignment.term;
-  if (!term) return '—';
+  if (!term) return '-';
   return `${term.academic_year} / ${term.semester}${term.is_estimated ? ' (โดยประมาณ)' : ''}`;
 }
 

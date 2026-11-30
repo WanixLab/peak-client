@@ -22,7 +22,12 @@ import { useFormTestId } from "./formKit";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
 import { userTypeColor } from "@/theme/userTypeColors";
-import { groupRolesConfig } from "@/config";
+import { groupRoleIcon, groupRolesConfig } from "@/config";
+import type { SvgIconComponent } from "@mui/icons-material";
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import UserAvatar from '@/components/common/UserAvatar';
 
 export type GroupMemberRole = "ADVISOR" | "LEADER" | "MEMBER";
 export interface StudentGroupMembership {
@@ -48,20 +53,14 @@ export interface MemberCandidate {
   typeLabel?: string;
   /** user_types.code — ใช้เลือกสีประจำประเภท */
   typeCode?: string;
+  /** user_types.kind — ตัวกรองแสดงเฉพาะ USER (ประเภทผู้ใช้หลัก) */
+  typeKind?: string;
 }
 
 const ALL = "__all__";
 const SELECTED = "__selected__";
 const OTHER_TYPE = "ไม่ระบุประเภท";
 
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
 const typeKey = (person: MemberCandidate) => person.typeLabel ?? OTHER_TYPE;
 const colorOf = (person?: MemberCandidate) =>
@@ -72,6 +71,7 @@ function FilterPill({
   label,
   count,
   color,
+  icon: Icon,
   active,
   onClick,
   testId,
@@ -79,6 +79,7 @@ function FilterPill({
   label: string;
   count: number;
   color: string;
+  icon?: SvgIconComponent;
   active: boolean;
   onClick: () => void;
   testId?: string;
@@ -103,6 +104,7 @@ function FilterPill({
         "&:hover": { bgcolor: active ? color : alpha(color, 0.14) },
       }}
     >
+      {Icon && <Icon sx={{ fontSize: 16 }} />}
       {label}
       <Box
         component="span"
@@ -142,6 +144,8 @@ export default function StudentMembersPicker({
   const types = React.useMemo(() => {
     const map = new Map<string, { label: string; count: number; color: string }>();
     for (const person of students) {
+      // แสดงเฉพาะประเภทผู้ใช้หลัก (user_types.kind = USER)
+      if (person.typeKind !== "USER") continue;
       const key = typeKey(person);
       const entry = map.get(key) ?? { label: key, count: 0, color: colorOf(person) };
       entry.count += 1;
@@ -246,6 +250,7 @@ export default function StudentMembersPicker({
             const person = byId.get(member.userId);
             const color = colorOf(person);
             const role = STUDENT_GROUP_ROLES[member.roleId];
+            const RoleIcon = groupRoleIcon(member.roleId);
             return (
               <Box
                 key={member.userId}
@@ -263,13 +268,12 @@ export default function StudentMembersPicker({
                   borderColor: alpha(color, 0.4),
                 }}
               >
-                <Avatar sx={{ width: 22, height: 22, fontSize: 10, bgcolor: alpha(color, 0.16), color }}>
-                  {initials(person?.name ?? "?")}
-                </Avatar>
+                <UserAvatar plain name={person?.name} color={color} size={22} />
                 <Typography variant="caption" sx={{ fontWeight: 600 }}>
                   {person?.name ?? member.userId}
                 </Typography>
-                <Box component="span" sx={{ fontSize: 11, fontWeight: 600, color: role.color }}>
+                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.25, fontSize: 11, fontWeight: 600, color: role.color }}>
+                  <RoleIcon sx={{ fontSize: 13 }} />
                  {role.label}
                 </Box>
                 <Tooltip title="นำออก">
@@ -318,9 +322,11 @@ export default function StudentMembersPicker({
 
       <Stack spacing={0.75} sx={{ maxHeight: 420, overflowY: "auto", pr: 0.5 }}>
         {(students.length === 0 || rows.length === 0) && (
-          <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-            {students.length === 0 ? emptyText : "ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข"}
-          </Typography>
+          <EmptyState
+            size="sm"
+            icon={students.length === 0 ? PeopleOutlinedIcon : SearchOffRoundedIcon}
+            title={students.length === 0 ? emptyText : "ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข"}
+          />
         )}
         {rows.map((person) => {
           const member = selected.get(person.id);
@@ -354,11 +360,7 @@ export default function StudentMembersPicker({
                 slotProps={{ input: { 'data-testid': `${tid}-option-checkbox` } as React.InputHTMLAttributes<HTMLInputElement> }}
                 sx={{ p: 0.25, mt: { xs: 0.25, sm: 0 }, color, "&.Mui-checked": { color } }}
               />
-              <Avatar
-                sx={{ width: 34, height: 34, fontSize: 12, flexShrink: 0, bgcolor: alpha(color, 0.14), color }}
-              >
-                {initials(person.name)}
-              </Avatar>
+              <UserAvatar name={person.name} color={color} size={34} />
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
                   {person.name}
@@ -383,11 +385,15 @@ export default function StudentMembersPicker({
                     }
                     sx={{ minWidth: 145, fontWeight: 600, color: STUDENT_GROUP_ROLES[member.roleId].color }}
                   >
-                    {(Object.keys(STUDENT_GROUP_ROLES) as GroupMemberRole[]).map((role) => (
-                      <MenuItem key={role} value={role}>
-                        {STUDENT_GROUP_ROLES[role].label}
-                      </MenuItem>
-                    ))}
+                    {(Object.keys(STUDENT_GROUP_ROLES) as GroupMemberRole[]).map((role) => {
+                      const RoleIcon = groupRoleIcon(role);
+                      return (
+                        <MenuItem key={role} value={role} sx={{ gap: 1, color: STUDENT_GROUP_ROLES[role].color }}>
+                          <RoleIcon sx={{ fontSize: 18 }} />
+                          {STUDENT_GROUP_ROLES[role].label}
+                        </MenuItem>
+                      );
+                    })}
                   </Select>
                   <TextField
                     size="small"

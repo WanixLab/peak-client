@@ -14,6 +14,7 @@ const STATIC_ROUTE_TITLES = new Map<string, string>([
   ['/support', 'ศูนย์ช่วยเหลือ'],
   ['/system-updates', 'อัปเดตระบบ'],
   ['/notifications', 'การแจ้งเตือน'],
+  ['/profile/notifications', 'ตั้งค่าการแจ้งเตือน'],
 ]);
 
 /**

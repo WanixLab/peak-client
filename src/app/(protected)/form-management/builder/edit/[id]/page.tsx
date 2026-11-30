@@ -3,13 +3,15 @@
 import * as React from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Alert, Stack } from "@mui/material";
-import ArrowBackIcon from "@mui/icons-material/ArrowBackRounded";
+import CloseIcon from "@mui/icons-material/CloseRounded";
 import DynamicFormOutlinedIcon from "@mui/icons-material/DynamicFormOutlined";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { alert } from "@/components/alert/AlertProvider";
 import Button from "@/components/common/Button";
 import PageHeader from "@/components/common/PageHeader";
+import { HeaderActionGroup, HeaderBackAction } from "@/components/common/PageHeaderActions";
+import FormActionBar from "@/components/common/FormActionBar";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
 import PageSkeleton from "@/components/common/PageSkeleton";
 import { usePagePermission } from "@/components/layout/PagePermission";
@@ -42,6 +44,7 @@ import {
 import { getForm, getFormVersion } from "@/services/formManagementService";
 import { ACCENT } from "@/theme/accents";
 import { useBreadcrumbLabel } from "@/components/layout/breadcrumbLabels";
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 /**
  * Edit the schema of an existing form's **unpublished** draft version.
@@ -194,7 +197,7 @@ export default function EditFormBuilderPage() {
 
   if (!canManage || isViewOnly) {
     return (
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         <PageHeader
           testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
@@ -229,7 +232,7 @@ export default function EditFormBuilderPage() {
 
   if (lookupsStatus === "failed" || editLoadError) {
     return (
-      <Stack spacing={2}>
+      <Stack spacing={3}>
         <PageHeader
           testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
@@ -237,32 +240,11 @@ export default function EditFormBuilderPage() {
           description="ออกแบบโครงสร้างคำถามและบันทึกเป็นฉบับร่าง"
           icon={DynamicFormOutlinedIcon}
         />
-        <Alert
-          severity="error"
-          action={
-            editLoadError ? (
-              <Button
-                variant="ghost"
-                color={ACCENT.red}
-                data-testid="builder-edit-error-back-button"
-                onClick={() => router.replace(backHref)}
-              >
-                กลับหน้ารายละเอียด
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                color={ACCENT.red}
-                data-testid="builder-edit-retry-button"
-                onClick={() => dispatch(fetchFormBuilderLookups())}
-              >
-                ลองใหม่
-              </Button>
-            )
-          }
-        >
-          {editLoadError ?? loadError ?? "โหลดข้อมูลสำหรับแก้ไขฟอร์มไม่สำเร็จ"}
-        </Alert>
+        <LoadErrorState
+          message={editLoadError ?? loadError ?? "โหลดข้อมูลสำหรับแก้ไขฟอร์มไม่สำเร็จ"}
+          onRetry={editLoadError ? undefined : () => dispatch(fetchFormBuilderLookups())}
+          actions={editLoadError ? <Button variant="soft" data-testid="builder-edit-error-back-button" onClick={() => router.replace(backHref)}>กลับหน้ารายละเอียด</Button> : undefined}
+        />
       </Stack>
     );
   }
@@ -277,7 +259,7 @@ export default function EditFormBuilderPage() {
         title="กำลังบันทึกการแก้ไข"
         description="ระบบกำลังบันทึกส่วน คำถาม ตัวเลือก และการตั้งค่าคะแนน กรุณารอสักครู่"
       />
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         <PageHeader
           testId="builder-header"
           eyebrow="สร้างแบบฟอร์ม"
@@ -289,38 +271,9 @@ export default function EditFormBuilderPage() {
           }
           icon={DynamicFormOutlinedIcon}
           actions={
-            <>
-              <Button
-                variant="soft"
-                color="#ffffff"
-                startIcon={ArrowBackIcon}
-                data-testid="builder-edit-back-button"
-                onClick={() => void navigateAway(backHref)}
-                disabled={saving}
-              >
-                กลับหน้ารายการ
-              </Button>
-              <Button
-                variant="outlined"
-                color="#ffffff"
-                startIcon={VisibilityOutlinedIcon}
-                data-testid="builder-edit-preview-button"
-                onClick={openPreview}
-                disabled={!stats.fieldCount}
-              >
-                ตัวอย่างแบบฟอร์ม
-              </Button>
-              <Button
-                variant="solid"
-                color={ACCENT.green}
-                startIcon={SaveOutlinedIcon}
-                data-testid="builder-edit-save-button"
-                onClick={save}
-                loading={saving}
-              >
-                บันทึกการแก้ไข
-              </Button>
-            </>
+            <HeaderActionGroup>
+              <HeaderBackAction label="กลับหน้ารายการ" onClick={() => void navigateAway(backHref)} disabled={saving} testId="builder-edit-back-button" />
+            </HeaderActionGroup>
           }
         />
 
@@ -336,6 +289,18 @@ export default function EditFormBuilderPage() {
           fieldSequenceRef={fieldSequenceRef}
           errors={draftErrors}
         />
+
+        <FormActionBar message="บันทึกการแก้ไขโครงสร้างคำถามของฉบับร่างนี้ ตรวจสอบด้วยตัวอย่างแบบฟอร์มก่อนบันทึก">
+          <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} data-testid="builder-edit-cancel-button" onClick={() => void navigateAway(backHref)} disabled={saving}>
+            ยกเลิก
+          </Button>
+          <Button variant="solid" color={ACCENT.cyan} startIcon={VisibilityOutlinedIcon} data-testid="builder-edit-preview-button" onClick={openPreview} disabled={!stats.fieldCount}>
+            ตัวอย่างแบบฟอร์ม
+          </Button>
+          <Button variant="solid" color={ACCENT.green} startIcon={SaveOutlinedIcon} data-testid="builder-edit-save-button" onClick={save} loading={saving}>
+            บันทึกการแก้ไข
+          </Button>
+        </FormActionBar>
       </Stack>
 
       <FormPreviewDrawer

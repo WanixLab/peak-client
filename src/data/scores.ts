@@ -81,7 +81,7 @@ function termOf(iso: string): string {
   const sem =
     ALL_SEMESTERS.find((s) => t >= new Date(s.start).getTime() && t <= new Date(s.end).getTime()) ??
     ALL_SEMESTERS.find((s) => s.id === ACTIVE_SEMESTER_ID);
-  if (!sem) return '—';
+  if (!sem) return '-';
   return `${yearOfSemester(sem.id) ?? ''} / ${sem.id.split('-')[1]}`;
 }
 

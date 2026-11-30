@@ -2,22 +2,22 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Avatar, AvatarGroup, Box, Card, Stack, Tooltip, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { AvatarGroup, Box, Card, Stack, Tooltip, Typography } from '@mui/material';
 import type { GridColDef } from '@mui/x-data-grid';
 import Chip from '@/components/common/Chip';
 import DataTable, { orderColumn } from '@/components/common/DataTable';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
-import { initials } from '@/components/assignment/formKit';
 import { evaluatorName, isSubmitted } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { deadlineText, fmtScore, resultInfo, resultKey, TargetChip, type TargetResultView } from './MyResultCard';
+import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
+import UserAvatar from '@/components/common/UserAvatar';
 
 type Row = TargetResultView & { id: string; info: ReturnType<typeof resultInfo> };
 
 /** List view of the user's results — the same DataTable as the other list pages. */
-export default function MyResultTable({ views, showTarget = false }: { views: TargetResultView[]; showTarget?: boolean }) {
+export default function MyResultTable({ views, showTarget = false, loading = false, emptyDescription }: { views: TargetResultView[]; showTarget?: boolean; loading?: boolean; emptyDescription?: React.ReactNode }) {
   const router = useRouter();
   const rows = React.useMemo<Row[]>(() => views.map((view) => ({ ...view, id: resultKey(view), info: resultInfo(view) })), [views]);
 
@@ -74,13 +74,7 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
               const photo = hidden ? undefined : match.evaluator.user.profile_url || undefined;
               return (
                 <Tooltip key={match.id} title={`${hidden ? 'ไม่เปิดเผยผู้ประเมิน' : name}, ${done ? 'ส่งแล้ว' : 'ยังไม่ส่ง'}`}>
-                  <Avatar
-                    src={photo}
-                    alt={hidden ? 'ไม่เปิดเผยผู้ประเมิน' : name}
-                    sx={{ bgcolor: hidden ? alpha(ACCENT.slate, 0.14) : alpha(done ? ACCENT.violet : ACCENT.slate, 0.16), color: hidden ? ACCENT.slate : done ? ACCENT.violet : ACCENT.slate, opacity: done ? 1 : 0.55 }}
-                  >
-                    {hidden ? <VisibilityOffOutlinedIcon sx={{ fontSize: 14 }} /> : initials(name)}
-                  </Avatar>
+                  <UserAvatar plain name={hidden ? 'ไม่เปิดเผยผู้ประเมิน' : name} src={photo} color={hidden || !done ? ACCENT.slate : ACCENT.violet} size={26} sx={{ opacity: done ? 1 : 0.55 }}>{hidden ? <VisibilityOffOutlinedIcon sx={{ fontSize: 14 }} /> : undefined}</UserAvatar>
                 </Tooltip>
               );
             })}
@@ -103,7 +97,7 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
       align: 'right',
       headerAlign: 'right',
       valueGetter: (_v, row) => row.info.score ?? -1,
-      renderCell: ({ row }) => row.info.raw == null ? <Typography color="text.disabled" data-testid="my-scores-table-row-score">—</Typography> : (
+      renderCell: ({ row }) => row.info.raw == null ? <Typography color="text.disabled" data-testid="my-scores-table-row-score">-</Typography> : (
         <Box sx={{ textAlign: 'right', lineHeight: 1.2 }} data-testid="my-scores-table-row-score">
           <Typography component="span" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{fmtScore(row.info.raw.got)}</Typography>
           <Typography component="span" variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}> / {fmtScore(row.info.raw.max)}</Typography>
@@ -129,7 +123,7 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
   ], [showTarget]);
 
   return (
-    <Card sx={[softCard, { p: { xs: 1, sm: 1.5 } }]}>
+    <Card sx={[softCard, { p: { xs: 2, sm: 3 } }]}>
       <DataTable<Row>
         testId="my-scores-table"
         rows={rows}
@@ -137,6 +131,10 @@ export default function MyResultTable({ views, showTarget = false }: { views: Ta
         disableColumnMenu
         onRowClick={({ row }) => router.push(`/score/my-scores/view/${encodeURIComponent(row.id)}`)}
         noRowsLabel="ไม่พบผลประเมิน"
+        noRowsDescription={emptyDescription}
+        noRowsIcon={AssessmentOutlinedIcon}
+        noRowsTestId="my-scores-empty"
+        loading={loading}
         sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
       />
     </Card>

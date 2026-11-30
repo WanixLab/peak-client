@@ -1,8 +1,9 @@
 'use client';
 
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
@@ -24,6 +25,9 @@ import type { RefDto, StatusDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { confirmLeave } from '@/utils/confirmLeave';
 import { errorMessage } from '@/utils/errorMessage';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import FormActionBar from '@/components/common/FormActionBar';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 
 export default function AddUserPage() {
@@ -87,7 +91,7 @@ export default function AddUserPage() {
 
     setSaving(true);
     try {
-      await userService.create({
+      await pageLoading.run(() => userService.create({
         username: form.username.trim(),
         name: form.name.trim(),
         email: form.email.trim(),
@@ -96,7 +100,7 @@ export default function AddUserPage() {
         user_type_id: form.user_type_id,
         ...(form.profile_url.trim() ? { profile_url: form.profile_url.trim() } : {}),
         must_change_password: form.must_change_password,
-      });
+      }), PAGE_LOADING.create);
       await alert.success('บันทึกสำเร็จ', `เพิ่มผู้ใช้งาน “${form.name}” แล้ว`);
       back();
     } catch (error) {
@@ -116,6 +120,8 @@ export default function AddUserPage() {
     <Stack spacing={3}>
       <PageHeader
         testId="user-form-header"
+        eyebrow="จัดการผู้ใช้"
+        icon={ManageAccountsOutlinedIcon}
         title="เพิ่มผู้ใช้งาน"
         description="กำหนดข้อมูลบัญชี ประเภทผู้ใช้งาน และสถานะ"
         actions={
@@ -131,7 +137,7 @@ export default function AddUserPage() {
         }
       />
       {loadError ? (
-        <Alert severity="error">{loadError}</Alert>
+        <LoadErrorState message={loadError} />
       ) : (
         <>
           <UserForm
@@ -143,7 +149,7 @@ export default function AddUserPage() {
             onChange={setForm}
             testId="user-add-form"
           />
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+          <FormActionBar message="บัญชีใหม่จะใช้งานได้ทันทีหลังบันทึก">
             <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={saving} data-testid="user-add-cancel-button" onClick={() => void leave()}>
               ยกเลิก
             </Button>
@@ -157,7 +163,7 @@ export default function AddUserPage() {
             >
               บันทึก
             </Button>
-          </Stack>
+          </FormActionBar>
         </>
       )}
     </Stack>

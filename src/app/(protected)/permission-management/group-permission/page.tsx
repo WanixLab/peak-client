@@ -39,6 +39,7 @@ import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { useGroupPermissionLookups } from '@/hooks/useGroupPermissionLookups';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { ToastMessage } from '@/components/common/AppToast';
 import {
   deleteGroupPermission,
   fetchGroupPermissions,
@@ -50,7 +51,8 @@ import {
 } from '@/redux/slices/groupPermissionSlice';
 import type { GroupPermissionListItemDto } from '@/models';
 import * as groupPermissionService from '@/services/groupPermissionService';
-import { statusColor } from '@/config';
+import { STATUS_META, statusColor } from '@/config';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 
 const STATUS_ICONS: Record<string, SvgIconComponent> = {
@@ -71,12 +73,15 @@ export default function GroupPermissionPage() {
   const dispatch = useAppDispatch();
   const groups = useAppSelector(selectGroupPermissions);
   const status = useAppSelector(selectGroupPermissionsStatus);
+  const listError = useAppSelector((state) => state.groupPermission.error);
+  const loadError = status === 'failed' ? (listError || 'โหลดรายการกลุ่มสิทธิ์ไม่สำเร็จ') : '';
   const totalCount = useAppSelector(selectGroupPermissionsTotal);
   const saving = useAppSelector(selectGroupPermissionSaving);
   const [savingMembers, setSavingMembers] = React.useState(false);
   // The member dialog edits users inline, so it needs the user list too.
   const lookups = useGroupPermissionLookups();
   const [search, setSearch] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState('all');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [pagination, setPagination] = React.useState<GridPaginationModel>({ page: 0, pageSize: 10 });
   // เรียงที่ server ตามหัวคอลัมน์ที่กด
@@ -97,10 +102,11 @@ export default function GroupPermissionPage() {
       page: pagination.page,
       pageSize: pagination.pageSize,
       keyword: debouncedSearch,
+      statusCode: statusFilter === 'all' ? undefined : statusFilter,
       sortField: sortModel[0]?.field,
       sortDir: sortModel[0]?.sort ?? undefined,
     }));
-  }, [debouncedSearch, dispatch, pagination, sortModel]);
+  }, [debouncedSearch, dispatch, pagination, sortModel, statusFilter]);
 
   React.useEffect(() => {
     reload();
@@ -189,7 +195,7 @@ export default function GroupPermissionPage() {
     );
     if (!ok) return;
     try {
-      await dispatch(deleteGroupPermission(g.id)).unwrap();
+      await pageLoading.run(() => dispatch(deleteGroupPermission(g.id)).unwrap(), PAGE_LOADING.remove);
       reload();
       await alert.success('ลบแล้ว', `ลบกลุ่ม “${g.name}” เรียบร้อย`);
     } catch (err) {
@@ -214,7 +220,7 @@ export default function GroupPermissionPage() {
         renderCell: (params: GridRenderCellParams<GroupPermissionListItemDto>) => (
           <Stack sx={{ height: '100%', justifyContent: 'center' }}>
             <Typography variant="body2" color="text.secondary" noWrap>
-              {params.row.description || '—'}
+              {params.row.description || '-'}
             </Typography>
           </Stack>
         ),
@@ -324,7 +330,7 @@ export default function GroupPermissionPage() {
                 size="small"
                 data-testid="group-permissions-row-delete-button"
                 onClick={() => requestDelete(params.row)}
-                sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha('#ef4444', 0.08) } }}
+                sx={{ color: 'error.main', '&:hover': { color: 'error.main', bgcolor: alpha('#ef4444', 0.08) } }}
               >
                 <DeleteIcon fontSize="small" />
               </IconButton>
@@ -338,7 +344,7 @@ export default function GroupPermissionPage() {
     return base;
   }, [canManage, goEdit, pagination.page, pagination.pageSize, requestDelete]);
 
-  if (status === 'idle' || (status === 'loading' && groups.length === 0)) return <PageSkeleton variant="list" />;
+  if (status === 'idle' || (status === 'loading' && groups.length === 0)) return <PageSkeleton filter={{ fields: 1 }} variant="list" />;
 
   return (
     <>
@@ -359,16 +365,27 @@ export default function GroupPermissionPage() {
         />
 
       <FilterBar
-        align="right"
-        leading={<Typography variant="subtitle2">รายการกลุ่มสิทธิ์ {totalCount} รายการ</Typography>}
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อกลุ่มสิทธิ์…' }}
-        active={search.trim() !== ''}
-        onReset={() => setSearch('')}
+        filters={[{
+          key: 'status',
+          label: 'สถานะ',
+          value: statusFilter,
+          onChange: (value: string) => { setStatusFilter(value); setPagination((current) => ({ ...current, page: 0 })); },
+          minWidth: 160,
+          options: [
+            { value: 'all', label: 'ทุกสถานะ' },
+            ...(['ACTIVE', 'DRAFT', 'INACTIVE'] as const).map((code) => ({ value: code, label: STATUS_META.status[code].label })),
+          ],
+        }]}
+        active={search.trim() !== '' || statusFilter !== 'all'}
+        onReset={() => { setSearch(''); setStatusFilter('all'); setPagination((current) => ({ ...current, page: 0 })); }}
         testId="group-permissions"
       />
 
-      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 1, sm: 1.5 } })}>
+      <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+        {loadError && <ToastMessage message={loadError} testId="group-permission-error" onRetry={reload} />}
         <DataTable<GroupPermissionListItemDto>
+          loadError={loadError} onRetry={reload}
           rows={groups}
           columns={columns}
           getRowId={(row) => row.id}
@@ -382,6 +399,7 @@ export default function GroupPermissionPage() {
           onPaginationModelChange={setPagination}
           columnHeaderHeight={64}
           noRowsLabel="ไม่พบกลุ่มสิทธิ์"
+          noRowsActions={canManage ? <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} data-testid="group-permissions-empty-add-button" onClick={goAdd}>เพิ่มกลุ่มสิทธิ์</Button> : undefined}
           testId="group-permissions-table"
         />
       </Card>

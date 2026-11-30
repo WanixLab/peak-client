@@ -1,9 +1,10 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
+import EmptyState from '@/components/common/EmptyState';
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { Alert, Avatar, Box, Card, CircularProgress, Grid, LinearProgress, Skeleton, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Card, CircularProgress, Grid, LinearProgress, Skeleton, Stack, Typography } from '@mui/material';
 import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
@@ -18,13 +19,13 @@ import SchoolIcon from '@mui/icons-material/School';
 import { useAppSelector } from '@/redux/hooks';
 import PageHeader from '@/components/common/PageHeader';
 import KpiCard from '@/components/common/KpiCard';
-import Button from '@/components/common/Button';
 import { useMyEvaluations } from '@/components/evaluation/useMyEvaluations';
 import { EVALUATIONS_PATH, scheduleOf, statusOf, type EvaluationTask } from '@/data/myEvaluations';
 import { getReport } from '@/services/scoreReportService';
 import { list as listTerms } from '@/services/academicTermService';
 import type { AcademicTermDto, ScoreReportDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
+import { useToastOnChange } from '@/components/common/AppToast';
 import { getHomeContent, getRoleIcon, getRoleMeta } from './homeContent';
 
 const noop = () => () => {};
@@ -365,31 +366,24 @@ function ListSkeleton({ rows = 3 }: { rows?: number }) {
   );
 }
 
-function EmptyState({ icon: Icon, text, testId }: { icon: SvgIconComponent; text: string; testId: string }) {
-  return (
-    <Stack spacing={1} sx={{ alignItems: 'center', py: 3, color: 'text.secondary' }} data-testid={testId}>
-      <Icon sx={{ fontSize: 36, opacity: 0.5 }} />
-      <Typography variant="body2">{text}</Typography>
-    </Stack>
-  );
-}
 
 const scoreColor = (percent: number) => (percent >= 80 ? ACCENT.green : percent >= 60 ? ACCENT.blue : percent >= 50 ? ACCENT.amber : ACCENT.red);
 
 export default function HomePage() {
   const user = useAppSelector((state) => state.auth.user);
-  const router = useRouter();
   const greeting = useGreeting();
   const role = usePrimaryRole();
   const content = getHomeContent(role);
   const roleMeta = getRoleMeta(role);
 
-  const { tasks, ready, now, error } = useMyEvaluations();
+  const { tasks, ready, now, error, reload } = useMyEvaluations();
   const extras = useHomeExtras();
   const summary = React.useMemo(() => summarize(tasks, now), [tasks, now]);
   const semester = React.useMemo(() => currentSemester(extras.terms, now), [extras.terms, now]);
   const results = React.useMemo(() => latestResults(extras.report), [extras.report]);
   const average = results.length ? Math.round(results.reduce((sum, r) => sum + r.percent, 0) / results.length) : null;
+
+  useToastOnChange(error, { severity: 'error', title: 'โหลดข้อมูลหน้าหลักไม่สำเร็จ', position: 'top-center', id: 'home-error', testId: 'home-error-alert' });
 
   const kpis = [
     { id: 'todo', label: 'งานที่ต้องประเมิน', value: summary.todo.length, caption: 'เปิดรับอยู่และยังไม่ส่ง', icon: PendingActionsIcon, color: ACCENT.amber },
@@ -406,14 +400,7 @@ export default function HomePage() {
         description={content.tagline}
         eyebrow={roleMeta.label}
         icon={getRoleIcon(role)}
-        actions={
-          <Button color="#ffffff" data-testid="home-cta-button" onClick={() => router.push(content.cta.href)} endIcon={ArrowForwardIcon}>
-            {content.cta.label}
-          </Button>
-        }
       />
-
-      {error && <Alert severity="error" data-testid="home-error-alert">{error}</Alert>}
 
       {/* แถว KPI — คำนวณจากงานประเมินจริงของผู้ใช้ */}
       <Grid container spacing={2}>
@@ -465,7 +452,7 @@ export default function HomePage() {
                 );
               })
             ) : (
-              <EmptyState icon={EventAvailableIcon} text="ไม่มีงานค้าง เยี่ยมมาก!" testId="home-todo-empty" />
+              error ? <LoadErrorState size="sm" onRetry={reload} testId="home-todo-load-error" /> : <EmptyState size="sm" icon={EventAvailableIcon} color={ACCENT.green} title="ไม่มีงานค้าง เยี่ยมมาก!" testId="home-todo-empty" />
             )}
           </SoftCard>
         </Grid>
@@ -473,9 +460,13 @@ export default function HomePage() {
         {/* ขวา: ความคืบหน้า + ภาคเรียนปัจจุบัน */}
         <Grid size={{ xs: 12, md: 4 }}>
           <Stack spacing={2} sx={{ height: '100%' }}>
-            <SoftCard sx={{ p: 2.5, flexGrow: 1 }}>
+            <SoftCard sx={{ p: 2.5, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
               <CardTitle icon={InsightsIcon} color={ACCENT.green} title="ความคืบหน้าของฉัน" testId="home-progress" />
-              {ready ? (
+              {ready && error && summary.submitted.length + summary.todo.length === 0 ? (
+                <LoadErrorState fill size="sm" onRetry={reload} testId="home-progress-load-error" />
+              ) : ready && summary.submitted.length + summary.todo.length === 0 ? (
+                <EmptyState card fill size="sm" icon={InsightsIcon} color={ACCENT.green} title="ยังไม่มีงานที่เปิดรับ" testId="home-progress-empty" />
+              ) : ready ? (
                 <Stack spacing={2} sx={{ alignItems: 'center' }}>
                   <Ring value={summary.percent} color={ACCENT.green} />
                   <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }} data-testid="home-progress-caption">
@@ -578,7 +569,7 @@ export default function HomePage() {
                 />
               ))
             ) : (
-              <EmptyState icon={TaskAltIcon} text="ยังไม่มีการส่งการประเมิน" testId="home-submitted-empty" />
+              error ? <LoadErrorState size="sm" onRetry={reload} testId="home-submitted-load-error" /> : <EmptyState size="sm" icon={TaskAltIcon} title="ยังไม่มีการส่งการประเมิน" testId="home-submitted-empty" />
             )}
           </SoftCard>
         </Grid>

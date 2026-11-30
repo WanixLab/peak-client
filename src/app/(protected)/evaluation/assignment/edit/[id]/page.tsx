@@ -1,9 +1,10 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
+import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
 import { useParams, useRouter } from 'next/navigation';
-import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
+import { Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
@@ -11,12 +12,13 @@ import AssignmentEditorPage, { assignmentToDraft } from '@/components/assignment
 import { useAssignment } from '@/components/assignment/useAssignment';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 import { ACCENT } from '@/theme/accents';
-import { softCard } from '@/theme/surfaces';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
 export default function EditAssignmentPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { assignment, loading } = useAssignment(params.id);
+  const { assignment, loading, error, reload } = useAssignment(params.id);
   useBreadcrumbLabel(params.id, assignment?.title);
 
   if (loading && !assignment) return <PageSkeleton variant="form" />;
@@ -24,20 +26,22 @@ export default function EditAssignmentPage() {
   if (!assignment) {
     return (
       <Stack spacing={3}>
-        <PageHeader title="แก้ไขการมอบหมายงานประเมิน" />
-        <Card sx={softCard}>
-          <CardContent sx={{ textAlign: 'center', py: 6 }}>
-            <InfoOutlinedIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-            <Typography color="text.secondary" sx={{ mt: 1 }} data-testid="assignment-form-not-found-message">
-              ไม่พบการมอบหมายที่ต้องการแก้ไข
-            </Typography>
-            <Box sx={{ mt: 2 }}>
-              <Button variant="soft" color={ACCENT.violet} startIcon={ArrowBackIcon} data-testid="assignment-form-back-button" onClick={() => router.push('/evaluation/assignment')}>
-                กลับไปหน้ารายการ
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
+        <PageHeader eyebrow="การประเมิน" icon={AssignmentIndOutlinedIcon} title="แก้ไขการมอบหมายงานประเมิน" description="ไม่พบข้อมูลการมอบหมายรายการนี้" />
+        {error ? (
+          <LoadErrorState panel message={error} title="โหลดการมอบหมายไม่สำเร็จ" onRetry={reload} testId="assignment-form-load-error" />
+        ) : (
+        <EmptyState
+            panel
+            icon={SearchOffRoundedIcon}
+            title={<span data-testid="assignment-form-not-found-message">ไม่พบการมอบหมายที่ต้องการแก้ไข</span>}
+            description="อาจถูกลบไปแล้ว หรือคุณไม่มีสิทธิ์เข้าถึง"
+            actions={
+            <Button variant="soft" color={ACCENT.violet} startIcon={ArrowBackIcon} data-testid="assignment-form-back-button" onClick={() => router.push('/evaluation/assignment')}>
+              กลับไปหน้ารายการ
+            </Button>
+            }
+          />
+        )}
       </Stack>
     );
   }

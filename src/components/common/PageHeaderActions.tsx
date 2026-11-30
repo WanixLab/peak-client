@@ -103,6 +103,8 @@ export type HeaderActionIntent =
   | 'preview'
   | 'copy'
   | 'archive'
+  | 'close'
+  | 'unpublish'
   | 'back'
   | 'neutral';
 
@@ -114,6 +116,8 @@ const INTENT_COLOR: Record<HeaderActionIntent, string> = {
   preview: ACCENT.cyan,
   copy: ACCENT.indigo,
   archive: ACCENT.red,
+  close: ACCENT.amber,
+  unpublish: ACCENT.red,
   back: '#ffffff',
   neutral: '#4C1D95',
 };
@@ -240,7 +244,8 @@ export function HeaderBackAction({
 }) {
   return (
     <>
-      <Box sx={{ display: { xs: 'none', sm: 'block' }, width: '1px', height: 24, mx: 0.25, bgcolor: alpha('#fff', 0.25) }} />
+      {/* เส้นคั่นแสดงเฉพาะเมื่อมีปุ่มอื่นอยู่ก่อนหน้า */}
+      <Box sx={{ display: { xs: 'none', sm: 'block' }, '&:first-child': { display: 'none' }, width: '1px', height: 24, mx: 0.25, bgcolor: alpha('#fff', 0.25) }} />
       {label ? (
         <HeaderAction intent="back" icon={ArrowBackRoundedIcon} href={href} onClick={onClick} disabled={disabled} title={title} testId={testId}>
           {label}

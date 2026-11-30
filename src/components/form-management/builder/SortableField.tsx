@@ -13,9 +13,12 @@ import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
-import { Box, Card, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography } from "@mui/material";
+import { Box, Card, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography, Collapse } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { FIELD_COLORS, FIELD_ICONS, fieldDndId } from "./builderFieldMeta";
+import SectionHeader from "@/components/common/SectionHeader";
+import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
+import { alert } from "@/components/alert/AlertProvider";
 
 /**
  * One question card inside a section — drag handle, type switch, label and
@@ -88,7 +91,7 @@ export default function SortableField({
       <Stack
         direction="row"
         spacing={1}
-        sx={{ alignItems: "center", pl: 1, pr: 1, pt: 1, pb: 0.5 }}
+        sx={{ alignItems: "center", pl: 1, pr: 1, pt: 1, pb: selected ? 0.5 : 1, cursor: selected ? "default" : "pointer" }}
       >
         <Box
           {...attributes}
@@ -105,6 +108,12 @@ export default function SortableField({
           {FIELD_TYPE_META[field.field_type].label}
         </Typography>
         <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 0, alignItems: "center", flexWrap: "wrap", pl: 1 }}>
+          {/* ปิดอยู่: แสดงข้อความคำถามให้รู้ว่าเป็นข้อไหน */}
+          {!selected && (
+            <Typography variant="body2" noWrap sx={{ fontWeight: 600, minWidth: 0, maxWidth: "100%", color: field.label ? "text.primary" : "text.disabled" }} data-testid="builder-field-summary">
+              {field.label || "ยังไม่ได้ตั้งคำถาม"}
+            </Typography>
+          )}
           {field.is_required && (
             <Typography variant="caption" sx={{ color: "error.main" }}>จำเป็น</Typography>
           )}
@@ -117,14 +126,18 @@ export default function SortableField({
             <Typography variant="caption" sx={{ color: "info.main" }}>{field.conditions.length} เงื่อนไข</Typography>
           )}
         </Stack>
+        <ExpandMoreRoundedIcon fontSize="small" sx={{ color: "text.secondary", transition: "transform .2s", transform: selected ? "rotate(180deg)" : "none" }} />
         <Tooltip title="ทำสำเนา">
           <IconButton
             size="small"
             onClick={(event) => {
               event.stopPropagation();
-              onDuplicate();
+              void (async () => {
+                if (await alert.confirm("ทำสำเนาคำถาม?", `สร้างสำเนาของ ${`“${field.label || "คำถามนี้"}”`} ไว้ถัดจากข้อนี้`, { icon: "info", confirmText: "ทำสำเนา", cancelText: "ยกเลิก" })) onDuplicate();
+              })();
             }}
             data-testid="builder-field-duplicate-button"
+            sx={{ "&:hover": { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.1) } }}
           >
             <ContentCopyOutlinedIcon fontSize="small" />
           </IconButton>
@@ -134,17 +147,22 @@ export default function SortableField({
             size="small"
             onClick={(event) => {
               event.stopPropagation();
-              onDelete();
+              void (async () => {
+                if (await alert.confirm("ลบคำถาม?", `ลบ ${`“${field.label || "คำถามนี้"}”`} ออกจากแบบฟอร์ม`, { icon: "warning", danger: true, confirmText: "ลบ", cancelText: "ยกเลิก" })) onDelete();
+              })();
             }}
             data-testid="builder-field-delete-button"
-            sx={{ "&:hover": { color: "error.main" } }}
+            sx={{ color: "error.main", "&:hover": { color: "error.main", bgcolor: (theme) => alpha(theme.palette.error.main, 0.1) } }}
           >
             <DeleteOutlineIcon fontSize="small" />
           </IconButton>
         </Tooltip>
       </Stack>
 
+      {/* accordion: เปิดเฉพาะคำถามที่กำลังจัดการ (เลือกอยู่) ที่เหลือพับไว้ */}
+      <Collapse in={selected} unmountOnExit>
       <Stack spacing={2} sx={{ px: 2, pt: 1, pb: 1.5 }}>
+          <SectionHeader level={2} title="รายละเอียดคำถาม" />
           <Box
             sx={{
               display: "grid",
@@ -178,7 +196,6 @@ export default function SortableField({
               ))}
             </TextField>
           </Box>
-          <ConditionEditor field={field} fields={fields} onChange={(conditions) => onUpdate({ conditions })} />
           <TextField
             label="คำอธิบายเพิ่มเติม"
             value={field.description}
@@ -319,9 +336,7 @@ export default function SortableField({
 
           {isOptionField(field.field_type) && (
             <Stack spacing={1}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                ตัวเลือกคำตอบ
-              </Typography>
+              <SectionHeader level={2} title="ตัวเลือกคำตอบ" meta={field.options.length} />
               <SortableOptions
                 options={field.options}
                 fixed={hasFixedOptions(field.field_type)}
@@ -370,6 +385,7 @@ export default function SortableField({
                   </Box>
                   <Switch
                     checked={field.scoring.enabled}
+                    disabled={field.is_read_only}
                     onChange={(_, enabled) => onUpdate(withScoring(field, enabled))}
                     slotProps={{ input: { 'data-testid': 'builder-field-scoring-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
                   />
@@ -378,7 +394,15 @@ export default function SortableField({
             </Box>
           )}
 
+          {/* เงื่อนไขอยู่ท้ายสุด หลังตั้งค่าคำตอบและคะแนน */}
+          <ConditionEditor field={field} fields={fields} onChange={(conditions) => onUpdate({ conditions })} />
+
           <Divider />
+          {field.is_read_only && (
+            <Typography variant="caption" color="text.secondary" sx={{ textAlign: "right" }} data-testid="builder-field-read-only-note">
+              คำถามอ่านอย่างเดียวไม่นำไปคิดคะแนนและไม่บังคับตอบ
+            </Typography>
+          )}
           <Stack
             direction="row"
             spacing={2}
@@ -388,7 +412,8 @@ export default function SortableField({
               control={
                 <Switch
                   checked={field.is_read_only}
-                  onChange={(_, checked) => onUpdate({ is_read_only: checked })}
+                  // อ่านอย่างเดียว = ผู้ประเมินตอบไม่ได้ ระบบไม่นำไปคิดคะแนนและไม่บังคับตอบ จึงปิดสองอย่างนี้ไปด้วย
+                  onChange={(_, checked) => onUpdate(checked ? { ...withScoring(field, false), is_read_only: true, is_required: false } : { is_read_only: false })}
                   slotProps={{ input: { 'data-testid': 'builder-field-read-only-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
                 />
               }
@@ -398,6 +423,7 @@ export default function SortableField({
               control={
                 <Switch
                   checked={field.is_required}
+                  disabled={field.is_read_only}
                   onChange={(_, checked) => onUpdate({ is_required: checked })}
                   slotProps={{ input: { 'data-testid': 'builder-field-required-switch' } as React.InputHTMLAttributes<HTMLInputElement> }}
                 />
@@ -406,6 +432,7 @@ export default function SortableField({
             />
           </Stack>
       </Stack>
+      </Collapse>
     </Card>
   );
 }

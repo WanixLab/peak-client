@@ -1,6 +1,8 @@
 'use client';
 
+import { ACCENT } from '@/theme/accents';
 import * as React from 'react';
+import { insertNormalParagraph } from './insertNormalParagraph';
 import {
   Box,
   Button,
@@ -600,7 +602,7 @@ function LinkButton() {
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
             {activeLink !== null && <Button color="error" size="small" onClick={remove} sx={{ mr: 'auto' }}>นำลิงก์ออก</Button>}
             <Button size="small" color="inherit" onClick={close}>ยกเลิก</Button>
-            <Button size="small" variant="contained" type="submit" disableElevation>บันทึก</Button>
+            <Button size="small" variant="contained" type="submit" disableElevation sx={{ bgcolor: ACCENT.green, '&:hover': { bgcolor: ACCENT.green, filter: 'brightness(0.95)' } }}>บันทึก</Button>
           </Stack>
         </Stack>
       </Popover>
@@ -752,6 +754,14 @@ function TableButton() {
   );
 }
 
+function NormalParagraphButton() {
+  const editor = useEditorRef();
+  return <ToolbarButton title="ขึ้นย่อหน้าปกติ (Ctrl+Shift+Enter)" onClick={() => insertNormalParagraph(editor)} wide>
+    <Pilcrow size={18} />
+    <Typography variant="caption">ขึ้นย่อหน้าปกติ</Typography>
+  </ToolbarButton>;
+}
+
 function ClearFormattingButton() {
   const editor = useEditorRef();
   return (
@@ -788,6 +798,7 @@ export default function RichTextToolbar() {
       }}
     >
       <HistoryButtons />
+      <NormalParagraphButton />
       <ToolbarDivider />
       <BlockStyleMenu />
       <ToolbarDivider />

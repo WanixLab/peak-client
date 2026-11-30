@@ -1,21 +1,24 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
+
 import * as React from 'react';
 import { dueInfo, percentTone, thaiLongDate } from '@/components/assignment/formKit';
 import { useRouter } from 'next/navigation';
-import { Alert, Avatar, Box, Card, CardContent, Divider, Grid, LinearProgress, Stack, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { useToastOnChange } from '@/components/common/AppToast';
+import { Box, Card, CardContent, Divider, Grid, LinearProgress, Stack, Typography } from '@mui/material';
+import { alpha, type Theme } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import SearchOffIcon from '@mui/icons-material/SearchOff';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
+import EmptyState from '@/components/common/EmptyState';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
@@ -29,23 +32,19 @@ import FilterBar from '@/components/common/FilterBar';
 import AppPagination from '@/components/common/AppPagination';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
-import { usePagePermission } from '@/components/layout/PagePermission';
-import { answerProgress, progressPercent, statusOf, scheduleOf, evaluationDate as formatDate, EVALUATIONS_PATH, type EvaluationTask } from '@/data/myEvaluations';
+import { answerProgress, progressPercent, statusOf, scheduleOf, evaluationDate as formatDate, type EvaluationTask } from '@/data/myEvaluations';
 import { useMyEvaluationsPage } from './useMyEvaluations';
 import { useDebounced } from '@/components/common/useServerTable';
 import type { GridSortModel } from '@mui/x-data-grid';
 import { EVAL_TYPE_META, type EvalType } from '@/data/formManagement';
 import TeamMembers from './TeamMembers';
 import { ACCENT } from '@/theme/accents';
+import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard, RADIUS } from '@/theme/surfaces';
-import { STATUS_COLORS } from '@/config';
+import { STATUS_META } from '@/config';
+import UserAvatar from '@/components/common/UserAvatar';
 
-const PAGE_SIZE = 6;
-const statusMeta = {
-  pending: { label: 'ยังไม่เริ่ม', color: STATUS_COLORS.status.PENDING },
-  draft: { label: 'กำลังประเมิน', color: STATUS_COLORS.status.IN_PROGRESS },
-  submitted: { label: 'ส่งแล้ว', color: STATUS_COLORS.status.SUBMITTED },
-};
+const statusMeta = STATUS_META.evaluation;
 
 export interface EvaluationTaskBoardProps {
   title: string;
@@ -60,9 +59,25 @@ export interface EvaluationTaskBoardProps {
  * รายการงานประเมินของผู้ใช้ที่ login (ผู้ดูแลระบบเห็นทุกงาน) — ใช้ร่วมกันระหว่าง
  * "งานประเมินของฉัน" และ "การประเมินทีม" ซึ่งเป็นข้อมูลชุดเดียวกันแต่กรองเฉพาะกลุ่ม
  */
+/** กล่องเรียบสีกลางของบุคคลบนการ์ด (ผู้ถูกประเมิน / ผู้ประเมิน) — สีมาจาก avatar อย่างเดียว */
+const personBoxSx = { p: 1.25, borderRadius: RADIUS.card, bgcolor: (theme: Theme) => alpha(theme.palette.text.primary, 0.022) } as const;
+
+/**
+ * ผู้ประเมินของงาน: กล่องเดียวกับผู้ถูกประเมิน + ชื่อ, งานของตัวเองติดชิป "คุณ";
+ * `compact` = แถวในตาราง ไม่มีกล่อง
+ */
+function EvaluatorLine({ name, profileUrl, userTypeCode, mine, compact = false }: { name: string; profileUrl: string | null; userTypeCode: string | null; mine: boolean; compact?: boolean }) {
+  return <Stack direction="row" spacing={compact ? 1 : 1.5} sx={{ alignItems: 'center', minWidth: 0, ...(!compact && personBoxSx) }}>
+    <UserAvatar name={name} src={profileUrl} color={userTypeColor(userTypeCode)} size={compact ? 28 : 40} />
+    <Box sx={{ minWidth: 0, flex: 1 }}>
+      {!compact && <Typography variant="caption" color="text.secondary">ผู้ประเมิน</Typography>}
+      <Typography variant="body2" noWrap sx={{ fontWeight: compact ? 400 : 600 }}>{name || '-'}</Typography>
+    </Box>
+    {mine && <Chip variant="plain" size="sm" label="คุณ" color={ACCENT.green} />}
+  </Stack>;
+}
+
 export default function EvaluationTaskBoard({ title, eyebrow, description, icon, detailPath }: EvaluationTaskBoardProps) {
-  // บันทึก/ส่งใช้ API ของ "งานประเมินของฉัน" จึงยึดสิทธิ์จัดการของเมนูนั้น
-  const { canManage } = usePagePermission(EVALUATIONS_PATH);
   const router = useRouter();
   const [category, setCategory] = React.useState('all');
   const [tab, setTab] = React.useState('all');
@@ -73,27 +88,30 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
   const [course, setCourse] = React.useState('all');
   const [targetType, setTargetType] = React.useState('all');
   const [sort, setSort] = React.useState('due');
-  const [page, setPage] = React.useState(1);
+  // ค่าเริ่มต้นเห็นเฉพาะงานของตัวเอง — ผู้ดูแลระบบสลับดูของทุกคนได้
+  const [scope, setScope] = React.useState<'mine' | 'all'>('mine');
   const keyword = useDebounced(search.trim());
   // ดึงเฉพาะหน้าที่แสดง — ค้นหา กรอง เรียง ทำที่ server
-  const sortQuery = viewMode === 'list' && gridSort[0]?.sort
+  // การ์ดกับรายการใช้หน้าเดียวกัน (10 รายการ) สลับมุมมองแล้วไม่ต้องดึงใหม่
+  const sortQuery = gridSort[0]?.sort
     ? { sort_field: gridSort[0].field, sort_dir: gridSort[0].sort }
     : sort === 'name' ? { sort_field: 'title', sort_dir: 'asc' as const } : {};
-  const { tasks, total, summary, filterOptions, ready, loading, now, error } = useMyEvaluationsPage({
-    page: viewMode === 'list' ? listPage.page : page - 1,
-    page_size: viewMode === 'list' ? listPage.pageSize : PAGE_SIZE,
+  const { tasks, total, summary, filterOptions, canSeeAll, ready, loading, now, error, reload } = useMyEvaluationsPage({
+    page: listPage.page,
+    page_size: listPage.pageSize,
     keyword: keyword || undefined,
     evaluation_type: category === 'all' ? undefined : category,
     course_id: course === 'all' ? undefined : course,
+    scope,
     target_type: targetType === 'all' ? undefined : (targetType as 'group' | 'student'),
     status: tab === 'all' ? undefined : (tab as 'pending' | 'draft' | 'submitted'),
     ...sortQuery,
   });
+  useToastOnChange(error, { title: 'โหลดงานประเมินไม่สำเร็จ', id: 'my-evaluations-error', testId: 'my-evaluations-error-alert' });
   const counts = summary;
-  const currentPage = page;
-  const filtersActive = Boolean(category !== 'all' || search || course !== 'all' || targetType !== 'all' || tab !== 'all' || sort !== 'due');
-  const resetPages = () => { setPage(1); setListPage((model) => ({ ...model, page: 0 })); };
-  const reset = () => { setCategory('all'); setSearch(''); setCourse('all'); setTargetType('all'); setTab('all'); setSort('due'); resetPages(); };
+  const filtersActive = Boolean(category !== 'all' || search || course !== 'all' || targetType !== 'all' || tab !== 'all' || sort !== 'due' || scope !== 'mine');
+  const resetPages = () => setListPage((model) => ({ ...model, page: 0 }));
+  const reset = () => { setCategory('all'); setSearch(''); setCourse('all'); setTargetType('all'); setTab('all'); setSort('due'); setScope('mine'); resetPages(); };
   const changeFilter = (setter: (value: string) => void) => (value: string) => { setter(value); resetPages(); };
 
   // มุมมองรายการ — คอลัมน์หลักเหมือนการ์ด กดทั้งแถวเพื่อเปิดงาน
@@ -108,12 +126,21 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
     },
     {
       field: 'target', headerName: 'ผู้รับการประเมิน', flex: 1, minWidth: 180, sortable: false,
-      renderCell: ({ row }) => <Stack sx={{ minWidth: 0, justifyContent: 'center', gap: 0.25 }}>
-        <Typography variant="body2" noWrap sx={{ lineHeight: 1.4 }}>{row.target.name}</Typography>
-        <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.3 }}>
-          {row.target.type === 'group' ? `กลุ่ม${row.target.members ? ` ${row.target.members.length} คน` : ''}` : `รหัส ${row.target.code}`}
-        </Typography>
+      renderCell: ({ row }) => <Stack direction="row" spacing={1} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}>
+        {row.target.type === 'group'
+          ? <UserAvatar name={row.target.name} color={userTypeColor(null)} size={28}><GroupsOutlinedIcon sx={{ fontSize: 16 }} /></UserAvatar>
+          : <UserAvatar name={row.target.name} src={row.target.profile_url} color={userTypeColor(row.target.user_type_code)} size={28} />}
+        <Stack sx={{ minWidth: 0, justifyContent: 'center', gap: 0.25 }}>
+          <Typography variant="body2" noWrap sx={{ lineHeight: 1.4 }}>{row.target.name}</Typography>
+          <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.3 }}>
+            {row.target.type === 'group' ? `กลุ่ม${row.target.members ? ` ${row.target.members.length} คน` : ''}` : `รหัส ${row.target.code}`}
+          </Typography>
+        </Stack>
       </Stack>,
+    },
+    {
+      field: 'evaluator', headerName: 'ผู้ประเมิน', flex: 1, minWidth: 180, sortable: false,
+      renderCell: ({ row }) => <Box sx={{ display: 'flex', alignItems: 'center', height: '100%', minWidth: 0 }}><EvaluatorLine name={row.evaluator_name} profileUrl={row.evaluator_profile_url} userTypeCode={row.evaluator_user_type_code} mine={row.is_mine} compact /></Box>,
     },
     {
       field: 'category', headerName: 'ประเภท', width: 140, valueGetter: (_, row) => row.category,
@@ -121,7 +148,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
     },
     {
       field: 'status', headerName: 'สถานะ', width: 140, sortable: false,
-      renderCell: ({ row }) => { const meta = statusMeta[statusOf(row)]; return <Chip variant="plain" size="sm" label={meta.label} color={meta.color} />; },
+      renderCell: ({ row }) => { const meta = statusMeta[statusOf(row)]; return <Chip variant="plain" size="sm" label={meta.label} color={meta.color} icon={meta.icon} />; },
     },
     {
       field: 'progress', headerName: 'ความคืบหน้า', width: 180, sortable: false,
@@ -152,18 +179,18 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
     },
   ];
 
-  if (!ready) return <PageSkeleton variant="cards" />;
+  const noTasks = summary.all === 0;
+  if (!ready) return <PageSkeleton filter={{ fields: 4, toggle: true }} variant="cards" kpis={4} />;
 
   return <Stack spacing={3}>
     <PageHeader testId="my-evaluations-header" title={title} eyebrow={eyebrow} icon={icon} description={description} />
-    {error && <Alert severity="error">{error}</Alert>}
     <Grid container spacing={2}>
       {([
         ['all', 'งานทั้งหมด', AssignmentOutlinedIcon, ACCENT.violet, 'รายการที่ได้รับมอบหมาย'],
         ['pending', 'ยังไม่เริ่ม', PendingActionsIcon, ACCENT.amber, 'รอเริ่มการประเมิน'],
         ['draft', 'กำลังประเมิน', EditNoteIcon, ACCENT.blue, 'กลับมาทำต่อได้'],
         ['submitted', 'ส่งแล้ว', CheckCircleOutlineIcon, ACCENT.green, 'ตรวจสอบการประเมินย้อนหลัง'],
-      ] as const).map(([key, label, kpiIcon, color, caption]) => <Grid key={key} size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId={`my-evaluations-${key}-kpi`} label={label} value={counts[key]} icon={kpiIcon} color={color} caption={caption} onClick={() => { setTab(key); resetPages(); }} /></Grid>)}
+      ] as const).map(([key, label, kpiIcon, color, caption]) => <Grid key={key} size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId={`my-evaluations-${key}-kpi`} label={label} value={counts[key]} icon={kpiIcon} color={color} caption={caption} /></Grid>)}
     </Grid>
 
     {/* ค้นหา / กรอง — สถานะเลือกจากการ์ดสรุปด้านบน */}
@@ -183,19 +210,20 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
           disableCard
           search={{ value: search, onChange: changeFilter(setSearch), placeholder: 'ค้นหางาน กลุ่ม นักศึกษา สมาชิกทีม หรือแบบฟอร์ม…', minWidth: 340 }}
           filters={[
+            ...(canSeeAll ? [{ key: 'scope', label: 'แสดงงาน', value: scope, onChange: changeFilter((value) => setScope(value === 'all' ? 'all' : 'mine')), minWidth: 150, options: [{ value: 'mine', label: 'ของฉัน' }, { value: 'all', label: 'ของทุกคน' }] }] : []),
             { key: 'category', label: 'แบบประเมิน', value: category, onChange: changeFilter(setCategory), minWidth: 170, options: [{ value: 'all', label: 'ทุกแบบประเมิน' }, ...filterOptions.evaluation_types.map((value) => ({ value, label: EVAL_TYPE_META[value as EvalType]?.label ?? value }))] },
             { key: 'course', label: 'รายวิชา', value: course, onChange: changeFilter(setCourse), minWidth: 230, options: [{ value: 'all', label: 'ทุกรายวิชา' }, ...filterOptions.courses.map((item) => ({ value: item.id, label: item.label }))] },
             { key: 'target', label: 'ผู้รับการประเมิน', value: targetType, onChange: changeFilter(setTargetType), minWidth: 170, options: [{ value: 'all', label: 'ทุกประเภท' }, { value: 'group', label: 'กลุ่ม / ทีม' }, { value: 'student', label: 'นักศึกษา' }] },
-            { key: 'sort', label: 'เรียงตาม', value: sort, onChange: changeFilter(setSort), minWidth: 190, options: [{ value: 'due', label: 'กำหนดส่งใกล้ที่สุด' }, { value: 'name', label: 'ชื่องานประเมิน' }] },
+            { key: 'sort', label: 'เรียงตาม', value: sort, onChange: changeFilter((value) => { setSort(value); setGridSort([]); }), minWidth: 190, options: [{ value: 'due', label: 'กำหนดส่งใกล้ที่สุด' }, { value: 'name', label: 'ชื่องานประเมิน' }] },
           ]}
-          actions={<ViewModeToggle value={viewMode} onChange={(mode) => { setViewMode(mode); setPage(1); }} testId="my-evaluations-view-mode" />}
+          actions={<ViewModeToggle value={viewMode} onChange={setViewMode} testId="my-evaluations-view-mode" />}
           active={filtersActive}
           onReset={reset}
         />
       </Box>
     </Card>
 
-    {total === 0 && !loading ? <Card sx={softCard}><Stack spacing={1.5} sx={{ alignItems: 'center', py: 7, px: 2 }}><SearchOffIcon sx={{ fontSize: 48, color: 'text.disabled' }} />{summary.all === 0 ? <><Typography variant="h6">ยังไม่มีงานประเมินที่ได้รับมอบหมาย</Typography><Typography color="text.secondary">เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่</Typography></> : <><Typography variant="h6">ไม่พบงานประเมินที่ตรงกับการค้นหา</Typography><Typography color="text.secondary">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</Typography><Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button></>}</Stack></Card> : viewMode === 'list' ? <Card sx={softCard}>
+    {error && total === 0 ? <LoadErrorState panel title="โหลดงานประเมินไม่สำเร็จ" onRetry={reload} testId="my-evaluations-load-error" /> : total === 0 && !loading ? summary.all === 0 ? <EmptyState panel icon={AssignmentTurnedInOutlinedIcon} title="ยังไม่มีงานประเมินที่ได้รับมอบหมาย" description="เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่" testId="my-evaluations-empty" /> : <EmptyState panel icon={SearchOffIcon} title="ไม่พบงานประเมินที่ตรงกับการค้นหา" description="ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง" actions={<Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button>} testId="my-evaluations-empty" /> : viewMode === 'list' ? <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
       <DataTable<EvaluationTask>
         rows={tasks}
         columns={listColumns}
@@ -211,7 +239,11 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         paginationModel={listPage}
         onPaginationModelChange={setListPage}
         onRowClick={(params) => router.push(`${detailPath}/${params.row.id}`)}
-        noRowsLabel="ไม่พบงานประเมิน"
+        noRowsLabel={noTasks ? 'ยังไม่มีงานประเมินที่ได้รับมอบหมาย' : 'ไม่พบงานประเมินที่ตรงกับการค้นหา'}
+        noRowsDescription={noTasks ? 'เมื่อมีการมอบหมายให้คุณเป็นผู้ประเมิน งานจะแสดงที่นี่' : 'ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง'}
+        noRowsIcon={noTasks ? AssignmentTurnedInOutlinedIcon : SearchOffIcon}
+        noRowsActions={noTasks ? undefined : <Button variant="outlined" onClick={reset}>ล้างตัวกรอง</Button>}
+        noRowsTestId="my-evaluations-empty"
         sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
       />
     </Card> : <Grid container spacing={2.5}>
@@ -220,11 +252,9 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         const answers = answerProgress(task.assignment.form_version.draft, task.response.answers);
         const { answered: rated, total } = answers;
         const progress = progressPercent(answers, status === 'submitted');
-        const editable = canManage && task.is_mine && schedule === 'open' && status !== 'submitted';
         const soon = schedule === 'open' && Date.parse(task.assignment.due_at) - now <= 3 * 86400000 && status !== 'submitted';
         const overdue = schedule === 'closed' && status !== 'submitted';
         const dueTone = overdue ? ACCENT.red : soon ? ACCENT.amber : null;
-        const action = editable ? (status === 'draft' ? 'ประเมินต่อ' : 'เริ่มประเมิน') : status === 'submitted' ? 'ดูคำตอบที่ส่ง' : 'ดูรายละเอียด';
         return <Grid key={task.id} size={{ xs: 12, md: 6, xl: 4 }}>
           <Card
             data-testid="my-evaluations-card"
@@ -233,15 +263,15 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
               ...softCard(theme), height: '100%', cursor: 'pointer', position: 'relative', overflow: 'hidden',
               transition: 'transform .2s ease, box-shadow .2s ease',
               '&:hover': { transform: 'translateY(-2px)', boxShadow: `0 18px 40px -26px ${alpha(ACCENT.blue, 0.7)}` },
-              '&:hover .task-cta': { gap: 1 },
+              '&:hover .task-cta': { color: ACCENT.blue, transform: 'translateX(2px)' },
             })}
           >
             {/* แถบสีหมวดบาง ๆ ด้านบน */}
             <Box sx={{ position: 'absolute', inset: '0 0 auto 0', height: 4, bgcolor: ACCENT.blue }} />
             <CardContent sx={{ p: 2.5, pt: 3, height: '100%', display: 'flex', flexDirection: 'column', gap: 2, '&:last-child': { pb: 2.5 } }}>
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                <Chip variant="plain" label={task.category} color={ACCENT.blue} size="sm" testId="my-evaluations-card-type" />
-                <Chip variant="plain" label={meta.label} color={meta.color} size="sm" testId="my-evaluations-card-status" />
+                <Chip variant="plain" label={task.category} color={task.color} size="sm" testId="my-evaluations-card-type" />
+                <Chip variant="plain" label={meta.label} color={meta.color} icon={meta.icon} size="sm" testId="my-evaluations-card-status" />
               </Stack>
 
               <Box>
@@ -249,17 +279,19 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
                 <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.25 }} data-testid="my-evaluations-card-course">{task.assignment.course}</Typography>
               </Box>
 
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', p: 1.25, borderRadius: RADIUS.card, bgcolor: alpha(ACCENT.blue, 0.05) }}>
-                <Avatar variant="rounded" sx={{ width: 40, height: 40, borderRadius: 1.5, bgcolor: alpha(ACCENT.blue, 0.12), color: ACCENT.blue }}>
-                  {task.target.type === 'group' ? <GroupsOutlinedIcon fontSize="small" /> : <PersonOutlineIcon fontSize="small" />}
-                </Avatar>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', ...personBoxSx }}>
+                {task.target.type === 'group'
+                  ? <UserAvatar name={task.target.name} color={userTypeColor(null)}><GroupsOutlinedIcon fontSize="small" /></UserAvatar>
+                  : <UserAvatar name={task.target.name} src={task.target.profile_url} color={userTypeColor(task.target.user_type_code)} />}
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'นักศึกษาที่รับการประเมิน'}</Typography>
                   <Typography variant="body2" noWrap sx={{ fontWeight: 600 }} data-testid="my-evaluations-card-target">{task.target.code ? `${task.target.code} ` : ''}{task.target.name}</Typography>
-                  {!task.is_mine && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>ผู้ประเมิน {task.evaluator_name}</Typography>}
                 </Box>
                 {task.target.type === 'group' && task.target.members && <Box sx={{ flexShrink: 0 }}><TeamMembers members={task.target.members} compact /></Box>}
               </Stack>
+
+              {/* ผู้ประเมิน: แยกเป็นแถวของตัวเองทุกการ์ด ให้เห็นชัดและการ์ดสูงเท่ากัน */}
+              <EvaluatorLine name={task.evaluator_name} profileUrl={task.evaluator_profile_url} userTypeCode={task.evaluator_user_type_code} mine={task.is_mine} />
 
               <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, color: 'text.secondary' }}>
                 <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}><DescriptionOutlinedIcon sx={{ fontSize: 16 }} /><Typography variant="caption" noWrap>{task.assignment.form_version.name} v{task.assignment.form_version.version_no}</Typography></Stack>
@@ -283,16 +315,13 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
                     {schedule === 'upcoming' ? `เปิด ${formatDate(task.assignment.start_at)}` : `ส่งภายใน ${formatDate(task.assignment.due_at)}`}{overdue ? ' (ปิดรับแล้ว)' : soon ? ' (ใกล้ครบกำหนด)' : ''}
                   </Typography>
                 </Stack>
-                <Stack className="task-cta" direction="row" sx={{ alignItems: 'center', gap: 0.5, flexShrink: 0, color: editable ? ACCENT.blue : 'text.secondary', transition: 'gap .2s' }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'inherit' }} data-testid="my-evaluations-card-action">{action}</Typography>
-                  {editable ? <ArrowForwardIcon sx={{ fontSize: 18 }} /> : <VisibilityOutlinedIcon sx={{ fontSize: 18 }} />}
-                </Stack>
+                <ChevronRightRoundedIcon className="task-cta" aria-hidden sx={{ fontSize: 22, color: 'text.disabled', flexShrink: 0, transition: 'color .15s ease, transform .15s ease' }} />
               </Stack>
             </CardContent>
           </Card>
         </Grid>;
       })}
     </Grid>}
-    {viewMode === 'card' && <AppPagination page={currentPage} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />}
+    {viewMode === 'card' && <AppPagination page={listPage.page + 1} pageSize={listPage.pageSize} total={total} onPageChange={(next) => setListPage((model) => ({ ...model, page: next - 1 }))} />}
   </Stack>;
 }

@@ -9,6 +9,11 @@ import ViewAgendaOutlinedIcon from "@mui/icons-material/ViewAgendaOutlined";
 import { Box, IconButton, Paper, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import { fieldDndId, sectionDndId } from "./builderFieldMeta";
 import SortableField from "./SortableField";
+import SectionHeader from "@/components/common/SectionHeader";
+import { ACCENT } from "@/theme/accents";
+import { alpha } from "@mui/material/styles";
+import { alert } from "@/components/alert/AlertProvider";
+import { sectionAnchorId } from "./SectionOutline";
 
 /** One draggable section holding its ordered list of question cards. */
 export interface SortableSectionProps {
@@ -50,6 +55,7 @@ export default function SortableSection(props: SortableSectionProps) {
     <Paper
       ref={setNodeRef}
       data-testid="builder-section"
+      id={sectionAnchorId(section.id)}
       variant="outlined"
       sx={{
         transform: CSS.Transform.toString(transform),
@@ -57,6 +63,8 @@ export default function SortableSection(props: SortableSectionProps) {
         opacity: isDragging ? 0.45 : 1,
         borderRadius: 1.5,
         bgcolor: "background.paper",
+        // กดในสารบัญแล้วเลื่อนมาไม่ให้ถูกหัวเว็บและแถบขั้นตอนบัง
+        scrollMarginTop: "calc(var(--builder-guide-bottom, 72px) + 16px)",
       }}
     >
       <Stack
@@ -69,7 +77,7 @@ export default function SortableSection(props: SortableSectionProps) {
           {...listeners}
           aria-label="ลากเพื่อเรียงส่วน"
           sx={{
-            mt: 2.5,
+            mt: 0.75,
             display: "flex",
             p: 0.5,
             borderRadius: 1,
@@ -81,8 +89,12 @@ export default function SortableSection(props: SortableSectionProps) {
         >
           <DragIndicatorIcon fontSize="small" />
         </Box>
+        {/* ไอคอนในกรอบสีอ่อน แบบหัวข้อโซนของฟอร์มอื่นในระบบ (SectionHeader) */}
+        <Box sx={{ display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, mt: 0.25, borderRadius: 1.25, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
+          <ViewAgendaOutlinedIcon sx={{ fontSize: 20 }} />
+        </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, letterSpacing: 0.3 }}>
+          <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: 0.3, color: ACCENT.violet }}>
             ส่วนที่ {index + 1}
           </Typography>
           <TextField
@@ -93,7 +105,7 @@ export default function SortableSection(props: SortableSectionProps) {
             fullWidth
             slotProps={{
               input: { disableUnderline: true },
-              htmlInput: { style: { fontSize: 19, fontWeight: 600 }, 'data-testid': 'builder-section-label-input' },
+              htmlInput: { style: { fontSize: 17, fontWeight: 600, paddingTop: 0 }, 'data-testid': 'builder-section-label-input' },
             }}
           />
           <TextField
@@ -111,10 +123,14 @@ export default function SortableSection(props: SortableSectionProps) {
           <span>
             <IconButton
               size="small"
-              onClick={props.onDelete}
+              onClick={() => void (async () => {
+                const name = section.label || `ส่วนที่ ${index + 1}`;
+                const count = section.fields.length;
+                if (await alert.confirm("ลบส่วน?", `ลบ “${name}”${count ? ` พร้อมคำถาม ${count} ข้อในส่วนนี้` : ""} ออกจากแบบฟอร์ม`, { icon: "warning", danger: true, confirmText: "ลบ", cancelText: "ยกเลิก" })) props.onDelete();
+              })()}
               disabled={!props.canDelete}
               data-testid="builder-section-delete-button"
-              sx={{ mt: 1.5, "&:hover": { color: "error.main" } }}
+              sx={{ mt: 0.5, color: "error.main", "&:hover": { color: "error.main", bgcolor: (theme) => alpha(theme.palette.error.main, 0.1) } }}
             >
               <DeleteOutlineIcon fontSize="small" />
             </IconButton>
@@ -122,6 +138,7 @@ export default function SortableSection(props: SortableSectionProps) {
         </Tooltip>
       </Stack>
       <Stack spacing={1.25} sx={{ px: { xs: 1.5, sm: 2.5 }, pb: 2.5 }}>
+        <SectionHeader level={2} title="คำถามในส่วนนี้" meta={section.fields.length} />
         <SortableContext
           items={section.fields.map((field) => fieldDndId(field.id))}
           strategy={verticalListSortingStrategy}

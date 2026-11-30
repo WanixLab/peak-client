@@ -7,6 +7,8 @@ import Button from '@/components/common/Button';
 import type { RubricLevelDto, SaveRubricLevelInput } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { zodFieldErrors, type FieldErrors } from '../formValidation';
+import LeaderboardOutlinedIcon from '@mui/icons-material/LeaderboardOutlined';
+import SectionHeader from '@/components/common/SectionHeader';
 
 const levelInputSchema = z.object({
   levelNo: z.string().refine((value) => Number.isInteger(Number(value)) && Number(value) >= 1, 'ระดับต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป'),
@@ -43,7 +45,7 @@ export default function LevelDialog({ open, initial, nextNo, saving, onClose, on
   };
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm" data-testid="level-editor-dialog">
-      <DialogTitle sx={{ fontWeight: 600 }}>{initial ? 'แก้ไขระดับคะแนน' : 'เพิ่มระดับคะแนน'}</DialogTitle>
+      <DialogTitle><SectionHeader icon={LeaderboardOutlinedIcon} title={initial ? 'แก้ไขระดับคะแนน' : 'เพิ่มระดับคะแนน'} description="ลำดับ คะแนน และคำอธิบายพฤติกรรมของระดับนี้" /></DialogTitle>
       <DialogContent dividers><Stack spacing={2.25} sx={{ pt: 0.5 }}>
         <Grid container spacing={2}>
           <Grid size={{ xs: 6 }}><TextField fullWidth label="ระดับที่" placeholder="เช่น 1" required type="number" value={levelNo} onChange={(e) => setLevelNo(e.target.value)} error={Boolean(errors.levelNo)} helperText={errors.levelNo} slotProps={{ htmlInput: { min: 1, step: 1, 'data-testid': 'level-editor-level-no-input' } }} /></Grid>

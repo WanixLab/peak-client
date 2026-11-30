@@ -3,7 +3,6 @@
 import * as React from 'react';
 import {
   Alert,
-  Avatar,
   Box,
   Card,
   CardContent,
@@ -15,6 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import LockResetOutlinedIcon from '@mui/icons-material/LockResetOutlined';
@@ -29,27 +29,20 @@ import Chip from '@/components/common/Chip';
 import { alert } from '@/components/alert/AlertProvider';
 import { useSession } from '@/hooks/useSession';
 import { useAppDispatch } from '@/redux/hooks';
+import LoadErrorState from '@/components/common/LoadErrorState';
 import { fetchSession } from '@/redux/slices/authSlice';
 import { ApiError } from '@/services/apiClient';
 import * as authService from '@/services/authService';
 import { ACCENT } from '@/theme/accents';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import UserAvatar from '@/components/common/UserAvatar';
 
 interface ProfileFormValue {
   name: string;
   email: string;
   profile_url: string;
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 }
 
 function messageOf(error: unknown): string {
@@ -105,13 +98,22 @@ function PasswordField({
                 data-testid={testId ? `${testId}-visibility-button` : undefined}
                 aria-label={visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
               >
-                {visible ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
+                {visible ? <VisibilityOffOutlinedIcon sx={{ fontSize: 20 }} /> : <VisibilityOutlinedIcon sx={{ fontSize: 20 }} />}
               </IconButton>
             </InputAdornment>
           ),
         },
       }}
     />
+  );
+}
+
+function SectionHeader({ title, description }: { title: string; description: string }) {
+  return (
+    <Box>
+      <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.4 }}>{title}</Typography>
+      <Typography variant="body2" color="text.secondary">{description}</Typography>
+    </Box>
   );
 }
 
@@ -144,17 +146,16 @@ export default function ProfilePage() {
       && password.next !== password.current,
   );
   const color = userTypeColor(user?.userType?.code ?? user?.role ?? 'USER');
-  const hasProfile = Boolean(profile.profile_url.trim());
 
   const saveProfile = async () => {
     if (!profileValid || !profileDirty) return;
     setSavingProfile(true);
     try {
-      await authService.updateProfile({
+      await pageLoading.run(() => authService.updateProfile({
         name: profile.name.trim(),
         email: profile.email.trim(),
         profile_url: profile.profile_url.trim(),
-      });
+      }), PAGE_LOADING.save);
       await dispatch(fetchSession()).unwrap();
       setProfileEdits({});
       await alert.success('บันทึกโปรไฟล์แล้ว', 'ข้อมูลของคุณได้รับการอัปเดตเรียบร้อย');
@@ -169,10 +170,10 @@ export default function ProfilePage() {
     if (!passwordValid) return;
     setSavingPassword(true);
     try {
-      await authService.changePassword({
+      await pageLoading.run(() => authService.changePassword({
         currentPassword: password.current,
         newPassword: password.next,
-      });
+      }), PAGE_LOADING.save);
       await dispatch(fetchSession()).unwrap();
       setPassword({ current: '', next: '', confirm: '' });
       setPasswordVisible({ current: false, next: false, confirm: false });
@@ -194,6 +195,9 @@ export default function ProfilePage() {
 
       <PageHeader
         testId="profile-header"
+        eyebrow="บัญชีของฉัน"
+        icon={AccountCircleOutlinedIcon}
+        gradientTo={ACCENT.violet}
         title="โปรไฟล์ของฉัน"
         description="จัดการข้อมูลส่วนตัวและความปลอดภัยของบัญชี"
       />
@@ -225,6 +229,9 @@ export default function ProfilePage() {
         </Alert>
       )}
 
+      {session.hydrated && !user ? (
+        <LoadErrorState panel title="โหลดข้อมูลโปรไฟล์ไม่สำเร็จ" onRetry={() => { void dispatch(fetchSession()); }} testId="profile-load-error" />
+      ) : (
       <Box
         sx={{
           display: 'grid',
@@ -233,35 +240,17 @@ export default function ProfilePage() {
           alignItems: 'stretch',
         }}
       >
-          <Card sx={softCard}>
-            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-              <Stack spacing={3}>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2.5} sx={{ alignItems: { sm: 'center' } }}>
-                  <Avatar
-                    src={profile.profile_url.trim() || undefined}
-                    alt={profile.name || user?.name || 'User'}
-                    sx={{
-                      width: 88,
-                      height: 88,
-                      flexShrink: 0,
-                      fontSize: 26,
-                      fontWeight: 700,
-                      letterSpacing: 0.6,
-                      ...(hasProfile ? {
-                        bgcolor: 'action.hover',
-                        border: '3px solid',
-                        borderColor: 'background.paper',
-                        boxShadow: (theme) => `0 0 0 1px ${alpha(theme.palette.divider, 0.8)}`,
-                      } : {
-                        color,
-                        background: alpha(color, 0.12),
-                        border: `1px solid ${alpha(color, 0.24)}`,
-                        boxShadow: `0 8px 24px ${alpha(color, 0.16)}`,
-                      }),
-                    }}
-                  >
-                    {initials(profile.name || user?.name || 'User')}
-                  </Avatar>
+          <Card sx={[softCard, { height: '100%' }]}>
+            <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
+              <Stack spacing={2.5}>
+                <SectionHeader title="ข้อมูลส่วนตัว" description="ชื่อ อีเมล และรูปโปรไฟล์ที่แสดงในระบบ" />
+                <Divider />
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  spacing={2.5}
+                  sx={{ alignItems: { sm: 'center' }, p: 2, borderRadius: 2, bgcolor: alpha(color, 0.06), border: '1px solid', borderColor: alpha(color, 0.14) }}
+                >
+                  <UserAvatar name={profile.name || user?.name || 'User'} src={profile.profile_url.trim()} color={color} size={72} />
                   <Box sx={{ minWidth: 0 }}>
                     <Typography variant="h6" sx={{ fontWeight: 700 }} noWrap>
                       {profile.name || user?.name || 'ผู้ใช้งาน'}
@@ -280,8 +269,6 @@ export default function ProfilePage() {
                   </Box>
                 </Stack>
 
-                <Divider />
-
                 <Box
                   sx={{
                     display: 'grid',
@@ -299,7 +286,7 @@ export default function ProfilePage() {
                     slotProps={{
                       htmlInput: { 'data-testid': 'profile-name-input' },
                       input: {
-                        startAdornment: <InputAdornment position="start"><PersonOutlineIcon /></InputAdornment>,
+                        startAdornment: <InputAdornment position="start"><PersonOutlineIcon sx={{ fontSize: 20, color: 'text.secondary' }} /></InputAdornment>,
                       },
                     }}
                   />
@@ -312,7 +299,7 @@ export default function ProfilePage() {
                     slotProps={{
                       htmlInput: { 'data-testid': 'profile-username-input' },
                       input: {
-                        startAdornment: <InputAdornment position="start"><BadgeOutlinedIcon /></InputAdornment>,
+                        startAdornment: <InputAdornment position="start"><BadgeOutlinedIcon sx={{ fontSize: 20, color: 'text.secondary' }} /></InputAdornment>,
                       },
                     }}
                   />
@@ -327,7 +314,7 @@ export default function ProfilePage() {
                     slotProps={{
                       htmlInput: { 'data-testid': 'profile-email-input' },
                       input: {
-                        startAdornment: <InputAdornment position="start"><EmailOutlinedIcon /></InputAdornment>,
+                        startAdornment: <InputAdornment position="start"><EmailOutlinedIcon sx={{ fontSize: 20, color: 'text.secondary' }} /></InputAdornment>,
                       },
                     }}
                   />
@@ -343,8 +330,8 @@ export default function ProfilePage() {
 
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
                   <Button
-                    variant="outlined"
-                    color={ACCENT.slate}
+                    variant="solid"
+                    color={ACCENT.red}
                     disabled={!profileDirty || savingProfile}
                     onClick={() => setProfileEdits({})}
                     data-testid="profile-cancel-button"
@@ -352,6 +339,7 @@ export default function ProfilePage() {
                     ยกเลิกการแก้ไข
                   </Button>
                   <Button
+                    variant="solid"
                     color={ACCENT.green}
                     startIcon={SaveOutlinedIcon}
                     loading={savingProfile}
@@ -367,30 +355,9 @@ export default function ProfilePage() {
           </Card>
 
           <Card id="security" sx={[softCard, { scrollMarginTop: 92 }]}>
-            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+            <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
               <Stack spacing={2.5}>
-                <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-                  <Box
-                    sx={{
-                      width: 48,
-                      height: 48,
-                      flexShrink: 0,
-                      borderRadius: 3,
-                      display: 'grid',
-                      placeItems: 'center',
-                      color: ACCENT.violet,
-                      bgcolor: alpha(ACCENT.violet, 0.12),
-                    }}
-                  >
-                    <LockResetOutlinedIcon />
-                  </Box>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>เปลี่ยนรหัสผ่าน</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      ยืนยันรหัสผ่านปัจจุบันก่อนตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร
-                    </Typography>
-                  </Box>
-                </Stack>
+                <SectionHeader title="เปลี่ยนรหัสผ่าน" description="ยืนยันรหัสผ่านปัจจุบันก่อนตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร" />
                 <Divider />
                 <PasswordField
                   label="รหัสผ่านปัจจุบัน"
@@ -438,7 +405,8 @@ export default function ProfilePage() {
                 </Box>
                 <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
                   <Button
-                    color={ACCENT.violet}
+                    variant="solid"
+                    color={ACCENT.green}
                     startIcon={LockResetOutlinedIcon}
                     loading={savingPassword}
                     disabled={!passwordValid}
@@ -452,6 +420,7 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
       </Box>
+      )}
     </Stack>
   );
 }

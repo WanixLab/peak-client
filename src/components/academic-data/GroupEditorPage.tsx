@@ -1,12 +1,13 @@
 'use client';
 
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import EmptyState from '@/components/common/EmptyState';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import * as React from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Alert, Autocomplete, FormControl, FormHelperText, FormLabel, Stack, TextField } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import GroupsIcon from '@mui/icons-material/Groups';
-import Button from '@/components/common/Button';
+import { HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import PageHeader from '@/components/common/PageHeader';
 import type { GroupDto, GroupMemberInput, GroupMemberRoleCode, SystemUserDto } from '@/models';
 import { ApiError } from '@/services/apiClient';
@@ -28,6 +29,8 @@ import {
   selectGroupSubjectId,
   setGroupSubjectId,
 } from '@/redux/slices/groupSlice';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 const ROLE_CODES: GroupMemberRoleCode[] = ['ADVISOR', 'LEADER', 'MEMBER'];
 const toRoleCode = (code: string): GroupMemberRoleCode =>
@@ -40,6 +43,7 @@ const toCandidate = (user: SystemUserDto): MemberCandidate => ({
   code: user.username,
   typeLabel: user.user_type.name,
   typeCode: user.user_type.code ?? undefined,
+  typeKind: user.user_type.kind,
 });
 
 /** ข้อความซ้ำจาก backend (409) → ภาษาไทย; ข้อความอื่นแสดงตามเดิม */
@@ -123,8 +127,8 @@ export default function GroupEditorPage() {
       position: member.position.trim(),
     }));
     try {
-      if (group) await groupService.update(group.id, { course_id: subject.id, name: input.name, members });
-      else await groupService.create({ course_id: subject.id, name: input.name, members });
+      if (group) await pageLoading.run(() => groupService.update(group.id, { course_id: subject.id, name: input.name, members }), PAGE_LOADING.save);
+      else await pageLoading.run(() => groupService.create({ course_id: subject.id, name: input.name, members }), PAGE_LOADING.create);
     } catch (err) {
       await alert.error('บันทึกไม่สำเร็จ', toThaiSaveError(err instanceof Error ? err.message : String(err)));
       return;
@@ -155,24 +159,24 @@ export default function GroupEditorPage() {
         closeText="ปิด"
         renderInput={(inputParams) => <TextField {...withInputTestId(inputParams, 'group-form-course-input')} placeholder="ค้นหาด้วยรหัสวิชาหรือชื่อรายวิชา" />}
       />
-      <FormHelperText sx={helperSx}>เลือกสมาชิกได้จากผู้ใช้ทุกคนในระบบ — 1 คนอยู่ได้หลายกลุ่ม</FormHelperText>
+      <FormHelperText sx={helperSx}>รายวิชาที่กลุ่มนี้สังกัด ค้นหาด้วยรหัสหรือชื่อวิชา</FormHelperText>
     </FormControl>
   );
   return (
     <FormTestIdProvider value="group-form">
-    <Stack spacing={2.5} data-testid="group-form">
+    <Stack spacing={3} data-testid="group-form">
       <PageHeader testId="group-form" title={groupId ? 'แก้ไขกลุ่ม' : 'เพิ่มกลุ่มใหม่'} icon={GroupsIcon}
         eyebrow="ข้อมูลวิชาการ"
         description="ตั้งชื่อกลุ่ม เลือกสมาชิก และกำหนดบทบาทสำหรับการทำงานร่วมกัน"
         actions={
-          <Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} onClick={leave} data-testid="group-form-back-button">กลับหน้ารายการ</Button>
+          <HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" onClick={leave} testId="group-form-back-button" /></HeaderActionGroup>
         } />
-      {error ? <Alert severity="error" data-testid="group-form-load-error">{error}</Alert> : missing ? <Alert severity="warning" data-testid="group-form-not-found-message">ไม่พบกลุ่มหรือรายวิชาที่ต้องการ</Alert> : (
+      {error ? <LoadErrorState panel message={error} testId="group-form-load-error" /> : missing ? <EmptyState panel icon={SearchOffRoundedIcon} title={<span data-testid="group-form-not-found-message">ไม่พบกลุ่มหรือรายวิชาที่ต้องการ</span>} description="อาจถูกลบไปแล้ว ลองกลับไปเลือกจากรายการอีกครั้ง" /> : (
         <GroupForm key={group?.id ?? subject?.id ?? 'new'}
           subject={subject ? { code: subject.course_code, name: subject.name } : null}
           courseField={coursePicker}
+          users={users}
           students={candidates}
-          emptyStudentsText="ยังไม่มีผู้ใช้ในระบบ"
           onClose={leave} onSubmit={save}
           initial={group ? {
             name: group.name,

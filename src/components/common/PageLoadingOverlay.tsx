@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Backdrop, Box, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import { Backdrop, Box, CircularProgress, Paper, Portal, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 
 export interface PageLoadingOverlayProps {
@@ -28,6 +28,7 @@ export default function PageLoadingOverlay({
   testId,
 }: PageLoadingOverlayProps) {
   return (
+    <Portal>
     <Backdrop
       open={open}
       role="status"
@@ -144,5 +145,6 @@ export default function PageLoadingOverlay({
         </Stack>
       </Paper>
     </Backdrop>
+    </Portal>
   );
 }

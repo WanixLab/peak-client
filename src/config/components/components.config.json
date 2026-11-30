@@ -50,5 +50,25 @@
   "tooltip": {
     "fontSize": "0.75rem",
     "radius": 6
+  },
+  "toast": {
+    "position": "top-center",
+    "duration": 5000,
+    "retryDuration": 10000,
+    "variant": "soft",
+    "maxWidth": 560,
+    "offsetTop": 20,
+    "gap": 10,
+    "visibleToasts": 4,
+    "radius": 2,
+    "closable": true,
+    "titles": {
+      "error": "เกิดข้อผิดพลาด",
+      "success": "ดำเนินการสำเร็จ",
+      "warning": "โปรดตรวจสอบ",
+      "info": "แจ้งให้ทราบ"
+    },
+    "retryLabel": "ลองใหม่",
+    "closeLabel": "ปิดการแจ้งเตือน"
   }
 }

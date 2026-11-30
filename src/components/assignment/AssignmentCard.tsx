@@ -3,7 +3,6 @@
 import { usePagePermission } from '@/components/layout/PagePermission';
 import * as React from 'react';
 import {
-  Avatar,
   AvatarGroup,
   Box,
   Card,
@@ -19,15 +18,12 @@ import {
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
+import { CATEGORY_ICONS } from '@/config';
 import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
-import Diversity3OutlinedIcon from '@mui/icons-material/Diversity3Outlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PlayCircleOutlineRoundedIcon from '@mui/icons-material/PlayCircleOutlineRounded';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
-import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
-import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
-import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import DynamicFormOutlinedIcon from '@mui/icons-material/DynamicFormOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -39,7 +35,8 @@ import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import { ASSIGNMENT_STATUS_META, EVAL_TYPE_META } from '@/data/formManagement';
 import type { EvaluatorAssignmentDto } from '@/models';
-import { dueInfo, dueTone, initials, percentTone, thaiLongDate } from './formKit';
+import { dueInfo, dueTone, percentTone, thaiLongDate } from './formKit';
+import UserAvatar from '@/components/common/UserAvatar';
 
 export interface AssignmentActions {
   onView: (a: EvaluatorAssignmentDto) => void;
@@ -51,10 +48,10 @@ export interface AssignmentActions {
 const CARD_ACCENT = ACCENT.blue;
 
 export const TYPE_ICON: Record<string, SvgIconComponent> = {
-  self: PersonOutlineOutlinedIcon,
-  peer: Diversity3OutlinedIcon,
-  advisor: SchoolOutlinedIcon,
-  committee: GavelOutlinedIcon,
+  self: CATEGORY_ICONS.evaluationType.SELF,
+  peer: CATEGORY_ICONS.evaluationType.PEER,
+  advisor: CATEGORY_ICONS.evaluationType.ADVISOR,
+  committee: CATEGORY_ICONS.evaluationType.COMMITTEE,
 };
 
 /** Icon shown in the status chip. */
@@ -110,7 +107,7 @@ export function AssignmentMenu({ a, busy, onEdit, onDelete }: { a: EvaluatorAssi
               stop(event);
               onDelete(a);
             }}
-            sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.1) } }}
+            sx={{ color: 'error.main', '&:hover': { color: 'error.main', bgcolor: alpha(ACCENT.red, 0.1) } }}
           >
             {busy ? <CircularProgress size={16} color="inherit" /> : <DeleteOutlineIcon fontSize="small" />}
           </IconButton>
@@ -158,7 +155,7 @@ export default function AssignmentCard({
         '&:hover': {
           borderColor: alpha(accent, 0.4),
           boxShadow: `0 14px 32px -18px ${alpha(accent, 0.45)}`,
-          '& .assignment-card-arrow': { opacity: 1, transform: 'translateX(0)' },
+          '& .assignment-card-arrow': { color: accent, transform: 'translateX(2px)' },
         },
         ...theme.applyStyles('dark', { bgcolor: 'background.paper' }),
       })}
@@ -225,9 +222,7 @@ export default function AssignmentCard({
                 <AvatarGroup max={3} sx={{ '& .MuiAvatar-root': { width: 22, height: 22, fontSize: 10 } }}>
                   {a.evaluators.map((e) => (
                     <Tooltip key={e.id} title={e.name}>
-                      <Avatar src={e.profile_url || undefined} alt={e.name} sx={{ bgcolor: alpha(accent, 0.16), color: accent }}>
-                        {initials(e.name)}
-                      </Avatar>
+                      <UserAvatar plain name={e.name} src={e.profile_url} color={accent} size={22} />
                     </Tooltip>
                   ))}
                 </AvatarGroup>
@@ -286,10 +281,7 @@ sx={{ height: 6, borderRadius: 3, bgcolor: alpha(percentTone(pct), 0.14), '& .Mu
               </Typography>
             </Box>
             <Chip label={due.label} color={dueTone(a.due_at)} variant="plain" size="sm" />
-            <ArrowForwardRoundedIcon
-              className="assignment-card-arrow"
-              sx={{ fontSize: 18, color: accent, opacity: 0, transform: 'translateX(-4px)', transition: 'opacity .15s ease, transform .15s ease' }}
-            />
+            <ChevronRightRoundedIcon className='assignment-card-arrow' aria-hidden sx={{ fontSize: 22, color: 'text.disabled', flexShrink: 0, transition: 'color .15s ease, transform .15s ease' }} />
           </Stack>
         </CardContent>
       </CardActionArea>

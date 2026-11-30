@@ -163,7 +163,7 @@ export default function RubricScorePreview({ rubric, fieldMap }: {
                     {row.label}
                   </Typography>
                   <Typography variant="caption" sx={{ fontWeight: 600, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
-                    {missing ? '—' : `${format(shareOf(row))}%`}
+                    {missing ? '-' : `${format(shareOf(row))}%`}
                   </Typography>
                 </Stack>
               </Tooltip>

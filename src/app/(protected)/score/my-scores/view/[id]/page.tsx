@@ -1,8 +1,9 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Card, Stack, Typography } from '@mui/material';
+import { Stack } from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import Button from '@/components/common/Button';
@@ -14,7 +15,8 @@ import ScoreResultDetail from '@/components/score/ScoreResultDetail';
 import { toRows } from '@/components/score/scoreResultRows';
 import { useScoreReport } from '@/components/score/useScoreReport';
 import { fromReportAssignment, targetInAssignment } from '@/models/scoreReport.model';
-import { softCard } from '@/theme/surfaces';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
 /** One of the user's results on its own page — same layout as score/view-scores/view. */
 export default function MyScoreDetailPage() {
@@ -22,7 +24,8 @@ export default function MyScoreDetailPage() {
   // link id is `${assignment.id}__${target.id}` (see resultKey)
   const key = decodeURIComponent(id);
   const router = useRouter();
-  const { assignments, loading, error } = useScoreReport('mine');
+  const { assignments, loading, error, reload } = useScoreReport('mine');
+  const retry = reload;
 
   const row = React.useMemo(() => toRows(assignments.map(fromReportAssignment))
     .find((item) => targetInAssignment(item.assignment, item.target.entity_id) && `${item.assignment.id}__${item.target.id}` === key), [assignments, key]);
@@ -42,17 +45,13 @@ export default function MyScoreDetailPage() {
   );
 
   // first load: page skeleton, like the other pages
-  if (loading && !row) return <PageSkeleton variant="detail" />;
+  if (loading && !row) return <PageSkeleton variant="detail" kpis={4} />;
 
   if (!row) {
     return (
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         {header}
-        {error && <Alert severity="error" data-testid="my-score-detail-error-alert">{error}</Alert>}
-        <Card data-testid="my-score-detail-not-found" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
-          <Typography sx={{ fontWeight: 600 }}>ไม่พบผลการประเมินนี้</Typography>
-          <Typography variant="body2" color="text.secondary">ลองกลับไปเลือกจากรายการอีกครั้ง</Typography>
-        </Card>
+        {error ? <LoadErrorState panel message={error} title="โหลดผลการประเมินไม่สำเร็จ" onRetry={retry} testId="my-score-detail-load-error" /> : <EmptyState panel testId="my-score-detail-not-found" icon={SearchOffRoundedIcon} title="ไม่พบผลการประเมินนี้" description="ลองกลับไปเลือกจากรายการอีกครั้ง" />}
       </Stack>
     );
   }

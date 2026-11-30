@@ -22,7 +22,8 @@
  */
 
 import { ASSIGNMENTS } from '@/data/formManagement';
-import { CATEGORY_COLORS } from '@/config';
+import type { SvgIconComponent } from '@mui/icons-material';
+import { CATEGORY_COLORS, CATEGORY_ICONS } from '@/config';
 
 /**
  * Database contracts for the Academic Data module.  UI-only relationships are
@@ -92,7 +93,7 @@ export const flattenOrg = (units: OrgUnit[] = ORGANIZATION): OrgUnit[] =>
 
 export const DEPARTMENTS = flattenOrg().filter((u) => u.kind === 'department');
 
-export const departmentName = (id: string) => flattenOrg().find((u) => u.id === id)?.name ?? '—';
+export const departmentName = (id: string) => flattenOrg().find((u) => u.id === id)?.name ?? '-';
 
 export const facultyOfDepartment = (departmentId: string) =>
   ORGANIZATION.find((f) => f.children?.some((d) => d.id === departmentId));
@@ -151,10 +152,10 @@ export const yearOfSemester = (semesterId: string) =>
 /** วิชาเปิดให้ประเมินแบบไหน — กำหนดว่าตอนสร้าง evaluation ควรเลือกเป้าหมายจาก Student หรือ Group */
 export type EvaluationMode = 'individual' | 'group' | 'both';
 
-export const EVAL_MODE_META: Record<EvaluationMode, { label: string; description: string; color: string }> = {
-  individual: { label: 'รายบุคคล', description: 'ประเมินนักศึกษาทีละคน', color: CATEGORY_COLORS.evaluationMode.individual },
-  group: { label: 'เป็นกลุ่ม', description: 'แบ่งนักศึกษาเป็นกลุ่ม/ทีม แล้วประเมินทั้งกลุ่ม', color: CATEGORY_COLORS.evaluationMode.group },
-  both: { label: 'ได้ทั้งสองแบบ', description: 'เลือกได้ทั้งรายบุคคลและเป็นกลุ่ม ตามแต่ละการประเมิน', color: CATEGORY_COLORS.evaluationMode.both },
+export const EVAL_MODE_META: Record<EvaluationMode, { label: string; description: string; color: string; icon: SvgIconComponent }> = {
+  individual: { label: 'รายบุคคล', description: 'ประเมินนักศึกษาทีละคน', color: CATEGORY_COLORS.evaluationMode.individual, icon: CATEGORY_ICONS.evaluationMode.individual },
+  group: { label: 'เป็นกลุ่ม', description: 'แบ่งนักศึกษาเป็นกลุ่ม/ทีม แล้วประเมินทั้งกลุ่ม', color: CATEGORY_COLORS.evaluationMode.group, icon: CATEGORY_ICONS.evaluationMode.group },
+  both: { label: 'ได้ทั้งสองแบบ', description: 'เลือกได้ทั้งรายบุคคลและเป็นกลุ่ม ตามแต่ละการประเมิน', color: CATEGORY_COLORS.evaluationMode.both, icon: CATEGORY_ICONS.evaluationMode.both },
 };
 
 export interface Subject {
@@ -252,7 +253,7 @@ const PEER_STUDENTS: Student[] = [
 export const STUDENTS: Student[] = [...T5_STUDENTS, ...T3_STUDENTS, ...T7_STUDENTS, ...PEER_STUDENTS];
 
 export const studentById = (id: string) => STUDENTS.find((s) => s.id === id);
-export const studentName = (id: string) => studentById(id)?.name ?? '—';
+export const studentName = (id: string) => studentById(id)?.name ?? '-';
 
 // --- Group (กลุ่ม/ทีม รายวิชา) ------------------------------------------------
 

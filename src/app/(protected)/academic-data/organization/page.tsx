@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Card, CardContent, Grid, Stack, Typography } from "@mui/material";
+import { Card, CardContent, Grid, Stack } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import BusinessIcon from "@mui/icons-material/Business";
 import PeopleIcon from "@mui/icons-material/People";
@@ -32,6 +32,9 @@ import {
   selectOrganizationSummary,
   selectOrganizationSummaryError,
 } from "@/redux/slices/organizationSlice";
+import EmptyState from '@/components/common/EmptyState';
+import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 export default function OrganizationPage() {
   const router = useRouter();
@@ -109,10 +112,10 @@ export default function OrganizationPage() {
     await alert.success("ลบแล้ว", `ลบ “${unit.name}” เรียบร้อย`);
   };
 
-  if (status === "idle" || (status === "loading" && organization.length === 0)) return <PageSkeleton variant="list" />;
+  if (status === "idle" || (status === "loading" && organization.length === 0)) return <PageSkeleton variant="list" kpis={4} filter={false} />;
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       <PageHeader
         testId="organization-header"
         eyebrow="ข้อมูลวิชาการ"
@@ -121,9 +124,11 @@ export default function OrganizationPage() {
         title="โครงสร้างองค์กร"
         description="ข้อมูลจาก faculties และ departments — ภาควิชาต้องสังกัดคณะ และใช้เป็นฐานอ้างอิงของรายวิชาและนักศึกษา"
         actions={canAddUnit ? (
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: "stretch", width: { xs: "100%", sm: "auto" }, "& > *, & button": { width: { xs: "100%", sm: "auto" } } }}>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="organization-add-button">
             เพิ่มหน่วยงาน
           </Button>
+          </Stack>
         ) : undefined}
       />
 
@@ -150,7 +155,7 @@ export default function OrganizationPage() {
           <KpiCard
             testId="organization-students-kpi"
             label="นักศึกษาทั้งหมด"
-            value={summary.students ?? "—"}
+            value={summary.students ?? 0}
             caption={countsError ? `โหลดยอดไม่สำเร็จ: ${countsError}` : undefined}
             icon={PeopleIcon}
             color={ACCENT.green}
@@ -160,7 +165,7 @@ export default function OrganizationPage() {
           <KpiCard
             testId="organization-courses-kpi"
             label="วิชาทั้งหมด"
-            value={summary.subjects ?? "—"}
+            value={summary.subjects ?? 0}
             caption={countsError ? `โหลดยอดไม่สำเร็จ: ${countsError}` : undefined}
             icon={MenuBookIcon}
             color={ACCENT.amber}
@@ -171,9 +176,7 @@ export default function OrganizationPage() {
       <Card sx={softCard}>
         <CardContent>
           {status === "failed" ? (
-            <Alert severity="error" action={<Button variant="ghost" size="sm" data-testid="organization-retry-button" onClick={() => void dispatch(fetchFacultiesWithDepartments())}>ลองใหม่</Button>}>
-              {error}
-            </Alert>
+            <LoadErrorState message={error} testId="organization-retry-button" onRetry={() => void dispatch(fetchFacultiesWithDepartments())} />
           ) : organization.length > 0 ? (
             <OrgTree
               units={organization}
@@ -185,13 +188,13 @@ export default function OrganizationPage() {
               canModify={canModifyUnit}
             />
           ) : (
-            <Typography
-              color="text.secondary"
-              sx={{ py: 4, textAlign: "center" }}
-              data-testid="organization-empty-message"
-            >
-              {canAddUnit ? "ยังไม่มีหน่วยงาน — กด “เพิ่มหน่วยงาน” เพื่อเริ่มต้น" : "ยังไม่มีหน่วยงาน"}
-            </Typography>
+            <EmptyState
+              icon={AccountTreeOutlinedIcon}
+              title="ยังไม่มีหน่วยงาน"
+              description={canAddUnit ? "เพิ่มคณะก่อน แล้วจึงเพิ่มภาควิชาภายใต้คณะ" : undefined}
+              actions={canAddUnit ? <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} data-testid="organization-empty-add-button" onClick={openAdd}>เพิ่มหน่วยงาน</Button> : undefined}
+              testId="organization-empty-message"
+            />
           )}
         </CardContent>
       </Card>

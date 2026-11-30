@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { insertNormalParagraph } from './insertNormalParagraph';
 import { Box, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import type { WidgetProps } from '@rjsf/utils';
@@ -35,7 +36,6 @@ import { ColumnItemPlugin, ColumnPlugin } from '@platejs/layout/react';
 import { TableCellHeaderPlugin, TableCellPlugin, TablePlugin, TableRowPlugin } from '@platejs/table/react';
 import { BulletedListRules, OrderedListRules, TaskListRules, isOrderedList } from '@platejs/list';
 import { ListPlugin, useTodoListElement, useTodoListElementState } from '@platejs/list/react';
-import { BlockDragPlugin } from './BlockDragHandle';
 import RichTextToolbar, { DEFAULT_FONT_SIZE } from './RichTextToolbar';
 import { htmlToRichText, richTextToHtml, richTextToPlainText } from './richText';
 
@@ -141,7 +141,6 @@ const renderListWrapper: RenderNodeWrapper = ({ element }) => {
 const BLOCK_TYPES = [KEYS.p, ...KEYS.heading, KEYS.blockquote];
 
 const RICH_TEXT_PLUGINS = [
-  BlockDragPlugin,
   BoldPlugin,
   ItalicPlugin,
   UnderlinePlugin,
@@ -267,21 +266,7 @@ export function RichTextField(props: RichTextFieldProps) {
           '--rt-muted': theme.palette.text.secondary,
           '& .peak-rich-text': {
             pr: plain ? 0 : 1.75,
-            pl: plain ? 0 : readOnly ? 1.75 : 4.5,
-            '& .rt-block:hover > .rt-drag-handle': { opacity: 1 },
-            '& .rt-block[data-rt-dragging]': { opacity: 0.4 },
-            '& .rt-block[data-rt-drop]::after': {
-              content: '""',
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              height: 2,
-              borderRadius: 1,
-              bgcolor: 'primary.main',
-              pointerEvents: 'none',
-            },
-            '& .rt-block[data-rt-drop="before"]::after': { top: -2 },
-            '& .rt-block[data-rt-drop="after"]::after': { bottom: -2 },
+            pl: plain ? 0 : 1.75,
             py: plain ? 0 : 1.5,
             fontSize: DEFAULT_FONT_SIZE,
             lineHeight: 1.7,
@@ -353,6 +338,12 @@ export function RichTextField(props: RichTextFieldProps) {
         <Plate editor={editor} readOnly={readOnly} onValueChange={handleValueChange}>
           <RichTextToolbar />
           <PlateContent
+            onKeyDown={(event) => {
+              if (!readOnly && !event.nativeEvent.isComposing && event.ctrlKey && event.shiftKey && !event.altKey && event.key === 'Enter') {
+                event.preventDefault();
+                insertNormalParagraph(editor);
+              }
+            }}
             aria-label={props.label || 'คำตอบ'}
             placeholder={props.placeholder || 'พิมพ์คำตอบของคุณ'}
             onBlur={() => props.onBlur?.(lastEmitted.current)}

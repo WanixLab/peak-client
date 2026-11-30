@@ -69,11 +69,16 @@ function messageOf(err: unknown): string {
  * `lib/authStorage`) so a page reload keeps the user logged in, and point the
  * API client at the new token.
  */
-export const loginUser = createAsyncThunk<Session, LoginRequest, { rejectValue: string }>(
+/** `LoginRequest`, or `{ devUserId }` for the dev-only login-as (`/login-dev`). */
+export type LoginInput = LoginRequest | { devUserId: string; rememberMe?: boolean };
+
+export const loginUser = createAsyncThunk<Session, LoginInput, { rejectValue: string }>(
   'auth/login',
   async (credentials, { rejectWithValue }) => {
     try {
-      const result = await authService.login(credentials);
+      const result = 'devUserId' in credentials
+        ? await authService.devLogin(credentials.devUserId)
+        : await authService.login(credentials);
       const session: Session = {
         user: toAppUser(result.user),
         token: result.accessToken,

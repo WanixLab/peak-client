@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Alert,
   Box,
   ButtonBase,
   Card,
@@ -29,6 +28,8 @@ import { ACCENT } from '@/theme/accents';
 import { glassCard, hairlineSx, submitButtonSx } from '@/app/(auth)/authStyles';
 import { RichTextField } from '@/components/form-management/renderer/RichTextWidget';
 import AuthShell from './AuthShell';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import { ToastMessage } from '@/components/common/AppToast';
 
 function messageOf(error: unknown): string {
   if (error instanceof ApiError || error instanceof Error) return error.message;
@@ -214,13 +215,13 @@ export default function ConsentGate({ children }: { children: React.ReactNode })
     setSubmitting(true);
     setSubmitError('');
     try {
-      await consentService.submit(
+      await pageLoading.run(() => consentService.submit(
         pending.map((topic) => ({
           topic_id: topic.id,
           version: topic.version,
           is_accepted: answers[topic.id] === true,
         })),
-      );
+      ), PAGE_LOADING.submit);
       setState({ userId: current.userId, pending: [], error: '' });
     } catch (error) {
       setSubmitError(messageOf(error));
@@ -326,7 +327,7 @@ export default function ConsentGate({ children }: { children: React.ReactNode })
               </Stack>
             ))}
 
-            {submitError && <Alert severity="error">{submitError}</Alert>}
+            {submitError && <ToastMessage message={submitError} position="top-center" />}
 
             <Stack spacing={1}>
               <MuiButton

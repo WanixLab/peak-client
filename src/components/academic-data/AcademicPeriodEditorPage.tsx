@@ -3,16 +3,16 @@ import PageSkeleton from '@/components/common/PageSkeleton';
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Box, Card, Divider, Stack, Typography } from '@mui/material';
+import { Alert, Box, Card, Divider, Stack } from '@mui/material';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import AddIcon from '@mui/icons-material/AddRounded';
-import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
 import SaveIcon from '@mui/icons-material/SaveOutlined';
 import SchoolIcon from '@mui/icons-material/SchoolOutlined';
 import Button from '@/components/common/Button';
+import { HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
 import { alert } from '@/components/alert/AlertProvider';
@@ -34,6 +34,12 @@ import { buildAcademicPeriodSchema, type AcademicPeriodFormValues } from '@/comp
 import { FormTestIdProvider, RHFSelect, RHFText } from './formKit';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 import { toBE, toCE } from '@/utils/buddhistYear';
+import EmptyState from '@/components/common/EmptyState';
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import FormActionBar from '@/components/common/FormActionBar';
+import SectionHeader from '@/components/common/SectionHeader';
+import LoadErrorState from '@/components/common/LoadErrorState';
 
 const TERM_LABELS = ['ภาคเรียนที่ 1', 'ภาคเรียนที่ 2', 'ภาคฤดูร้อน'];
 const emptySemester = (label = TERM_LABELS[0]) => ({ id: '', label, start: '', end: '' });
@@ -60,7 +66,7 @@ export default function AcademicPeriodEditorPage({ mode, semester = false }: {
   if (!fetched) return <PageSkeleton variant="form" />;
   if (status === 'failed') {
     return <Stack spacing={2}>
-      <Alert severity="error">{error}</Alert>
+      <LoadErrorState message={error} />
       <Button data-testid="academic-period-form-back-button" onClick={() => router.push('/academic-data/academic-period')}>กลับหน้ารายการ</Button>
     </Stack>;
   }
@@ -127,8 +133,8 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
       semesters: input.semesters.map((term) => ({ ...(term.id ? { id: term.id } : {}), name: term.label, start_date: term.start, end_date: term.end })),
     };
     try {
-      if (initial) await dispatch(updateAcademicTerm({ id: initial.id, input: payload })).unwrap();
-      else await dispatch(createAcademicTerm(payload)).unwrap();
+      if (initial) await pageLoading.run(() => dispatch(updateAcademicTerm({ id: initial.id, input: payload })).unwrap(), PAGE_LOADING.save);
+      else await pageLoading.run(() => dispatch(createAcademicTerm(payload)).unwrap(), PAGE_LOADING.create);
     } catch (message) {
       await alert.error('บันทึกไม่สำเร็จ', String(message));
       return;
@@ -145,29 +151,25 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
         title={initial ? 'แก้ไขปีการศึกษา / ภาคเรียน' : 'เพิ่มปีการศึกษา / ภาคเรียน'}
         description="จัดการปีการศึกษาและภาคเรียนทั้งหมดในหน้าเดียว แล้วบันทึกพร้อมกัน"
         icon={SchoolIcon}
-        actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackIcon} disabled={isSubmitting} onClick={leave} data-testid="academic-period-form-back-button">กลับหน้ารายการ</Button>}
+        actions={<HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" disabled={isSubmitting} onClick={leave} testId="academic-period-form-back-button" /></HeaderActionGroup>}
       />
       <Box component="form" onSubmit={save}>
       <Box component="fieldset" disabled={isSubmitting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
         <Stack spacing={3}>
           <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
-              <Box sx={{ flex: 1 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>01 ข้อมูลปีการศึกษา</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>ภาคเรียนด้านล่างทั้งหมดจะอยู่ภายใต้ปีการศึกษานี้</Typography>
-              </Box>
-              <RHFText control={control} name="year" label="ปีการศึกษา (พ.ศ.)" required placeholder="เช่น 2569" errorMessage={errors.year?.message} helperText="กรอกเป็น พ.ศ. ระบบจะบันทึกเป็น ค.ศ. ให้อัตโนมัติ" sx={{ maxWidth: { md: 320 } }} />
+            <Stack spacing={2.5}>
+              <SectionHeader icon={SchoolIcon} title="ข้อมูลปีการศึกษา" description="ภาคเรียนด้านล่างทั้งหมดจะอยู่ภายใต้ปีการศึกษานี้" />
+              <RHFText control={control} name="year" label="ปีการศึกษา (พ.ศ.)" required placeholder="เช่น 2569" errorMessage={errors.year?.message} helperText="กรอกเป็น พ.ศ. ระบบจะบันทึกเป็น ค.ศ. ให้อัตโนมัติ" />
             </Stack>
           </Card>
           <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 2.5 }}>
-              <Box>
-                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>02 ภาคเรียนในปีการศึกษา</Typography>
-                  <Chip size="sm" variant="plain" color={ACCENT.green} label={`${fields.length} รายการ`} testId="academic-period-form-semester-count" />
-                </Stack>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>กำหนดภาคเรียนและช่วงวันที่ หรือเพิ่มภาคเรียนภายหลังได้</Typography>
-              </Box>
+              <SectionHeader
+                icon={EventNoteOutlinedIcon}
+                title="ภาคเรียนในปีการศึกษา"
+                meta={<Chip size="sm" variant="plain" color={ACCENT.green} label={`${fields.length} รายการ`} testId="academic-period-form-semester-count" />}
+                description="กำหนดภาคเรียนและช่วงวันที่ หรือเพิ่มภาคเรียนภายหลังได้"
+              />
               <Box sx={{ flexShrink: 0, width: { xs: '100%', sm: 'auto' } }}>
                 {nextLabel ? (
                   <Button
@@ -187,13 +189,12 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
             </Stack>
             <Divider sx={{ mb: 2.5 }} />
             <Stack spacing={2}>
-              {fields.length === 0 && <Alert severity="info" data-testid="academic-period-form-no-semesters-message">ยังไม่มีภาคเรียน สามารถบันทึกปีการศึกษาไว้ก่อน แล้วกลับมาเพิ่มภาคเรียนภายหลัง</Alert>}
+              {fields.length === 0 && <EmptyState card size="sm" icon={EventNoteOutlinedIcon} title="ยังไม่มีภาคเรียน" description="สามารถบันทึกปีการศึกษาไว้ก่อน แล้วกลับมาเพิ่มภาคเรียนภายหลัง" actions={nextLabel ? <Button variant="solid" startIcon={AddIcon} disabled={isSubmitting} data-testid="academic-period-form-empty-add-semester-button" onClick={() => append(emptySemester(nextLabel))}>เพิ่มภาคเรียน</Button> : undefined} testId="academic-period-form-no-semesters-message" />}
               {fields.map((field, index) => (
                 <Box key={field.id} data-testid={`academic-period-form-semesters-${index}`} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.25, p: { xs: 2, sm: 2.5 } }}>
-                  <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 2 }}>
-                    <Typography variant="subtitle2">ภาคเรียนลำดับที่ {index + 1}</Typography>
-                    <Button size="sm" variant="ghost" color={ACCENT.red} startIcon={DeleteIcon} disabled={isSubmitting} data-testid={`academic-period-form-semesters-${index}-remove-button`} onClick={() => void removeSemester(index)}>นำออก</Button>
-                  </Stack>
+                  <Box sx={{ mb: 2 }}>
+                    <SectionHeader level={2} title={`ภาคเรียนลำดับที่ ${index + 1}`} description="ชื่อภาคเรียนและช่วงวันที่เริ่มถึงสิ้นสุด" action={<Button size="sm" variant="ghost" color={ACCENT.red} startIcon={DeleteIcon} disabled={isSubmitting} data-testid={`academic-period-form-semesters-${index}-remove-button`} onClick={() => void removeSemester(index)}>นำออก</Button>} />
+                  </Box>
                   <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
                     <RHFSelect control={control} name={`semesters.${index}.label`} label="ภาคเรียน" required options={labelOptions.map((label) => ({ value: label, label, disabled: values.semesters?.some((term, other) => other !== index && term.label === label) }))} errorMessage={errors.semesters?.[index]?.label?.message} />
                     <RHFText control={control} name={`semesters.${index}.start`} label="วันเริ่ม" type="date" required errorMessage={errors.semesters?.[index]?.start?.message} />
@@ -206,13 +207,10 @@ function AcademicPeriodForm({ years, initial, appendSemester }: { years: Academi
         </Stack>
       </Box>
       </Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
-        <Typography variant="body2" color="text.secondary">บันทึกปีการศึกษาและภาคเรียน {fields.length} รายการพร้อมกัน</Typography>
-        <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
+      <FormActionBar message={<>บันทึกปีการศึกษาและภาคเรียน {fields.length} รายการพร้อมกัน</>}>
           <Button variant="solid" color={ACCENT.red} startIcon={CloseIcon} disabled={isSubmitting} onClick={leave} data-testid="academic-period-form-cancel-button">ยกเลิก</Button>
           <Button variant="solid" color={ACCENT.green} startIcon={SaveIcon} loading={isSubmitting} onClick={() => void save()} data-testid="academic-period-form-save-button">บันทึกทั้งหมด</Button>
-        </Stack>
-      </Stack>
+        </FormActionBar>
     </Stack>
     </FormTestIdProvider>
   );

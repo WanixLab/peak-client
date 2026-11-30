@@ -1,3 +1,4 @@
+import type { RefDto } from './api.model';
 /**
  * Evaluator-assignment contracts — `/evaluator-assignment`.
  *
@@ -35,6 +36,8 @@ export interface AssignmentFormOptionDto {
 }
 
 export interface AssignmentEvaluatorCandidateDto {
+  /** ประเภทผู้ใช้ (กลุ่ม = null) ใช้ทำสี avatar */
+  user_type?: RefDto | null;
   /** `users.id` */
   id: string;
   name: string;
@@ -44,9 +47,13 @@ export interface AssignmentEvaluatorCandidateDto {
   submitted_count?: number;
 }
 
-export type AssignmentTargetType = 'student' | 'group';
+/** user = ผู้ใช้ในรายวิชาที่ไม่ใช่นักศึกษา */
+export type AssignmentTargetType = 'student' | 'group' | 'user';
 
 export interface AssignmentTargetCandidateDto {
+  profile_url?: string | null;
+  /** ประเภทผู้ใช้ (กลุ่ม = null) ใช้ทำสี avatar */
+  user_type?: RefDto | null;
   type: AssignmentTargetType;
   /** `students.id` or `groups.id` */
   id: string;

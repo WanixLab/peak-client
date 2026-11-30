@@ -4,13 +4,14 @@ import * as React from 'react';
 import { Box, Card, Grid, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import StackedLineChartOutlinedIcon from '@mui/icons-material/StackedLineChartOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
+import type { SvgIconComponent } from '@mui/icons-material';
 import KpiCard from '@/components/common/KpiCard';
 import Chip from '@/components/common/Chip';
+import UserAvatar from '@/components/common/UserAvatar';
 import FilterBar from '@/components/common/FilterBar';
 import AnswerResults from '@/components/score/AnswerResults';
 import { fmtScore } from '@/components/score/MyResultCard';
@@ -21,10 +22,12 @@ import type { ReportMemberDto } from '@/models/scoreReport.model';
 import TeamMembers from '@/components/evaluation/TeamMembers';
 import { answerText, evaluationTypeMeta, evaluatorName, isSubmitted } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
-import { softCard } from '@/theme/surfaces';
+import { CATEGORY_COLORS, CATEGORY_ICONS, STATUS_META, detailFact, evaluationTypeIcon } from '@/config';
+import { softCard, RADIUS } from '@/theme/surfaces';
+import { thaiShortDate, thaiShortDateTime } from '@/utils/dateTime';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
-const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
-const dateTimeFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /**
  * Detail of one evaluated student or group in one assignment — shared by
@@ -61,55 +64,66 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
       return value != null && answerText(field, value).toLocaleLowerCase('th').includes(query);
     }));
   const isGroup = target.target_type === 'GROUP';
-  const targetColor = isGroup ? ACCENT.violet : ACCENT.blue;
-  const facts: [string, string][] = [
-    ['รูปแบบ', evaluationTypeMeta(assignment.evaluation_type).label],
-    ['กำหนดส่ง', dateFormat.format(new Date(assignment.due_at))],
-    ['การเปิดเผย', assignment.is_anonymous ? 'ไม่เปิดเผยผู้ประเมิน' : 'แสดงชื่อผู้ประเมิน'],
-    ['คำนวณล่าสุด', result?.calculated_at ? dateTimeFormat.format(new Date(result.calculated_at)) : 'ยังไม่คำนวณ'],
+  const targetMode = isGroup ? 'group' : 'individual';
+  const targetColor = CATEGORY_COLORS.evaluationMode[targetMode];
+  const typeMeta = evaluationTypeMeta(assignment.evaluation_type);
+  // ไอคอนสี + พื้นเทาอ่อน — แบบเดียวกับการ์ดข้อมูลของหน้าทำแบบประเมิน / ประวัติการประเมิน
+  const fact = (key: Parameters<typeof detailFact>[0], icon?: Parameters<typeof detailFact>[1]) => {
+    const meta = detailFact(key, icon);
+    return [meta.icon, meta.color] as const;
+  };
+  const facts: [string, string, SvgIconComponent, string][] = [
+    // รูปแบบ = ประเภทการประเมิน ใช้ไอคอน/สีของประเภทนั้นจาก config
+    ['รูปแบบ', typeMeta.label, evaluationTypeIcon(assignment.evaluation_type) ?? CATEGORY_ICONS.evaluationMode.UNKNOWN, typeMeta.color],
+    ['กำหนดส่ง', thaiShortDate(assignment.due_at), ...fact('DUE_AT')],
+    ['การเปิดเผย', assignment.is_anonymous ? 'ไม่เปิดเผยผู้ประเมิน' : 'แสดงชื่อผู้ประเมิน', ...fact('VISIBILITY', assignment.is_anonymous ? 'ANONYMOUS' : undefined)],
+    ['คำนวณล่าสุด', result?.calculated_at ? thaiShortDateTime(result.calculated_at) : 'ยังไม่คำนวณ', ...fact('CALCULATED_AT')],
   ];
   const filtersActive = Boolean(search || evaluatorId !== 'all' || status !== 'all');
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={3}>
       {header}
 
       {/* who and what — identity on the left, the result badge on the right, assignment facts underneath */}
       <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 } })}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
           <Stack direction="row" spacing={1.75} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
-            <Box sx={{ width: 52, height: 52, flexShrink: 0, borderRadius: 2, display: 'grid', placeItems: 'center', bgcolor: alpha(targetColor, 0.1), color: targetColor }}>
-              {isGroup ? <GroupsOutlinedIcon /> : <PersonOutlineIcon />}
-            </Box>
+            <UserAvatar name={target.name} color={targetColor} size={52}>{isGroup ? <GroupsOutlinedIcon /> : undefined}</UserAvatar>
             <Box sx={{ minWidth: 0 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography variant="h5" sx={{ fontWeight: 700 }} data-testid={`${testId}-target-name`}>{target.name}</Typography>
-                <Chip size="sm" variant="soft" color={targetColor} label={isGroup ? 'กลุ่ม' : `รายบุคคล ${target.code}`} />
+                <Chip size="sm" variant="soft" color={targetColor} icon={CATEGORY_ICONS.evaluationMode[targetMode]} label={isGroup ? 'กลุ่ม' : `รายบุคคล ${target.code}`} />
               </Stack>
               <Typography sx={{ mt: 0.25, fontWeight: 500 }} data-testid={`${testId}-assignment-title`}>{assignment.title}</Typography>
               <Typography variant="body2" color="text.secondary" data-testid={`${testId}-course`}>{assignment.course.course_code} {assignment.course.name}</Typography>
             </Box>
           </Stack>
           <Box sx={{ textAlign: { sm: 'right' }, flexShrink: 0 }}>
-            <Chip size="sm" variant="soft" color={state.color} label={state.label} testId={`${testId}-result-state`} />
+            <Chip size="sm" variant="soft" color={state.color} icon={STATUS_META.result[row.resultState].icon} label={state.label} testId={`${testId}-result-state`} />
             {assignment.pass_threshold != null && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }} data-testid={`${testId}-pass-threshold`}>เกณฑ์ผ่าน {assignment.pass_threshold}%</Typography>}
           </Box>
         </Stack>
         <Box sx={{ mt: 2, display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 1 }}>
-          {facts.map(([label, value]) => (
-            <Box key={label} sx={(theme) => ({ px: 1.5, py: 1, borderRadius: 1.75, bgcolor: alpha(theme.palette.text.primary, 0.03) })}>
-              <Typography variant="caption" color="text.secondary">{label}</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{value}</Typography>
-            </Box>
+          {facts.map(([label, value, Icon, color]) => (
+            <Stack key={label} direction="row" spacing={1.25} sx={(theme) => ({ alignItems: 'center', p: 1.5, minWidth: 0, borderRadius: RADIUS.card, bgcolor: alpha(theme.palette.text.primary, 0.03) })}>
+              <Box sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 1.5, bgcolor: alpha(color, 0.12), color }}>
+                <Icon sx={{ fontSize: 20 }} />
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>{label}</Typography>
+                <Typography variant="body2" noWrap title={value} sx={{ fontWeight: 600 }}>{value}</Typography>
+              </Box>
+            </Stack>
           ))}
         </Box>
       </Card>
 
       {/* headline numbers */}
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-score`} label="คะแนนที่บันทึก" value={result?.final_score != null && result?.max_score ? raw(result.final_score, result.max_score) : row.score == null ? (assignment.has_scoring ? '—' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`} icon={EmojiEventsOutlinedIcon} color={state.color} caption={row.score != null && result?.max_score ? `คิดเป็น ${row.score.toFixed(1)}%, ${state.label}` : state.label} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-average`} label="คะแนนเฉลี่ยผู้ประเมิน" value={rawScores.length ? raw(mean(rawScores.map((r) => r.got)), mean(rawScores.map((r) => r.max))) : values.length ? `${average.toFixed(1)}%` : '—'} icon={InsightsOutlinedIcon} color={ACCENT.blue} caption={values.length ? `คิดเป็น ${average.toFixed(1)}%, จาก ${values.length} คะแนน` : 'ยังไม่มีคะแนน'} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-range`} label="ต่ำสุด ถึง สูงสุด" value={rawScores.length ? <>{fmtScore(round2(Math.min(...rawScores.map((r) => r.got))))} ถึง {raw(Math.max(...rawScores.map((r) => r.got)), rawScores[0].max)}</> : values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%` : '—'} icon={StackedLineChartOutlinedIcon} color={ACCENT.amber} caption={values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%, ห่างกัน ${(Math.max(...values) - Math.min(...values)).toFixed(1)}%` : 'ยังไม่มีคะแนน'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-score`} label="คะแนนที่บันทึก" value={result?.final_score != null && result?.max_score ? raw(result.final_score, result.max_score) : row.score == null ? (assignment.has_scoring ? '-' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`} icon={EmojiEventsOutlinedIcon} color={state.color} caption={row.score != null && result?.max_score ? `คิดเป็น ${row.score.toFixed(1)}%, ${state.label}` : state.label} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-average`} label="คะแนนเฉลี่ยผู้ประเมิน" value={rawScores.length ? raw(mean(rawScores.map((r) => r.got)), mean(rawScores.map((r) => r.max))) : values.length ? `${average.toFixed(1)}%` : '-'} icon={InsightsOutlinedIcon} color={ACCENT.blue} caption={values.length ? `คิดเป็น ${average.toFixed(1)}%, จาก ${values.length} คะแนน` : 'ยังไม่มีคะแนน'} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-range`} label="ต่ำสุด ถึง สูงสุด" value={rawScores.length ? <>{fmtScore(round2(Math.min(...rawScores.map((r) => r.got))))} ถึง {raw(Math.max(...rawScores.map((r) => r.got)), rawScores[0].max)}</> : values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%` : '-'} icon={StackedLineChartOutlinedIcon} color={ACCENT.amber} caption={values.length ? `${Math.min(...values).toFixed(1)}% ถึง ${Math.max(...values).toFixed(1)}%, ห่างกัน ${(Math.max(...values) - Math.min(...values)).toFixed(1)}%` : 'ยังไม่มีคะแนน'} /></Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId={`${testId}-kpi-submitted`} label="ผู้ประเมินส่งแล้ว" value={`${row.submittedCount}/${row.evaluatorCount}`} icon={HowToRegOutlinedIcon} color={ACCENT.violet} caption={`คิดเป็น ${completion}%`} /></Grid>
       </Grid>
 
@@ -123,7 +137,6 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
       {/* filters for the evaluators and answers below */}
       <FilterBar
         testId={testId}
-        align="right"
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาคำถามหรือคำตอบ…' }}
         filters={[
           { key: 'evaluator', label: 'ผู้ประเมิน', value: evaluatorId, onChange: setEvaluatorId, minWidth: 200, options: [{ value: 'all', label: 'ผู้ประเมินทั้งหมด' }, ...matches.map((match, index) => ({ value: match.id, label: evaluatorName(assignment, match, index) }))] },
@@ -138,7 +151,7 @@ export default function ScoreResultDetail({ row, header, footer, testId, scope =
       <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: 2.5, pt: 0.5 })}>
         {shownFields.length
           ? <AnswerResults assignment={{ ...assignment, fields: shownFields }} matches={shownMatches} testId={`${testId}-answers`} scope={scope} />
-          : <Typography color="text.secondary" sx={{ pt: 2 }} data-testid={`${testId}-answers-empty`}>ไม่พบคำถามหรือคำตอบที่ตรงกับ “{search}”</Typography>}
+          : <EmptyState size="sm" icon={SearchOffRoundedIcon} title={`ไม่พบคำถามหรือคำตอบที่ตรงกับ “${search}”`} description="ลองใช้คำค้นอื่น" testId={`${testId}-answers-empty`} />}
       </Card>
 
       {footer}

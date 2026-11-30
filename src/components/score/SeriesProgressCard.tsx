@@ -20,7 +20,9 @@ import type { SeriesTargetScoreDto } from '@/models';
 import type { AssignmentTargetReport, EvaluationAssignmentReport, EvaluationResultReport } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
 import PageSkeleton from '@/components/common/PageSkeleton';
-import { softCard } from '@/theme/surfaces';
+import EmptyState from '@/components/common/EmptyState';
+import LoadErrorState from '@/components/common/LoadErrorState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
 const SERIES_PER_PAGE = 5;
 
@@ -69,7 +71,7 @@ type TargetMode = 'ALL' | 'STUDENT' | `GROUP:${string}`;
  * Same layout as the results tab: KPI row, filter bar, then one card per series
  * (and per self / team) with a tile per round and the running total.
  */
-export default function SeriesProgressCard({ views, loading = false }: { views: SeriesProgressView[]; loading?: boolean }) {
+export default function SeriesProgressCard({ views, loading = false, error, onRetry }: { views: SeriesProgressView[]; loading?: boolean; error?: string | null; onRetry?: () => void }) {
   const [search, setSearch] = React.useState('');
   const [courseId, setCourseId] = React.useState('');
   const [mode, setMode] = React.useState<TargetMode>('ALL');
@@ -83,16 +85,7 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
     const key = `${series.id}|${view.target.entity_id}`;
     groups.set(key, [...(groups.get(key) ?? []), view]);
   }
-  if (!groups.size && loading) return <PageSkeleton variant="report" header={false} label="กำลังโหลดความคืบหน้ารายครั้ง" />;
-  if (!groups.size) {
-    return (
-      <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, px: 2, textAlign: 'center' })}>
-        <TimelineOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} />
-        <Typography sx={{ mt: 1, fontWeight: 600 }}>{loading ? 'กำลังโหลดความคืบหน้ารายครั้ง…' : 'ยังไม่มีงานประเมินแบบครั้ง'}</Typography>
-        {!loading && <Typography variant="body2" color="text.secondary">เมื่อคุณหรือทีมของคุณอยู่ในชุดการประเมิน คะแนนแต่ละรอบและคะแนนสะสมจะแสดงที่นี่</Typography>}
-      </Card>
-    );
-  }
+  if (!groups.size && loading) return <PageSkeleton filter={{ fields: 3 }} variant="report" header={false} label="กำลังโหลดความคืบหน้ารายครั้ง" />;
 
   const rows = Array.from(groups.values()).map((list) => {
     const series = list[0].assignment.series!;
@@ -199,12 +192,11 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-series" label="ชุดการประเมิน" value={shown.length} caption={`ประเมินครบแล้ว ${doneSeries} ชุด`} icon={LayersOutlinedIcon} color={ACCENT.violet} /></Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-rounds" label="รอบที่ประเมินแล้ว" value={`${gradedRounds}/${totalRounds}`} caption={totalRounds ? `คิดเป็น ${Math.round((gradedRounds / totalRounds) * 100)}% ของทุกรอบ` : 'ยังไม่มีรอบ'} icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-passed" label="ผ่านเกณฑ์" value={judgedRounds ? `${passedRounds}/${judgedRounds}` : '—'} caption="เฉพาะรอบที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-average" label="คะแนนสะสมเฉลี่ย" value={avgTotal == null ? '—' : `${avgTotal.toFixed(1)}%`} caption="เฉลี่ยจากทุกชุดที่แสดง" icon={InsightsOutlinedIcon} color={ACCENT.amber} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-passed" label="ผ่านเกณฑ์" value={judgedRounds ? `${passedRounds}/${judgedRounds}` : '-'} caption="เฉพาะรอบที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-average" label="คะแนนสะสมเฉลี่ย" value={avgTotal == null ? '-' : `${avgTotal.toFixed(1)}%`} caption="เฉลี่ยจากทุกชุดที่แสดง" icon={InsightsOutlinedIcon} color={ACCENT.amber} /></Grid>
       </Grid>
 
       <FilterBar
-        align="right"
         testId="my-scores-series"
         search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่อชุด รหัสวิชา หรือชื่อทีม…', minWidth: 260 }}
         filters={[
@@ -240,20 +232,20 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
                 <Box sx={(theme) => ({ textAlign: { xs: 'left', sm: 'right' }, flexShrink: 0, [theme.breakpoints.down('sm')]: { px: 1.75, py: 1.25, borderRadius: 1.5, bgcolor: alpha(theme.palette.text.primary, 0.04) } })}>
                   <Typography variant="caption" color="text.secondary">คะแนนรวมของชุด</Typography>
                   <Typography data-testid="my-scores-series-card-total" sx={{ fontSize: 30, fontWeight: 600, lineHeight: 1.1, letterSpacing: -0.5, fontVariantNumeric: 'tabular-nums' }}>
-                    {row.totalRaw ? <>{fmtScore(Number(row.totalRaw.got.toFixed(2)))}<Box component="span" sx={{ ml: 0.5, fontSize: 15, fontWeight: 500, color: 'text.secondary' }}>/ {fmtScore(Number(row.totalRaw.max.toFixed(2)))}</Box></> : row.total == null ? '—' : <>{fmtScore(row.total)}<Box component="span" sx={{ ml: 0.25, fontSize: 15, fontWeight: 500, color: 'text.secondary' }}>%</Box></>}
+                    {row.totalRaw ? <>{fmtScore(Number(row.totalRaw.got.toFixed(2)))}<Box component="span" sx={{ ml: 0.5, fontSize: 15, fontWeight: 500, color: 'text.secondary' }}>/ {fmtScore(Number(row.totalRaw.max.toFixed(2)))}</Box></> : row.total == null ? '-' : <>{fmtScore(row.total)}<Box component="span" sx={{ ml: 0.25, fontSize: 15, fontWeight: 500, color: 'text.secondary' }}>%</Box></>}
                   </Typography>
                   {row.totalRaw && row.total != null && <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>คิดเป็น {fmtScore(row.total)}%</Typography>}
-                  <Tooltip title="คิดจากรอบที่ประเมินแล้วเท่านั้น รอบที่ยังไม่ประเมินไม่นับเป็นศูนย์"><Typography variant="caption" color="text.disabled" sx={{ cursor: 'help' }}>{SCORE_METHOD_LABEL[row.series.score_method] ?? row.series.score_method}, ถึงรอบ {row.latest?.round_no ?? '—'}</Typography></Tooltip>
+                  <Tooltip title="คิดจากรอบที่ประเมินแล้วเท่านั้น รอบที่ยังไม่ประเมินไม่นับเป็นศูนย์"><Typography variant="caption" color="text.disabled" sx={{ cursor: 'help' }}>{SCORE_METHOD_LABEL[row.series.score_method] ?? row.series.score_method}, ถึงรอบ {row.latest?.round_no ?? '-'}</Typography></Tooltip>
                 </Box>
               </Stack>
 
               {/* mini KPI tiles */}
               <Box sx={{ px: { xs: 2, sm: 3 }, pt: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 1.25 }}>
-                <MiniKpi testId="my-scores-series-card-latest" label="รอบล่าสุด" value={row.latest ? showValue(row.latest.value) : '—'} extra={row.latest?.delta != null && row.latest.delta !== 0 ? (
+                <MiniKpi testId="my-scores-series-card-latest" label="รอบล่าสุด" value={row.latest ? showValue(row.latest.value) : '-'} extra={row.latest?.delta != null && row.latest.delta !== 0 ? (
                   <Box component="span" sx={{ color: row.latest.delta > 0 ? ACCENT.green : ACCENT.red }}>{row.latest.delta > 0 ? '▲' : '▼'} {Math.abs(row.latest.delta).toFixed(1)}%</Box>
                 ) : undefined} />
-                <MiniKpi testId="my-scores-series-card-best" label="สูงสุด" value={row.best == null ? '—' : showValue(row.best)} />
-                <MiniKpi testId="my-scores-series-card-passed" label="ผ่านเกณฑ์" value={row.judged ? `${row.passed}/${row.judged}` : '—'} extra={row.judged ? 'รอบ' : 'ไม่มีเกณฑ์'} />
+                <MiniKpi testId="my-scores-series-card-best" label="สูงสุด" value={row.best == null ? '-' : showValue(row.best)} />
+                <MiniKpi testId="my-scores-series-card-passed" label="ผ่านเกณฑ์" value={row.judged ? `${row.passed}/${row.judged}` : '-'} extra={row.judged ? 'รอบ' : 'ไม่มีเกณฑ์'} />
                 <MiniKpi testId="my-scores-series-card-graded" label="ประเมินแล้ว" value={`${row.graded}/${row.rounds.length}`} extra="รอบ" />
               </Box>
 
@@ -281,11 +273,11 @@ export default function SeriesProgressCard({ views, loading = false }: { views: 
           );
         })}
         {!shown.length && (
-          <Card data-testid="my-scores-series-empty" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
-            <TimelineOutlinedIcon sx={{ fontSize: 38, color: 'text.disabled' }} />
-            <Typography sx={{ mt: 1, fontWeight: 600 }}>ไม่พบชุดการประเมิน</Typography>
-            <Typography variant="body2" color="text.secondary">ลองเปลี่ยนคำค้นหาหรือตัวกรอง</Typography>
-          </Card>
+          error && !groups.size
+            ? <LoadErrorState panel title="โหลดความคืบหน้ารายครั้งไม่สำเร็จ" onRetry={onRetry} testId="my-scores-series-load-error" />
+            : !groups.size
+              ? <EmptyState panel testId="my-scores-series-empty" icon={TimelineOutlinedIcon} title="ยังไม่มีงานประเมินแบบครั้ง" description="เมื่อคุณหรือทีมของคุณอยู่ในชุดการประเมิน คะแนนแต่ละรอบและคะแนนสะสมจะแสดงที่นี่" />
+              : <EmptyState panel testId="my-scores-series-empty" icon={SearchOffRoundedIcon} title="ไม่พบชุดการประเมิน" description="ลองเปลี่ยนคำค้นหาหรือตัวกรอง" />
         )}
         {shown.length > 0 && <AppPagination testId="my-scores-series-pagination" page={page} pageSize={SERIES_PER_PAGE} total={shown.length} onPageChange={(next) => setPageState({ key: filterKey, page: next })} />}
       </Stack>

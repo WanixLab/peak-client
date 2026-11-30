@@ -5,7 +5,7 @@ import { Box, Card, Stack, Typography } from "@mui/material";
 import type { GridColDef, GridPaginationModel, GridSortModel } from "@mui/x-data-grid";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
-import DataTable, { orderColumn } from "@/components/common/DataTable";
+import DataTable, { orderColumn, type DataTableProps } from "@/components/common/DataTable";
 import FormPublicationStatus, {
   VersionLine,
 } from "@/components/form-management/FormPublicationStatus";
@@ -32,6 +32,7 @@ export default function FormListTable({
   renderActions,
   actionsWidth = 120,
   noRowsLabel,
+  empty,
   pageSize = LIST_PAGE_SIZE,
   onPageSizeChange,
   sortModel,
@@ -47,6 +48,8 @@ export default function FormListTable({
   renderActions?: (row: FormDto) => React.ReactNode;
   actionsWidth?: number;
   noRowsLabel: string;
+  /** รายละเอียดหน้าว่างในตาราง (คำอธิบาย ไอคอน ปุ่ม) ส่งต่อให้ DataTable */
+  empty?: Pick<DataTableProps<FormDto>, "noRowsDescription" | "noRowsIcon" | "noRowsActions" | "noRowsColor" | "noRowsTestId" | "loadError" | "onRetry">;
   pageSize?: number;
   onPageSizeChange?: (pageSize: number) => void;
   /** การเรียงจากหัวคอลัมน์ (เรียงที่ server) — ไม่ส่ง = กดเรียงไม่ได้ */
@@ -169,7 +172,7 @@ export default function FormListTable({
   };
 
   return (
-    <Card sx={[softCard, { p: { xs: 1, sm: 1.5 } }]}>
+    <Card sx={[softCard, { p: { xs: 2, sm: 3 } }]}>
       <DataTable<FormDto>
         rows={rows}
         columns={columns}
@@ -189,8 +192,8 @@ export default function FormListTable({
         }}
         onRowClick={onRowClick ? ({ row }) => onRowClick(row) : undefined}
         noRowsLabel={noRowsLabel}
+        {...empty}
         testId={testId}
-        sx={onRowClick ? { "& .MuiDataGrid-row": { cursor: "pointer" } } : undefined}
       />
     </Card>
   );

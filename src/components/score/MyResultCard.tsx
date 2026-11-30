@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Box, Card, CardActionArea, CircularProgress, LinearProgress, Stack, Tooltip, Typography } from '@mui/material';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { alpha } from '@mui/material/styles';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
@@ -72,7 +72,7 @@ export function AttemptHistory({ attempts }: { attempts?: ResponseAttempt[] }) {
             {i > 0 && <Typography variant="caption" color="text.disabled">→</Typography>}
             <Tooltip title={`ส่งเมื่อ ${dateTimeFormat.format(new Date(attempt.submitted_at))}`}>
               <Typography variant="caption" sx={{ fontVariantNumeric: 'tabular-nums', color: last ? 'text.primary' : 'text.secondary', fontWeight: last ? 600 : 400, textDecoration: last ? 'none' : 'line-through', textDecorationColor: 'rgba(100,116,139,.5)' }}>
-                ครั้งที่ {attempt.attempt_no} {attempt.score_percent == null ? '—' : attempt.score_percent.toFixed(1)}
+                ครั้งที่ {attempt.attempt_no} {attempt.score_percent == null ? '-' : attempt.score_percent.toFixed(1)}
                 {delta != null && delta !== 0 && <Box component="span" sx={{ ml: 0.5, color: delta > 0 ? PASS : FAIL, textDecoration: 'none', display: 'inline-block' }}>({delta > 0 ? '+' : ''}{delta.toFixed(1)})</Box>}
               </Typography>
             </Tooltip>
@@ -135,7 +135,7 @@ export function ScoreRing({ score, tone, size = 72, max = 100 }: { score: number
       <CircularProgress variant="determinate" value={score == null ? 0 : max == null ? 100 : Math.min(100, (score / max) * 100)} size={size} thickness={3.2} sx={{ position: 'absolute', color: tone, '& .MuiCircularProgress-circle': { strokeLinecap: 'round' } }} />
       <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
         {score == null ? (
-          <Typography sx={{ fontSize: size * 0.22, fontWeight: 600, color: 'text.disabled' }}>—</Typography>
+          <Typography sx={{ fontSize: size * 0.22, fontWeight: 600, color: 'text.disabled' }}>-</Typography>
         ) : (
           <Box>
             <Typography sx={{ fontSize: size * 0.26, fontWeight: 700, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{fmtScore(score)}</Typography>
@@ -174,7 +174,7 @@ export function ResultCard({ view, href, showTarget = false }: { view: TargetRes
         '&:hover': {
           borderColor: alpha(accent, 0.35), transform: 'translateY(-2px)',
           boxShadow: `0 16px 32px -20px ${alpha(accent, 0.5)}`,
-          '& .result-card-arrow': { opacity: 1, transform: 'translateX(0)' },
+          '& .result-card-arrow': { color: accent, transform: 'translateX(2px)' },
         },
         ...theme.applyStyles('dark', { bgcolor: 'background.paper' }),
       })}
@@ -208,9 +208,9 @@ export function ResultCard({ view, href, showTarget = false }: { view: TargetRes
           {/* details */}
           <Box sx={{ mt: 2, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 1.5 }}>
             <Field label="ผู้ประเมิน" testId="my-result-card-evaluators">{info.matches.length} คน</Field>
-            <Field label="จำนวนข้อ" testId="my-result-card-questions">{assignment.fields.length || '—'}</Field>
+            <Field label="จำนวนข้อ" testId="my-result-card-questions">{assignment.fields.length || '-'}</Field>
             <Field label="เกณฑ์ผ่าน" testId="my-result-card-pass-threshold">
-              {assignment.pass_threshold == null ? '—' : (
+              {assignment.pass_threshold == null ? '-' : (
                 <>
                   {fmtScore(assignment.pass_threshold)}%
                   {info.raw && info.raw.max !== 100 && (
@@ -235,9 +235,9 @@ export function ResultCard({ view, href, showTarget = false }: { view: TargetRes
           {/* evaluator progress */}
           <Stack direction="row" sx={{ mt: 1.5, mb: 0.5, alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Typography variant="caption" color="text.secondary" data-testid="my-result-card-received">รับผลแล้ว {info.submitted}/{info.matches.length} คน</Typography>
-            <Typography variant="subtitle2" sx={{ color: accent, fontVariantNumeric: 'tabular-nums' }}>{info.completion}%</Typography>
+            <Typography variant="subtitle2" sx={{ color: ACCENT.green, fontVariantNumeric: 'tabular-nums' }}>{info.completion}%</Typography>
           </Stack>
-          <LinearProgress variant="determinate" value={info.completion} aria-label="ความคืบหน้า" sx={{ height: 6, borderRadius: 3, bgcolor: alpha(accent, 0.12), '& .MuiLinearProgress-bar': { borderRadius: 3, bgcolor: accent } }} />
+          <LinearProgress variant="determinate" value={info.completion} aria-label="ความคืบหน้า" sx={{ height: 6, borderRadius: 3, bgcolor: alpha(ACCENT.green, 0.12), '& .MuiLinearProgress-bar': { borderRadius: 3, bgcolor: ACCENT.green } }} />
 
           {/* due date */}
           <Stack direction="row" spacing={1.25} sx={{ mt: 1.75, pt: 1.5, alignItems: 'center', borderTop: '1px solid', borderColor: 'divider' }}>
@@ -250,7 +250,7 @@ export function ResultCard({ view, href, showTarget = false }: { view: TargetRes
               </Typography>
               <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.4 }} data-testid="my-result-card-deadline">{deadlineText(assignment)}</Typography>
             </Box>
-            <ArrowForwardRoundedIcon className="result-card-arrow" sx={{ fontSize: 18, color: accent, opacity: 0, transform: 'translateX(-4px)', transition: 'opacity .15s ease, transform .15s ease' }} />
+            <ChevronRightRoundedIcon className='result-card-arrow' aria-hidden sx={{ fontSize: 22, color: 'text.disabled', flexShrink: 0, transition: 'color .15s ease, transform .15s ease' }} />
           </Stack>
         </Box>
       </CardActionArea>

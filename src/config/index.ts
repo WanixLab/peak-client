@@ -202,6 +202,29 @@ export interface ComponentsConfig {
   input: { focusRingOpacity: number; focusRingWidth: number };
   table: { headFontSize: string; headFontWeight: number };
   tooltip: { fontSize: string; radius: number };
+  /** Global toast defaults (see `components/common/AppToast`). */
+  toast: {
+    position: 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+    /** ms before auto-close. */
+    duration: number;
+    /** ms for toasts that carry a retry action. */
+    retryDuration: number;
+    variant: 'soft' | 'solid' | 'outlined';
+    /** px, card width cap. */
+    maxWidth: number;
+    /** px from the screen edge. */
+    offsetTop: number;
+    /** px between stacked toasts. */
+    gap: number;
+    visibleToasts: number;
+    /** theme units. */
+    radius: number;
+    closable: boolean;
+    /** Thai heading used when a toast has no title. */
+    titles: Record<'error' | 'success' | 'warning' | 'info', string>;
+    retryLabel: string;
+    closeLabel: string;
+  };
 }
 
 /**
@@ -320,4 +343,5 @@ export interface MenuItem {
 }
 
 // ─── Status colours (one place for every status colour: chips, charts, KPIs) ───
-export * from './theme/statusColors';
+export * from './theme/statuses';
+export * from './theme/categoryColors';

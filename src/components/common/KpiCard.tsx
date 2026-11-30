@@ -45,6 +45,17 @@ export interface KpiCardProps {
   testId?: string;
 }
 
+/**
+ * ค่าที่ไม่มีข้อมูลแสดงเป็น "-" (null, undefined, ข้อความว่าง, NaN, Infinity
+ * หรือข้อความที่มี NaN/undefined ปนมา เช่น "NaN%") ส่วนจำนวนนับที่ไม่มีให้ส่ง 0 มาเอง
+ */
+export function kpiDisplayValue(value: ReactNode): ReactNode {
+  if (value == null || value === false || value === '') return '-';
+  if (typeof value === 'number') return Number.isFinite(value) ? value : '-';
+  if (typeof value === 'string' && /NaN|undefined|null|Infinity/.test(value)) return '-';
+  return value;
+}
+
 /** Coloured delta with a trend arrow and optional period text. */
 function DeltaLine({ delta, size = 'md' }: { delta: KpiDelta; size?: 'sm' | 'md' }) {
   const theme = useTheme();
@@ -87,7 +98,7 @@ function DeltaLine({ delta, size = 'md' }: { delta: KpiDelta; size?: 'sm' | 'md'
  */
 export default function KpiCard({
   label,
-  value,
+  value: rawValue,
   icon: Icon,
   color,
   variant = 'large',
@@ -99,6 +110,7 @@ export default function KpiCard({
   testId,
 }: KpiCardProps) {
   const theme = useTheme();
+  const value = kpiDisplayValue(rawValue);
   const accent = color ?? theme.palette.primary.main;
   const interactive = Boolean(onClick);
 

@@ -6,6 +6,8 @@ import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import ErrorScreen from '@/components/common/ErrorScreen';
+import AppButton from '@/components/common/Button';
+import { ACCENT } from '@/theme/accents';
 import { appConfig, resolveIcon, type MenuItem } from '@/config';
 import { ACTIVE_STATUS_CODE, type UserMenuNodeDto, type UserPermissionDto } from '@/models';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -32,7 +34,9 @@ const AUTHENTICATED_UTILITY_PATHS = new Set([
   '/support',
   '/system-updates',
   '/notifications',
+  '/profile/notifications',
   '/settings/notification-settings',
+  '/settings/dev-tools',
   '/error',
 ]);
 
@@ -78,26 +82,12 @@ function PermissionLoadError({
       detail={detail}
       actions={
         <>
-          <Button
-            size="large"
-            variant="contained"
-            startIcon={<RefreshIcon />}
-            onClick={onRetry}
-          >
+          <AppButton variant="solid" size="lg" startIcon={RefreshIcon} onClick={onRetry}>
             ลองโหลดสิทธิ์อีกครั้ง
-          </Button>
-          <Button
-            size="large"
-            variant="outlined"
-            color="error"
-            startIcon={
-              loggingOut ? <CircularProgress size={18} color="inherit" /> : <LogoutIcon />
-            }
-            disabled={loggingOut}
-            onClick={onLogout}
-          >
+          </AppButton>
+          <AppButton variant="soft" size="lg" color={ACCENT.red} startIcon={LogoutIcon} loading={loggingOut} disabled={loggingOut} onClick={onLogout}>
             {loggingOut ? 'กำลังออกจากระบบ…' : 'ออกจากระบบ'}
-          </Button>
+          </AppButton>
         </>
       }
     />

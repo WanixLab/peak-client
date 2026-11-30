@@ -23,11 +23,12 @@ import type {
  */
 
 /**
- * GET /group-permission — paginated; `keyword` matches the group name. Rows carry
+ * GET /group-permission — paginated; `keyword` matches the group name and
+ * `status_code` filters by status. Rows carry
  * display fields and counts only — use `get` for members, menus and scopes.
  */
 export async function list(
-  query: PaginationQuery = {},
+  query: PaginationQuery & { status_code?: string } = {},
 ): Promise<PagedResult<GroupPermissionListItemDto>> {
   const res = await apiClient.get<ApiEnvelope<PagedResult<GroupPermissionListItemDto>>>(
     '/group-permission',

@@ -1,26 +1,24 @@
 'use client';
 
 import * as React from 'react';
+import SectionHeader from '@/components/common/SectionHeader';
+import { formatPercent } from './formatPercent';
+import AssignmentKpiGrid from './AssignmentKpiGrid';
 import Link from 'next/link';
 import {
-  Avatar,
   Box,
   Card,
   CardContent,
   Grid,
-  InputAdornment,
   LinearProgress,
   Pagination,
-  Stack,
-  TextField,
-  Typography,
   useMediaQuery,
+  Stack,
+  Typography,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
@@ -33,8 +31,14 @@ import { ACCENT } from '@/theme/accents';
 import { RADIUS, softCard } from '@/theme/surfaces';
 import { ASSIGNMENT_STATUS_META, EVAL_TYPE_META } from '@/data/formManagement';
 import type { EvaluatorAssignmentDto } from '@/models';
-import { dueInfo, dueTone, formulaLabelOf, initials, percentTone, thaiLongDate, thaiTime } from './formKit';
+import { dueInfo, dueTone, formulaLabelOf, percentTone, thaiLongDate, thaiTime } from './formKit';
 import { STATUS_ICON } from './AssignmentCard';
+import EmptyState from '@/components/common/EmptyState';
+import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import FilterBar from '@/components/common/FilterBar';
+import UserAvatar from '@/components/common/UserAvatar';
 
 const PEOPLE_PAGE_SIZE = 10;
 const GROUP_VIEW_PATH = '/academic-data/groups/view';
@@ -49,26 +53,19 @@ export function assignmentScoreState(a: EvaluatorAssignmentDto) {
 }
 
 /** การ์ดหัวข้อ: ไอคอน ชื่อหัวข้อ จำนวน และเนื้อหา */
-function SectionCard({ icon: Icon, title, count, color, children, testId }: {
+function SectionCard({ title, description, count, children, testId }: {
   icon: SvgIconComponent;
   title: string;
+  description: string;
   count?: number;
   color: string;
   children: React.ReactNode;
   testId?: string;
 }) {
   return (
-    <Card data-testid={testId} sx={(theme) => ({ ...softCard(theme), height: '100%' })}>
+    <Card data-testid={testId} sx={(theme) => ({ ...softCard(theme), minWidth: 0, height: '100%' })}>
       <CardContent sx={{ p: 2.5, height: '100%', display: 'flex', flexDirection: 'column', gap: 2, '&:last-child': { pb: 2.5 } }}>
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-          <Avatar variant="rounded" sx={{ width: 36, height: 36, borderRadius: 1.5, bgcolor: alpha(color, 0.12), color }}>
-            <Icon sx={{ fontSize: 20 }} />
-          </Avatar>
-          <Typography variant="h6" sx={{ fontSize: 17, flex: 1, minWidth: 0 }}>
-            {title}
-            {count != null && <Box component="span" sx={{ ml: 0.75, fontSize: 14, fontWeight: 500, color: 'text.secondary' }}>{count} รายการ</Box>}
-          </Typography>
-        </Stack>
+        <SectionHeader title={title} description={description} meta={count != null ? `${count} รายการ` : undefined} />
         <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>{children}</Box>
       </CardContent>
     </Card>
@@ -95,7 +92,7 @@ function PeopleList({ items, color, testId, emptyLabel }: { items: PersonItem[];
   const [query, setQuery] = React.useState('');
   const [page, setPage] = React.useState(1);
   if (!items.length) {
-    return <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>{emptyLabel}</Typography>;
+    return <EmptyState size="sm" icon={PeopleOutlinedIcon} color={color} title={emptyLabel} />;
   }
   const q = query.trim().toLocaleLowerCase();
   const matched = items.filter((p) => !q || [p.name, p.sub].filter(Boolean).join(' ').toLocaleLowerCase().includes(q));
@@ -106,32 +103,22 @@ function PeopleList({ items, color, testId, emptyLabel }: { items: PersonItem[];
 
   return (
     <Stack spacing={1.5} sx={{ flex: 1 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <TextField
-          size="small"
-          fullWidth
-          value={query}
-          onChange={(event) => { setQuery(event.target.value); setPage(1); }}
-          placeholder="ค้นหาชื่อหรือรหัส"
-          slotProps={{
-            input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ fontSize: 19 }} /></InputAdornment> },
-            htmlInput: { 'aria-label': 'ค้นหารายชื่อ', 'data-testid': `${testId}-search` },
-          }}
-        />
-        {matched.length !== items.length && (
-          <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>{matched.length} จาก {items.length}</Typography>
-        )}
-      </Stack>
+      <FilterBar
+        disableCard
+        testId={testId}
+        search={{ value: query, onChange: (value) => { setQuery(value); setPage(1); }, placeholder: 'ค้นหาชื่อหรือรหัส' }}
+        active={Boolean(query.trim())}
+        onReset={() => { setQuery(''); setPage(1); }}
+        actions={matched.length !== items.length ? <Typography variant="caption" color="text.secondary">{matched.length} จาก {items.length}</Typography> : undefined}
+      />
 
-      {!shown.length && <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>ไม่พบรายชื่อที่ตรงกับคำค้น</Typography>}
+      {!shown.length && <EmptyState size="sm" icon={SearchOffRoundedIcon} title="ไม่พบรายชื่อที่ตรงกับคำค้น" description="ลองใช้คำค้นอื่น" />}
       <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 1 }} data-testid={`${testId}-list`}>
         {shown.map((p) => {
           const Icon = p.icon;
           const content = (
             <>
-              <Avatar src={p.url || undefined} alt={p.name} sx={{ width: 34, height: 34, fontSize: 14, bgcolor: alpha(color, 0.14), color }}>
-                {Icon ? <Icon sx={{ fontSize: 18 }} /> : initials(p.name)}
-              </Avatar>
+              <UserAvatar name={p.name} src={p.url} color={color} size={34}>{Icon ? <Icon sx={{ fontSize: 18 }} /> : undefined}</UserAvatar>
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography variant="body2" noWrap data-testid={`${testId}-name`}>{p.name}</Typography>
                 {p.sub && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{p.sub}</Typography>}
@@ -189,27 +176,19 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
 
   return (
     <Stack spacing={3} data-testid="assignment-detail-page">
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <KpiCard testId="assignment-detail-progress-kpi" label="ความคืบหน้า" value={`${pct}%`} icon={TaskAltIcon} color={progressTone} caption={`ส่งแล้ว ${a.submitted_count} จาก ${total} งาน`} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+      <AssignmentKpiGrid>
+          <KpiCard testId="assignment-detail-progress-kpi" label="ความคืบหน้า" value={total ? formatPercent(pct) : '-'} icon={TaskAltIcon} color={progressTone} caption={`ส่งแล้ว ${a.submitted_count} จาก ${total} งาน`} />
           <KpiCard testId="assignment-detail-evaluators-kpi" label="ผู้ประเมิน" value={a.evaluators.length} icon={AssignmentIndOutlinedIcon} color={ACCENT.blue} caption="คน" />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard testId="assignment-detail-targets-kpi" label="ผู้ถูกประเมิน" value={a.targets.length} icon={GroupsOutlinedIcon} color={ACCENT.violet} caption={`มีผลคะแนนแล้ว ${scoredTargets} ราย`} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard testId="assignment-detail-due-kpi" label="กำหนดส่ง" value={thaiLongDate(a.due_at)} icon={EventBusyOutlinedIcon} color={dueColor} caption={due.label} />
-        </Grid>
-      </Grid>
+      </AssignmentKpiGrid>
 
       {/* บล็อกรายละเอียดงาน รองจาก KPI */}
-      <SectionCard icon={InfoOutlinedIcon} title="รายละเอียดงาน" color={ACCENT.blue} testId="assignment-detail-info">
+      <SectionCard icon={InfoOutlinedIcon} title="รายละเอียดงาน" description="ข้อมูลการมอบหมาย แบบฟอร์ม เกณฑ์คะแนน และกำหนดส่ง" color={ACCENT.blue} testId="assignment-detail-info">
         <Box>
           <Stack direction="row" useFlexGap spacing={0.75} sx={{ flexWrap: 'wrap', mb: 1 }}>
-            <Chip variant="plain" label={typeMeta.label} color={typeMeta.color} size="sm" testId="assignment-detail-type" />
-            <Chip variant="plain" icon={STATUS_ICON[a.status]} label={status.label} color={status.color} size="sm" testId="assignment-detail-status" />
+            <Chip variant="soft" label={typeMeta.label} color={typeMeta.color} size="sm" testId="assignment-detail-type" />
+            <Chip variant="soft" icon={STATUS_ICON[a.status]} label={status.label} color={status.color} size="sm" testId="assignment-detail-status" />
           </Stack>
           <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.4, overflowWrap: 'anywhere' }} data-testid="assignment-detail-title">{a.title}</Typography>
           <Typography variant="body2" color="text.secondary" data-testid="assignment-detail-course">{a.course.course_code} {a.course.name}</Typography>
@@ -232,8 +211,8 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
         >
           <DetailField label="แบบฟอร์ม" value={a.form.name} />
           <DetailField label="เกณฑ์การให้คะแนน" value={rubric?.name ?? 'ยังไม่มีเกณฑ์'} hint={rubric ? undefined : 'ยังไม่ได้กำหนด'} tone={ACCENT.amber} />
-          <DetailField label="วิธีคิดผล" value={rubric ? formulaLabelOf(rubric.formula_type) : '—'} />
-          <DetailField label="เกณฑ์ผ่าน" value={rubric?.pass_threshold != null ? `≥ ${rubric.pass_threshold}%` : 'ไม่กำหนด'} />
+          <DetailField label="วิธีคิดผล" value={rubric ? formulaLabelOf(rubric.formula_type) : '-'} />
+          <DetailField label="เกณฑ์ผ่าน" value={rubric?.pass_threshold != null ? `≥ ${formatPercent(rubric.pass_threshold)}` : 'ไม่กำหนด'} />
           <DetailField label="เริ่มประเมิน" value={`${thaiLongDate(a.start_at)} ${thaiTime(a.start_at)}`} />
           <DetailField label="กำหนดส่ง" value={`${thaiLongDate(a.due_at)} ${thaiTime(a.due_at)}`} hint={due.label} tone={dueColor} />
           <DetailField label="การเปิดเผยชื่อ" value={a.is_anonymous ? 'ไม่เปิดเผยชื่อผู้ประเมิน' : 'แสดงชื่อผู้ประเมิน'} />
@@ -242,7 +221,7 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
             <>
               <DetailField label="ชุดการประเมิน" value={a.series.name} />
               <DetailField label="ครั้งที่" value={`${a.round_no}${seriesRounds ? ` จาก ${seriesRounds}` : ''}`} />
-              <DetailField label="น้ำหนักคะแนน" value={a.weight != null ? `${a.weight}` : '—'} />
+              <DetailField label="น้ำหนักคะแนน" value={a.weight != null ? `${a.weight}` : '-'} />
               <DetailField label="ชุดนี้มีผลคะแนนแล้ว" value={`${scoredRounds} ครั้ง`} />
             </>
           )}
@@ -251,15 +230,15 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
         <Box sx={{ mt: 2 }}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.75 }}>
             <Typography variant="caption" color="text.secondary" data-testid="assignment-detail-submitted">ส่งแล้ว {a.submitted_count}/{total} งาน</Typography>
-            <Typography variant="subtitle2" sx={{ color: progressTone, fontVariantNumeric: 'tabular-nums' }}>{pct}%</Typography>
+            <Typography variant="subtitle2" sx={{ color: progressTone, fontVariantNumeric: 'tabular-nums' }}>{formatPercent(pct)}</Typography>
           </Stack>
           <LinearProgress variant="determinate" value={pct} sx={{ height: 6, borderRadius: 8, bgcolor: alpha(progressTone, 0.14), '& .MuiLinearProgress-bar': { bgcolor: progressTone, borderRadius: 8 } }} />
         </Box>
       </SectionCard>
 
-      <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <SectionCard icon={AssignmentIndOutlinedIcon} title="ผู้ประเมิน" count={a.evaluators.length} color={ACCENT.blue} testId="assignment-detail-evaluators-card">
+      <Grid container spacing={2.5} sx={{ alignItems: 'stretch' }}>
+        <Grid size={{ xs: 12, md: 6 }} >
+          <SectionCard icon={AssignmentIndOutlinedIcon} title="ผู้ประเมิน" description="รายชื่อผู้รับหน้าที่ประเมินงานนี้ ค้นหาด้วยชื่อหรือรหัส" count={a.evaluators.length} color={ACCENT.blue} testId="assignment-detail-evaluators-card">
             <PeopleList
               testId="assignment-detail-evaluators"
               color={ACCENT.blue}
@@ -268,8 +247,8 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
             />
           </SectionCard>
         </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <SectionCard icon={GroupsOutlinedIcon} title="ผู้ถูกประเมิน" count={a.targets.length} color={ACCENT.violet} testId="assignment-detail-targets-card">
+        <Grid size={{ xs: 12, md: 6 }} >
+          <SectionCard icon={GroupsOutlinedIcon} title="ผู้ถูกประเมิน" description="รายชื่อบุคคลหรือกลุ่มที่ได้รับการประเมินในงานนี้" count={a.targets.length} color={ACCENT.violet} testId="assignment-detail-targets-card">
             <PeopleList
               testId="assignment-detail-target"
               color={ACCENT.violet}
@@ -279,7 +258,7 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
                 name: t.name,
                 sub: [t.code, t.type === 'group' ? 'กลุ่ม' : null].filter(Boolean).join(', ') || null,
                 icon: t.type === 'group' ? GroupsOutlinedIcon : FlagOutlinedIcon,
-                href: t.type === 'group' ? `${GROUP_VIEW_PATH}/${encodeURIComponent(t.id)}` : undefined,
+                href: t.type === 'group' ? `${GROUP_VIEW_PATH}/${encodeURIComponent(t.id)}?course=${encodeURIComponent(a.course.id)}` : undefined,
               }))}
             />
           </SectionCard>
@@ -287,12 +266,12 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
       </Grid>
 
       {a.topic_split.length > 0 && (
-        <SectionCard icon={RuleOutlinedIcon} title="การแบ่งหัวข้อระหว่างผู้ประเมิน" color={ACCENT.cyan} testId="assignment-detail-topics">
+        <SectionCard icon={RuleOutlinedIcon} title="การแบ่งหัวข้อระหว่างผู้ประเมิน" description="หัวข้อที่ผู้ประเมินแต่ละคนรับผิดชอบ" color={ACCENT.cyan} testId="assignment-detail-topics">
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
             {topicRows.map((row) => (
               <Box key={row.id} sx={{ p: 1.5, borderRadius: RADIUS.card, bgcolor: alpha(theme.palette.text.primary, 0.03), minWidth: 0 }}>
                 <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0, pb: 1, mb: 1, borderBottom: 1, borderColor: 'divider' }}>
-                  <Avatar src={row.url || undefined} alt={row.name} sx={{ width: 30, height: 30, fontSize: 12, bgcolor: alpha(ACCENT.cyan, 0.14), color: ACCENT.cyan }}>{initials(row.name)}</Avatar>
+                  <UserAvatar name={row.name} src={row.url} color={ACCENT.cyan} size={30} />
                   <Typography variant="body2" noWrap sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{row.name}</Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
                     {row.topics ? `${row.topics.length} หัวข้อ` : 'ทุกหัวข้อ'}

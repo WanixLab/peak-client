@@ -1,11 +1,6 @@
 "use client";
 
 import { Box, Stack, Typography } from "@mui/material";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
-import DraftsOutlinedIcon from "@mui/icons-material/DraftsOutlined";
-import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import PauseCircleOutlineRoundedIcon from "@mui/icons-material/PauseCircleOutlineRounded";
-import RemoveCircleOutlineRoundedIcon from "@mui/icons-material/RemoveCircleOutlineRounded";
 import Chip, { type ChipVariant } from "@/components/common/Chip";
 import {
   ARCHIVED_STATUS_CODE,
@@ -13,7 +8,7 @@ import {
   type FormVersionSummaryDto,
 } from "@/models";
 import { activeVersions, draftVersion, isLiveVersion } from "./formVersions";
-import { STATUS_COLORS } from '@/config';
+import { STATUS_COLORS, STATUS_META } from '@/config';
 
 export function VersionStatusChip({
   version,
@@ -28,13 +23,7 @@ export function VersionStatusChip({
     <Chip
       label={draft ? "ฉบับร่าง" : live ? "พร้อมใช้งาน" : "ปิดใช้งาน"}
       color={draft ? STATUS_COLORS.status.DRAFT : live ? STATUS_COLORS.status.ACTIVE : STATUS_COLORS.status.INACTIVE}
-      icon={
-        draft
-          ? DraftsOutlinedIcon
-          : live
-            ? CheckCircleRoundedIcon
-            : PauseCircleOutlineRoundedIcon
-      }
+      icon={draft ? STATUS_META.status.DRAFT.icon : live ? STATUS_META.status.ACTIVE.icon : STATUS_META.status.INACTIVE.icon}
       variant={variant}
       size="sm"
     />
@@ -84,7 +73,7 @@ export default function FormPublicationStatus({
       <Chip
         label="เก็บถาวรแล้ว"
         color={STATUS_COLORS.status.ARCHIVED}
-        icon={Inventory2OutlinedIcon}
+        icon={STATUS_META.status.ARCHIVED.icon}
         variant="plain"
         size="sm"
       />
@@ -107,7 +96,7 @@ export default function FormPublicationStatus({
           <Chip
             label="ไม่มีเวอร์ชันที่เปิดใช้งาน"
             color={STATUS_COLORS.status.NONE}
-            icon={RemoveCircleOutlineRoundedIcon}
+            icon={STATUS_META.status.NONE.icon}
             variant="plain"
             size="sm"
           />

@@ -1,8 +1,8 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
 import * as React from 'react';
 import {
-  Alert,
   Box,
   Button,
   Card,
@@ -18,6 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
+import { gridEmptySlots } from '@/components/common/DataTable';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -34,6 +35,7 @@ import {
   selectUsersSaving,
 } from '@/redux/slices/usersSlice';
 import type { User, UserInput } from '@/services/usersService';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 const EMPTY: UserInput = { name: '', email: '', phone: '', website: '' };
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -152,8 +154,8 @@ export default function UsersPage() {
 
   const handleSubmit = async (input: UserInput) => {
     try {
-      if (editing) await dispatch(updateUser({ id: editing.id, input })).unwrap();
-      else await dispatch(createUser(input)).unwrap();
+      if (editing) await pageLoading.run(() => dispatch(updateUser({ id: editing.id, input })).unwrap(), PAGE_LOADING.save);
+      else await pageLoading.run(() => dispatch(createUser(input)).unwrap(), PAGE_LOADING.create);
       setDialogOpen(false);
     } catch {
       // Error is surfaced via the slice's `error` state (Alert below).
@@ -163,7 +165,7 @@ export default function UsersPage() {
   const handleDelete = async () => {
     if (!toDelete) return;
     try {
-      await dispatch(deleteUser(toDelete.id)).unwrap();
+      await pageLoading.run(() => dispatch(deleteUser(toDelete.id)).unwrap(), PAGE_LOADING.remove);
     } catch {
       // Error surfaced via the Alert.
     }
@@ -182,7 +184,7 @@ export default function UsersPage() {
         flex: 1,
         minWidth: 140,
         valueGetter: (value) => value ?? '',
-        renderCell: (params: GridRenderCellParams<User>) => params.value || '—',
+        renderCell: (params: GridRenderCellParams<User>) => params.value || '-',
       },
       {
         field: 'company',
@@ -190,7 +192,7 @@ export default function UsersPage() {
         flex: 1,
         minWidth: 140,
         valueGetter: (_value, row) => row.company?.name ?? '',
-        renderCell: (params: GridRenderCellParams<User>) => params.value || '—',
+        renderCell: (params: GridRenderCellParams<User>) => params.value || '-',
       },
       {
         field: 'actions',
@@ -256,7 +258,7 @@ export default function UsersPage() {
         </Stack>
       </Stack>
 
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <ToastMessage message={error} />}
 
       <Card>
         <DataGrid<User>
@@ -271,6 +273,7 @@ export default function UsersPage() {
             pagination: { paginationModel: { pageSize: 10, page: 0 } },
             sorting: { sortModel: [{ field: 'name', sort: 'asc' }] },
           }}
+          slots={gridEmptySlots('ไม่พบผู้ใช้งาน')}
           sx={{ border: 0, minHeight: 400 }}
         />
       </Card>

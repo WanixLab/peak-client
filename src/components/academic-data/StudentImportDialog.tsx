@@ -17,6 +17,7 @@ import type {
 } from '@/models/studentImport.model';
 import * as studentService from '@/services/studentService';
 import { CATEGORY_COLORS } from '@/config';
+import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 interface StudentImportDialogProps {
   open: boolean;
@@ -73,7 +74,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
   const confirmImport = React.useCallback(async (selectedRows: StudentImportReviewRow[]) => {
     let imported;
     try {
-      imported = await studentService.importStudents(selectedRows.map(toStudentImportRequestRow));
+      imported = await pageLoading.run(() => studentService.importStudents(selectedRows.map(toStudentImportRequestRow)), PAGE_LOADING.import);
     } catch (cause) {
       throw new Error(errorMessage(cause));
     }
@@ -131,7 +132,7 @@ export default function StudentImportDialog({ open, onClose, onImported }: Stude
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', py: 0.5 }}>
           <Stack spacing={0.25} sx={{ minWidth: 0 }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }} data-testid="students-import-row-name">{row.code || 'ไม่มีรหัส'} {row.name || 'ไม่มีชื่อ'}</Typography>
-            <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} {row.username || 'ไม่มีชื่อผู้ใช้'} สาขา {row.departmentCode || '—'} ปีที่เข้า {row.enrollYear || '—'}</Typography>
+            <Typography variant="caption" color="text.secondary">แถว {row.rowNumber} {row.username || 'ไม่มีชื่อผู้ใช้'} สาขา {row.departmentCode || '-'} ปีที่เข้า {row.enrollYear || '-'}</Typography>
             {row.teams.length > 0 && (
               <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap', mt: 0.25 }}>
                 {row.teams.map((team) => (

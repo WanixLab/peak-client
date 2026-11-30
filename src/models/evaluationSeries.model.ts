@@ -70,7 +70,7 @@ export interface SeriesRoundScoreDto {
 
 /** One evaluated student or group, with every round of the series. */
 export interface SeriesTargetScoreDto {
-  target_type: 'student' | 'group';
+  target_type: 'student' | 'group' | 'user';
   /** `students.id` or `groups.id` */
   target_id: string;
   /** Student code; `null` for groups. */

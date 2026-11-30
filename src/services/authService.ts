@@ -31,6 +31,32 @@ export async function login(input: LoginRequest): Promise<LoginResult> {
   return res.data;
 }
 
+
+export interface DevUserDto {
+  id: string;
+  username: string;
+  name: string;
+  email: string;
+  profile_url: string | null;
+  status: string | null;
+}
+
+/** GET /auth/dev/users — dev only (404 in production). */
+export async function devListUsers(): Promise<DevUserDto[]> {
+  const res = await apiClient.get<ApiEnvelope<DevUserDto[]>>('/auth/dev/users', { skipAuth: true });
+  return res.data;
+}
+
+/** POST /auth/dev/login/:userId — dev only, signs in as any user without a password. */
+export async function devLogin(userId: string): Promise<LoginResult> {
+  const res = await apiClient.post<ApiEnvelope<LoginResult>>(
+    `/auth/dev/login/${encodeURIComponent(userId)}`,
+    {},
+    { skipAuth: true },
+  );
+  return res.data;
+}
+
 /**
  * GET /auth/me — the session behind the current access token (user + session
  * window). Called after login and on app start, which also makes the session

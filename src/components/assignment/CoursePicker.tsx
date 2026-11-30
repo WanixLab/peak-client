@@ -1,7 +1,9 @@
 'use client';
 
-import { Autocomplete, Button, Stack, TextField } from '@mui/material';
+import Box from '@mui/material/Box';
+import { Autocomplete, Stack, TextField } from '@mui/material';
 import type { CourseOption } from '@/services/courseService';
+import RetryButton from '@/components/common/RetryButton';
 
 export default function CoursePicker({ courses, value, loading, error, onChange, onRetry, disabled = false, lockedHint, testId }: {
   courses: CourseOption[];
@@ -38,7 +40,7 @@ export default function CoursePicker({ courses, value, loading, error, onChange,
             helperText={disabled && lockedHint ? lockedHint : error ? 'โหลดรายวิชาไม่สำเร็จ กรุณาลองใหม่' : loading ? 'กำลังโหลดรายวิชา…' : courses.length === 0 ? 'ยังไม่มีรายวิชาที่เปิดใช้งาน' : 'เลือกรายวิชาที่มีอยู่แล้วสำหรับการมอบหมายนี้'} />
         )}
       />
-      {error && <Button onClick={onRetry} sx={{ alignSelf: 'flex-start' }}>ลองใหม่</Button>}
+      {error && <Box sx={{ alignSelf: 'flex-start' }}><RetryButton onClick={onRetry} /></Box>}
     </Stack>
   );
 }

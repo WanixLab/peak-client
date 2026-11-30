@@ -6,8 +6,9 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 
 
 import * as React from 'react';
+import InlineAlert from '@/components/common/InlineAlert';
 import { alert } from '@/components/alert/AlertProvider';
-import { Alert, Box, Stack, Tab, Tabs } from '@mui/material';
+import { Box, Stack, Tab, Tabs } from '@mui/material';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import PeopleIcon from '@mui/icons-material/People';
@@ -142,6 +143,8 @@ export default function StudentFormDialog({
 
   return (
     <FormDialogShell
+      sectionTitle="ข้อมูลนักศึกษา"
+      sectionDescription="บัญชีผู้ใช้ รหัสนักศึกษา สาขา และปีที่เข้าศึกษา"
       open={open}
       isDirty={isDirty}
       onClose={onClose}
@@ -186,19 +189,19 @@ export default function StudentFormDialog({
           </Tabs>
           {accountMode === 'existing' ? (
             <Stack spacing={2}>
-              <Alert severity="warning">
+              <InlineAlert severity="warning">
                 ใช้แท็บนี้เมื่อนักศึกษามี<b>บัญชีผู้ใช้ประเภทนักศึกษาอยู่แล้ว</b> — ค้นหาแล้วเลือกบัญชีที่จะผูก
                 (1 บัญชีผูกได้ 1 นักศึกษา) ถ้ายังไม่มีบัญชี ให้ใช้แท็บ “สร้างบัญชีใหม่”
-              </Alert>
+              </InlineAlert>
               <StudentUserPicker control={control} errorMessage={errors.userId?.message} onUserChange={fillFromUser} />
               {studentFields}
             </Stack>
           ) : (
             <Stack spacing={2}>
-              <Alert severity="warning">
+              <InlineAlert severity="warning">
                 ใช้แท็บนี้เมื่อนักศึกษา<b>ยังไม่มีบัญชีผู้ใช้</b> — ระบบจะสร้างบัญชีประเภทนักศึกษา (สถานะใช้งาน)
                 พร้อมข้อมูลนักศึกษาในครั้งเดียว โดยใช้ชื่อ-นามสกุลเดียวกัน
-              </Alert>
+              </InlineAlert>
               {/* ลำดับการกรอก: ข้อมูลนักศึกษา → ข้อมูลเข้าสู่ระบบ (ชื่อผู้ใช้ตั้งเป็นรหัสนักศึกษาให้ก่อน) */}
               {studentFields}
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

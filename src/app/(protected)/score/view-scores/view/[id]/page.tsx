@@ -1,8 +1,9 @@
 'use client';
 
+import LoadErrorState from '@/components/common/LoadErrorState';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Card, Stack, Typography } from '@mui/material';
+import { Stack } from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
 import Button from '@/components/common/Button';
@@ -16,7 +17,8 @@ import { errorMessage } from '@/utils/errorMessage';
 import type { ReportAssignmentDto } from '@/models';
 import { fromReportAssignment } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
-import { softCard } from '@/theme/surfaces';
+import EmptyState from '@/components/common/EmptyState';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 
 /** One evaluated student or group in one assignment — opened from a row of score/view-scores. */
 export default function ScoreResultDetailPage() {
@@ -25,13 +27,14 @@ export default function ScoreResultDetailPage() {
   const router = useRouter();
   // ดึงเฉพาะผู้ถูกประเมินรายการนี้ ไม่โหลดรายงานทั้งหมด
   const [loaded, setLoaded] = React.useState<{ id: string; assignments: ReportAssignmentDto[]; error: string } | null>(null);
+  const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
     let active = true;
     viewScoreService.getReportOf(targetId)
       .then((data) => { if (active) setLoaded({ id: targetId, assignments: data.assignments, error: '' }); })
       .catch((err: unknown) => { if (active) setLoaded({ id: targetId, assignments: [], error: errorMessage(err, 'โหลดผลการประเมินไม่สำเร็จ') }); });
     return () => { active = false; };
-  }, [targetId]);
+  }, [targetId, attempt]);
   const current = loaded?.id === targetId ? loaded : null;
   const reportAssignments = React.useMemo(() => current?.assignments ?? [], [current]);
   const loading = current === null;
@@ -52,22 +55,18 @@ export default function ScoreResultDetailPage() {
       description="คะแนน ความคืบหน้าผู้ประเมิน และคำตอบรายข้อของผู้ถูกประเมินในงานนี้"
       icon={AnalyticsOutlinedIcon}
       gradientTo={ACCENT.violet}
-      actions={<Button variant="soft" color="#ffffff" startIcon={ArrowBackRoundedIcon} onClick={back} data-testid="view-score-detail-back-button">กลับหน้ารายการ</Button>}
+      actions={<Button variant="solid" color="#ffffff" startIcon={ArrowBackRoundedIcon} onClick={back} data-testid="view-score-detail-back-button">กลับหน้ารายการ</Button>}
     />
   );
 
   // first load: page skeleton, like the other pages
-  if (loading && !row) return <PageSkeleton variant="detail" />;
+  if (loading && !row) return <PageSkeleton variant="detail" kpis={4} />;
 
   if (!row) {
     return (
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         {header}
-        {error && <Alert severity="error" data-testid="view-score-detail-error-alert">{error}</Alert>}
-        <Card data-testid="view-score-detail-not-found" sx={(theme) => ({ ...softCard(theme), borderRadius: 2, py: 7, textAlign: 'center' })}>
-          <Typography sx={{ fontWeight: 600 }}>ไม่พบผลการประเมินนี้</Typography>
-          <Typography variant="body2" color="text.secondary">อาจถูกลบไปแล้ว ลองกลับไปเลือกจากตารางอีกครั้ง</Typography>
-        </Card>
+        {error ? <LoadErrorState panel message={error} title="โหลดผลการประเมินไม่สำเร็จ" onRetry={() => { setLoaded(null); setAttempt((n) => n + 1); }} testId="view-score-detail-load-error" /> : <EmptyState panel testId="view-score-detail-not-found" icon={SearchOffRoundedIcon} title="ไม่พบผลการประเมินนี้" description="อาจถูกลบไปแล้ว ลองกลับไปเลือกจากตารางอีกครั้ง" />}
       </Stack>
     );
   }

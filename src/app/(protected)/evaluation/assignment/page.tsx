@@ -1,14 +1,16 @@
 'use client';
 
+import { ToastMessage } from '@/components/common/AppToast';
+import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Box, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { Grid, Stack } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
@@ -16,11 +18,11 @@ import PageHeader from '@/components/common/PageHeader';
 import KpiCard from '@/components/common/KpiCard';
 import FilterBar from '@/components/common/FilterBar';
 import Button from '@/components/common/Button';
+import EmptyState from '@/components/common/EmptyState';
 import AppPagination from '@/components/common/AppPagination';
 import ViewModeToggle, { type ViewMode } from '@/components/common/ViewModeToggle';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
-import { softCard } from '@/theme/surfaces';
 import AssignmentCard, { AssignmentCardSkeleton } from '@/components/assignment/AssignmentCard';
 import AssignmentListTable, { ASSIGNMENT_LIST_PAGE_SIZE } from '@/components/assignment/AssignmentListTable';
 import { usePagePermission } from '@/components/layout/PagePermission';
@@ -36,6 +38,7 @@ import {
 import type { EvaluatorAssignmentDto } from '@/models';
 import { remove as deleteAssignment } from '@/services/evaluatorAssignmentService';
 import { errorMessage } from '@/utils/errorMessage';
+import RetryButton from '@/components/common/RetryButton';
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'ทุกประเภท' },
@@ -176,14 +179,32 @@ export default function AssignmentPage() {
   };
 
   const firstLoad = !loaded.data && !loaded.error;
-  if (firstLoad) return <PageSkeleton variant="cards" />;
+  if (firstLoad) return <PageSkeleton filter={{ fields: 3, toggle: true }} variant="cards" kpis={4} />;
   const loadFailed = Boolean(error) && assignments.length === 0;
+
+  const emptyTitle = loadFailed
+    ? 'โหลดการมอบหมายไม่สำเร็จ'
+    : filtersActive
+      ? 'ไม่พบการมอบหมายที่ตรงกับตัวกรอง'
+      : 'ยังไม่มีการมอบหมายงานประเมิน';
+  const emptyDescription = loadFailed
+    ? 'กรุณาลองใหม่อีกครั้ง'
+    : filtersActive
+      ? 'ลองเปลี่ยนคำค้น ประเภท หรือสถานะ แล้วค้นหาอีกครั้ง'
+      : 'เลือกแบบฟอร์ม เกณฑ์ ผู้ประเมิน และผู้ถูกประเมิน ระบบจะสร้างงานประเมินให้อัตโนมัติ';
+  const emptyColor = loadFailed ? ACCENT.red : ACCENT.violet;
+  const emptyIcon = loadFailed ? ErrorOutlineRoundedIcon : AssignmentIndIcon;
+  const emptyActions = loadFailed ? (
+    <RetryButton onClick={retry} />
+  ) : filtersActive ? (
+    <Button variant="soft" color={ACCENT.violet} onClick={resetFilters}>ล้างตัวกรอง</Button>
+  ) : canManage ? (
+    <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} onClick={() => router.push('/evaluation/assignment/add')}>มอบหมายใหม่</Button>
+  ) : null;
 
   const filterBar = (
   <FilterBar
       testId="assignments"
-      align="right"
-      leading={<Typography variant="subtitle2" data-testid="assignments-total">รายการมอบหมาย {filtered.length} รายการ</Typography>}
       search={{
         value: search,
         onChange: (value) => {
@@ -236,6 +257,8 @@ export default function AssignmentPage() {
       <PageLoadingOverlay open={busyIds.size > 0} title="กำลังลบการมอบหมาย" description="กรุณารอสักครู่ ระบบกำลังลบงานประเมินและผลคะแนนที่เกี่ยวข้อง" />
       <PageHeader
         testId="assignments-header"
+        eyebrow="การประเมิน"
+        icon={AssignmentIndOutlinedIcon}
         title="การมอบหมายงานประเมิน"
         description="มอบหมายแบบฟอร์มและเกณฑ์ให้ผู้ประเมิน สร้างงานประเมินอัตโนมัติ และติดตามความคืบหน้า"
         actions={
@@ -258,23 +281,14 @@ export default function AssignmentPage() {
           <KpiCard testId="assignments-tasks-kpi" label="งานที่สร้างทั้งหมด" value={summary.totalTasks} icon={PlaylistAddCheckIcon} color={ACCENT.cyan} caption={`ส่งแล้ว ${summary.submitted} งาน`} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <KpiCard testId="assignments-completion-kpi" label="ความคืบหน้าโดยรวม" value={`${summary.completion}%`} icon={TaskAltIcon} color={ACCENT.green} caption="งานที่ส่งต่องานทั้งหมด" />
+          <KpiCard testId="assignments-completion-kpi" label="ความคืบหน้าโดยรวม" value={summary.totalTasks ? `${summary.completion}%` : '-'} icon={TaskAltIcon} color={ACCENT.green} caption="งานที่ส่งต่องานทั้งหมด" />
         </Grid>
       </Grid>
 
       {filterBar}
 
       {error && !loadFailed && (
-        <Alert
-          severity="error"
-          action={
-            <Button variant="ghost" color={ACCENT.red} size="sm" onClick={retry}>
-              ลองใหม่
-            </Button>
-          }
-        >
-          โหลดการมอบหมายล่าสุดไม่สำเร็จ
-        </Alert>
+        <ToastMessage message="โหลดการมอบหมายล่าสุดไม่สำเร็จ" onRetry={retry} />
       )}
 
       {firstLoad ? (
@@ -285,53 +299,16 @@ export default function AssignmentPage() {
             </Grid>
           ))}
         </Grid>
-      ) : loadFailed || filtered.length === 0 ? (
-        <Card sx={[softCard, { border: '1px dashed', borderColor: 'divider' }]}>
-          <CardContent>
-            <Stack spacing={1.25} sx={{ py: { xs: 5, sm: 7 }, alignItems: 'center', textAlign: 'center' }}>
-              <Box
-                sx={{
-                  display: 'grid',
-                  placeItems: 'center',
-                  width: 64,
-                  height: 64,
-                  borderRadius: 1.5,
-                  color: loadFailed ? ACCENT.red : ACCENT.violet,
-                  bgcolor: alpha(loadFailed ? ACCENT.red : ACCENT.violet, 0.1),
-                }}
-              >
-                <AssignmentIndIcon sx={{ fontSize: 32 }} />
-              </Box>
-              <Typography variant="h6" sx={{ fontWeight: 600 }} data-testid="assignments-empty-title">
-                {loadFailed
-                  ? 'โหลดการมอบหมายไม่สำเร็จ'
-                  : filtersActive
-                    ? 'ไม่พบการมอบหมายที่ตรงกับตัวกรอง'
-                    : 'ยังไม่มีการมอบหมายงานประเมิน'}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 440 }}>
-                {loadFailed
-                  ? 'กรุณาลองใหม่อีกครั้ง'
-                  : filtersActive
-                    ? 'ลองเปลี่ยนคำค้น ประเภท หรือสถานะ แล้วค้นหาอีกครั้ง'
-                    : 'เลือกแบบฟอร์ม เกณฑ์ ผู้ประเมิน และผู้ถูกประเมิน ระบบจะสร้างงานประเมินให้อัตโนมัติ'}
-              </Typography>
-              {loadFailed ? (
-                <Button variant="soft" color={ACCENT.violet} onClick={retry}>
-                  ลองใหม่
-                </Button>
-              ) : filtersActive ? (
-                <Button variant="soft" color={ACCENT.violet} onClick={resetFilters}>
-                  ล้างตัวกรอง
-                </Button>
-              ) : canManage ? (
-                <Button variant="solid" color={ACCENT.violet} startIcon={AddIcon} onClick={() => router.push('/evaluation/assignment/add')}>
-                  มอบหมายใหม่
-                </Button>
-              ) : null}
-            </Stack>
-          </CardContent>
-        </Card>
+      ) : !loading && (loadFailed || filtered.length === 0) ? (
+        <EmptyState
+          panel
+          testId="assignments-empty"
+          icon={emptyIcon}
+          color={emptyColor}
+          title={emptyTitle}
+          description={emptyDescription}
+          actions={emptyActions}
+        />
       ) : viewMode === 'list' ? (
         <AssignmentListTable
           rows={paginatedAssignments}
@@ -350,7 +327,8 @@ export default function AssignmentPage() {
             setPage(1);
           }}
           busyIds={busyIds}
-          noRowsLabel="ไม่พบการมอบหมาย"
+          noRowsLabel={emptyTitle}
+          empty={{ noRowsDescription: emptyDescription, noRowsIcon: emptyIcon, noRowsColor: emptyColor, noRowsActions: emptyActions, noRowsTestId: 'assignments-empty' }}
           onView={viewAssignment}
           onEdit={editAssignment}
           onDelete={removeAssignment}

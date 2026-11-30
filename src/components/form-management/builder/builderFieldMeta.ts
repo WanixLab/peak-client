@@ -6,7 +6,8 @@
  * Kept apart from the components so the palette, the field card and the section
  * card all read the same table instead of restating it.
  */
-import type { SectionTemplateId } from "@/components/form-management/builder/formBuilder";
+import { SECTION_TEMPLATE_CONFIG, type SectionTemplateId } from "@/components/form-management/builder/formBuilder";
+import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import type { BuilderOptionDraft, FormFieldType } from "@/models";
 import { ACCENT } from "@/theme/accents";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
@@ -62,11 +63,26 @@ export const FIELD_COLORS: Record<FormFieldType, string> = {
 };
 
 /** Icon and colour of each ready-made section set in the builder sidebar. */
-export const SECTION_TEMPLATE_STYLE = {
-  team_cycle: { icon: GroupsOutlinedIcon, color: ACCENT.violet },
-  performance: { icon: TrendingUpRoundedIcon, color: ACCENT.green },
-  competency: { icon: PsychologyOutlinedIcon, color: ACCENT.blue },
-} satisfies Record<SectionTemplateId, { icon: typeof ShortTextIcon; color: string }>;
+/** ไอคอนที่เลือกได้ใน `sectionTemplates.config.json` (ช่อง icon) */
+const SECTION_TEMPLATE_ICONS: Record<string, typeof ShortTextIcon> = {
+  team: GroupsOutlinedIcon,
+  trend: TrendingUpRoundedIcon,
+  brain: PsychologyOutlinedIcon,
+  star: StarOutlineRoundedIcon,
+  checklist: CheckBoxOutlinedIcon,
+  school: SchoolOutlinedIcon,
+};
+
+/** ไอคอนและสีของชุดหัวข้อประเมิน อ่านจาก config — ค่าที่ไม่รู้จักใช้ไอคอนดาวและสีม่วง */
+export const SECTION_TEMPLATE_STYLE: Record<SectionTemplateId, { icon: typeof ShortTextIcon; color: string }> = Object.fromEntries(
+  SECTION_TEMPLATE_CONFIG.templates.map((template) => [
+    template.id,
+    {
+      icon: SECTION_TEMPLATE_ICONS[template.icon] ?? StarOutlineRoundedIcon,
+      color: (ACCENT as Record<string, string>)[template.color] ?? ACCENT.violet,
+    },
+  ]),
+);
 
 export const sectionDndId = (id: string) => `section:${id}`;
 export const fieldDndId = (id: string) => `field:${id}`;

@@ -55,13 +55,16 @@ export interface MyEvaluationTaskDto {
     form_version: { id: string; name: string; version_no: number };
   };
   target: {
-    type: 'student' | 'group';
+    type: 'student' | 'group' | 'user';
     code: string;
     name: string;
     /** Group members in the assignment's course (group targets only; leader first). */
     members?: MyEvaluationTargetMemberDto[];
+    /** Student's profile image / user type (student targets only). */
+    profile_url?: string | null;
+    user_type_code?: string;
   };
-  evaluator: { id: string; name: string };
+  evaluator: { id: string; name: string; profile_url?: string | null; user_type_code?: string };
   /** How many times this task has been submitted (resubmission allowed while < max_attempts). */
   submitted_count: number;
   /** Whether the signed-in user is this task's evaluator — only then can they answer it. */

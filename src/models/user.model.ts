@@ -2,6 +2,13 @@
 
 import type { RefDto } from './api.model';
 
+/** user_types.kind — USER = ประเภทผู้ใช้หลัก, GROUP_ROLE = บทบาทในกลุ่ม, SYSTEM = บัญชีจัดการระบบ */
+export type UserTypeKind = 'USER' | 'GROUP_ROLE' | 'SYSTEM';
+
+export interface UserTypeRefDto extends RefDto {
+  kind: UserTypeKind;
+}
+
 export interface SystemUserDto {
   id: string;
   username: string;
@@ -11,7 +18,7 @@ export interface SystemUserDto {
   /** Account status (`ACTIVE` / `INACTIVE`). */
   status: RefDto;
   /** นักศึกษา / อาจารย์ / เจ้าหน้าที่ … — the "add by type" tab groups on this. */
-  user_type: RefDto;
+  user_type: UserTypeRefDto;
   /** ผู้เรียกจัดการบัญชีนี้ได้ไหมตามลำดับอำนาจ SYSTEM_MANAGER > ADMIN > อื่นๆ (ไม่นับสิทธิ์เมนู) */
   can_manage?: boolean;
   failed_login_attempts: number;

@@ -1,7 +1,9 @@
 'use client';
 
+import PanelHeading from '@/components/common/PanelHeading';
+import LoadErrorState from '@/components/common/LoadErrorState';
 import * as React from 'react';
-import { Alert, Box, Card, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Box, Card, MenuItem, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { useColorScheme, useTheme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
@@ -12,6 +14,7 @@ import { listByCourse, listScores } from '@/services/evaluationSeriesService';
 import { ACCENT } from '@/theme/accents';
 import { softCard } from '@/theme/surfaces';
 import { errorMessage } from '@/utils/errorMessage';
+import EmptyState from '@/components/common/EmptyState';
 
 
 /** A series as the card needs it — `EvaluationSeriesDto` fits, and so does one built from the score report. */
@@ -121,17 +124,16 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
   return (
     <Card sx={(t) => ({ ...softCard(t), p: { xs: 2, sm: 2.5 } })}>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: { md: 'center' } }}>
-        <Box><Typography variant="h6" sx={{ fontWeight: 600 }}>คะแนนรายครั้ง</Typography><Typography variant="body2" color="text.secondary">แท่ง = คะแนนแต่ละรอบ, เส้น = คะแนนสะสมถึงรอบนั้น{current ? `, ${SCORE_METHOD_LABEL[method] ?? method}` : ''}</Typography></Box>
+        <PanelHeading eyebrow="ความคืบหน้า" title="คะแนนรายครั้ง" caption={`แท่ง = คะแนนแต่ละรอบ, เส้น = คะแนนสะสมถึงรอบนั้น${current ? `, ${SCORE_METHOD_LABEL[method] ?? method}` : ''}`} />
         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
           {shownSeries.length > 1 && <TextField select size="small" label="ชุดการประเมิน" value={current?.id ?? ''} onChange={(e) => setSeriesId(e.target.value)} sx={{ minWidth: 200 }}>{shownSeries.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}</TextField>}
           {shownScores.length > 0 && <TextField select size="small" label="ผู้ถูกประเมิน" value={target?.target_id ?? ''} onChange={(e) => setTargetId(e.target.value)} sx={{ minWidth: 200 }}>{shownScores.map((s) => <MenuItem key={s.target_id} value={s.target_id}>{s.target_name ?? s.target_code ?? s.target_id}</MenuItem>)}</TextField>}
-          <TimelineOutlinedIcon sx={{ color: accent, alignSelf: 'center' }} />
         </Stack>
       </Stack>
 
-      {error && <Alert severity="warning" sx={{ mt: 2 }}>{error}</Alert>}
-
-      {!local && !courseId ? (
+      {error ? (
+        <Box sx={{ minHeight: 200, display: 'flex', mt: 1 }}><LoadErrorState fill size="sm" message={error} testId="series-rounds-load-error" /></Box>
+      ) : !local && !courseId ? (
         <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">เลือกวิชาในตัวกรองด้านล่างเพื่อดูคะแนนรายครั้ง</Typography></Box>
       ) : !error && !current ? (
         <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{emptyText ?? 'วิชานี้ไม่มีครั้ง, แต่ละงานตัดสินแยกกัน'}</Typography></Box>
@@ -140,7 +142,7 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
           <Box sx={{ flex: 1, minWidth: 0 }}><ApexChart type="line" options={options} series={chartSeries} height={300} width="100%" /></Box>
           <Box sx={{ width: { md: 220 }, flexShrink: 0 }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>คะแนนรวม</Typography>
-            <Typography sx={{ fontSize: 40, fontWeight: 700, lineHeight: 1.1, color: accent, fontVariantNumeric: 'tabular-nums' }}>{target.total_percent == null ? '—' : target.total_percent.toFixed(1)}<Typography component="span" sx={{ fontSize: 18, color: 'text.secondary' }}>%</Typography></Typography>
+            <Typography sx={{ fontSize: 40, fontWeight: 700, lineHeight: 1.1, color: accent, fontVariantNumeric: 'tabular-nums' }}>{target.total_percent == null ? '-' : target.total_percent.toFixed(1)}<Typography component="span" sx={{ fontSize: 18, color: 'text.secondary' }}>%</Typography></Typography>
             <Typography variant="body2" color="text.secondary">ประเมินแล้ว {target.graded_rounds} จาก {target.total_rounds} รอบ</Typography>
             <Stack spacing={0.5} sx={{ mt: 1.5 }}>
               {target.rounds.map((r) => (
@@ -153,7 +155,7 @@ export default function SeriesRoundsCard({ courseId = null, local, emptyText }: 
           </Box>
         </Stack>
       ) : (
-        <Box sx={{ height: 200, display: 'grid', placeItems: 'center' }}><Typography color="text.secondary">{loading ? 'กำลังโหลดคะแนนรายครั้ง…' : 'ยังไม่มีคะแนนในครั้งนี้'}</Typography></Box>
+        loading ? <Skeleton variant="rounded" height={200} /> : <Box sx={{ minHeight: 200, display: 'flex' }}><EmptyState fill size="sm" icon={TimelineOutlinedIcon} title="ยังไม่มีคะแนนในครั้งนี้" /></Box>
       )}
     </Card>
   );

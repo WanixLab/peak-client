@@ -2,7 +2,6 @@
 
 import {
   Autocomplete,
-  Avatar,
   Box,
   Checkbox,
   FormControl,
@@ -13,7 +12,8 @@ import {
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { softCard } from '@/theme/surfaces';
-import { fieldHelperSx, fieldLabelSx, initials, PEOPLE_POOL } from './formKit';
+import { fieldHelperSx, fieldLabelSx, PEOPLE_POOL } from './formKit';
+import UserAvatar from '@/components/common/UserAvatar';
 
 export default function PeopleMultiSelect({
   label,
@@ -60,17 +60,7 @@ export default function PeopleMultiSelect({
                   checked={selected}
                   sx={{ p: 0.25, color, '&.Mui-checked': { color } }}
                 />
-                <Avatar
-                  sx={{
-                    width: 30,
-                    height: 30,
-                    fontSize: 11,
-                    bgcolor: alpha(color, 0.13),
-                    color,
-                  }}
-                >
-                  {initials(option)}
-                </Avatar>
+                <UserAvatar name={option} color={color} size={30} />
                 <Typography variant="body2">{option}</Typography>
               </Box>
             );

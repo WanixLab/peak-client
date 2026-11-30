@@ -8,7 +8,6 @@ import PublicIcon from '@mui/icons-material/PublicOutlined';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalanceOutlined';
 import SectionAccordion from '../SectionAccordion';
 import Chip from '@/components/common/Chip';
-import { softCard } from '@/theme/surfaces';
 import type { FacultyWithDepartments } from '@/models';
 import { CATEGORY_COLORS } from '@/config';
 
@@ -240,8 +239,8 @@ export default function ScopeSection({
   onToggle: () => void;
 }) {
   return (
-    <SectionAccordion icon={AccountTreeIcon} title="ขอบเขตการเข้าถึง (คณะ/สาขา)" expanded={open} onToggle={onToggle} testId="group-form-scope-section">
-      <Box sx={(theme) => ({ ...softCard(theme), p: { xs: 1.5, sm: 2 } })}>
+    <SectionAccordion icon={AccountTreeIcon} title="ขอบเขตการเข้าถึง (คณะ/สาขา)" hint="กำหนดคณะและสาขาที่สมาชิกมองเห็นข้อมูลได้" expanded={open} onToggle={onToggle} testId="group-form-scope-section">
+      <Box>
         <ScopePicker
           faculties={faculties}
           allScope={allScope}
