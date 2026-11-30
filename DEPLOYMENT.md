@@ -16,13 +16,14 @@
 ## Deploy
 
 ```bash
-cd ~/peak-client && ./deploy.sh
+cd ~/peak-client && ./deploy.sh dev   # prod | uat | dev | all (ไม่ใส่ = prod)
 ```
 
-สคริปต์จะ pull → build → start → รอจนหน้าเว็บตอบที่ `:9110` ถ้าอยากสั่งเองทีละขั้น:
+แต่ละ env build จาก branch ของตัวเอง: dev ใช้ `develop`, uat ใช้ `uat`, prod ใช้ `main`
+สคริปต์จะ checkout branch ของ env → build → start → รอจนหน้าเว็บตอบ ถ้าอยากสั่ง PROD เองทีละขั้น:
 
 ```bash
-cd ~/peak-client && git pull && docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+cd ~/peak-client && git fetch origin && git checkout -B main origin/main && docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
 ```
 
 ## ข้อควรระวังเฉพาะ client
