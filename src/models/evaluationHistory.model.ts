@@ -1,3 +1,4 @@
+import type { MyEvaluationsDto } from './myEvaluation.model';
 /**
  * Evaluation-history contracts — `/evaluation/history`.
  *
@@ -6,7 +7,7 @@
  */
 
 export interface EvaluationHistoryItemDto {
-  /** `evaluation_tasks.id` — opens at `/evaluation/my-evaluations/:id` (read-only). */
+  /** `evaluation_tasks.id` — answers load via `/evaluation/my-evaluations/:id` and show inline on `/evaluation/history/view/:id`. */
   id: string;
   /** Thai wall-clock time sent as ISO with `Z`. */
   submitted_at: string;
@@ -18,7 +19,7 @@ export interface EvaluationHistoryItemDto {
   course: string;
   form_name: string;
   form_version_no: number;
-  evaluator: { id: string; name: string };
+  evaluator: { id: string; name: string; profile_url?: string | null; user_type_code?: string | null };
   is_mine: boolean;
   target: { type: 'student' | 'group' | 'user'; code: string; name: string };
   answered_count: number;
@@ -39,6 +40,26 @@ export interface EvaluationHistoryResult {
   summary: EvaluationHistorySummary;
   /** ผู้ใช้ขอดูของทุกคนได้ (ADMIN / SYSTEM_MANAGER) */
   can_see_all: boolean;
+}
+
+export interface EvaluationHistoryAttemptDto {
+  attempt_no: number;
+  submitted_at: string;
+  score: EvaluationHistoryItemDto['score'];
+}
+
+/** GET /evaluation/history/:id/detail — answers of the chosen attempt + context for reviewing results. */
+export interface EvaluationHistoryDetailDto {
+  /** The chosen attempt as a history row. */
+  item: EvaluationHistoryItemDto;
+  /** Same shape as GET /evaluation/my-tasks/:id; `response` is the chosen attempt. */
+  evaluation: MyEvaluationsDto;
+  /** Every submitted attempt, first to last. */
+  attempts: EvaluationHistoryAttemptDto[];
+  /** Score per scored field of the chosen attempt (key = form field id). */
+  field_scores: { field_id: string; raw: number; max: number }[];
+  /** Latest submission of every evaluator of the same target in this assignment (includes this one). */
+  peers: EvaluationHistoryItemDto[];
 }
 
 export interface EvaluationHistoryQuery {

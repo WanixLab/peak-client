@@ -17,6 +17,17 @@ import SecurityIcon from '@mui/icons-material/SecurityOutlined';
 import PriorityHighIcon from '@mui/icons-material/PriorityHighRounded';
 import SchoolIcon from '@mui/icons-material/SchoolOutlined';
 import GavelIcon from '@mui/icons-material/GavelOutlined';
+import GradeIcon from '@mui/icons-material/GradeOutlined';
+import DescriptionIcon from '@mui/icons-material/DescriptionOutlined';
+import MenuBookIcon from '@mui/icons-material/MenuBookOutlined';
+import EventIcon from '@mui/icons-material/EventOutlined';
+import EventAvailableIcon from '@mui/icons-material/EventAvailableOutlined';
+import ReplayIcon from '@mui/icons-material/ReplayOutlined';
+import ChecklistIcon from '@mui/icons-material/ChecklistOutlined';
+import TrendingUpIcon from '@mui/icons-material/TrendingUpOutlined';
+import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOffOutlined';
+import CalculateIcon from '@mui/icons-material/CalculateOutlined';
 
 /**
  * สีของ "หมวดหมู่" ที่ไม่ใช่สถานะ (ประเภทผู้ใช้, รูปแบบการประเมิน, ข้อมูลทั่วไป)
@@ -86,6 +97,24 @@ export const CATEGORY_COLORS = {
     NEW: ACCENT.amber, // รายการใหม่ (เช่น ทีมที่จะสร้างใหม่ตอน import)
     IMPORTANT: ACCENT.red, // รายการสำคัญ (เช่น การแจ้งเตือนสำคัญ)
   },
+
+  /**
+   * ช่องข้อมูลในการ์ดรายละเอียด (ไอคอนสี + พื้นเทาอ่อน) — หน้าทำแบบประเมิน, ประวัติการประเมิน, ผลคะแนน
+   * คะแนน/ความคืบหน้าใช้สีตามระดับคะแนน (percentTone) แทนค่าในนี้เมื่อมีตัวเลข
+   */
+  detailFact: {
+    SCORE: ACCENT.amber, // คะแนนที่ได้
+    COURSE: ACCENT.indigo, // รายวิชา
+    FORM: ACCENT.indigo, // แบบฟอร์ม
+    DUE_AT: ACCENT.amber, // กำหนดส่ง
+    SUBMITTED_AT: ACCENT.green, // วันที่ส่ง / ส่งเมื่อ
+    PROGRESS: ACCENT.blue, // ความคืบหน้า
+    ATTEMPT: ACCENT.violet, // ครั้งที่ส่ง / จำนวนครั้งที่ส่ง
+    ANSWERED: ACCENT.cyan, // จำนวนข้อที่ตอบ
+    EVALUATOR: ACCENT.slate, // ผู้ประเมิน (ใช้ avatar เมื่อมี)
+    VISIBILITY: ACCENT.violet, // การเปิดเผยชื่อผู้ประเมิน
+    CALCULATED_AT: ACCENT.teal, // คำนวณล่าสุด
+  },
 } as const;
 
 /** icon ของหมวดหมู่ ใช้คู่กับ CATEGORY_COLORS */
@@ -123,6 +152,21 @@ export const CATEGORY_ICONS = {
   info: {
     IMPORTANT: PriorityHighIcon,
   },
+  /** ช่องข้อมูลในการ์ดรายละเอียด (สีอยู่ใน CATEGORY_COLORS.detailFact) */
+  detailFact: {
+    SCORE: GradeIcon,
+    COURSE: MenuBookIcon,
+    FORM: DescriptionIcon,
+    DUE_AT: EventIcon,
+    SUBMITTED_AT: EventAvailableIcon,
+    PROGRESS: TrendingUpIcon,
+    ATTEMPT: ReplayIcon,
+    ANSWERED: ChecklistIcon,
+    EVALUATOR: PersonIcon,
+    VISIBILITY: VisibilityIcon,
+    ANONYMOUS: VisibilityOffIcon,
+    CALCULATED_AT: CalculateIcon,
+  },
   /** สังกัดกลุ่มของนักศึกษา */
   groupMembership: {
     HAS_GROUP: GroupsIcon,
@@ -137,3 +181,11 @@ export const groupRoleIcon = (code: string | null | undefined): SvgIconComponent
 /** icon ของประเภทการประเมิน (self/peer/advisor/committee ไม่สนตัวพิมพ์) */
 export const evaluationTypeIcon = (code: string | null | undefined): SvgIconComponent | undefined =>
   CATEGORY_ICONS.evaluationType[(code ?? '').toUpperCase() as keyof typeof CATEGORY_ICONS.evaluationType];
+
+type DetailFactKey = keyof typeof CATEGORY_COLORS.detailFact;
+
+/** ไอคอน + สีของช่องข้อมูล — `icon` ใช้แทนไอคอนของ key ได้ (เช่น ANONYMOUS) */
+export const detailFact = (key: DetailFactKey, icon?: keyof typeof CATEGORY_ICONS.detailFact) => ({
+  icon: CATEGORY_ICONS.detailFact[icon ?? key],
+  color: CATEGORY_COLORS.detailFact[key],
+});

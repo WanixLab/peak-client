@@ -17,6 +17,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import type { SxProps, Theme } from '@mui/material/styles';
 import FormSurface from './FormSurface';
 import type { FormSurfaceProps } from './FormSurface';
@@ -37,6 +38,8 @@ export interface FormRendererStyles {
 const FormStyleContext = React.createContext<FormRendererStyles>({});
 /** เลขส่วนแรกที่แสดง — ใช้เมื่อแสดงบางส่วนของฟอร์ม ให้เลขส่วนตรงกับฟอร์มเต็ม */
 const SectionOffsetContext = React.createContext(0);
+/** คะแนนรายข้อ key = RJSF id (root_section_N_<field_code>) */
+const FieldScoreContext = React.createContext<Map<string, { raw: number; max: number }>>(new Map());
 
 export interface FormRendererProps {
   draft: FormDraft;
@@ -54,6 +57,8 @@ export interface FormRendererProps {
   afterForm?: React.ReactNode;
   /** เลขของส่วนแรก (ค่าเริ่มต้น 1) เมื่อ draft เป็นเพียงบางส่วนของฟอร์ม */
   firstSectionNumber?: number;
+  /** คะแนนที่ได้รายข้อ (key = field id) — แสดงแทนป้าย "ให้คะแนน" ในหน้าดูผล */
+  fieldScores?: Record<string, { raw: number; max: number }>;
 }
 
 function translateErrors(errors: RJSFValidationError[]): RJSFValidationError[] {
@@ -141,6 +146,7 @@ function FormFieldTemplate({
   help,
 }: FieldTemplateProps) {
   const { question: questionSx = [] } = React.useContext(FormStyleContext);
+  const fieldScore = React.useContext(FieldScoreContext).get(id);
   if (hidden) return <Box sx={{ display: 'none' }}>{children}</Box>;
   if (schema.type === 'object') {
     return <Box className={classNames} style={style}>{children}{errors}{help}</Box>;
@@ -170,7 +176,15 @@ function FormFieldTemplate({
           {label || 'คำถามไม่มีชื่อ'}
           {required && <Box component="span" aria-hidden sx={{ ml: 0.5, color: 'error.main' }}>*</Box>}
         </Typography>
-        {isScored && (
+        {fieldScore ? (
+          <Typography
+            variant="caption"
+            data-testid={`form-question-score-${id}`}
+            sx={{ flexShrink: 0, px: 1, py: 0.25, borderRadius: 1, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: ACCENT.amber, bgcolor: (theme) => alpha(ACCENT.amber, theme.palette.mode === 'dark' ? 0.2 : 0.12) }}
+          >
+            {fieldScore.raw} / {fieldScore.max} คะแนน
+          </Typography>
+        ) : isScored && (
           <Typography variant="caption" sx={{ flexShrink: 0, color: ACCENT.amber, fontWeight: 500 }}>
             ให้คะแนน
           </Typography>
@@ -213,8 +227,17 @@ const FORM_TEMPLATES = {
 export default function FormRenderer({
   draft, formData, onChange, readOnly = false,
   surfaceProps, styles = {}, showHeader = true, showProgress = !readOnly,
-  beforeForm, afterForm, firstSectionNumber = 1,
+  beforeForm, afterForm, firstSectionNumber = 1, fieldScores,
 }: FormRendererProps) {
+  const scoreById = React.useMemo(() => {
+    const map = new Map<string, { raw: number; max: number }>();
+    if (!fieldScores) return map;
+    draft.sections.forEach((section, index) => section.fields.forEach((field) => {
+      const score = fieldScores[field.id];
+      if (score) map.set(`root_section_${index + 1}_${field.field_code}`, score);
+    }));
+    return map;
+  }, [draft, fieldScores]);
   const headerSx = styles.header ?? [];
   const { schema, uiSchema } = React.useMemo(() => toRjsfSchema(draft, formData), [draft, formData]);
   const states = resolveConditions(draft, formData);
@@ -226,6 +249,7 @@ export default function FormRenderer({
 
   return (
     <SectionOffsetContext.Provider value={firstSectionNumber - 1}>
+    <FieldScoreContext.Provider value={scoreById}>
     <FormStyleContext.Provider value={styles}>
       <FormSurface {...surfaceProps}>
         {/* responsive ตามความกว้างกล่องฟอร์ม ไม่ใช่หน้าจอ — ดู ContainerBreakpoints */}
@@ -305,6 +329,7 @@ export default function FormRenderer({
         </ContainerBreakpoints>
       </FormSurface>
     </FormStyleContext.Provider>
+    </FieldScoreContext.Provider>
     </SectionOffsetContext.Provider>
   );
 }

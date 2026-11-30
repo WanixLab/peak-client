@@ -14,7 +14,6 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
-import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
 import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded';
@@ -23,10 +22,6 @@ import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import type { SvgIconComponent } from '@mui/icons-material';
-import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
-import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
@@ -45,6 +40,8 @@ import FormActionBar from '@/components/common/FormActionBar';
 import { userTypeColor } from '@/theme/userTypeColors';
 import UserAvatar from '@/components/common/UserAvatar';
 import { alert } from '@/components/alert/AlertProvider';
+import { detailFact } from '@/config';
+import { thaiShortDate } from '@/utils/dateTime';
 
 type Response = EvaluationTask['response'];
 interface Props {
@@ -143,12 +140,16 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
                 : !locked && schedule === 'closed'
                   ? { text: 'พ้นกำหนดส่งแล้ว ไม่สามารถทำหรือส่งการประเมินนี้ได้', color: ACCENT.red, icon: EventBusyOutlinedIcon }
                   : null;
-  const facts: [string, string, SvgIconComponent, string][] = [
-    ['รายวิชา', task.assignment.course, MenuBookOutlinedIcon, ACCENT.indigo],
-    ['กำหนดส่ง', evaluationDate(task.assignment.due_at), EventOutlinedIcon, ACCENT.amber],
-    locked ? ['ส่งเมื่อ', evaluationDate(task.response.submitted_at!), TaskAltRoundedIcon, ACCENT.green] : ['ความคืบหน้า', `${percent}%`, TaskAltRoundedIcon, percentTone(percent)],
-    ['จำนวนครั้งที่ส่ง', `${task.submitted_count} จาก ${task.assignment.max_attempts} ครั้ง`, ReplayRoundedIcon, ACCENT.violet],
-    ...(!task.is_mine ? [['ผู้ประเมิน', task.evaluator_name, PersonOutlinedIcon, ACCENT.slate] as [string, string, SvgIconComponent, string]] : []),
+  const fact = (key: Parameters<typeof detailFact>[0], tone?: string) => {
+    const meta = detailFact(key);
+    return [meta.icon, tone ?? meta.color] as const;
+  };
+  const facts: [string, string, SvgIconComponent, string, React.ReactNode?][] = [
+    ['รายวิชา', task.assignment.course, ...fact('COURSE')],
+    ['กำหนดส่ง', thaiShortDate(task.assignment.due_at), ...fact('DUE_AT')],
+    locked ? ['ส่งเมื่อ', thaiShortDate(task.response.submitted_at), ...fact('SUBMITTED_AT')] : ['ความคืบหน้า', `${percent}%`, ...fact('PROGRESS', percentTone(percent))],
+    ['จำนวนครั้งที่ส่ง', `${task.submitted_count} จาก ${task.assignment.max_attempts} ครั้ง`, ...fact('ATTEMPT')],
+    ...(!task.is_mine ? [['ผู้ประเมิน', task.evaluator_name, ...fact('EVALUATOR'), <UserAvatar key="evaluator" name={task.evaluator_name} src={task.evaluator_profile_url} color={userTypeColor(task.evaluator_user_type_code)} size={36} />] as [string, string, SvgIconComponent, string, React.ReactNode]] : []),
   ];
   const hasMembers = task.target.type === 'group' && Boolean(task.target.members?.length);
   // เลือกระดับ: คะแนนมาจากระดับที่เลือก ไม่ใช่คำตอบในฟอร์ม จึงไม่เตือนข้อที่ยังไม่ให้คะแนน
@@ -287,10 +288,10 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
             </Stack>
 
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: `repeat(${facts.length}, minmax(0, 1fr))` }, gap: 1.25, px: { xs: 2.5, sm: 3 }, pb: { xs: 2.5, sm: 3 } }}>
-              {facts.map(([label, value, Icon, color]) => <Stack key={label} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.5, minWidth: 0, borderRadius: RADIUS.card, bgcolor: alpha(color, 0.06) }}>
-                <Box sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 1.5, bgcolor: alpha(color, 0.12), color }}>
+              {facts.map(([label, value, Icon, color, avatar]) => <Stack key={label} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.5, minWidth: 0, borderRadius: RADIUS.card, bgcolor: (theme) => alpha(theme.palette.text.primary, 0.03) }}>
+                {avatar ?? <Box sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 1.5, bgcolor: alpha(color, 0.12), color }}>
                   <Icon sx={{ fontSize: 20 }} />
-                </Box>
+                </Box>}
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>{label}</Typography>
                   <Typography variant="body2" noWrap title={value} sx={{ fontWeight: 600 }}>{value}</Typography>
@@ -298,8 +299,10 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
               </Stack>)}
             </Box>
 
-            {hasMembers && <Box sx={{ p: { xs: 2.5, sm: 3 }, borderTop: '1px solid', borderColor: 'divider' }}>
-              <TeamMembers members={task.target.members!} />
+            {hasMembers && <Box sx={{ px: { xs: 2.5, sm: 3 }, pb: { xs: 2.5, sm: 3 } }}>
+              <Box sx={{ pt: { xs: 2.5, sm: 3 }, borderTop: '1px solid', borderColor: 'divider' }}>
+                <TeamMembers members={task.target.members!} />
+              </Box>
             </Box>}
 
             {note && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: { xs: 2.5, sm: 3 }, py: 1.75, borderTop: '1px solid', borderColor: 'divider', bgcolor: alpha(note.color, 0.05), justifyContent: 'space-between', alignItems: { sm: 'center' } }}>

@@ -20,3 +20,23 @@ export function formatIsoDateTime(
     `${padTwoDigits(date.getHours())}:${padTwoDigits(date.getMinutes())}:${padTwoDigits(date.getSeconds())}`,
   ].join(' ');
 }
+
+const thaiShortDateFmt = new Intl.DateTimeFormat('th-TH-u-ca-buddhist', { day: 'numeric', month: 'short', year: 'numeric' });
+const thaiTimeFmt = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** เวลาจาก API เป็นเวลาไทยที่ลงท้าย `Z` — ตัด `Z` ออกเพื่ออ่านเป็นเวลาท้องถิ่น */
+const toLocalDate = (value: string | Date) => (typeof value === 'string' ? new Date(value.replace(/Z$/, '')) : value);
+
+/** "13 พ.ย. 2569" — รูปแบบวันที่มาตรฐานของการ์ดรายละเอียด */
+export function thaiShortDate(value: string | Date | null | undefined, fallback = '-'): string {
+  if (!value) return fallback;
+  const date = toLocalDate(value);
+  return Number.isNaN(date.getTime()) ? fallback : thaiShortDateFmt.format(date);
+}
+
+/** "13 พ.ย. 2569 09:13" */
+export function thaiShortDateTime(value: string | Date | null | undefined, fallback = '-'): string {
+  if (!value) return fallback;
+  const date = toLocalDate(value);
+  return Number.isNaN(date.getTime()) ? fallback : `${thaiShortDateFmt.format(date)} ${thaiTimeFmt.format(date)}`;
+}

@@ -79,6 +79,8 @@ export type {
 } from './viewScore.model';
 export { toViewScoreAssignments, withViewScoreDetail } from './viewScore.model';
 export type {
+  EvaluationHistoryAttemptDto,
+  EvaluationHistoryDetailDto,
   EvaluationHistoryItemDto,
   EvaluationHistoryQuery,
   EvaluationHistoryResult,
