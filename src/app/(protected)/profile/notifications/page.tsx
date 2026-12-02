@@ -112,19 +112,22 @@ function SettingRow({
   title,
   description,
   control,
+  testId,
 }: {
   icon: typeof MailOutlineIcon;
   color: string;
   title: string;
   description: string;
   control: React.ReactNode;
+  /** `data-testid` ของคำอธิบาย: `<testId>-description` */
+  testId?: string;
 }) {
   return (
     <Stack direction="row" spacing={1.75} sx={{ alignItems: 'center' }}>
       <IconBadge icon={icon} color={color} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontWeight: 600 }}>{title}</Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="text.secondary" data-testid={testId ? `${testId}-description` : undefined}>
           {description}
         </Typography>
       </Box>
@@ -214,6 +217,7 @@ export default function MyNotificationSettingsPage() {
                   checked={settings.sound}
                   disabled={!settings.channels.inApp}
                   onChange={(_, value) => patch({ sound: value })}
+                  data-testid="my-notification-settings-sound-switch"
                 />
               }
             />
@@ -223,6 +227,7 @@ export default function MyNotificationSettingsPage() {
               color={ACCENT.violet}
               title="อีเมล"
               description={systemChannelOn('email') ? 'ส่งไปยังอีเมลในโปรไฟล์ของคุณ' : 'ผู้ดูแลระบบปิดการส่งอีเมลไว้'}
+              testId="my-notification-settings-email"
               control={
                 <Switch
                   checked={emailOn}
@@ -239,6 +244,7 @@ export default function MyNotificationSettingsPage() {
               value={settings.emailDigest}
               disabled={!emailOn}
               onChange={(e) => patch({ emailDigest: e.target.value as EmailDigest })}
+              slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'my-notification-settings-email-digest-select' } as React.HTMLAttributes<HTMLDivElement> } }}
             >
               {DIGEST_OPTIONS.map((option) => (
                 <MenuItem key={option.value} value={option.value}>
@@ -275,6 +281,7 @@ export default function MyNotificationSettingsPage() {
                   value={settings.quietHours[key]}
                   disabled={!settings.quietHours.enabled}
                   onChange={(e) => patch({ quietHours: { ...settings.quietHours, [key]: e.target.value } })}
+                  slotProps={{ select: { SelectDisplayProps: { 'data-testid': `my-notification-settings-quiet-${key}-select` } as React.HTMLAttributes<HTMLDivElement> } }}
                 >
                   {HOURS.map((hour) => (
                     <MenuItem key={hour} value={hour}>
@@ -326,9 +333,9 @@ export default function MyNotificationSettingsPage() {
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                         <Typography sx={{ fontWeight: 600 }}>{event.label}</Typography>
                         {mandatory && (
-                          <Chip size="sm" variant="soft" color={ACCENT.amber} label="จำเป็น" icon={LockOutlinedIcon} />
+                          <Chip size="sm" variant="soft" color={ACCENT.amber} label="จำเป็น" icon={LockOutlinedIcon} testId={`my-notification-settings-event-${event.type}-mandatory`} />
                         )}
-                        {offBySystem && <Chip size="sm" variant="soft" color={ACCENT.gray} label="ระบบปิดไว้" />}
+                        {offBySystem && <Chip size="sm" variant="soft" color={ACCENT.gray} label="ระบบปิดไว้" testId={`my-notification-settings-event-${event.type}-off`} />}
                       </Stack>
                       <Typography variant="body2" color="text.secondary">
                         {event.description}
@@ -345,6 +352,7 @@ export default function MyNotificationSettingsPage() {
                         checked={Boolean(checked)}
                         disabled={!channelAvailable || mandatory}
                         onChange={(_, value) => setEventChannel(event.type, channel, value)}
+                        data-testid={`my-notification-settings-event-${event.type}-${channel === 'inApp' ? 'inapp' : 'email'}-switch`}
                         slotProps={{ input: { 'aria-label': `${event.label} ${CHANNEL_LABEL[channel]}` } }}
                       />
                     );
@@ -367,7 +375,7 @@ export default function MyNotificationSettingsPage() {
         </Stack>
       </Card>
 
-      <FormActionBar warning={dirty} message={dirty ? 'มีการแก้ไขที่ยังไม่ได้บันทึก' : 'การตั้งค่าเป็นปัจจุบันแล้ว'}>
+      <FormActionBar warning={dirty} message={dirty ? 'มีการแก้ไขที่ยังไม่ได้บันทึก' : 'การตั้งค่าเป็นปัจจุบันแล้ว'} testId="my-notification-settings-action-bar">
           <Button
             variant="solid"
             color={ACCENT.red}

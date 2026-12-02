@@ -224,6 +224,7 @@ export default function PublicHelpCenter() {
             {normalizedSearch && filteredTopics.length === 0 && (
               <EmptyState
                   icon={SearchOffRoundedIcon}
+                  testId="help-topics-empty"
                   title={`ยังไม่พบคำตอบที่ตรงกับ “${search.trim()}”`}
                   description="ส่งรายละเอียดให้ทีม Support ช่วยตรวจสอบได้จากแบบฟอร์มด้านล่าง"
                   actions={<Button onClick={scrollToContact}>ไปที่แบบฟอร์มติดต่อ</Button>}
@@ -240,7 +241,7 @@ export default function PublicHelpCenter() {
               {filteredTopics.map((topic) => {
                 const Icon = topicIcons[topic.icon];
                 return (
-                  <Card key={topic.id} sx={[softCardHover, { height: '100%' }]}>
+                  <Card key={topic.id} sx={[softCardHover, { height: '100%' }]} data-testid="help-topic">
                     <CardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
                       <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start' }}>
                         <Box
@@ -258,7 +259,7 @@ export default function PublicHelpCenter() {
                           <Icon />
                         </Box>
                         <Box sx={{ minWidth: 0 }}>
-                          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                          <Typography variant="h6" sx={{ fontWeight: 700 }} data-testid="help-topic-title">
                             {topic.title}
                           </Typography>
                           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -268,7 +269,7 @@ export default function PublicHelpCenter() {
                       </Stack>
                       <Stack component="ol" spacing={1} sx={{ pl: 2.5, mt: 2.5, mb: 0 }}>
                         {topic.steps.map((step) => (
-                          <Typography component="li" variant="body2" key={step} color="text.secondary">
+                          <Typography component="li" variant="body2" key={step} color="text.secondary" data-testid="help-topic-step">
                             {step}
                           </Typography>
                         ))}
@@ -308,7 +309,7 @@ export default function PublicHelpCenter() {
                       gap: 2,
                     }}
                   >
-                    <TextField select required name="issueType" label="ประเภทปัญหา" defaultValue="เข้าสู่ระบบไม่ได้" data-testid="help-form-issue-type-select">
+                    <TextField select required name="issueType" label="ประเภทปัญหา" defaultValue="เข้าสู่ระบบไม่ได้" slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'help-form-issue-type-select' } as React.HTMLAttributes<HTMLDivElement> } }}>
                       <MenuItem value="เข้าสู่ระบบไม่ได้">เข้าสู่ระบบไม่ได้</MenuItem>
                       <MenuItem value="บัญชีถูกล็อก">บัญชีถูกล็อกหรือระงับ</MenuItem>
                       <MenuItem value="ไม่มีสิทธิ์เมนู">ไม่มีสิทธิ์หรือไม่เห็นเมนู</MenuItem>
@@ -358,7 +359,7 @@ export default function PublicHelpCenter() {
               {supportChannels.map((channel) => {
                 const Icon = channel.icon === 'email' ? EmailOutlinedIcon : PhoneOutlinedIcon;
                 return (
-                  <Card key={channel.id} sx={softCard}>
+                  <Card key={channel.id} sx={softCard} data-testid="help-channel">
                     <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
                       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
                         <Box
@@ -376,14 +377,14 @@ export default function PublicHelpCenter() {
                           <Icon />
                         </Box>
                         <Box sx={{ minWidth: 0 }}>
-                          <Typography sx={{ fontWeight: 700 }}>{channel.title}</Typography>
+                          <Typography sx={{ fontWeight: 700 }} data-testid="help-channel-title">{channel.title}</Typography>
                           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                             {channel.description}
                           </Typography>
                           <Typography variant="caption" sx={{ display: 'block', mt: 1, color: channel.color }}>
                             {channel.availability}
                           </Typography>
-                          <Button component="a" href={channel.href} variant="outlined" size="small" sx={{ mt: 1.5 }}>
+                          <Button component="a" href={channel.href} variant="outlined" size="small" sx={{ mt: 1.5 }} data-testid="help-channel-button">
                             {channel.actionLabel}
                           </Button>
                         </Box>
@@ -397,6 +398,7 @@ export default function PublicHelpCenter() {
                 {publicFaqs.map((faq, index) => (
                   <Accordion
                     key={faq.id}
+                    data-testid="help-faq-item"
                     disableGutters
                     elevation={0}
                     sx={{
@@ -406,11 +408,11 @@ export default function PublicHelpCenter() {
                       borderColor: 'divider',
                     }}
                   >
-                    <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 2.5 }}>
+                    <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 2.5 }} data-testid="help-faq-item-question">
                       <Typography sx={{ fontWeight: 600 }}>{faq.question}</Typography>
                     </AccordionSummary>
                     <AccordionDetails sx={{ px: 2.5, pt: 0 }}>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" color="text.secondary" data-testid="help-faq-item-answer">
                         {faq.answer}
                       </Typography>
                     </AccordionDetails>

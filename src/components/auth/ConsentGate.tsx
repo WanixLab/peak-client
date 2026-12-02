@@ -274,7 +274,7 @@ export default function ConsentGate({ children }: { children: React.ReactNode })
                   >
                     {isAnswered(topic) ? <CheckRoundedIcon sx={{ fontSize: 16 }} /> : index + 1}
                   </Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, flex: 1, color: 'var(--auth-card-text)' }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, flex: 1, color: 'var(--auth-card-text)' }} data-testid="consent-gate-topic-title">
                     {topic.title}
                   </Typography>
                   {topic.previous_accepted !== null && <TopicTag label="ปรับปรุงใหม่" accent />}
