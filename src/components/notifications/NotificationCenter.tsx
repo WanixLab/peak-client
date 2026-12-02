@@ -61,10 +61,10 @@ const columns: GridColDef<NotificationItem>[] = [
           </Box>
           <Box sx={{ minWidth: 0 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              {!row.read && <Box aria-label="ยังไม่ได้อ่าน" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main', flexShrink: 0 }} />}
-              <Typography variant="body2" noWrap sx={{ fontWeight: row.read ? 500 : 700 }}>{row.title}</Typography>
+              {!row.read && <Box aria-label="ยังไม่ได้อ่าน" data-testid="notifications-row-unread" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main', flexShrink: 0 }} />}
+              <Typography variant="body2" noWrap sx={{ fontWeight: row.read ? 500 : 700 }} data-testid="notifications-row-title">{row.title}</Typography>
             </Stack>
-            <Typography variant="caption" color="text.secondary" noWrap component="div">{row.message}</Typography>
+            <Typography variant="caption" color="text.secondary" noWrap component="div" data-testid="notifications-row-message">{row.message}</Typography>
           </Box>
         </Stack>
       );
@@ -77,8 +77,8 @@ const columns: GridColDef<NotificationItem>[] = [
     valueGetter: (value: NotificationCategory) => notificationCategoryLabels[value],
     renderCell: ({ row }) => (
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-        <Chip size="sm" variant="plain" color={categoryMeta(row.category).color} icon={categoryMeta(row.category).icon} label={notificationCategoryLabels[row.category]} />
-        {row.important && <Chip size="sm" variant="plain" color={CATEGORY_COLORS.info.IMPORTANT} icon={CATEGORY_ICONS.info.IMPORTANT} label="สำคัญ" />}
+        <Chip size="sm" variant="plain" color={categoryMeta(row.category).color} icon={categoryMeta(row.category).icon} label={notificationCategoryLabels[row.category]} testId="notifications-row-category" />
+        {row.important && <Chip size="sm" variant="plain" color={CATEGORY_COLORS.info.IMPORTANT} icon={CATEGORY_ICONS.info.IMPORTANT} label="สำคัญ" testId="notifications-row-important" />}
       </Stack>
     ),
   },
@@ -89,7 +89,7 @@ const columns: GridColDef<NotificationItem>[] = [
     renderCell: ({ row }) => (
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'text.secondary' }}>
         <AccessTimeOutlinedIcon sx={{ fontSize: 15 }} />
-        <Typography variant="caption">{row.createdAt}</Typography>
+        <Typography variant="caption" data-testid="notifications-row-time">{row.createdAt}</Typography>
       </Stack>
     ),
   },
@@ -99,7 +99,7 @@ const columns: GridColDef<NotificationItem>[] = [
     width: 130,
     valueGetter: (value: boolean) => (value ? 'อ่านแล้ว' : 'ยังไม่ได้อ่าน'),
     renderCell: ({ row }) => (
-      <Chip size="sm" variant="plain" color={readStatus(row.read).color} icon={readStatus(row.read).icon} label={readStatus(row.read).label} />
+      <Chip size="sm" variant="plain" color={readStatus(row.read).color} icon={readStatus(row.read).icon} label={readStatus(row.read).label} testId="notifications-row-status" />
     ),
   },
 ];
