@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
             alt="PEAK"
             sx={{ width: 60, height: 60, mb: 1, filter: 'drop-shadow(0 8px 22px rgba(109, 40, 217, 0.35))' }}
           />
-          <Typography variant="h5" sx={{ fontWeight: 700, color: 'var(--auth-card-text)' }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, color: 'var(--auth-card-text)' }} data-testid="forgot-password-title">
             ลืมรหัสผ่าน
           </Typography>
           <Typography variant="body2" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -86,7 +86,7 @@ export default function ForgotPasswordPage() {
           <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
             <Stack spacing={2.25}>
               {error && (
-                <Alert severity="error" variant="outlined" sx={{ borderRadius: 1.5 }}>
+                <Alert severity="error" variant="outlined" sx={{ borderRadius: 1.5 }} data-testid="forgot-password-error">
                   {error}
                 </Alert>
               )}
@@ -100,6 +100,7 @@ export default function ForgotPasswordPage() {
                 sx={fieldSx}
                 slotProps={{
                   htmlInput: { 'data-testid': 'forgot-password-identifier-input' },
+                  formHelperText: { 'data-testid': 'forgot-password-identifier-helper' } as React.HTMLAttributes<HTMLParagraphElement>,
                   input: {
                     startAdornment: (
                       <InputAdornment position="start" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -132,6 +133,7 @@ export default function ForgotPasswordPage() {
             component={Link}
             href="/login"
             underline="hover"
+            data-testid="forgot-password-login-link"
             sx={{ color: 'var(--auth-card-accent)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
           >
             <ArrowLeft size={16} /> กลับไปหน้าเข้าสู่ระบบ

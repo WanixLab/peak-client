@@ -88,6 +88,7 @@ function ResetPasswordForm() {
       sx={fieldSx}
       slotProps={{
         htmlInput: { 'data-testid': testId },
+        formHelperText: { 'data-testid': testId.replace(/-input$/, '-helper') } as React.HTMLAttributes<HTMLParagraphElement>,
         input: {
           startAdornment: (
             <InputAdornment position="start" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -156,7 +157,7 @@ export default function ResetPasswordPage() {
             alt="PEAK"
             sx={{ width: 60, height: 60, mb: 1, filter: 'drop-shadow(0 8px 22px rgba(109, 40, 217, 0.35))' }}
           />
-          <Typography variant="h5" sx={{ fontWeight: 700, color: 'var(--auth-card-text)' }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, color: 'var(--auth-card-text)' }} data-testid="reset-password-title">
             ตั้งรหัสผ่านใหม่
           </Typography>
           <Typography variant="body2" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -174,6 +175,7 @@ export default function ResetPasswordPage() {
             component={Link}
             href="/login"
             underline="hover"
+            data-testid="reset-password-login-link"
             sx={{ color: 'var(--auth-card-accent)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
           >
             <ArrowLeft size={16} /> กลับไปหน้าเข้าสู่ระบบ
