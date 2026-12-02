@@ -82,10 +82,10 @@ function PermissionLoadError({
       detail={detail}
       actions={
         <>
-          <AppButton variant="solid" size="lg" startIcon={RefreshIcon} onClick={onRetry}>
+          <AppButton variant="solid" size="lg" startIcon={RefreshIcon} onClick={onRetry} data-testid="permission-load-error-retry-button">
             ลองโหลดสิทธิ์อีกครั้ง
           </AppButton>
-          <AppButton variant="soft" size="lg" color={ACCENT.red} startIcon={LogoutIcon} loading={loggingOut} disabled={loggingOut} onClick={onLogout}>
+          <AppButton variant="soft" size="lg" color={ACCENT.red} startIcon={LogoutIcon} loading={loggingOut} disabled={loggingOut} onClick={onLogout} data-testid="permission-load-error-logout-button">
             {loggingOut ? 'กำลังออกจากระบบ…' : 'ออกจากระบบ'}
           </AppButton>
         </>

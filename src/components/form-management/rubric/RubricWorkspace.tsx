@@ -825,11 +825,11 @@ export default function RubricWorkspace({
           <ToastMessage message={error} testId="rubric-error" onRetry={() => void refresh()} />
         )}
         {!embedded && !initialLoading && !forms.length && (
-          <Alert severity="info">ยังไม่มีแบบฟอร์มที่คุณสามารถเข้าถึงได้</Alert>
+          <Alert severity="info" data-testid="rubric-no-form-message">ยังไม่มีแบบฟอร์มที่คุณสามารถเข้าถึงได้</Alert>
         )}
         {((form && form.can_manage !== true) ||
           (!embedded && versionSummary?.published_at)) && (
-          <Alert severity="info" icon={<LockIcon />} sx={{ py: 0.25 }}>
+          <Alert severity="info" icon={<LockIcon />} sx={{ py: 0.25 }} data-testid="rubric-read-only-message">
             {form && form.can_manage !== true
               ? "คุณมีสิทธิ์ดูแบบฟอร์มนี้ แต่ไม่มีสิทธิ์แก้ไขชุดเกณฑ์"
               : "เวอร์ชันนี้เผยแพร่แล้ว ดูได้อย่างเดียว"}
