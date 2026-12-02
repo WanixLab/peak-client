@@ -104,12 +104,12 @@ export default function ViewAssignmentPage() {
         actions={
           <HeaderActionGroup>
             {canManage && progress && <>
-              {!progress.closed_at && <HeaderAction intent="close" icon={LockOutlinedIcon} disabled={busy} onClick={() => void changeStage('close')}>ปิดรับการประเมิน</HeaderAction>}
+              {!progress.closed_at && <HeaderAction intent="close" icon={LockOutlinedIcon} disabled={busy} testId="assignment-detail-close-button" onClick={() => void changeStage('close')}>ปิดรับการประเมิน</HeaderAction>}
               {progress.closed_at && !progress.results_released_at && <>
-                <HeaderAction intent="restore" icon={LockOutlinedIcon} disabled={busy} onClick={() => void changeStage('reopen')}>เปิดรับอีกครั้ง</HeaderAction>
-                <HeaderAction intent="publish" icon={CampaignOutlinedIcon} disabled={busy} onClick={() => void changeStage('release')}>ประกาศผล</HeaderAction>
+                <HeaderAction intent="restore" icon={LockOutlinedIcon} disabled={busy} testId="assignment-detail-reopen-button" onClick={() => void changeStage('reopen')}>เปิดรับอีกครั้ง</HeaderAction>
+                <HeaderAction intent="publish" icon={CampaignOutlinedIcon} disabled={busy} testId="assignment-detail-release-button" onClick={() => void changeStage('release')}>ประกาศผล</HeaderAction>
               </>}
-              {progress.results_released_at && <HeaderAction intent="unpublish" icon={VisibilityOffOutlinedIcon} disabled={busy} onClick={() => void changeStage('unrelease')}>ยกเลิกประกาศผล</HeaderAction>}
+              {progress.results_released_at && <HeaderAction intent="unpublish" icon={VisibilityOffOutlinedIcon} disabled={busy} testId="assignment-detail-unrelease-button" onClick={() => void changeStage('unrelease')}>ยกเลิกประกาศผล</HeaderAction>}
             </>}
             {canManage && (
               <HeaderAction intent="edit" icon={EditOutlinedIcon} testId="assignment-detail-edit-button" onClick={() => router.push(`/evaluation/assignment/edit/${encodeURIComponent(assignment.id)}`)}>
@@ -121,10 +121,10 @@ export default function ViewAssignmentPage() {
         }
       />
       <Tabs value={tab} onChange={(_, value: string) => setTab(value)} variant="scrollable" scrollButtons="auto" aria-label="รายละเอียดงานประเมิน" sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Tab value="details" label="รายละเอียด" id="assignment-tab-details" aria-controls="assignment-panel-details" />
-        <Tab value="results" label="ผลคะแนน" id="assignment-tab-results" aria-controls="assignment-panel-results" />
-        {assignment.series && <Tab value="series" label="คะแนนรวมทุกครั้ง" id="assignment-tab-series" aria-controls="assignment-panel-series" />}
-        <Tab value="manage" label="ติดตามการประเมิน" id="assignment-tab-manage" aria-controls="assignment-panel-manage" />
+        <Tab value="details" label="รายละเอียด" data-testid="assignment-detail-details-tab" id="assignment-tab-details" aria-controls="assignment-panel-details" />
+        <Tab value="results" label="ผลคะแนน" data-testid="assignment-detail-results-tab" id="assignment-tab-results" aria-controls="assignment-panel-results" />
+        {assignment.series && <Tab value="series" label="คะแนนรวมทุกครั้ง" data-testid="assignment-detail-series-tab" id="assignment-tab-series" aria-controls="assignment-panel-series" />}
+        <Tab value="manage" label="ติดตามการประเมิน" data-testid="assignment-detail-manage-tab" id="assignment-tab-manage" aria-controls="assignment-panel-manage" />
       </Tabs>
       <Box role="tabpanel" id={`assignment-panel-${tab}`} aria-labelledby={`assignment-tab-${tab}`} sx={{ minWidth: 0 }}>
         {tab === 'details' && <AssignmentDetail a={assignment} />}
