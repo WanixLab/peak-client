@@ -78,7 +78,7 @@ export default function CourseEditorPage({ mode }: { mode: 'add' | 'edit' }) {
   if (!loaded) return <PageSkeleton variant="form" />;
   if (loadError) {
     return <Stack spacing={2}>
-      <LoadErrorState message={loadError} />
+      <LoadErrorState message={loadError} testId="course-form-load-error" />
       <Button onClick={back} data-testid="course-form-back-button">กลับหน้ารายการ</Button>
     </Stack>;
   }

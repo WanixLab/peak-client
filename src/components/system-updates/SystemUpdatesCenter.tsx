@@ -186,11 +186,12 @@ export default function SystemUpdatesCenter() {
     <Stack spacing={{ xs: 3, md: 4 }} sx={{ width: '100%', pb: 4 }}>
       <Box id="manage" sx={{ scrollMarginTop: 92 }}>
         <PageHeader
+          testId="system-updates-header"
           title="อัปเดตระบบ"
           description="ติดตามฟีเจอร์ใหม่ การปรับปรุง ความปลอดภัย และกำหนดการบำรุงรักษา"
           actions={
             canManage ? (
-              <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={openCreate}>
+              <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={openCreate} data-testid="system-updates-add-button">
                 สร้างประกาศ
               </Button>
             ) : undefined
@@ -222,7 +223,7 @@ export default function SystemUpdatesCenter() {
                 label="มีอะไรใหม่ใน PEAK"
                 sx={{ alignSelf: 'flex-start', color: '#fff', bgcolor: 'rgba(255,255,255,.15)', '& .MuiChip-icon': { color: '#fff' } }}
               />
-              <Typography variant="h3" sx={{ fontWeight: 700 }}>
+              <Typography variant="h3" sx={{ fontWeight: 700 }} data-testid="system-updates-latest-version">
                 เวอร์ชันล่าสุด v1.8.0
               </Typography>
               <Typography sx={{ color: 'rgba(255,255,255,.8)', maxWidth: 720 }}>
@@ -236,7 +237,7 @@ export default function SystemUpdatesCenter() {
                     <CheckCircleOutlinedIcon />
                   </Box>
                   <Box>
-                    <Typography sx={{ fontWeight: 700 }}>ระบบทำงานเป็นปกติ</Typography>
+                    <Typography sx={{ fontWeight: 700 }} data-testid="system-updates-system-status">ระบบทำงานเป็นปกติ</Typography>
                     <Typography variant="body2" sx={{ color: 'rgba(255,255,255,.72)' }}>
                       อัปเดตสถานะล่าสุดวันนี้ 10:30 น.
                     </Typography>
@@ -246,7 +247,7 @@ export default function SystemUpdatesCenter() {
                 <Typography variant="caption" sx={{ color: 'rgba(255,255,255,.72)' }}>
                   กำหนดการถัดไป
                 </Typography>
-                <Typography sx={{ mt: 0.5, fontWeight: 600 }}>
+                <Typography sx={{ mt: 0.5, fontWeight: 600 }} data-testid="system-updates-next-maintenance">
                   ปิดปรับปรุง 18 ส.ค. 22:00–23:30 น.
                 </Typography>
               </CardContent>
@@ -267,28 +268,28 @@ export default function SystemUpdatesCenter() {
         }}
       >
         {[
-          { label: 'เผยแพร่แล้ว', value: publishedCount, color: ACCENT.green, icon: VisibilityOutlinedIcon },
-          { label: 'ยังไม่ได้อ่าน', value: unreadCount, color: ACCENT.violet, icon: CampaignOutlinedIcon },
+          { id: 'published', label: 'เผยแพร่แล้ว', value: publishedCount, color: ACCENT.green, icon: VisibilityOutlinedIcon },
+          { id: 'unread', label: 'ยังไม่ได้อ่าน', value: unreadCount, color: ACCENT.violet, icon: CampaignOutlinedIcon },
           ...(canManage
             ? [
-                { label: 'ตั้งเวลาเผยแพร่', value: scheduledCount, color: ACCENT.blue, icon: ScheduleOutlinedIcon },
-                { label: 'ฉบับร่าง', value: draftCount, color: ACCENT.gray, icon: EditOutlinedIcon },
+                { id: 'scheduled', label: 'ตั้งเวลาเผยแพร่', value: scheduledCount, color: ACCENT.blue, icon: ScheduleOutlinedIcon },
+                { id: 'draft', label: 'ฉบับร่าง', value: draftCount, color: ACCENT.gray, icon: EditOutlinedIcon },
               ]
             : [
-                { label: 'ประกาศสำคัญ', value: pinnedCount, color: ACCENT.amber, icon: ScheduleOutlinedIcon },
+                { id: 'pinned', label: 'ประกาศสำคัญ', value: pinnedCount, color: ACCENT.amber, icon: ScheduleOutlinedIcon },
               ]),
         ].map((item) => {
           const Icon = item.icon;
           return (
-            <Card key={item.label} sx={softCard}>
+            <Card key={item.label} sx={softCard} data-testid={`system-updates-${item.id}-kpi`}>
               <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
                 <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                   <Box sx={{ width: 42, height: 42, borderRadius: 2.25, display: 'grid', placeItems: 'center', color: item.color, bgcolor: alpha(item.color, .1) }}>
                     <Icon />
                   </Box>
                   <Box>
-                    <Typography variant="h5" sx={{ fontWeight: 700 }}>{item.value}</Typography>
-                    <Typography variant="body2" color="text.secondary">{item.label}</Typography>
+                    <Typography variant="h5" sx={{ fontWeight: 700 }} data-testid={`system-updates-${item.id}-kpi-value`}>{item.value}</Typography>
+                    <Typography variant="body2" color="text.secondary" data-testid={`system-updates-${item.id}-kpi-label`}>{item.label}</Typography>
                   </Box>
                 </Stack>
               </CardContent>
@@ -322,7 +323,7 @@ export default function SystemUpdatesCenter() {
 
       <Stack spacing={2}>
         {visibleUpdates.length === 0 && (
-          <EmptyState icon={SearchOffRoundedIcon} title="ไม่พบประกาศที่ตรงกับตัวกรอง" description="ลองเปลี่ยนคำค้นหาหรือประเภทประกาศ" />
+          <EmptyState testId="system-updates-empty" icon={SearchOffRoundedIcon} title="ไม่พบประกาศที่ตรงกับตัวกรอง" description="ลองเปลี่ยนคำค้นหาหรือประเภทประกาศ" />
         )}
 
         {visibleUpdates.map((update) => {
@@ -332,6 +333,7 @@ export default function SystemUpdatesCenter() {
             <Card
               key={update.id}
               id={sectionId(update.id)}
+              data-testid="system-updates-card"
               sx={[softCardHover, { scrollMarginTop: 92, overflow: 'visible' }]}
             >
               <CardContent sx={{ p: { xs: 2.5, md: 3 }, '&:last-child': { pb: { xs: 2.5, md: 3 } } }}>
@@ -341,28 +343,28 @@ export default function SystemUpdatesCenter() {
                   </Box>
                   <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                     <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-                      <Chip size="small" label={systemUpdateCategoryLabels[update.category]} sx={{ color: meta.color, bgcolor: alpha(meta.color, .1), fontWeight: 600 }} />
-                      {update.version && <Chip size="small" label={update.version} variant="outlined" />}
-                      {canManage && <Chip size="small" label={systemUpdateStatusLabels[update.status]} sx={{ color: statusColor[update.status], bgcolor: alpha(statusColor[update.status], .1) }} />}
-                      {update.pinned && <Chip size="small" label="ปักหมุด" color="primary" />}
-                      {!update.read && update.status === 'published' && <Box aria-label="ยังไม่ได้อ่าน" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main' }} />}
+                      <Chip size="small" label={systemUpdateCategoryLabels[update.category]} sx={{ color: meta.color, bgcolor: alpha(meta.color, .1), fontWeight: 600 }} data-testid="system-updates-card-category" />
+                      {update.version && <Chip size="small" label={update.version} variant="outlined" data-testid="system-updates-card-version" />}
+                      {canManage && <Chip size="small" label={systemUpdateStatusLabels[update.status]} sx={{ color: statusColor[update.status], bgcolor: alpha(statusColor[update.status], .1) }} data-testid="system-updates-card-status" />}
+                      {update.pinned && <Chip size="small" label="ปักหมุด" color="primary" data-testid="system-updates-card-pinned" />}
+                      {!update.read && update.status === 'published' && <Box aria-label="ยังไม่ได้อ่าน" data-testid="system-updates-card-unread" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main' }} />}
                     </Stack>
-                    <Typography variant="h5" sx={{ fontWeight: 700, mt: 1.25 }}>{update.title}</Typography>
-                    <Typography color="text.secondary" sx={{ mt: .75 }}>{update.summary}</Typography>
+                    <Typography variant="h5" sx={{ fontWeight: 700, mt: 1.25 }} data-testid="system-updates-card-title">{update.title}</Typography>
+                    <Typography color="text.secondary" sx={{ mt: .75 }} data-testid="system-updates-card-summary">{update.summary}</Typography>
                     <Box component="ul" sx={{ pl: 2.5, my: 2 }}>
-                      {update.details.map((detail) => <Typography component="li" variant="body2" color="text.secondary" key={detail} sx={{ mb: .5 }}>{detail}</Typography>)}
+                      {update.details.map((detail) => <Typography component="li" variant="body2" color="text.secondary" key={detail} sx={{ mb: .5 }} data-testid="system-updates-card-detail">{detail}</Typography>)}
                     </Box>
                     <Stack direction="row" sx={{ gap: 1.5, flexWrap: 'wrap', color: 'text.secondary' }}>
-                      <Typography variant="caption">กลุ่มเป้าหมาย: {update.audience}</Typography>
-                      <Typography variant="caption">{update.publishedAt ?? update.scheduledAt ?? 'ยังไม่กำหนดวันเผยแพร่'}</Typography>
-                      <Typography variant="caption">โดย {update.author}</Typography>
+                      <Typography variant="caption" data-testid="system-updates-card-audience">กลุ่มเป้าหมาย: {update.audience}</Typography>
+                      <Typography variant="caption" data-testid="system-updates-card-date">{update.publishedAt ?? update.scheduledAt ?? 'ยังไม่กำหนดวันเผยแพร่'}</Typography>
+                      <Typography variant="caption" data-testid="system-updates-card-author">โดย {update.author}</Typography>
                     </Stack>
                   </Box>
                   {canManage && (
                     <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-                      <Button variant="outlined" size="small" startIcon={<EditOutlinedIcon />} onClick={() => openEdit(update)}>แก้ไข</Button>
-                      {update.status !== 'published' && <Button variant="contained" size="small" startIcon={<PublishOutlinedIcon />} onClick={() => void publishUpdate(update)}>เผยแพร่</Button>}
-                      <Button color="error" variant="outlined" size="small" startIcon={<DeleteOutlinedIcon />} onClick={() => void deleteUpdate(update)}>ลบ</Button>
+                      <Button variant="outlined" size="small" startIcon={<EditOutlinedIcon />} onClick={() => openEdit(update)} data-testid="system-updates-card-edit-button">แก้ไข</Button>
+                      {update.status !== 'published' && <Button variant="contained" size="small" startIcon={<PublishOutlinedIcon />} onClick={() => void publishUpdate(update)} data-testid="system-updates-card-publish-button">เผยแพร่</Button>}
+                      <Button color="error" variant="outlined" size="small" startIcon={<DeleteOutlinedIcon />} onClick={() => void deleteUpdate(update)} data-testid="system-updates-card-delete-button">ลบ</Button>
                     </Stack>
                   )}
                 </Stack>
@@ -372,28 +374,28 @@ export default function SystemUpdatesCenter() {
         })}
       </Stack>
 
-      <Dialog open={editorOpen} onClose={() => setEditorOpen(false)} fullWidth maxWidth="md">
+      <Dialog open={editorOpen} onClose={() => setEditorOpen(false)} fullWidth maxWidth="md" data-testid="system-update-form-dialog">
         <Box component="form" onSubmit={handleEditorSubmit}>
-          <DialogTitle>{editing ? 'แก้ไขประกาศอัปเดต' : 'สร้างประกาศอัปเดต'}</DialogTitle>
+          <DialogTitle data-testid="system-update-form-title">{editing ? 'แก้ไขประกาศอัปเดต' : 'สร้างประกาศอัปเดต'}</DialogTitle>
           <DialogContent>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2, pt: 1 }}>
-              <TextField required name="title" label="หัวข้อประกาศ" defaultValue={editing?.title ?? ''} sx={{ gridColumn: { sm: '1 / -1' } }} />
-              <TextField name="version" label="เวอร์ชัน (ถ้ามี)" defaultValue={editing?.version ?? ''} />
-              <TextField select required name="category" label="ประเภท" defaultValue={editing?.category ?? 'feature'}>
-                {Object.entries(systemUpdateCategoryLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+              <TextField required name="title" label="หัวข้อประกาศ" slotProps={{ htmlInput: { 'data-testid': 'system-update-form-title-input' } }} defaultValue={editing?.title ?? ''} sx={{ gridColumn: { sm: '1 / -1' } }} />
+              <TextField name="version" label="เวอร์ชัน (ถ้ามี)" slotProps={{ htmlInput: { 'data-testid': 'system-update-form-version-input' } }} defaultValue={editing?.version ?? ''} />
+              <TextField select required name="category" label="ประเภท" slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'system-update-form-category-select' } as React.HTMLAttributes<HTMLDivElement> } }} defaultValue={editing?.category ?? 'feature'}>
+                {Object.entries(systemUpdateCategoryLabels).map(([value, label]) => <MenuItem key={value} value={value} data-testid="select-option">{label}</MenuItem>)}
               </TextField>
-              <TextField select required name="status" label="สถานะ" defaultValue={editing?.status ?? 'draft'}>
-                {Object.entries(systemUpdateStatusLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+              <TextField select required name="status" label="สถานะ" slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'system-update-form-status-select' } as React.HTMLAttributes<HTMLDivElement> } }} defaultValue={editing?.status ?? 'draft'}>
+                {Object.entries(systemUpdateStatusLabels).map(([value, label]) => <MenuItem key={value} value={value} data-testid="select-option">{label}</MenuItem>)}
               </TextField>
-              <TextField required name="audience" label="กลุ่มเป้าหมาย" defaultValue={editing?.audience ?? 'ผู้ใช้งานทุกคน'} />
-              <TextField name="scheduledAt" label="กำหนดเผยแพร่" defaultValue={editing?.scheduledAt ?? ''} sx={{ gridColumn: { sm: '1 / -1' } }} />
-              <TextField required multiline minRows={3} name="summary" label="ข้อความสรุป" defaultValue={editing?.summary ?? ''} sx={{ gridColumn: { sm: '1 / -1' } }} />
-              <TextField required multiline minRows={5} name="details" label="รายละเอียด (หนึ่งรายการต่อหนึ่งบรรทัด)" defaultValue={editing?.details.join('\n') ?? ''} sx={{ gridColumn: { sm: '1 / -1' } }} />
+              <TextField required name="audience" label="กลุ่มเป้าหมาย" slotProps={{ htmlInput: { 'data-testid': 'system-update-form-audience-input' } }} defaultValue={editing?.audience ?? 'ผู้ใช้งานทุกคน'} />
+              <TextField name="scheduledAt" label="กำหนดเผยแพร่" slotProps={{ htmlInput: { 'data-testid': 'system-update-form-scheduled-at-input' } }} defaultValue={editing?.scheduledAt ?? ''} sx={{ gridColumn: { sm: '1 / -1' } }} />
+              <TextField required multiline minRows={3} name="summary" label="ข้อความสรุป" slotProps={{ htmlInput: { 'data-testid': 'system-update-form-summary-input' } }} defaultValue={editing?.summary ?? ''} sx={{ gridColumn: { sm: '1 / -1' } }} />
+              <TextField required multiline minRows={5} name="details" label="รายละเอียด (หนึ่งรายการต่อหนึ่งบรรทัด)" slotProps={{ htmlInput: { 'data-testid': 'system-update-form-details-input' } }} defaultValue={editing?.details.join('\n') ?? ''} sx={{ gridColumn: { sm: '1 / -1' } }} />
             </Box>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2.5 }}>
-            <Button onClick={() => setEditorOpen(false)}>ยกเลิก</Button>
-            <Button type="submit" variant="contained" sx={{ bgcolor: ACCENT.green, '&:hover': { bgcolor: ACCENT.green, filter: 'brightness(0.95)' } }}>{editing ? 'บันทึกการแก้ไข' : 'สร้างประกาศ'}</Button>
+            <Button onClick={() => setEditorOpen(false)} data-testid="system-update-form-cancel-button">ยกเลิก</Button>
+            <Button type="submit" variant="contained" data-testid="system-update-form-save-button" sx={{ bgcolor: ACCENT.green, '&:hover': { bgcolor: ACCENT.green, filter: 'brightness(0.95)' } }}>{editing ? 'บันทึกการแก้ไข' : 'สร้างประกาศ'}</Button>
           </DialogActions>
         </Box>
       </Dialog>

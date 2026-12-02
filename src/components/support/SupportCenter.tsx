@@ -76,14 +76,15 @@ function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function SectionHeading({ title, description }: { title: string; description?: string }) {
+/** `testId` prefix for Playwright: `<testId>-title` / `<testId>-description`. */
+function SectionHeading({ title, description, testId }: { title: string; description?: string; testId?: string }) {
   return (
-    <Box>
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>
+    <Box data-testid={testId}>
+      <Typography variant="h5" sx={{ fontWeight: 700 }} data-testid={testId ? `${testId}-title` : undefined}>
         {title}
       </Typography>
       {description && (
-        <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+        <Typography color="text.secondary" sx={{ mt: 0.5 }} data-testid={testId ? `${testId}-description` : undefined}>
           {description}
         </Typography>
       )}
@@ -145,6 +146,7 @@ export default function SupportCenter() {
   return (
     <Stack spacing={{ xs: 3, md: 4 }} sx={{ width: '100%', pb: 4 }}>
       <PageHeader
+        testId="support-header"
         title="ศูนย์ช่วยเหลือ"
         description="ค้นหาคำตอบ แจ้งปัญหา และติดต่อทีม Support ของ PEAK ได้จากที่เดียว"
       />
@@ -195,6 +197,7 @@ export default function SupportCenter() {
               placeholder="ค้นหา เช่น ลืมรหัสผ่าน, ส่งคะแนน, ดาวน์โหลดรายงาน"
               aria-label="ค้นหาข้อมูลช่วยเหลือ"
               slotProps={{
+                htmlInput: { 'data-testid': 'support-search-input' },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
@@ -225,6 +228,7 @@ export default function SupportCenter() {
               sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2 }}
             >
               <SectionHeading
+                testId="support-search-result"
                 title={`ผลการค้นหา “${search.trim()}”`}
                 description={
                   hasSearchResults
@@ -232,7 +236,7 @@ export default function SupportCenter() {
                     : 'ยังไม่พบคำตอบที่ตรงกับคำค้นนี้'
                 }
               />
-              <Button onClick={() => setSearch('')} sx={{ flexShrink: 0 }}>
+              <Button onClick={() => setSearch('')} sx={{ flexShrink: 0 }} data-testid="support-search-clear-button">
                 ล้างคำค้น
               </Button>
             </Stack>
@@ -243,6 +247,7 @@ export default function SupportCenter() {
                     key={article.id}
                     color="inherit"
                     onClick={() => setSelectedArticle(article)}
+                    data-testid="support-search-article-button"
                     sx={{ justifyContent: 'space-between', textAlign: 'left', px: 1.5, py: 1 }}
                     endIcon={<ArrowForwardIcon />}
                   >
@@ -250,8 +255,8 @@ export default function SupportCenter() {
                   </Button>
                 ))}
                 {matchingFaqs.map((faq) => (
-                  <Box key={faq.id} sx={{ px: 1.5, py: 1 }}>
-                    <Typography sx={{ fontWeight: 600 }}>{faq.question}</Typography>
+                  <Box key={faq.id} sx={{ px: 1.5, py: 1 }} data-testid="support-search-faq">
+                    <Typography sx={{ fontWeight: 600 }} data-testid="support-search-faq-question">{faq.question}</Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                       {faq.answer}
                     </Typography>
@@ -301,6 +306,7 @@ export default function SupportCenter() {
             <Card key={item.id} sx={[softCardHover, { height: '100%' }]}>
               <CardActionArea
                 onClick={() => scrollToSection(item.id)}
+                data-testid={`support-shortcut-${item.id}-button`}
                 sx={{ height: '100%', p: 2.5, textAlign: 'left' }}
               >
                 <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
@@ -355,7 +361,7 @@ export default function SupportCenter() {
               <CheckCircleIcon />
             </Box>
             <Box>
-              <Typography sx={{ fontWeight: 700 }}>ทุกระบบทำงานเป็นปกติ</Typography>
+              <Typography sx={{ fontWeight: 700 }} data-testid="support-system-status">ทุกระบบทำงานเป็นปกติ</Typography>
               <Typography variant="body2" color="text.secondary">
                 อัปเดตล่าสุดวันนี้ เวลา 10:30 น. (ข้อมูลตัวอย่าง)
               </Typography>
@@ -380,6 +386,7 @@ export default function SupportCenter() {
 
       <Stack id="help-articles" spacing={2} sx={{ scrollMarginTop: 96 }}>
         <SectionHeading
+          testId="support-categories"
           title="เลือกหัวข้อที่ต้องการความช่วยเหลือ"
           description="คู่มือถูกจัดหมวดหมู่ไว้เพื่อให้ค้นหาคำตอบได้เร็วขึ้น"
         />
@@ -393,7 +400,7 @@ export default function SupportCenter() {
           {supportCategories.map((category) => {
             const Icon = iconByName[category.icon];
             return (
-              <Card key={category.id} sx={[softCardHover, { height: '100%' }]}>
+              <Card key={category.id} sx={[softCardHover, { height: '100%' }]} data-testid="support-category-card">
                 <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
                   <Box
                     sx={{
@@ -409,7 +416,7 @@ export default function SupportCenter() {
                   >
                     <Icon />
                   </Box>
-                  <Typography sx={{ fontWeight: 700 }}>{category.title}</Typography>
+                  <Typography sx={{ fontWeight: 700 }} data-testid="support-category-card-title">{category.title}</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, minHeight: 48 }}>
                     {category.description}
                   </Typography>
@@ -432,7 +439,7 @@ export default function SupportCenter() {
         }}
       >
         <Stack spacing={2}>
-          <SectionHeading title="บทความยอดนิยม" description="คำตอบที่ผู้ใช้งานเปิดอ่านมากที่สุด" />
+          <SectionHeading testId="support-popular" title="บทความยอดนิยม" description="คำตอบที่ผู้ใช้งานเปิดอ่านมากที่สุด" />
           <Card sx={softCard}>
             <Stack divider={<Divider flexItem />}>
               {popularSupportArticles.map((article) => (
@@ -440,6 +447,7 @@ export default function SupportCenter() {
                   key={article.id}
                   onClick={() => setSelectedArticle(article)}
                   sx={{ p: 2.5, textAlign: 'left' }}
+                  data-testid="support-popular-article"
                 >
                   <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start' }}>
                     <Box sx={{ minWidth: 0, flexGrow: 1 }}>
@@ -448,7 +456,7 @@ export default function SupportCenter() {
                         label={article.category}
                         sx={{ mb: 1, color: 'primary.main', bgcolor: (t) => alpha(t.palette.primary.main, 0.08) }}
                       />
-                      <Typography sx={{ fontWeight: 700 }}>{article.title}</Typography>
+                      <Typography sx={{ fontWeight: 700 }} data-testid="support-popular-article-title">{article.title}</Typography>
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                         {article.description}
                       </Typography>
@@ -472,28 +480,29 @@ export default function SupportCenter() {
         </Stack>
 
         <Stack spacing={2}>
-          <SectionHeading title="คำขอล่าสุดของฉัน" description="ติดตามสถานะเรื่องที่เคยแจ้งไว้" />
+          <SectionHeading testId="support-tickets" title="คำขอล่าสุดของฉัน" description="ติดตามสถานะเรื่องที่เคยแจ้งไว้" />
           <Card sx={softCard}>
             <Stack divider={<Divider flexItem />}>
               {tickets.slice(0, 4).map((ticket) => {
                 const status = ticketStatusColor[ticket.status];
                 return (
-                  <Box key={ticket.id} sx={{ p: 2.25 }}>
+                  <Box key={ticket.id} sx={{ p: 2.25 }} data-testid="support-ticket">
                     <Stack
                       direction="row"
                       spacing={1}
                       sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}
                     >
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" color="text.secondary" data-testid="support-ticket-number">
                         {ticket.id}
                       </Typography>
                       <Chip
                         size="small"
                         label={ticket.status}
                         sx={{ color: status.color, bgcolor: status.background, fontWeight: 600 }}
+                        data-testid="support-ticket-status"
                       />
                     </Stack>
-                    <Typography sx={{ fontWeight: 600, mt: 1 }}>{ticket.title}</Typography>
+                    <Typography sx={{ fontWeight: 600, mt: 1 }} data-testid="support-ticket-title">{ticket.title}</Typography>
                     <Typography variant="caption" color="text.secondary">
                       {ticket.category} {ticket.updatedAt}
                     </Typography>
@@ -507,11 +516,12 @@ export default function SupportCenter() {
 
       <Stack id="report-issue" spacing={2} sx={{ scrollMarginTop: 96 }}>
         <SectionHeading
+          testId="support-report"
           title="แจ้งบั๊กหรือปัญหาการใช้งาน"
           description="ยิ่งมีรายละเอียดครบ ทีมงานยิ่งตรวจสอบและช่วยเหลือได้เร็วขึ้น"
         />
         <Card sx={softCard}>
-          <Box component="form" onSubmit={handleIssueSubmit} sx={{ p: { xs: 2.5, md: 3 } }}>
+          <Box component="form" onSubmit={handleIssueSubmit} sx={{ p: { xs: 2.5, md: 3 } }} data-testid="support-report-form">
             <Box
               sx={{
                 display: 'grid',
@@ -519,22 +529,23 @@ export default function SupportCenter() {
                 gap: 2,
               }}
             >
-              <TextField select required name="category" label="ประเภทปัญหา" defaultValue="แจ้งบั๊ก">
-                <MenuItem value="แจ้งบั๊ก">แจ้งบั๊ก</MenuItem>
-                <MenuItem value="ปัญหาการใช้งาน">ปัญหาการใช้งาน</MenuItem>
-                <MenuItem value="บัญชีและสิทธิ์">บัญชีและสิทธิ์</MenuItem>
-                <MenuItem value="ข้อเสนอแนะ">ข้อเสนอแนะ</MenuItem>
+              <TextField select required name="category" label="ประเภทปัญหา" defaultValue="แจ้งบั๊ก" slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'support-report-category-select' } as React.HTMLAttributes<HTMLDivElement> } }}>
+                <MenuItem value="แจ้งบั๊ก" data-testid="select-option">แจ้งบั๊ก</MenuItem>
+                <MenuItem value="ปัญหาการใช้งาน" data-testid="select-option">ปัญหาการใช้งาน</MenuItem>
+                <MenuItem value="บัญชีและสิทธิ์" data-testid="select-option">บัญชีและสิทธิ์</MenuItem>
+                <MenuItem value="ข้อเสนอแนะ" data-testid="select-option">ข้อเสนอแนะ</MenuItem>
               </TextField>
-              <TextField select required name="priority" label="ระดับความเร่งด่วน" defaultValue="ปกติ">
-                <MenuItem value="ปกติ">ปกติ — ยังใช้งานส่วนอื่นได้</MenuItem>
-                <MenuItem value="เร่งด่วน">เร่งด่วน — กระทบงานที่ต้องส่ง</MenuItem>
-                <MenuItem value="วิกฤต">วิกฤต — ไม่สามารถใช้งานระบบได้</MenuItem>
+              <TextField select required name="priority" label="ระดับความเร่งด่วน" defaultValue="ปกติ" slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'support-report-priority-select' } as React.HTMLAttributes<HTMLDivElement> } }}>
+                <MenuItem value="ปกติ" data-testid="select-option">ปกติ — ยังใช้งานส่วนอื่นได้</MenuItem>
+                <MenuItem value="เร่งด่วน" data-testid="select-option">เร่งด่วน — กระทบงานที่ต้องส่ง</MenuItem>
+                <MenuItem value="วิกฤต" data-testid="select-option">วิกฤต — ไม่สามารถใช้งานระบบได้</MenuItem>
               </TextField>
               <TextField
                 required
                 name="title"
                 label="หัวข้อ"
                 placeholder="สรุปปัญหาสั้น ๆ"
+                slotProps={{ htmlInput: { 'data-testid': 'support-report-title-input' } }}
                 sx={{ gridColumn: { md: '1 / -1' } }}
               />
               <TextField
@@ -544,6 +555,7 @@ export default function SupportCenter() {
                 name="details"
                 label="รายละเอียดและขั้นตอนที่ทำให้เกิดปัญหา"
                 placeholder="บอกหน้าที่พบปัญหา สิ่งที่ทำก่อนเกิดปัญหา และผลลัพธ์ที่คาดหวัง"
+                slotProps={{ htmlInput: { 'data-testid': 'support-report-details-input' } }}
                 sx={{ gridColumn: { md: '1 / -1' } }}
               />
               <TextField
@@ -551,6 +563,7 @@ export default function SupportCenter() {
                 type="email"
                 label="อีเมลสำหรับติดต่อกลับ"
                 placeholder="name@example.com"
+                slotProps={{ htmlInput: { 'data-testid': 'support-report-contact-input' } }}
               />
               <Button
                 component="label"
@@ -559,7 +572,7 @@ export default function SupportCenter() {
                 sx={{ justifyContent: 'flex-start', minHeight: 56 }}
               >
                 แนบภาพหน้าจอ (ถ้ามี)
-                <input hidden type="file" accept="image/*,.pdf" />
+                <input hidden type="file" accept="image/*,.pdf" data-testid="support-report-attachment-input" />
               </Button>
             </Box>
             <Stack
@@ -574,7 +587,7 @@ export default function SupportCenter() {
               <Typography variant="caption" color="text.secondary">
                 ข้อมูลในแบบฟอร์มนี้เป็น mock data และยังไม่ส่งไปยังฐานข้อมูลจริง
               </Typography>
-              <Button type="submit" variant="contained" endIcon={<SendOutlinedIcon />}>
+              <Button type="submit" variant="contained" endIcon={<SendOutlinedIcon />} data-testid="support-report-submit-button">
                 ส่งเรื่องให้ทีม Support
               </Button>
             </Stack>
@@ -584,6 +597,7 @@ export default function SupportCenter() {
 
       <Stack id="contact-support" spacing={2} sx={{ scrollMarginTop: 96 }}>
         <SectionHeading
+          testId="support-contact"
           title="ติดต่อทีม Support"
           description="เลือกช่องทางที่เหมาะกับปัญหาของคุณ ทีมงานพร้อมช่วยเหลือในเวลาทำการ"
         />
@@ -597,7 +611,7 @@ export default function SupportCenter() {
           {supportChannels.map((channel) => {
             const Icon = iconByName[channel.icon];
             return (
-              <Card key={channel.id} sx={[softCardHover, { height: '100%' }]}>
+              <Card key={channel.id} sx={[softCardHover, { height: '100%' }]} data-testid="support-channel-card">
                 <CardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
                   <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start' }}>
                     <Box
@@ -615,7 +629,7 @@ export default function SupportCenter() {
                       <Icon />
                     </Box>
                     <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                      <Typography sx={{ fontWeight: 700 }}>{channel.title}</Typography>
+                      <Typography sx={{ fontWeight: 700 }} data-testid="support-channel-card-title">{channel.title}</Typography>
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                         {channel.description}
                       </Typography>
@@ -626,6 +640,7 @@ export default function SupportCenter() {
                         component="a"
                         href={channel.href}
                         variant="outlined"
+                        data-testid="support-channel-card-button"
                         sx={{ mt: 2 }}
                       >
                         {channel.actionLabel}
@@ -640,11 +655,12 @@ export default function SupportCenter() {
       </Stack>
 
       <Stack spacing={2}>
-        <SectionHeading title="คำถามที่พบบ่อย" description="คำตอบสั้น ๆ สำหรับเรื่องที่ผู้ใช้งานถามเข้ามาบ่อย" />
+        <SectionHeading testId="support-faq" title="คำถามที่พบบ่อย" description="คำตอบสั้น ๆ สำหรับเรื่องที่ผู้ใช้งานถามเข้ามาบ่อย" />
         <Card sx={softCard}>
           {supportFaqs.map((faq, index) => (
             <Accordion
               key={faq.id}
+              data-testid="support-faq-item"
               disableGutters
               elevation={0}
               sx={{
@@ -654,11 +670,11 @@ export default function SupportCenter() {
                 borderColor: 'divider',
               }}
             >
-              <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 2.5, py: 0.5 }}>
+              <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 2.5, py: 0.5 }} data-testid="support-faq-item-question">
                 <Typography sx={{ fontWeight: 600 }}>{faq.question}</Typography>
               </AccordionSummary>
               <AccordionDetails sx={{ px: 2.5, pt: 0, pb: 2.5 }}>
-                <Typography color="text.secondary">{faq.answer}</Typography>
+                <Typography color="text.secondary" data-testid="support-faq-item-answer">{faq.answer}</Typography>
                 <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', gap: 1 }}>
                   {faq.tags.map((tag) => (
                     <Chip key={tag} size="small" label={tag} />
@@ -675,6 +691,7 @@ export default function SupportCenter() {
         onClose={() => setSelectedArticle(null)}
         fullWidth
         maxWidth="sm"
+        data-testid="support-article-dialog"
       >
         {selectedArticle && (
           <>
@@ -682,7 +699,7 @@ export default function SupportCenter() {
               <Typography variant="caption" color="primary" sx={{ fontWeight: 700 }}>
                 {selectedArticle.category}
               </Typography>
-              <Typography variant="h5" sx={{ fontWeight: 700, mt: 0.5 }}>
+              <Typography variant="h5" sx={{ fontWeight: 700, mt: 0.5 }} data-testid="support-article-dialog-title">
                 {selectedArticle.title}
               </Typography>
             </DialogTitle>
@@ -696,10 +713,11 @@ export default function SupportCenter() {
               </Stack>
             </DialogContent>
             <DialogActions sx={{ px: 3, pb: 2.5 }}>
-              <Button onClick={() => setSelectedArticle(null)}>ปิด</Button>
+              <Button onClick={() => setSelectedArticle(null)} data-testid="support-article-dialog-close-button">ปิด</Button>
               <Button
                 variant="contained"
                 startIcon={<ConfirmationNumberOutlinedIcon />}
+                data-testid="support-article-dialog-report-button"
                 onClick={() => {
                   setSelectedArticle(null);
                   scrollToSection('report-issue');

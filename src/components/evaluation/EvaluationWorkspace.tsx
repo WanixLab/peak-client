@@ -314,8 +314,8 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
             </Stack>}
           </Card>
 
-          {showErrors && blocked && <Alert severity="error" ref={errorRef}>
-            <Typography variant="body2" sx={{ mb: 0.75 }}>ตรวจสอบอีก {issues.length + missingLevels.length} ข้อก่อนส่ง</Typography>
+          {showErrors && blocked && <Alert severity="error" ref={errorRef} data-testid="evaluation-workspace-check-before-submit">
+            <Typography variant="body2" sx={{ mb: 0.75 }} data-testid="evaluation-workspace-check-before-submit-title">ตรวจสอบอีก {issues.length + missingLevels.length} ข้อก่อนส่ง</Typography>
             <Stack spacing={0.5}>
               {issues.map((issue, index) => <Button key={index} variant="link" size="sm" color={ACCENT.red} onClick={() => jumpToSection(issue.section)} style={{ justifyContent: 'flex-start', height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}>{issue.label} — {issue.message}</Button>)}
               {missingLevels.map((criterion) => <Button key={criterion.id} variant="link" size="sm" color={ACCENT.red} onClick={() => levelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} style={{ justifyContent: 'flex-start', height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}>{criterion.label} — ยังไม่ได้เลือกระดับคะแนน</Button>)}
