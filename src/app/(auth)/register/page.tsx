@@ -117,7 +117,7 @@ export default function RegisterPage() {
               filter: 'drop-shadow(0 8px 22px rgba(109, 40, 217, 0.35))',
             }}
           />
-          <Typography variant="h5" sx={{ fontWeight: 700, color: 'var(--auth-card-text)' }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, color: 'var(--auth-card-text)' }} data-testid="register-title">
             สร้างบัญชีผู้ใช้
           </Typography>
           <Typography variant="body2" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -136,6 +136,8 @@ export default function RegisterPage() {
               helperText={errors.name?.message}
               sx={fieldSx}
               slotProps={{
+                htmlInput: { 'data-testid': 'register-name-input' },
+                formHelperText: { 'data-testid': 'register-name-helper' } as React.HTMLAttributes<HTMLParagraphElement>,
                 input: {
                   startAdornment: (
                     <InputAdornment position="start" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -155,6 +157,8 @@ export default function RegisterPage() {
               helperText={errors.email?.message}
               sx={fieldSx}
               slotProps={{
+                htmlInput: { 'data-testid': 'register-email-input' },
+                formHelperText: { 'data-testid': 'register-email-helper' } as React.HTMLAttributes<HTMLParagraphElement>,
                 input: {
                   startAdornment: (
                     <InputAdornment position="start" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -176,6 +180,8 @@ export default function RegisterPage() {
                 helperText={errors.password?.message}
                 sx={fieldSx}
                 slotProps={{
+                  htmlInput: { 'data-testid': 'register-password-input' },
+                  formHelperText: { 'data-testid': 'register-password-helper' } as React.HTMLAttributes<HTMLParagraphElement>,
                   input: {
                     startAdornment: (
                       <InputAdornment position="start" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -186,6 +192,7 @@ export default function RegisterPage() {
                       <InputAdornment position="end">
                         <IconButton
                           onClick={() => setShowPassword((prev) => !prev)}
+                          data-testid="register-toggle-password-button"
                           edge="end"
                           size="small"
                           aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
@@ -211,6 +218,7 @@ export default function RegisterPage() {
                     variant="determinate"
                     value={((strength.score + 1) / 5) * 100}
                     aria-label="ความแข็งแรงของรหัสผ่าน"
+                    data-testid="register-password-strength"
                     sx={{
                       flex: 1,
                       height: 5,
@@ -226,6 +234,7 @@ export default function RegisterPage() {
                   <Typography
                     variant="caption"
                     sx={{ color: strength.color, fontWeight: 600, minWidth: 62 }}
+                    data-testid="register-password-strength-label"
                   >
                     {strength.label}
                   </Typography>
@@ -242,6 +251,8 @@ export default function RegisterPage() {
               helperText={errors.confirmPassword?.message}
               sx={fieldSx}
               slotProps={{
+                htmlInput: { 'data-testid': 'register-confirm-password-input' },
+                formHelperText: { 'data-testid': 'register-confirm-password-helper' } as React.HTMLAttributes<HTMLParagraphElement>,
                 input: {
                   startAdornment: (
                     <InputAdornment position="start" sx={{ color: 'var(--auth-card-muted)' }}>
@@ -252,6 +263,7 @@ export default function RegisterPage() {
                     <InputAdornment position="end">
                       <IconButton
                         onClick={() => setShowConfirm((prev) => !prev)}
+                        data-testid="register-toggle-confirm-password-button"
                         edge="end"
                         size="small"
                         aria-label={showConfirm ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
@@ -276,6 +288,7 @@ export default function RegisterPage() {
                 isSubmitting ? <CircularProgress size={18} thickness={5} color="inherit" /> : null
               }
               sx={submitButtonSx}
+              data-testid="register-submit-button"
             >
               {isSubmitting ? 'กำลังสร้างบัญชี…' : 'สร้างบัญชี'}
             </Button>
@@ -294,6 +307,7 @@ export default function RegisterPage() {
             component={Link}
             href="/login"
             underline="hover"
+            data-testid="register-login-link"
             sx={{ color: 'var(--auth-card-accent)', fontWeight: 600 }}
           >
             เข้าสู่ระบบ
