@@ -88,6 +88,7 @@ function PasswordField({
       fullWidth
       slotProps={{
         htmlInput: { 'data-testid': testId ? `${testId}-input` : undefined },
+        formHelperText: { 'data-testid': testId ? `${testId}-helper` : undefined } as React.HTMLAttributes<HTMLParagraphElement>,
         input: {
           endAdornment: (
             <InputAdornment position="end">
@@ -252,10 +253,10 @@ export default function ProfilePage() {
                 >
                   <UserAvatar name={profile.name || user?.name || 'User'} src={profile.profile_url.trim()} color={color} size={72} />
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }} noWrap>
+                    <Typography variant="h6" sx={{ fontWeight: 700 }} noWrap data-testid="profile-card-name">
                       {profile.name || user?.name || 'ผู้ใช้งาน'}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" noWrap>
+                    <Typography variant="body2" color="text.secondary" noWrap data-testid="profile-card-username">
                       @{user?.username}
                     </Typography>
                     <Box sx={{ mt: 1 }}>
@@ -264,6 +265,7 @@ export default function ProfilePage() {
                         variant="plain"
                         color={color}
                         label={user?.userType?.name ?? user?.role ?? 'ผู้ใช้งาน'}
+                        testId="profile-card-user-type"
                       />
                     </Box>
                   </Box>
@@ -285,6 +287,7 @@ export default function ProfilePage() {
                     fullWidth
                     slotProps={{
                       htmlInput: { 'data-testid': 'profile-name-input' },
+                      formHelperText: { 'data-testid': 'profile-name-helper' } as React.HTMLAttributes<HTMLParagraphElement>,
                       input: {
                         startAdornment: <InputAdornment position="start"><PersonOutlineIcon sx={{ fontSize: 20, color: 'text.secondary' }} /></InputAdornment>,
                       },
@@ -298,6 +301,7 @@ export default function ProfilePage() {
                     fullWidth
                     slotProps={{
                       htmlInput: { 'data-testid': 'profile-username-input' },
+                      formHelperText: { 'data-testid': 'profile-username-helper' } as React.HTMLAttributes<HTMLParagraphElement>,
                       input: {
                         startAdornment: <InputAdornment position="start"><BadgeOutlinedIcon sx={{ fontSize: 20, color: 'text.secondary' }} /></InputAdornment>,
                       },
@@ -313,6 +317,7 @@ export default function ProfilePage() {
                     fullWidth
                     slotProps={{
                       htmlInput: { 'data-testid': 'profile-email-input' },
+                      formHelperText: { 'data-testid': 'profile-email-helper' } as React.HTMLAttributes<HTMLParagraphElement>,
                       input: {
                         startAdornment: <InputAdornment position="start"><EmailOutlinedIcon sx={{ fontSize: 20, color: 'text.secondary' }} /></InputAdornment>,
                       },
@@ -324,7 +329,10 @@ export default function ProfilePage() {
                     onChange={(event) => setProfileEdits((current) => ({ ...current, profile_url: event.target.value }))}
                     helperText="วาง URL รูปภาพ หรือเว้นว่างเพื่อลบรูป"
                     fullWidth
-                    slotProps={{ htmlInput: { 'data-testid': 'profile-avatar-url-input' } }}
+                    slotProps={{
+                      htmlInput: { 'data-testid': 'profile-avatar-url-input' },
+                      formHelperText: { 'data-testid': 'profile-avatar-url-helper' } as React.HTMLAttributes<HTMLParagraphElement>,
+                    }}
                   />
                 </Box>
 
