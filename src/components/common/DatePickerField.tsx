@@ -9,6 +9,42 @@ import 'react-date-range/dist/theme/default.css';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { PICKER_PRIMARY, datePopoverPaperSx, pickerSx } from './datePickerStyles';
 
+const MONTH_NAMES = Array.from({ length: 12 }, (_, month) => new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(2000, month, 1)));
+const pad2 = (value: number) => String(value).padStart(2, '0');
+/** `yyyy-MM-dd` of a day, used in the day test id. */
+const dayKey = (day: Date) => `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}`;
+
+/**
+ * Same month / year navigator as react-date-range (same classes), plus test ids:
+ * `<testId>-prev-month-button`, `<testId>-month-select`, `<testId>-year-select`, `<testId>-next-month-button`.
+ */
+function calendarNavigator(testId: string, minDate?: Date | null, maxDate?: Date | null) {
+  const now = new Date();
+  const lowerYear = (minDate ?? new Date(now.getFullYear() - 100, 0, 1)).getFullYear();
+  const upperYear = (maxDate ?? new Date(now.getFullYear() + 20, 0, 1)).getFullYear();
+  const years = Array.from({ length: upperYear - lowerYear + 1 }, (_, index) => upperYear - index);
+  // eslint-disable-next-line react/display-name
+  return (focusedDate: Date, changeShownDate: (value: number | string, mode: 'monthOffset' | 'setMonth' | 'setYear') => void) => (
+    <div className="rdrMonthAndYearWrapper" onMouseUp={(event) => event.stopPropagation()}>
+      <button type="button" className="rdrNextPrevButton rdrPprevButton" onClick={() => changeShownDate(-1, 'monthOffset')} data-testid={`${testId}-prev-month-button`}><i /></button>
+      <span className="rdrMonthAndYearPickers">
+        <span className="rdrMonthPicker">
+          <select value={focusedDate.getMonth()} onChange={(event) => changeShownDate(event.target.value, 'setMonth')} data-testid={`${testId}-month-select`}>
+            {MONTH_NAMES.map((name, month) => <option key={month} value={month}>{name}</option>)}
+          </select>
+        </span>
+        <span />
+        <span className="rdrYearPicker">
+          <select value={focusedDate.getFullYear()} onChange={(event) => changeShownDate(event.target.value, 'setYear')} data-testid={`${testId}-year-select`}>
+            {years.map((year) => <option key={year} value={year}>{year}</option>)}
+          </select>
+        </span>
+      </span>
+      <button type="button" className="rdrNextPrevButton rdrNextButton" onClick={() => changeShownDate(1, 'monthOffset')} data-testid={`${testId}-next-month-button`}><i /></button>
+    </div>
+  );
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
@@ -43,7 +79,7 @@ export interface DatePickerFieldProps {
   inline?: boolean;
   /**
    * `data-testid` prefix for Playwright — the field gets `<testId>-input`,
-   * the calendar `<testId>-calendar`, the time selects `<testId>-hour-select` / `<testId>-minute-select`, the panel buttons `<testId>-clear-button` / `<testId>-done-button`.
+   * the calendar `<testId>-calendar` (month / year `<testId>-month-select` / `<testId>-year-select`, days `<testId>-day-yyyy-MM-dd`), the time selects `<testId>-hour-select` / `<testId>-minute-select`, the panel buttons `<testId>-clear-button` / `<testId>-done-button`.
    */
   testId?: string;
 }
@@ -115,6 +151,10 @@ export default function DatePickerField({
             minDate={minDate ? startOfDay(minDate) : undefined}
             maxDate={maxDate ?? undefined}
             color={PICKER_PRIMARY}
+            {...(testId ? {
+              navigatorRenderer: calendarNavigator(testId, minDate ? startOfDay(minDate) : undefined, maxDate),
+              dayContentRenderer: (day: Date) => <span data-testid={`${testId}-day-${dayKey(day)}`}>{day.getDate()}</span>,
+            } : {})}
           />
         </Box>
         {withTime && (
