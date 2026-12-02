@@ -221,6 +221,7 @@ export default function NotificationSettingsPage() {
                 value={settings.senderName}
                 disabled={!settings.emailEnabled}
                 onChange={(e) => patch({ senderName: e.target.value })}
+                slotProps={{ htmlInput: { 'data-testid': 'notification-settings-sender-name-input' } }}
               />
               <TextField
                 label="อีเมลสำหรับตอบกลับ"
@@ -230,6 +231,7 @@ export default function NotificationSettingsPage() {
                 value={settings.replyTo}
                 disabled={!settings.emailEnabled}
                 onChange={(e) => patch({ replyTo: e.target.value })}
+                slotProps={{ htmlInput: { 'data-testid': 'notification-settings-reply-to-input' } }}
               />
             </Stack>
           </Stack>
@@ -253,6 +255,7 @@ export default function NotificationSettingsPage() {
                       color={ACCENT.amber}
                       disabled={!reminderOn}
                       onClick={() => toggleReminderDay(day)}
+                      aria-pressed={active}
                       data-testid={`notification-settings-reminder-${day}`}
                     >
                       {dayLabel(day)}
@@ -268,6 +271,7 @@ export default function NotificationSettingsPage() {
               value={settings.reminderTime}
               disabled={!reminderOn}
               onChange={(e) => patch({ reminderTime: e.target.value })}
+              slotProps={{ select: { SelectDisplayProps: { 'data-testid': 'notification-settings-reminder-time-select' } as React.HTMLAttributes<HTMLDivElement> } }}
             >
               {REMINDER_TIME_OPTIONS.map((time) => (
                 <MenuItem key={time} value={time}>
@@ -335,6 +339,7 @@ export default function NotificationSettingsPage() {
                           size="small"
                           checked={rule.channels.inApp && settings.inAppEnabled}
                           onChange={(_, value) => patchEvent(event.type, { channels: { ...rule.channels, inApp: value } })}
+                          data-testid={`notification-settings-event-${event.type}-inapp-checkbox`}
                         />
                       }
                     />
@@ -346,6 +351,7 @@ export default function NotificationSettingsPage() {
                           size="small"
                           checked={rule.channels.email && settings.emailEnabled}
                           onChange={(_, value) => patchEvent(event.type, { channels: { ...rule.channels, email: value } })}
+                          data-testid={`notification-settings-event-${event.type}-email-checkbox`}
                         />
                       }
                     />
@@ -363,6 +369,7 @@ export default function NotificationSettingsPage() {
                             size="small"
                             checked={rule.mandatory}
                             onChange={(_, value) => patchEvent(event.type, { mandatory: value })}
+                            data-testid={`notification-settings-event-${event.type}-mandatory-checkbox`}
                           />
                         }
                       />
@@ -371,6 +378,7 @@ export default function NotificationSettingsPage() {
                       checked={rule.enabled}
                       onChange={(_, value) => patchEvent(event.type, { enabled: value })}
                       slotProps={{ input: { 'aria-label': `เปิดใช้ ${event.label}` } }}
+                      data-testid={`notification-settings-event-${event.type}-enabled-switch`}
                     />
                   </Stack>
                 </Stack>
@@ -380,7 +388,7 @@ export default function NotificationSettingsPage() {
         </Stack>
       </Card>
 
-      <FormActionBar warning={dirty} message={dirty ? 'มีการแก้ไขที่ยังไม่ได้บันทึก' : 'การตั้งค่าเป็นปัจจุบันแล้ว'}>
+      <FormActionBar warning={dirty} message={dirty ? 'มีการแก้ไขที่ยังไม่ได้บันทึก' : 'การตั้งค่าเป็นปัจจุบันแล้ว'} testId="notification-settings-action-bar">
           <Button
             variant="solid"
             color={ACCENT.red}

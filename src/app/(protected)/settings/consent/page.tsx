@@ -111,7 +111,7 @@ export default function ConsentSettingsPage() {
       width: 100,
       align: 'center',
       headerAlign: 'center',
-      renderCell: ({ row }) => <Typography variant="body2">{row.version}</Typography>,
+      renderCell: ({ row }) => <Typography variant="body2" data-testid="consent-row-version">{row.version}</Typography>,
     },
     {
       field: 'is_required',
@@ -125,6 +125,7 @@ export default function ConsentSettingsPage() {
           icon={row.is_required ? LockIcon : TuneIcon}
           color={row.is_required ? CATEGORY_COLORS.consentRequirement.REQUIRED : CATEGORY_COLORS.consentRequirement.OPTIONAL}
           label={row.is_required ? 'จำเป็น' : 'เลือกได้'}
+          testId="consent-row-required"
         />
       ),
     },
@@ -140,6 +141,7 @@ export default function ConsentSettingsPage() {
           icon={row.is_published ? PublicIcon : VisibilityOffIcon}
           color={row.is_published ? STATUS_COLORS.consent.PUBLISHED : STATUS_COLORS.consent.HIDDEN}
           label={row.is_published ? 'เผยแพร่' : 'ซ่อน'}
+          testId="consent-row-status"
         />
       ),
     },

@@ -207,7 +207,7 @@ export default function ConsentEditorPage({ id }: { id?: string }) {
       description="กำหนดหัวข้อ เนื้อหา และเงื่อนไขการขอความยินยอมก่อนเข้าใช้งานระบบ"
       actions={<HeaderActionGroup><HeaderBackAction label="กลับหน้ารายการ" onClick={() => void leave()} disabled={saving} /></HeaderActionGroup>} />
     {loadError ? <LoadErrorState panel message={loadError} testId="consent-form-load-error" /> : !canManage ? <EmptyState panel icon={LockOutlinedIcon} title="คุณไม่มีสิทธิ์จัดการหัวข้อความยินยอม" /> : <>
-    {formError && <ToastMessage message={formError} position="top-center" />}
+    {formError && <ToastMessage message={formError} position="top-center" testId="consent-form-error" />}
     {bumpsVersion && <Alert severity="warning" data-testid="consent-version-warning">การแก้ไขนี้จะขึ้นเป็นเวอร์ชัน {version} ผู้ใช้จะได้รับการขอให้ยืนยันหัวข้อนี้อีกครั้ง</Alert>}
     <Box component="fieldset" disabled={saving} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}><Stack spacing={3}>
       <Card sx={[softCard, { p: { xs: 2, sm: 3 } }]}><Stack spacing={2.5}>
