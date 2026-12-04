@@ -761,7 +761,11 @@ export default function FormListPage() {
   };
 
   const loading = status === "loading";
-  const firstLoad = loading && forms.length === 0;
+  // โครงหน้าแสดงเฉพาะตอนโหลดครั้งแรก — ถ้าดูจากรายการว่าง หน้าที่ไม่มีข้อมูลจะกลายเป็นโครงทุกครั้งที่โหลดใหม่
+  // และถอดกล่องที่เปิดค้างอยู่ (เช่น จัดการแท็ก) ทิ้งไปด้วย
+  const [loadedOnce, setLoadedOnce] = React.useState(false);
+  if (!loadedOnce && (status === "succeeded" || status === "failed")) setLoadedOnce(true);
+  const firstLoad = loading && forms.length === 0 && !loadedOnce;
   const filtersActive =
     Boolean(keyword) ||
     recordState !== "current" ||
