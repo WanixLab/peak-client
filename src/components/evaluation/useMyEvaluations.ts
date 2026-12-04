@@ -5,6 +5,7 @@ import { getMine, listMine, listMinePage, saveResponse, type MyEvaluationsPageDt
 import { canResubmit, scheduleOf, type EvaluationTask } from '@/data/myEvaluations';
 import type { MyEvaluationFormVersionDto, MyEvaluationsDto } from '@/models';
 import { errorMessage } from '@/utils/errorMessage';
+import { ApiError } from '@/services/apiClient';
 import { toEvaluationTask, toLevelScores, toResponseValues } from './myEvaluationAdapter';
 
 export const toTasks = (data: MyEvaluationsDto) => {
@@ -126,7 +127,10 @@ export function useMyEvaluation(id: string) {
       const { tasks, versions } = toTasks(data);
       setState({ id, task: tasks[0], versions, error: '' });
     }).catch((err: unknown) => {
-      if (active) setState({ id, versions: new Map(), error: errorMessage(err, 'โหลดงานประเมินไม่สำเร็จ') });
+      if (!active) return;
+      // 404 = งานถูกยกเลิก / ไม่ใช่งานของเรา → ให้หน้าแสดง "ไม่พบงานประเมินนี้" แทนกล่องโหลดไม่สำเร็จ
+      const notFound = err instanceof ApiError && err.status === 404;
+      setState({ id, versions: new Map(), error: notFound ? '' : errorMessage(err, 'โหลดงานประเมินไม่สำเร็จ') });
     });
     return () => { active = false; };
   }, [id]);
