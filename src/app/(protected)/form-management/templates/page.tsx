@@ -614,7 +614,11 @@ export default function TemplateLibraryPage() {
         : null,
     [previewTarget, previewVersion],
   );
-  const firstLoad = loading && templates.length === 0;
+  // โครงหน้าแสดงเฉพาะตอนโหลดครั้งแรก — ถ้าดูจากรายการว่าง หน้าที่ไม่มีข้อมูลจะกลายเป็นโครงทุกครั้งที่โหลดใหม่
+  // และถอดกล่องที่เปิดค้างอยู่ (เช่น จัดการแท็ก) ทิ้งไปด้วย
+  const [loadedOnce, setLoadedOnce] = React.useState(false);
+  if (!loadedOnce && (!loading)) setLoadedOnce(true);
+  const firstLoad = loading && templates.length === 0 && !loadedOnce;
 
   if (firstLoad) return <PageSkeleton filter={{ fields: 4, toggle: true }} variant="cards" kpis={4} />;
 

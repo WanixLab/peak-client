@@ -43,7 +43,8 @@ export interface GroupPermissionState {
   status: 'idle' | 'loading' | 'succeeded' | 'failed';
   /** The group being edited (`fetchGroupPermission`). */
   current: GroupPermissionDto | null;
-  currentStatus: 'idle' | 'loading' | 'succeeded' | 'failed';
+  /** `notFound` = API ตอบ 404 (กลุ่มถูกลบแล้ว / id ผิด) — แยกจากโหลดไม่สำเร็จ เพื่อให้หน้าแก้ไขบอกว่าไม่พบกลุ่ม */
+  currentStatus: 'idle' | 'loading' | 'succeeded' | 'failed' | 'notFound';
   lookups: GroupPermissionLookups;
   lookupsStatus: 'idle' | 'loading' | 'succeeded' | 'failed';
   error: string | null;
@@ -97,6 +98,8 @@ export const fetchGroupPermissions = createAsyncThunk<
   }
 });
 
+const GROUP_NOT_FOUND = 'GROUP_NOT_FOUND';
+
 export const fetchGroupPermission = createAsyncThunk<
   GroupPermissionDto,
   string,
@@ -105,6 +108,7 @@ export const fetchGroupPermission = createAsyncThunk<
   try {
     return await groupPermissionService.get(id);
   } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return rejectWithValue(GROUP_NOT_FOUND);
     return rejectWithValue(messageOf(err));
   }
 });
@@ -205,9 +209,10 @@ const groupPermissionSlice = createSlice({
         state.current = action.payload;
       })
       .addCase(fetchGroupPermission.rejected, (state, action) => {
-        state.currentStatus = 'failed';
+        const notFound = action.payload === GROUP_NOT_FOUND;
+        state.currentStatus = notFound ? 'notFound' : 'failed';
         state.current = null;
-        state.error = action.payload ?? 'โหลดกลุ่มสิทธิ์ไม่สำเร็จ';
+        state.error = notFound ? null : action.payload ?? 'โหลดกลุ่มสิทธิ์ไม่สำเร็จ';
       })
       // Lookups
       .addCase(fetchGroupPermissionLookups.pending, (state) => {

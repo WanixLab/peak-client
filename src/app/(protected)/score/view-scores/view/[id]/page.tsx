@@ -1,6 +1,7 @@
 'use client';
 
 import LoadErrorState from '@/components/common/LoadErrorState';
+import { ApiError } from '@/services/apiClient';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Stack } from '@mui/material';
@@ -32,7 +33,8 @@ export default function ScoreResultDetailPage() {
     let active = true;
     viewScoreService.getReportOf(targetId)
       .then((data) => { if (active) setLoaded({ id: targetId, assignments: data.assignments, error: '' }); })
-      .catch((err: unknown) => { if (active) setLoaded({ id: targetId, assignments: [], error: errorMessage(err, 'โหลดผลการประเมินไม่สำเร็จ') }); });
+      // 404 = ผลถูกลบ / อยู่นอกขอบเขตของผู้ใช้ → แสดง "ไม่พบผลการประเมินนี้" แทนกล่องโหลดไม่สำเร็จ
+      .catch((err: unknown) => { if (active) setLoaded({ id: targetId, assignments: [], error: err instanceof ApiError && err.status === 404 ? '' : errorMessage(err, 'โหลดผลการประเมินไม่สำเร็จ') }); });
     return () => { active = false; };
   }, [targetId, attempt]);
   const current = loaded?.id === targetId ? loaded : null;

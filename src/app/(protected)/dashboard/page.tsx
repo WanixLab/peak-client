@@ -167,7 +167,8 @@ export default function DashboardPage() {
   const filter = React.useMemo<DashboardFilterQuery>(() => ({
     faculty_id: facultyId === 'all' ? undefined : facultyId,
     status: assignmentStatus === 'all' ? undefined : assignmentStatus,
-    evaluation_type: evaluationType === 'all' ? undefined : evaluationType,
+    // server รับรหัสรูปแบบเป็นตัวเล็ก (self / peer / advisor / committee) — ส่ง SELF แล้วได้ 400 และแดชบอร์ดค้างข้อมูลเดิม
+    evaluation_type: evaluationType === 'all' ? undefined : evaluationType.toLowerCase(),
   }), [assignmentStatus, evaluationType, facultyId]);
   const filterKey = JSON.stringify(filter);
 
