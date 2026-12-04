@@ -155,7 +155,7 @@ export default function EditGroupPermissionPage() {
     await save({ ...data, name }, DRAFT_STATUS_CODE);
   };
 
-  if (groupStatus === 'loading' || (!group && groupStatus !== 'failed')) {
+  if (groupStatus === 'loading' || (!group && groupStatus !== 'failed' && groupStatus !== 'notFound')) {
     return (
       <PageSkeleton variant="form" />
     );
