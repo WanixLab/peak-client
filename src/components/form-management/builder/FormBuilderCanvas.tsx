@@ -5,7 +5,7 @@ import PaletteItem from "@/components/form-management/builder/PaletteItem";
 import QuickTemplateCard from "@/components/form-management/builder/QuickTemplateCard";
 import SortableSection from "@/components/form-management/builder/SortableSection";
 import { FIELD_COLORS, FIELD_ICONS, SECTION_TEMPLATE_STYLE, hasDecimalOptionScore, paletteDndId, sectionDndId } from "@/components/form-management/builder/builderFieldMeta";
-import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, SECTION_TEMPLATES, createField, createSection, createSectionsFromTemplate } from "@/components/form-management/builder/formBuilder";
+import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, SECTION_TEMPLATES, createField, createSection, createSectionsFromTemplate, newUuid } from "@/components/form-management/builder/formBuilder";
 import type { SectionTemplateId } from "@/components/form-management/builder/formBuilder";
 import type { BuilderFieldDraft, BuilderOptionDraft, BuilderSectionDraft, FormDraft, FormFieldType } from "@/models";
 import { ACCENT } from "@/theme/accents";
@@ -143,12 +143,12 @@ export default function FormBuilderCanvas({
         const source = section.fields[index];
         const copy: BuilderFieldDraft = {
           ...source,
-          id: globalThis.crypto.randomUUID(),
+          id: newUuid(),
           field_code: `FIELD_${String(fieldSequenceRef.current).padStart(3, "0")}`,
           label: `${source.label} (สำเนา)`,
           options: source.options.map((item) => ({
             ...item,
-            id: globalThis.crypto.randomUUID(),
+            id: newUuid(),
           })),
         };
         const fields = [...section.fields];
@@ -191,7 +191,7 @@ export default function FormBuilderCanvas({
     const options = [
       ...(field?.options ?? []),
       {
-        id: globalThis.crypto.randomUUID(),
+        id: newUuid(),
         option_code: `OPTION_${index + 1}`,
         label: `ตัวเลือก ${index + 1}`,
         value: String(index + 1),

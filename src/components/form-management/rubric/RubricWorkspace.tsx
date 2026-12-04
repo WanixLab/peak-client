@@ -521,7 +521,8 @@ export default function RubricWorkspace({
     setSaving(true);
     try {
       await operation();
-      onChanged?.(await refresh());
+      const rubrics = await refresh();
+      onChanged?.(rubrics);
       if (success) await alert.success(success);
     } catch (reason) {
       await alert.error("ทำรายการไม่สำเร็จ", messageOf(reason));
