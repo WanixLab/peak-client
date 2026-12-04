@@ -198,7 +198,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
             <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3 }}>ติดตามและประกาศผล</Typography>
             <Typography variant="body2" color="text.secondary" noWrap>{a.title}</Typography>
           </Box>
-          {stage && <Chip label={stage.label} color={stage.color} icon={stage.icon} variant="soft" size="sm" testId="lifecycle-stage" />}
+          {!embedded && stage && <Chip label={stage.label} color={stage.color} icon={stage.icon} variant="soft" size="sm" testId="lifecycle-stage" />}
         </Stack>
         {!embedded && (<IconButton aria-label="ปิด" onClick={onClose} size="small" data-testid="lifecycle-close-dialog-button" sx={{ position: 'absolute', top: 18, right: 12, color: 'text.secondary' }}>
           <CloseIcon fontSize="small" />
@@ -212,6 +212,12 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
           <AssignmentTabSkeleton />
         ) : (
           <Stack spacing={3}>
+            {/* แท็บในหน้ารายละเอียดซ่อนหัว dialog — แสดงขั้นของงานไว้บนสุดของเนื้อหาแทน */}
+            {embedded && stage && (
+              <Box>
+                <Chip label={stage.label} color={stage.color} icon={stage.icon} variant="soft" size="sm" testId="lifecycle-stage" />
+              </Box>
+            )}
             <AssignmentKpiGrid>
               <KpiCard label="ผู้ประเมินทั้งหมด" value={p.summary.evaluators} icon={PeopleOutlinedIcon} color={MAIN} />
               <KpiCard testId="lifecycle-kpi-submitted" label="ส่งแล้ว" value={`${p.summary.submitted}/${p.summary.tasks}`} icon={FactCheckOutlinedIcon} color={ACCENT.green} />
