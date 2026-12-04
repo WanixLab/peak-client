@@ -62,8 +62,23 @@ const FIXED_OPTION_TYPES = new Set<FormFieldType>(['yes_no', 'emoji']);
 /** Types that are scales by nature, so they start with scoring switched on. */
 const SCORED_BY_DEFAULT = new Set<FormFieldType>(['rating_scale', 'likert', 'emoji', 'star_rating', 'linear_scale']);
 
-const randomId = (prefix: string) =>
-  `${prefix}-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
+/**
+ * UUID ที่ใช้ได้ทุกที่ — crypto.randomUUID มีเฉพาะหน้าที่เปิดผ่าน https หรือ localhost
+ * หน้าที่เปิดผ่าน http (เช่น เครื่อง dev) เรียกแล้วพังทั้งหน้า จึงสร้างเองจาก getRandomValues แทน
+ */
+export function newUuid(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (typeof cryptoApi?.getRandomValues === "function") cryptoApi.getRandomValues(bytes);
+  else for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+const randomId = (prefix: string) => `${prefix}-${newUuid()}`;
 
 export function isOptionField(type: FormFieldType): boolean {
   return OPTION_TYPES.has(type);
