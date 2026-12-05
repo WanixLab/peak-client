@@ -433,6 +433,7 @@ export default function UserPage() {
   const [statuses, setStatuses] = React.useState<StatusDto[]>([]);
   const [userTypes, setUserTypes] = React.useState<RefDto[]>([]);
   const [groups, setGroups] = React.useState<GroupPermissionListItemDto[]>([]);
+  const [lookupsReady, setLookupsReady] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [importing, setImporting] = React.useState(false);
   const [importDialogOpen, setImportDialogOpen] = React.useState(false);
@@ -488,6 +489,7 @@ export default function UserPage() {
         setStatuses(allowedUserStatuses(statusRows));
         setUserTypes(allowedUserTypes(typeRows, canAssignUserType));
         setGroups(groupRows.items);
+        setLookupsReady(true);
       })
       .catch((error: unknown) => {
         if (current) setLoadError(errorMessage(error));
@@ -1261,6 +1263,7 @@ export default function UserPage() {
                   color="#ffffff"
                   startIcon={UploadFileOutlinedIcon}
                   loading={importing}
+                  disabled={!lookupsReady}
                   data-testid="users-import-button"
                   onClick={() => setImportDialogOpen(true)}
                 >
