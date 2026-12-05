@@ -135,6 +135,7 @@ export default function MyResultTable({ views, showTarget = false, loading = fal
         noRowsIcon={AssessmentOutlinedIcon}
         noRowsTestId="my-scores-empty"
         loading={loading}
+        columnBufferPx={1200}
         sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
       />
     </Card>
