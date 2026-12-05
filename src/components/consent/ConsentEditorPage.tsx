@@ -199,9 +199,8 @@ export default function ConsentEditorPage({ id }: { id?: string }) {
     }
   };
 
-
   if (loading) return <PageSkeleton variant="form" />;
-  return <Stack spacing={3} component="form" onSubmit={(event) => { event.preventDefault(); if (!saving) void save(); }}>
+  return <Stack spacing={3} component="form" noValidate onSubmit={(event) => { event.preventDefault(); if (!saving) void save(); }}>
     <PageHeader testId="consent-form-header" eyebrow="การตั้งค่าระบบ" icon={VerifiedUserIcon} gradientTo={ACCENT.violet}
       title={id ? 'แก้ไขหัวข้อความยินยอม' : 'เพิ่มหัวข้อความยินยอม'}
       description="กำหนดหัวข้อ เนื้อหา และเงื่อนไขการขอความยินยอมก่อนเข้าใช้งานระบบ"
