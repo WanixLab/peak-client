@@ -1,3 +1,5 @@
+import { appConfig } from '@/config';
+
 /**
  * Dev/tester switches that change how `apiClient` behaves in THIS browser only
  * (stored in localStorage). Managed at /settings/dev-tools.
@@ -67,6 +69,7 @@ export function isDevToolsActive(s: DevToolsSettings = readDevTools()): boolean 
 
 /** Whether the switches apply to this request. */
 export function devToolsApplies(path: string, method: string, s: DevToolsSettings = readDevTools()): boolean {
+  if (!isDevToolsEnv(appConfig.env)) return false;
   if (!isDevToolsActive(s)) return false;
   const p = `/${path.replace(/^\//, '')}`;
   if (BYPASS_PREFIXES.some((prefix) => p.startsWith(prefix))) return false;
@@ -92,7 +95,15 @@ export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Dev tools are open on every non-production build, and to ADMIN everywhere. */
-export function canUseDevTools(env: string, roleCode?: string | null): boolean {
-  return env !== 'production' || roleCode?.toUpperCase() === 'ADMIN';
+/** Envs where dev tools exist at all. uat and production never get them. */
+export const DEV_TOOLS_ENVS = ['local', 'dev'];
+
+export function isDevToolsEnv(env: string): boolean {
+  return DEV_TOOLS_ENVS.includes(env);
+}
+
+/** Dev tools are open on local and dev builds only, for every role. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function canUseDevTools(env: string, _roleCode?: string | null): boolean {
+  return isDevToolsEnv(env);
 }

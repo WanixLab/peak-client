@@ -10,10 +10,12 @@ import {
   DEV_TOOLS_DEFAULTS,
   DEV_TOOLS_EVENT,
   isDevToolsActive,
+  isDevToolsEnv,
   readDevTools,
   writeDevTools,
   type DevToolsSettings,
 } from '@/lib/devTools';
+import { appConfig } from '@/config';
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(DEV_TOOLS_EVENT, onChange);
@@ -37,7 +39,7 @@ function describe(s: DevToolsSettings): string {
 /** Sticky strip shown while any dev-tools switch is on, so nobody forgets it. */
 export default function DevToolsBanner() {
   const settings = useDevToolsSettings();
-  if (!isDevToolsActive(settings)) return null;
+  if (!isDevToolsEnv(appConfig.env) || !isDevToolsActive(settings)) return null;
 
   return (
     <Box
