@@ -86,8 +86,10 @@ export interface AssignmentDraft extends AssignmentSettingsValue {
   targets: string[];
   /** เปิดใช้เมื่อผู้ประเมินแบ่งหัวข้อกัน (แต่ละคนดูแลหัวข้อของตัวเอง ไม่ทับกัน) */
   splitByTopic: boolean;
-  /** map จากชื่อหัวข้อ (เกณฑ์) → users.id ของผู้ประเมินที่ดูแลหัวข้อนั้น */
+  /** map จาก id ของหัวข้อ (เกณฑ์) → users.id ของผู้ประเมินที่ดูแลหัวข้อนั้น (ใช้ id เพราะหลายหัวข้ออาจชื่อซ้ำกัน) */
   topicOwner: Record<string, string>;
+  /** การแบ่งหัวข้อที่โหลดจากเซิร์ฟเวอร์ (ชื่อหัวข้อ → ผู้ประเมินตามลำดับ) จับคู่กับ id เมื่อรูบริกโหลดแล้ว */
+  topicOwnerByLabel?: Record<string, string[]>;
   assignedDate: Date | null;
   dueDate: Date | null;
   /** ชุดการประเมินหลายครั้งที่งานนี้สังกัด */
@@ -128,9 +130,13 @@ export function assignmentToDraft(a: EvaluatorAssignmentDto): AssignmentDraft {
     evaluators: a.evaluators.map((e) => e.id),
     targets: a.targets.map((t) => `${t.type}:${t.id}`),
     splitByTopic: a.topic_split.length > 0,
-    topicOwner: Object.fromEntries(
-      a.topic_split.flatMap((split) => split.topics.map((topic) => [topic, split.evaluator_user_id])),
-    ),
+    topicOwner: {},
+    topicOwnerByLabel: a.topic_split.reduce<Record<string, string[]>>((acc, split) => {
+      split.topics.forEach((topic) => {
+        (acc[topic] ??= []).push(split.evaluator_user_id);
+      });
+      return acc;
+    }, {}),
     assignedDate: serverDate(a.start_at),
     dueDate: serverDate(a.due_at),
   };
@@ -287,15 +293,28 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
 
   // หัวข้อให้คะแนน = เกณฑ์ในรูบริกที่เลือก
   const criteria = rubric?.criteria ?? [];
+  // ชื่อหัวข้อสำหรับแสดงผล ใส่ลำดับนำหน้าเพราะหลายหัวข้ออาจชื่อซ้ำกัน
+  const topicLabel = (id: string) => {
+    const index = criteria.findIndex((c) => c.id === id);
+    return index < 0 ? id : `${index + 1}. ${criteria[index].label}`;
+  };
+  // ผู้รับผิดชอบแต่ละหัวข้อ (key = id) ตอนแก้ไขเซิร์ฟเวอร์ส่งมาเป็นชื่อหัวข้อ จึงจับคู่ตามลำดับหัวข้อที่ชื่อซ้ำกัน
+  const topicOwner: Record<string, string> = {};
+  const labelQueues = new Map(Object.entries(draft.topicOwnerByLabel ?? {}).map(([label, owners]) => [label, [...owners]]));
+  criteria.forEach((c) => {
+    const owner = labelQueues.get(c.label)?.shift();
+    if (owner) topicOwner[c.id] = owner;
+  });
+  Object.assign(topicOwner, draft.topicOwner);
   // ทุกหัวข้อถูกมอบให้ผู้ประเมินที่ยังอยู่ในรายชื่อครบหรือยัง
   const allTopicsOwned =
     criteria.length > 0 &&
-    criteria.every((c) => draft.topicOwner[c.label] && draft.evaluators.includes(draft.topicOwner[c.label]));
+    criteria.every((c) => topicOwner[c.id] && draft.evaluators.includes(topicOwner[c.id]));
   // สรุปการแบ่งตามผู้ประเมิน (ไม่ทับกัน) — ตัดผู้ที่ไม่ได้หัวข้อออก
   const splitPreview: EvaluatorSplit[] = draft.evaluators
     .map((ev) => ({
       evaluator: ev,
-      topics: criteria.filter((c) => draft.topicOwner[c.label] === ev).map((c) => c.label),
+      topics: criteria.filter((c) => topicOwner[c.id] === ev).map((c) => c.id),
     }))
     .filter((s) => s.topics.length > 0);
 
@@ -308,12 +327,12 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
 
   // เมื่อเปลี่ยนรายวิชา รายชื่อผู้ประเมิน / ผู้ถูกประเมินเปลี่ยนตาม จึงล้างที่เลือกไว้
   const chooseCourse = (courseId: string) =>
-    setDraft((d) => ({ ...d, course_id: courseId, evaluators: [], targets: [], topicOwner: {}, series: EMPTY_SERIES_LINK }));
+    setDraft((d) => ({ ...d, course_id: courseId, evaluators: [], targets: [], topicOwner: {}, topicOwnerByLabel: undefined, series: EMPTY_SERIES_LINK }));
 
   // เมื่อเปลี่ยนแบบฟอร์ม ให้เลือกเกณฑ์แรกของแบบฟอร์มนั้นเป็นค่าเริ่มต้น และล้างการแบ่งหัวข้อเดิม
   const chooseForm = (formId: string) => {
     const rubrics = forms.find((f) => f.id === formId)?.rubrics ?? [];
-    setDraft((d) => ({ ...d, formId, rubricId: rubrics[0]?.id ?? '', topicOwner: {} }));
+    setDraft((d) => ({ ...d, formId, rubricId: rubrics[0]?.id ?? '', topicOwner: {}, topicOwnerByLabel: undefined }));
   };
 
   const pickedReturnedForm = React.useRef(false);
@@ -321,7 +340,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
     if (pickedReturnedForm.current || !returnedFormId || !forms.some((f) => f.id === returnedFormId)) return;
     pickedReturnedForm.current = true;
     const rubrics = forms.find((f) => f.id === returnedFormId)?.rubrics ?? [];
-    setDraft((d) => ({ ...d, formId: returnedFormId, rubricId: rubrics[0]?.id ?? '', topicOwner: {} }));
+    setDraft((d) => ({ ...d, formId: returnedFormId, rubricId: rubrics[0]?.id ?? '', topicOwner: {}, topicOwnerByLabel: undefined }));
   }, [forms, returnedFormId]);
 
   // มอบหัวข้อให้ผู้ประเมินแบบวนรอบให้เท่า ๆ กัน
@@ -329,13 +348,13 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
     if (draft.evaluators.length === 0) return;
     const map: Record<string, string> = {};
     criteria.forEach((c, i) => {
-      map[c.label] = draft.evaluators[i % draft.evaluators.length];
+      map[c.id] = draft.evaluators[i % draft.evaluators.length];
     });
-    setDraft((d) => ({ ...d, topicOwner: map }));
+    setDraft((d) => ({ ...d, topicOwner: map, topicOwnerByLabel: undefined }));
   };
 
-  const setTopicOwner = (label: string, evaluator: string) =>
-    setDraft((d) => ({ ...d, topicOwner: { ...d.topicOwner, [label]: evaluator } }));
+  const setTopicOwner = (criterionId: string, evaluator: string) =>
+    setDraft((d) => ({ ...d, topicOwner: { ...topicOwner, ...d.topicOwner, [criterionId]: evaluator }, topicOwnerByLabel: undefined }));
 
   // ขั้นแบ่งหัวข้อ: ผู้ประเมินที่ไม่ได้รับหัวข้อจะให้คะแนนได้ทุกหัวข้อ — เตือนก่อน แต่ไปต่อได้
   const goNext = async () => {
@@ -381,7 +400,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
       topic_split: draft.splitByTopic && splitPreview.length > 0
         ? splitPreview.map((s) => ({
           evaluator_user_id: s.evaluator,
-          rubric_criteria_ids: criteria.filter((c) => s.topics.includes(c.label)).map((c) => c.id),
+          rubric_criteria_ids: s.topics,
         }))
         : undefined,
     });
@@ -696,7 +715,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                 assignment.topic_split.map((s) => (
                   <Stack key={s.evaluator_user_id} direction="row" spacing={2} sx={{ py: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
                     <Typography variant="body2" sx={{ width: '40%', flexShrink: 0 }}>{s.evaluator_name}</Typography>
-                    <Typography variant="body2" color="text.secondary">{s.topics.join(', ')}</Typography>
+                    <Typography variant="body2" color="text.secondary">{s.topics.map(topicLabel).join(', ')}</Typography>
                   </Stack>
                 ))
               ) : (
@@ -753,8 +772,8 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                           <FormControl fullWidth>
                             <FormLabel sx={fieldLabelSx}>ผู้ประเมินที่รับผิดชอบ</FormLabel>
                             <Select
-                              value={draft.evaluators.includes(draft.topicOwner[c.label]) ? draft.topicOwner[c.label] : ''}
-                              onChange={(e) => setTopicOwner(c.label, e.target.value)}
+                              value={draft.evaluators.includes(topicOwner[c.id]) ? topicOwner[c.id] : ''}
+                              onChange={(e) => setTopicOwner(c.id, e.target.value)}
                               displayEmpty
                               renderValue={(value) =>
                                 value ? (
@@ -829,7 +848,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                                   WebkitLineClamp: 2,
                                 }}
                               >
-                                {s.topics.join(', ')}
+                                {s.topics.map(topicLabel).join(', ')}
                               </Typography>
                             </Box>
                           </Grid>
