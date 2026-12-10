@@ -101,12 +101,16 @@ export function withInputTestId<P extends { slotProps: { htmlInput: object } }>(
  * (so the caller should close). A stronger warning shows when there are edits.
  */
 export async function confirmDiscard(isDirty: boolean): Promise<boolean> {
-  const stay = await alert.confirm(
-    'ออกจากหน้าต่างนี้?',
+  return alert.confirm(
+    isDirty ? 'ออกจากหน้าต่างนี้โดยไม่บันทึก?' : 'ออกจากหน้าต่างนี้?',
     isDirty ? 'การเปลี่ยนแปลงที่ยังไม่บันทึกจะหายไป' : 'ต้องการปิดหน้าต่างนี้ใช่หรือไม่',
-    { confirmText: 'อยู่ต่อ', cancelText: 'ออก', dismissible: false },
+    {
+      icon: 'warning',
+      confirmText: isDirty ? 'ออกโดยไม่บันทึก' : 'ออกจากหน้าต่างนี้',
+      cancelText: 'อยู่หน้านี้ต่อ',
+      dismissible: false,
+    },
   );
-  return !stay;
 }
 
 // --- react-hook-form fields --------------------------------------------------

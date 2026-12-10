@@ -184,11 +184,27 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
     dismissible = true,
   } = state;
 
+  React.useEffect(() => {
+    if (!open) return;
+    const html = document.documentElement;
+    const previous = html.style.overflow;
+    html.style.overflow = 'hidden';
+    return () => {
+      html.style.overflow = previous;
+    };
+  }, [open]);
+
   return (
     <>
       {children}
       <Dialog
         open={open}
+        // Base UI's own scroll lock snapshots <body> styles on open and writes them
+        // back on close. Opened over an MUI dialog it snapshots MUI's
+        // `overflow: hidden`, and when the MUI dialog closes first that stale
+        // value is restored and the page can no longer scroll. Trap focus only,
+        // and lock scroll on <html> ourselves (MUI only ever touches <body>).
+        modal="trap-focus"
         onOpenChange={(next) => {
           // Controlled: ignoring the request keeps the dialog open. That's how
           // a non-dismissible alert blocks backdrop-click / Escape.
@@ -201,7 +217,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
             {icon && <AlertGlyph icon={icon} danger={danger} affirm={isAffirm(confirmText)} />}
             <DialogTitle className="text-lg font-semibold" data-testid="alert-title">{title}</DialogTitle>
             {text ? (
-              <DialogDescription className="text-center" data-testid="alert-text">{text}</DialogDescription>
+              <DialogDescription className="text-center whitespace-pre-line" data-testid="alert-text">{text}</DialogDescription>
             ) : (
               // Base UI associates a description for a11y; keep a hidden one.
               <DialogDescription className="sr-only">{title}</DialogDescription>

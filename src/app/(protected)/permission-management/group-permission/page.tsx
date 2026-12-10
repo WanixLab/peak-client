@@ -145,16 +145,20 @@ export default function GroupPermissionPage() {
 
   /** Close the member dialog — always confirm; stronger warning when edited. */
   const closeMembers = async () => {
-    // Positive action ("อยู่ต่อ") is the confirm button (right); closing happens
-    // via the cancel button ("ปิด"). Non-dismissible so Escape can't discard.
-    const stay = await alert.confirm(
-      'ปิดหน้าต่างนี้?',
+    // Non-dismissible so Escape can't discard.
+    const leave = await alert.confirm(
+      membersDirty ? 'ปิดหน้าต่างนี้โดยไม่บันทึก?' : 'ปิดหน้าต่างนี้?',
       membersDirty
         ? 'การเปลี่ยนแปลงสมาชิกที่ยังไม่บันทึกจะหายไป'
         : 'ต้องการปิดหน้าต่างนี้ใช่หรือไม่',
-      { confirmText: 'อยู่ต่อ', cancelText: 'ปิด', dismissible: false },
+      {
+        icon: 'warning',
+        confirmText: membersDirty ? 'ปิดโดยไม่บันทึก' : 'ปิดหน้าต่างนี้',
+        cancelText: 'อยู่หน้านี้ต่อ',
+        dismissible: false,
+      },
     );
-    if (!stay) setMemberTarget(null);
+    if (leave) setMemberTarget(null);
   };
 
   /** Sync just the members — `user_ids` alone leaves menus and scopes alone. */
