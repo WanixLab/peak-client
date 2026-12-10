@@ -74,6 +74,11 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
     if (field && !label.trim()) setLabel(field.label);
   };
   const selectedField = fields.find((item) => item.id === fieldId) ?? null;
+  const sectionNo = React.useMemo(() => {
+    const order = new Map<string, number>();
+    fields.forEach((field) => { if (!order.has(field.section)) order.set(field.section, order.size + 1); });
+    return order;
+  }, [fields]);
   const submit = () => {
     const result = criterionInputSchema.safeParse({ label, weight, fieldId, sourceMode, otherWeight });
     if (!result.success) {
@@ -96,8 +101,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
             options={fields}
             value={selectedField}
             onChange={(_, field) => changeField(field?.id ?? '')}
-            groupBy={(field) => field.section}
-            getOptionLabel={(field) => field.label}
+            getOptionLabel={(field) => `${field.section} (${field.label})`}
             isOptionEqualToValue={(option, value) => option.id === value.id}
             filterOptions={(options, state) => {
               const keyword = state.inputValue.trim().toLocaleLowerCase('th');
@@ -105,27 +109,42 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
               return options.filter((field) => `${field.section} ${field.label}`.toLocaleLowerCase('th').includes(keyword));
             }}
             noOptionsText="ไม่พบคำถามที่ตั้งค่าคะแนน"
-            renderGroup={(params) => (
-              <li key={params.key}>
-                <Box sx={{ px: 2, py: 1, bgcolor: alpha(ACCENT.violet, 0.07), color: 'text.secondary', fontSize: 12, fontWeight: 600 }}>{params.group}</Box>
-                <Box component="ul" sx={{ p: 0 }}>{params.children}</Box>
-              </li>
-            )}
-            renderOption={(props, field) => {
+            slotProps={{ listbox: { sx: { p: 1, display: "flex", flexDirection: "column", gap: 0.75, "& > li": { flexShrink: 0 } } } }}
+            renderOption={(props, field, { selected }) => {
               const { key, ...optionProps } = props;
               const range = field.minScore != null || field.maxScore != null
-                ? `${field.minScore ?? '–'}–${field.maxScore ?? '–'} คะแนน`
+                ? `${field.minScore ?? '-'}–${field.maxScore ?? '-'} คะแนน`
                 : null;
               return (
-                <Box component="li" key={key} {...optionProps} data-testid="select-option" sx={{ alignItems: 'flex-start !important', gap: 1.25, py: '10px !important' }}>
-                  <Avatar sx={{ width: 32, height: 32, mt: 0.15, bgcolor: alpha(ACCENT.cyan, 0.11), color: ACCENT.cyan }}><FormulaIcon sx={{ fontSize: 17 }} /></Avatar>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'normal', lineHeight: 1.45 }}>{field.label}</Typography>
-                    <Stack direction="row" sx={{ mt: 0.55, gap: 0.65, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Box
+                  component="li"
+                  key={key}
+                  {...optionProps}
+                  data-testid="select-option"
+                  sx={{
+                    alignItems: 'center !important',
+                    gap: 1.5,
+                    py: '12px !important',
+                    px: '12px !important',
+                    borderRadius: 2,
+                    border: '1px solid',
+                    borderColor: selected ? ACCENT.violet : 'divider',
+                    bgcolor: selected ? `${alpha(ACCENT.violet, 0.08)} !important` : undefined,
+                  }}
+                >
+                  <Avatar sx={{ width: 30, height: 30, flexShrink: 0, fontSize: 13, fontWeight: 600, bgcolor: alpha(ACCENT.violet, 0.12), color: ACCENT.violet }}>
+                    {sectionNo.get(field.section)}
+                  </Avatar>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 500, color: "text.primary", whiteSpace: 'normal', lineHeight: 1.45 }}>{field.section}</Typography>
+                    <Stack direction="row" sx={{ mt: 0.5, gap: 0.75, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <FormulaIcon sx={{ fontSize: 15, color: ACCENT.cyan }} />
+                      <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'normal' }}>{field.label}</Typography>
                       <Chip label={SCORING_TYPE_LABEL[field.scoringType ?? ''] ?? 'คำถามให้คะแนน'} size="sm" color={ACCENT.cyan} variant="plain" />
                       {range && <Typography variant="caption" color="text.secondary">{range}</Typography>}
                     </Stack>
                   </Box>
+                  {selected && <CheckIcon sx={{ fontSize: 20, color: ACCENT.violet, mt: 0.25 }} />}
                 </Box>
               );
             }}

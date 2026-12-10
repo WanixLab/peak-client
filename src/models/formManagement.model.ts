@@ -424,7 +424,7 @@ export interface SaveRubricInput {
   description?: string;
   formula_type: RubricFormulaType;
   scoring_mode: RubricScoringMode;
-  pass_threshold?: number;
+  pass_threshold?: number | null;
 }
 
 export interface SaveRubricCriterionInput {

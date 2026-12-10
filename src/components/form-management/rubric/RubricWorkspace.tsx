@@ -57,7 +57,7 @@ import type {
   SaveRubricLevelInput,
   StatusDto,
 } from "@/models";
-import { ARCHIVED_STATUS_CODE } from "@/models";
+import { ARCHIVED_STATUS_CODE, DRAFT_STATUS_CODE } from "@/models";
 import {
   getForm,
   getFormVersion,
@@ -282,6 +282,7 @@ export default function RubricWorkspace({
   onChanged,
   hostForm,
   hostVersion,
+  focusRubric,
 }: {
   initialFormId?: string;
   initialVersionId?: string;
@@ -294,6 +295,8 @@ export default function RubricWorkspace({
   onSelectionChange?: (formId: string, versionId: string) => void;
   /** Receives the version's rubrics after every save. */
   onChanged?: (rubrics: RubricDto[]) => void;
+  /** Selects this rubric; `key` changes on every request so the same rubric can be picked again. */
+  focusRubric?: { id: string; key: number } | null;
 }) {
   const { canManage, isViewOnly } = usePagePermission(
     "/form-management/rubric",
@@ -308,6 +311,12 @@ export default function RubricWorkspace({
   );
   const [rubrics, setRubrics] = React.useState<RubricDto[]>([]);
   const [rubricId, setRubricId] = React.useState("");
+  // Apply each focus request once, as soon as that rubric is in the list.
+  const [appliedFocusKey, setAppliedFocusKey] = React.useState<number | null>(null);
+  if (focusRubric && focusRubric.key !== appliedFocusKey && rubrics.some((item) => item.id === focusRubric.id)) {
+    setAppliedFocusKey(focusRubric.key);
+    setRubricId(focusRubric.id);
+  }
   const [initialLoading, setInitialLoading] = React.useState(true);
   const [loading, setLoading] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -508,7 +517,11 @@ export default function RubricWorkspace({
       ? null
       : !allScoredFields.length
         ? "ฟอร์มนี้ยังไม่มีคำถามที่เปิดให้คะแนน"
-        : !availableScoredFields.length
+        : allScoredFields.every((field) =>
+              selected?.rubric_criteria.some(
+                (criterion) => criterion.field_id === field.id,
+              ),
+            )
           ? "ทุกคำถามที่ให้คะแนนถูกใช้เป็นหัวข้อแล้ว"
           : null;
   const fieldMap = React.useMemo(
@@ -1038,13 +1051,13 @@ export default function RubricWorkspace({
                                     >
                                       {item.name}
                                     </Typography>
-                                    <Chip
+                                    {item.statuses.code !== DRAFT_STATUS_CODE && (<Chip
                                       label={item.statuses.name}
                                       size="sm"
                                       color={statusColor(item.statuses.code)}
                                       icon={statusMeta(item.statuses.code).icon}
                                       variant="plain"
-                                    />
+                                    />)}
                                   </Stack>
                                   <Typography
                                     variant="caption"
@@ -1098,10 +1111,11 @@ export default function RubricWorkspace({
                         <EmptyState
                           size="sm"
                           icon={RuleIcon}
+                          fill
                           title="ยังไม่มีชุดเกณฑ์"
                           actions={editable && (
                             <Button
-                              variant="soft"
+                              variant="solid"
                               color={ACCENT.violet}
                               startIcon={AddIcon}
                               data-testid="rubric-list-empty-add-button"
@@ -1136,13 +1150,13 @@ export default function RubricWorkspace({
                               <Typography variant="h6" sx={{ fontWeight: 600 }}>
                                 {selected.name}
                               </Typography>
-                              <Chip
+                              {selected.statuses.code !== DRAFT_STATUS_CODE && (<Chip
                                 label={selected.statuses.name}
                                 size="sm"
                                 color={statusColor(selected.statuses.code)}
                                 icon={statusMeta(selected.statuses.code).icon}
                                 variant="plain"
-                              />
+                              />)}
                             </Stack>
                             <Stack
                               direction="row"
@@ -1739,12 +1753,13 @@ export default function RubricWorkspace({
                     <CardContent
                       sx={{
                         minHeight: 430,
-                        display: "grid",
-                        placeItems: "center",
+                        display: "flex",
+                        flexDirection: "column",
                       }}
                     >
                       <EmptyState
                         size="lg"
+                        fill
                         icon={FormulaIcon}
                         title="เลือกหรือสร้างชุดเกณฑ์"
                         description="เลือกวิธีให้คะแนน สูตร และเกณฑ์ผ่านได้ตอนสร้าง"

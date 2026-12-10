@@ -77,6 +77,7 @@ export default function SortableField({
       ref={setNodeRef}
       variant="outlined"
       data-testid="builder-field"
+      data-field-id={field.id}
       onClick={onSelect}
       sx={(theme) => ({
         transform: CSS.Transform.toString(transform),

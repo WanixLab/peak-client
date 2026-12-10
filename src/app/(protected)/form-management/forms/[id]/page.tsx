@@ -39,6 +39,7 @@ import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import NotInterestedOutlinedIcon from "@mui/icons-material/NotInterestedOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
 import RocketLaunchOutlinedIcon from "@mui/icons-material/RocketLaunchOutlined";
 import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
@@ -81,6 +82,7 @@ import {
   cloneFormAsTemplate,
   createFormVersion,
   deactivateFormVersion,
+  deleteFormVersion,
   publishFormVersion,
   reactivateFormVersion,
   restoreForm,
@@ -144,6 +146,7 @@ export default function FormDetailPage() {
     : "";
   // Bumped after a rubric save or a failed publish so readiness is checked again.
   const [readinessKey, setReadinessKey] = React.useState(0);
+  const [focusRubric, setFocusRubric] = React.useState<{ id: string; key: number } | null>(null);
   const setupRef = React.useRef<HTMLDivElement>(null);
   const rubricRef = React.useRef<HTMLDivElement>(null);
   // Rubrics of the draft after an edit in the Rubric tab — keeps the setup
@@ -316,15 +319,28 @@ export default function FormDetailPage() {
       const warnings = readiness.issues.filter(
         (issue) => !isBlockingIssue(issue),
       );
+      const publishingVersion = form?.versions.find((item) => item.id === versionId);
       const confirmed = await alert.confirm(
-        "เผยแพร่ Version นี้?",
+        `เผยแพร่ v${publishingVersion?.version_no ?? ""}?`,
         [
+          activeVersion && activeVersion.id !== versionId
+            ? `v${publishingVersion?.version_no ?? ""} จะเปิดใช้งานแทน v${activeVersion.version_no} และ v${activeVersion.version_no} จะถูกปิดใช้งานสำหรับงานใหม่ งานและผลประเมินเดิมไม่เปลี่ยนแปลง`
+            : `v${publishingVersion?.version_no ?? ""} จะเปิดใช้งานสำหรับงานใหม่`,
+          "",
           "เมื่อเผยแพร่แล้วจะไม่สามารถแก้ไข schema และชุดเกณฑ์เดิมได้ และการแก้ไขครั้งถัดไปต้องสร้าง Version ใหม่",
           ...(warnings.length
             ? [
                 "",
                 "คำเตือน:",
-                ...warnings.map((issue) => `• ${issueLabel(issue)}`),
+                ...Array.from(
+                  warnings.reduce((counts, issue) => {
+                    const label = issueLabel(issue);
+                    counts.set(label, (counts.get(label) ?? 0) + 1);
+                    return counts;
+                  }, new Map<string, number>()),
+                ).map(([label, count]) =>
+                  count > 1 ? `• ${label} (${count} ข้อ)` : `• ${label}`,
+                ),
               ]
             : []),
         ].join("\n"),
@@ -399,6 +415,32 @@ export default function FormDetailPage() {
         actionError instanceof Error
           ? actionError.message
           : String(actionError),
+      );
+    } finally {
+      setLifecycleAction(null);
+    }
+  };
+
+  const handleDeleteVersion = async (versionId: string) => {
+    const selectedVersion = form?.versions.find((item) => item.id === versionId);
+    if (!selectedVersion) return;
+    const confirmed = await alert.confirm(
+      `ลบฉบับร่าง v${selectedVersion.version_no}?`,
+      "คำถามและชุดเกณฑ์ในฉบับร่างนี้จะถูกลบ Version ที่เผยแพร่แล้วจะไม่เปลี่ยนแปลง",
+      { confirmText: "ลบฉบับร่าง", cancelText: "ยกเลิก", icon: "warning" },
+    );
+    if (!confirmed) return;
+    setLifecycleAction(`delete:${versionId}`);
+    try {
+      await pageLoading.run(() => deleteFormVersion(versionId), PAGE_LOADING.status);
+      const refreshed = await dispatch(fetchFormDetails(formId)).unwrap();
+      const fallback = refreshed.versions.find((item) => item.id !== versionId);
+      if (fallback) await dispatch(fetchFormVersionDetails(fallback.id)).unwrap();
+      await alert.success(`ลบฉบับร่าง v${selectedVersion.version_no} แล้ว`);
+    } catch (actionError) {
+      await alert.error(
+        "ลบฉบับร่างไม่สำเร็จ",
+        actionError instanceof Error ? actionError.message : String(actionError),
       );
     } finally {
       setLifecycleAction(null);
@@ -610,9 +652,10 @@ export default function FormDetailPage() {
   ).length;
   const levelModeCount = shownRubrics.length - fieldModeCount;
   const versionLabel = version ? `v${version.version_no}` : "";
-  const openRubricTab = () => {
+  const openRubricTab = (rubricId?: string) => {
     if (draftVersion && version?.id !== draftVersion.id)
       showVersionPreview(draftVersion.id);
+    if (rubricId) setFocusRubric((current) => ({ id: rubricId, key: (current?.key ?? 0) + 1 }));
     scrollToRubric();
   };
   const meta: Array<{ label: string; value: React.ReactNode }> = [
@@ -728,10 +771,10 @@ export default function FormDetailPage() {
                     icon={RocketLaunchOutlinedIcon}
                     loading={publishingVersionId === draftVersion.id}
                     onClick={() => void handlePublishVersion(draftVersion.id)}
-                    title="ตรวจสอบความครบถ้วนแล้วเผยแพร่ฉบับร่าง"
+                    title={`ตรวจสอบความครบถ้วนแล้วเผยแพร่ฉบับร่าง v${draftVersion.version_no}`}
                     testId="form-detail-publish-button"
                   >
-                    เผยแพร่
+                    เผยแพร่ v{draftVersion.version_no}
                   </HeaderAction>
                 </>
               ) : (
@@ -1098,6 +1141,7 @@ export default function FormDetailPage() {
             initialVersionId={version.id}
             hostForm={form}
             hostVersion={version}
+            focusRubric={focusRubric}
             onChanged={(rubrics) => {
               setEditedRubrics({ versionId: version.id, rubrics });
               setReadinessKey((value) => value + 1);
@@ -1140,6 +1184,25 @@ export default function FormDetailPage() {
               แก้ไขคำถาม
             </MenuItem>
           ),
+          canManageRecord &&
+            !archived &&
+            !menuVersion.published_at &&
+            publishedVersions.length > 0 && (
+              <MenuItem
+                key="delete"
+                data-testid="form-detail-version-menu-delete-item"
+                sx={{ color: "error.main" }}
+                onClick={() => {
+                  setVersionMenu(null);
+                  void handleDeleteVersion(menuVersion.id);
+                }}
+              >
+                <ListItemIcon sx={{ color: "error.main" }}>
+                  <DeleteOutlineIcon fontSize="small" />
+                </ListItemIcon>
+                ลบฉบับร่าง
+              </MenuItem>
+            ),
           canManageRecord &&
             !archived &&
             menuVersion.published_at &&
@@ -1268,8 +1331,8 @@ export default function FormDetailPage() {
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button
-            variant="ghost"
-            color={ACCENT.slate}
+            variant="solid"
+            color={ACCENT.red}
             data-testid="form-detail-new-version-cancel-button"
             onClick={() => setCreateDialogOpen(false)}
             disabled={creatingVersion}
@@ -1278,6 +1341,7 @@ export default function FormDetailPage() {
           </Button>
           <Button
             variant="solid"
+            color={ACCENT.green}
             startIcon={AddRoundedIcon}
             data-testid="form-detail-new-version-confirm-button"
             onClick={() => void handleCreateVersion()}

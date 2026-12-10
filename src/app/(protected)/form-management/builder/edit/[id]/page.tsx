@@ -288,6 +288,7 @@ export default function EditFormBuilderPage() {
           lookups={lookups}
           fieldSequenceRef={fieldSequenceRef}
           errors={draftErrors}
+          focusFieldId={searchParams.get("fieldId")}
         />
 
         <FormActionBar message="บันทึกการแก้ไขโครงสร้างคำถามของฉบับร่างนี้ ตรวจสอบด้วยตัวอย่างแบบฟอร์มก่อนบันทึก">

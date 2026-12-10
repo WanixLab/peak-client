@@ -39,6 +39,7 @@ export default function FormBuilderCanvas({
   lookups,
   fieldSequenceRef,
   errors = {},
+  focusFieldId,
 }: {
   draft: FormDraft;
   setDraft: React.Dispatch<React.SetStateAction<FormDraft>>;
@@ -50,8 +51,20 @@ export default function FormBuilderCanvas({
    * newly added question would reuse an existing code.
    */
   fieldSequenceRef: React.RefObject<number>;
+  /** Opens and scrolls to this question once it is in the draft (e.g. from the readiness list). */
+  focusFieldId?: string | null;
 }) {
   const [selectedFieldId, setSelectedFieldId] = React.useState<string | null>(null);
+  const focusedRef = React.useRef<string | null>(null);
+  const hasFocusField = Boolean(focusFieldId && draft.sections.some((section) => section.fields.some((field) => field.id === focusFieldId)));
+  React.useEffect(() => {
+    if (!focusFieldId || !hasFocusField || focusedRef.current === focusFieldId) return;
+    focusedRef.current = focusFieldId;
+    setSelectedFieldId(focusFieldId);
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-field-id="${CSS.escape(focusFieldId)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, [focusFieldId, hasFocusField]);
   const [activeLabel, setActiveLabel] = React.useState<string | null>(null);
 
   const sensors = useSensors(
@@ -465,9 +478,7 @@ export default function FormBuilderCanvas({
                       return department ? (
                         `${department.code} — ${department.name}`
                       ) : (
-                        <Box component="span" sx={{ color: "text.disabled" }}>
-                          เลือกหน่วยงาน หรือใช้ฟอร์มส่วนกลาง
-                        </Box>
+                        "ฟอร์มส่วนกลาง"
                       );
                     },
                   },

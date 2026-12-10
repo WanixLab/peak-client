@@ -127,6 +127,10 @@ export async function publishFormVersion(
   return response.data;
 }
 
+export async function deleteFormVersion(id: string): Promise<void> {
+  await apiClient.delete<ApiEnvelope<null>>(`/form-builder/versions/${id}`);
+}
+
 export async function deactivateFormVersion(id: string): Promise<FormVersionDetailDto> {
   const response = await apiClient.post<ApiEnvelope<FormVersionDetailDto>>(
     `/form-builder/versions/${id}/deactivate`,

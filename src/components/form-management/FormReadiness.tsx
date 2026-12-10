@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Box, Stack, Typography } from '@mui/material';
-import Button from '@/components/common/Button';
+import { Box, ButtonBase, Stack, Typography } from '@mui/material';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import Chip from '@/components/common/Chip';
 import type { FormVersionReadinessDto, FormVersionReadinessIssueDto } from '@/models';
 import { checkFormVersionReadiness } from '@/services/formManagementService';
@@ -51,27 +51,57 @@ export function useVersionReadiness(versionId: string | null, refreshKey: number
 export function ReadinessIssueList({ issues, builderHref, onOpenRubric }: {
   issues: FormVersionReadinessIssueDto[];
   builderHref: string;
-  onOpenRubric: () => void;
+  onOpenRubric: (rubricId?: string) => void;
 }) {
   const ordered = [...issues].sort((a, b) => Number(isBlockingIssue(b)) - Number(isBlockingIssue(a)));
   if (!ordered.length) {
     return <Typography variant="body2" color="text.secondary">ไม่พบปัญหา พร้อมเผยแพร่</Typography>;
   }
   return (
-    <Stack spacing={1.25}>
+    <Stack spacing={0.5} sx={{ mx: -1.5 }}>
       {ordered.map((issue, index) => {
         const blocking = isBlockingIssue(issue);
+        const toRubric = issueTarget(issue) === 'rubric';
+        const target = toRubric ? 'ไปที่ Rubric' : 'ไปที่ Builder';
+        const color = toRubric ? ACCENT.violet : ACCENT.blue;
+        // Paths look like `rubrics.<id>.criteria…` or `fields.<id>.options`.
+        const [scope, itemId] = issue.path.split('.');
+        const fieldId = scope === 'fields' ? itemId : undefined;
+        const linkProps = toRubric
+          ? { onClick: () => onOpenRubric(scope === 'rubrics' ? itemId : undefined) }
+          : { component: Link, href: fieldId ? `${builderHref}${builderHref.includes('?') ? '&' : '?'}fieldId=${encodeURIComponent(fieldId)}` : builderHref };
         return (
-          <Stack key={`${issue.code}-${issue.path}-${index}`} data-testid="form-readiness-issue" direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
-            <Chip size="sm" variant="soft" color={blocking ? ACCENT.red : ACCENT.amber} label={blocking ? 'ต้องแก้' : 'คำเตือน'} />
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 500 }}>{issueLabel(issue)}</Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{issue.message}</Typography>
+          <ButtonBase
+            key={`${issue.code}-${issue.path}-${index}`}
+            {...linkProps}
+            aria-label={`${issueLabel(issue)} ${target}`}
+            data-testid={toRubric ? 'form-readiness-open-rubric-button' : 'form-readiness-open-builder-button'}
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: { xs: 'flex-start', sm: 'center' },
+              gap: 1,
+              width: '100%',
+              px: 1.5,
+              py: 1,
+              textAlign: 'left',
+              borderRadius: 1.5,
+              transition: 'background-color .12s ease',
+              '&:hover, &.Mui-focusVisible': {
+                bgcolor: 'action.hover',
+                '& .readiness-arrow': { color, transform: 'translateX(2px)' },
+              },
+            }}
+          >
+            <Box data-testid="form-readiness-issue" sx={{ display: 'contents' }}>
+              <Chip size="sm" variant="soft" color={blocking ? ACCENT.red : ACCENT.amber} label={blocking ? 'ต้องแก้' : 'คำเตือน'} />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>{issueLabel(issue)}</Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{issue.message}</Typography>
+              </Box>
             </Box>
-            {issueTarget(issue) === 'rubric'
-              ? <Button variant="ghost" size="sm" color={ACCENT.violet} data-testid="form-readiness-open-rubric-button" onClick={onOpenRubric}>ไปที่ Rubric</Button>
-              : <Box component={Link} href={builderHref} sx={{ textDecoration: 'none' }}><Button variant="ghost" size="sm" color={ACCENT.blue} data-testid="form-readiness-open-builder-button">ไปที่ Builder</Button></Box>}
-          </Stack>
+            <ChevronRightRoundedIcon className="readiness-arrow" sx={{ display: { xs: 'none', sm: 'block' }, color: 'text.disabled', transition: 'transform .12s ease, color .12s ease' }} />
+          </ButtonBase>
         );
       })}
     </Stack>
