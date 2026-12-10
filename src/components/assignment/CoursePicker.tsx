@@ -1,7 +1,8 @@
 'use client';
 
 import Box from '@mui/material/Box';
-import { Autocomplete, Stack, TextField } from '@mui/material';
+import { Autocomplete, FormControl, FormHelperText, FormLabel, Stack, TextField } from '@mui/material';
+import { fieldHelperSx, fieldLabelSx } from './formKit';
 import type { CourseOption } from '@/services/courseService';
 import RetryButton from '@/components/common/RetryButton';
 
@@ -20,7 +21,10 @@ export default function CoursePicker({ courses, value, loading, error, onChange,
 }) {
   return (
     <Stack spacing={1}>
+      <FormControl fullWidth required error={error} disabled={disabled || loading || error}>
+      <FormLabel sx={fieldLabelSx} htmlFor={testId ? `${testId}-autocomplete` : 'course-picker'}>รายวิชา</FormLabel>
       <Autocomplete
+        id={testId ? `${testId}-autocomplete` : 'course-picker'}
         options={courses}
         value={value}
         loading={loading}
@@ -34,12 +38,13 @@ export default function CoursePicker({ courses, value, loading, error, onChange,
         openText="เลือกรายวิชา"
         closeText="ปิด"
         renderInput={(params) => (
-          <TextField {...params} required label="รายวิชา" error={error}
+          <TextField {...params} error={error}
             slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, ...(testId ? { 'data-testid': `${testId}-input` } : {}) } }}
-            placeholder="ค้นหาด้วยรหัสวิชาหรือชื่อรายวิชา"
-            helperText={disabled && lockedHint ? lockedHint : error ? 'โหลดรายวิชาไม่สำเร็จ กรุณาลองใหม่' : loading ? 'กำลังโหลดรายวิชา…' : courses.length === 0 ? 'ยังไม่มีรายวิชาที่เปิดใช้งาน' : 'เลือกรายวิชาที่มีอยู่แล้วสำหรับการมอบหมายนี้'} />
+            placeholder="ค้นหาด้วยรหัสวิชาหรือชื่อรายวิชา" />
         )}
       />
+      <FormHelperText sx={fieldHelperSx}>{disabled && lockedHint ? lockedHint : error ? 'โหลดรายวิชาไม่สำเร็จ กรุณาลองใหม่' : loading ? 'กำลังโหลดรายวิชา…' : courses.length === 0 ? 'ยังไม่มีรายวิชาที่เปิดใช้งาน' : 'เลือกรายวิชาที่มีอยู่แล้วสำหรับการมอบหมายนี้'}</FormHelperText>
+      </FormControl>
       {error && <Box sx={{ alignSelf: 'flex-start' }}><RetryButton onClick={onRetry} /></Box>}
     </Stack>
   );

@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import CreateNewFolderOutlinedIcon from '@mui/icons-material/CreateNewFolderOutlined';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
@@ -403,7 +404,7 @@ function CreateSeriesForm({ courseId, onCancel, onCreated }: {
         </Grid>
       </Grid>
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-        <Button variant="soft" color={ACCENT.slate} disabled={saving} onClick={onCancel}>ยกเลิก</Button>
+        <Button variant="solid" color={ACCENT.red} startIcon={CloseRoundedIcon} disabled={saving} onClick={onCancel}>ยกเลิก</Button>
         <Button variant="solid" color={ACCENT.green} startIcon={AddRoundedIcon} loading={saving} disabled={!valid} onClick={() => void submit()}>
           สร้างชุดการประเมิน
         </Button>
