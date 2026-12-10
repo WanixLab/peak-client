@@ -84,6 +84,20 @@ export default function Sidebar() {
   // Assume desktop for SSR/first paint so hydration matches, then correct.
   const isDesktop = useMediaQuery(theme.breakpoints.up(bp), { defaultMatches: true });
 
+  // Desktop and mobile share one open flag. When the screen narrows to mobile,
+  // close the overlay so it does not cover the page; when it widens again,
+  // restore whatever the desktop sidebar was before.
+  const desktopOpenRef = React.useRef(sidebarOpen);
+  const wasDesktopRef = React.useRef(isDesktop);
+  React.useEffect(() => {
+    if (wasDesktopRef.current === isDesktop) return;
+    wasDesktopRef.current = isDesktop;
+    dispatch(setSidebar(isDesktop ? desktopOpenRef.current : false));
+  }, [isDesktop, dispatch]);
+  React.useEffect(() => {
+    if (isDesktop) desktopOpenRef.current = sidebarOpen;
+  }, [isDesktop, sidebarOpen]);
+
   const isActive = React.useCallback(
     (path?: string) => !!path && (pathname === path || pathname.startsWith(`${path}/`)),
     [pathname],
