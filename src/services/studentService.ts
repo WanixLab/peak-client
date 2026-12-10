@@ -10,6 +10,7 @@ import type {
 } from '@/models';
 import type {
   StudentImportRequestRow,
+  StudentImportTemplateDataDto,
   StudentImportResultDto,
   StudentImportResultFileRow,
 } from '@/models/studentImport.model';
@@ -117,9 +118,10 @@ export async function downloadImportResultFile(rows: StudentImportResultFileRow[
   return apiClient.postBlob('/students/import/result-file', { rows });
 }
 
-/** GET /students/import/template — .xlsx built from the live DB (active departments in "รหัสอ้างอิง"). */
-export async function downloadImportTemplate(): Promise<Blob> {
-  return apiClient.getBlob('/students/import/template');
+/** GET /students/import/template-data — สาขา วิชา ทีม สำหรับเติมเทมเพลตใน public/templates */
+export async function getImportTemplateData(): Promise<StudentImportTemplateDataDto> {
+  const res = await apiClient.get<ApiEnvelope<StudentImportTemplateDataDto>>('/students/import/template-data');
+  return res.data;
 }
 
 /** PUT /students/:id */

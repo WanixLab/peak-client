@@ -101,3 +101,12 @@ export interface StudentImportResultDto {
   failed: number;
   rows: StudentImportResultRowDto[];
 }
+
+/** GET /students/import/template-data — ข้อมูลจากระบบสำหรับเติมเทมเพลตนำเข้า */
+export interface StudentImportTemplateDataDto {
+  departments: { code: string; name: string; faculty: string }[];
+  /** วิชาที่ใช้ทีมได้ */
+  courses: { code: string; name: string; department_code: string }[];
+  teams: { name: string; course_code: string; members: number }[];
+  year: number;
+}

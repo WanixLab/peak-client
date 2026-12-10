@@ -1,6 +1,7 @@
 import type { StudentImportRequestRow, StudentImportRow, StudentImportTeamDto } from '@/models/studentImport.model';
 import { STUDENT_GROUP_ROLES } from '@/components/academic-data/StudentMembersPicker';
 import * as studentService from '@/services/studentService';
+import { buildStudentImportTemplate } from '@/utils/studentImportTemplate';
 
 /** แถวที่ server อ่านจากไฟล์ (POST /students/import/parse) → รูปแบบที่หน้าตรวจไฟล์ใช้ */
 export const fromParsedImportRow = (row: StudentImportRequestRow): StudentImportRow => ({
@@ -49,7 +50,8 @@ export function saveBlob(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-/** ดาวน์โหลดเทมเพลตที่ server สร้างจากข้อมูลจริง (รายการสาขาล่าสุด) — ต้องแนบ token จึงโหลดเป็น blob */
+/** ดาวน์โหลดเทมเพลตจาก public/templates พร้อมเติมสาขา วิชา ทีมล่าสุดจากระบบ */
 export async function downloadStudentTemplate(): Promise<void> {
-  saveBlob(await studentService.downloadImportTemplate(), 'student-import-template.xlsx');
+  const data = await studentService.getImportTemplateData();
+  saveBlob(await buildStudentImportTemplate(data), 'student-import-template.xlsx');
 }
