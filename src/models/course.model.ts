@@ -41,7 +41,8 @@ export interface CreateCourseInput {
   course_code: string;
   name: string;
   description?: string;
-  assessment_type: CourseAssessmentType;
+  /** Deprecated: every course can hold groups; the server defaults to `both`. */
+  assessment_type?: CourseAssessmentType;
   status_code: string;
 }
 

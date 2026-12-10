@@ -25,7 +25,6 @@ import EditIcon from "@mui/icons-material/EditOutlined";
 import DeleteIcon from "@mui/icons-material/DeleteOutlined";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import GroupsIcon from "@mui/icons-material/Groups";
 import DraftIcon from "@mui/icons-material/EditNoteOutlined";
 import PageHeader from "@/components/common/PageHeader";
 import KpiCard from "@/components/common/KpiCard";
@@ -35,8 +34,7 @@ import Chip from "@/components/common/Chip";
 import { alert } from "@/components/alert/AlertProvider";
 import { ACCENT } from "@/theme/accents";
 import { softCard } from "@/theme/surfaces";
-import { EVAL_MODE_META, type EvaluationMode } from "@/data/academicData";
-import { DRAFT_STATUS_CODE, toCourseAssessmentType, type CourseDto } from "@/models";
+import { DRAFT_STATUS_CODE, type CourseDto } from "@/models";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
   deleteCourse,
@@ -51,7 +49,7 @@ import { listDepartments } from "@/services/organizationService";
 import DataTable, { orderColumn } from "@/components/common/DataTable";
 import { usePagePermission } from "@/components/layout/PagePermission";
 import PageSkeleton from "@/components/common/PageSkeleton";
-import { STATUS_META, CATEGORY_COLORS, CATEGORY_ICONS } from '@/config';
+import { STATUS_META, CATEGORY_COLORS } from '@/config';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 
 type Subject = CourseDto;
@@ -73,7 +71,6 @@ export default function CoursesPage() {
   const [search, setSearch] = React.useState("");
   const [dept, setDept] = React.useState("all");
   const [status, setStatus] = React.useState("all");
-  const [mode, setMode] = React.useState("all");
   const courses = useAppSelector(selectCourses);
   const totalCount = useAppSelector(selectCoursesTotal);
   const courseSummary = useAppSelector(selectCoursesSummary);
@@ -103,10 +100,9 @@ export default function CoursesPage() {
     keyword: debouncedSearch || undefined,
     department_id: dept === "all" ? undefined : dept,
     status_code: status === "all" ? undefined : status === "draft" ? DRAFT_STATUS_CODE : "ACTIVE",
-    assessment_type: mode === "all" ? undefined : mode,
     sort_field: sortModel[0]?.field,
     sort_dir: sortModel[0]?.sort ?? undefined,
-  })), [debouncedSearch, dept, dispatch, mode, pagination, sortModel, status]);
+  })), [debouncedSearch, dept, dispatch, pagination, sortModel, status]);
 
   React.useEffect(() => {
     // Drop the result of a superseded request (fast paging / typing).
@@ -117,7 +113,6 @@ export default function CoursesPage() {
   const summary = {
     total: courseSummary.total,
     published: courseSummary.published,
-    groupMode: courseSummary.group_mode,
     drafts: courseSummary.drafts,
   };
 
@@ -206,36 +201,6 @@ export default function CoursesPage() {
         flex: 1,
         minWidth: 170,
         valueGetter: (_, row) => row.department.name,
-      },
-      {
-        field: "assessment_type",
-        headerName: "ประเภทการประเมิน",
-        width: 140,
-        renderCell: (params: GridRenderCellParams<Subject>) => {
-          const type = toCourseAssessmentType(params.row.assessment_type);
-          // ค่าที่ไม่รู้จักให้แสดงตามที่เก็บไว้ แทนที่จะทำให้ทั้งตารางพัง
-          const meta = type
-            ? EVAL_MODE_META[type]
-            : { label: params.row.assessment_type, color: ACCENT.gray, icon: CATEGORY_ICONS.evaluationMode.UNKNOWN };
-          return (
-            <Stack
-              sx={{
-                height: "100%",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Chip
-                size="sm"
-                label={meta.label}
-                color={meta.color}
-                icon={meta.icon}
-                testId="courses-row-assessment-type"
-                variant="plain"
-              />
-            </Stack>
-          );
-        },
       },
       {
         field: "description",
@@ -341,12 +306,10 @@ export default function CoursesPage() {
   const filtersActive =
     dept !== "all" ||
     status !== "all" ||
-    mode !== "all" ||
     search.trim() !== "";
   const resetFilters = () => {
     setDept("all");
     setStatus("all");
-    setMode("all");
     setSearch("");
     firstPage();
   };
@@ -361,7 +324,7 @@ export default function CoursesPage() {
         icon={MenuBookIcon}
         gradientTo={ACCENT.violet}
         title="รายวิชา"
-        description="ข้อมูลจากตาราง courses — รหัสวิชา ชื่อวิชา ภาควิชา ประเภทการประเมิน และสถานะ"
+        description="ข้อมูลจากตาราง courses — รหัสวิชา ชื่อวิชา ภาควิชา และสถานะ"
         actions={canManage ? (
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: "stretch", width: { xs: "100%", sm: "auto" }, "& > *, & button": { width: { xs: "100%", sm: "auto" } } }}>
           <Button variant="solid" color="#ffffff" startIcon={AddIcon} onClick={openAdd} data-testid="courses-add-button">
@@ -372,7 +335,7 @@ export default function CoursesPage() {
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <KpiCard
             testId="courses-total-kpi"
             label="วิชาทั้งหมด"
@@ -381,7 +344,7 @@ export default function CoursesPage() {
             color={ACCENT.violet}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <KpiCard
             testId="courses-published-kpi"
             label="เผยแพร่แล้ว"
@@ -390,17 +353,7 @@ export default function CoursesPage() {
             color={ACCENT.green}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <KpiCard
-            testId="courses-group-mode-kpi"
-            label="ประเมินเป็นกลุ่ม"
-            value={summary.groupMode}
-            icon={GroupsIcon}
-            color={ACCENT.cyan}
-            caption="รวมโหมด “ได้ทั้งสองแบบ”"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <KpiCard
             testId="courses-drafts-kpi"
             label="รายวิชาฉบับร่าง"
@@ -428,19 +381,6 @@ export default function CoursesPage() {
             options: [
               { value: "all", label: "ทุกสาขา" },
               ...departments.map((d) => ({ value: d.id, label: d.name })),
-            ],
-          },
-          {
-            key: "mode",
-            label: "รูปแบบประเมิน",
-            value: mode,
-            onChange: withFirstPage(setMode),
-            minWidth: 170,
-            options: [
-              { value: "all", label: "ทุกรูปแบบ" },
-              ...(Object.keys(EVAL_MODE_META) as EvaluationMode[]).map(
-                (m) => ({ value: m, label: EVAL_MODE_META[m].label }),
-              ),
             ],
           },
           {

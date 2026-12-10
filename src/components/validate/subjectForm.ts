@@ -12,7 +12,6 @@ const baseSubjectFormSchema = z.object({
   description: z.string(),
   departmentId: z.string().min(1, 'กรุณาเลือกสาขา'),
   status: z.enum(['published', 'draft']),
-  evaluationMode: z.enum(['individual', 'group', 'both']),
 });
 
 /** รหัสวิชาเทียบแบบเดียวกับที่บันทึก (ตัดช่องว่าง + ตัวพิมพ์ใหญ่) */

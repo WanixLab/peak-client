@@ -3,7 +3,7 @@ import type { RootState } from '../store';
 import { ApiError } from '@/services/apiClient';
 import * as courseService from '@/services/courseService';
 import * as groupService from '@/services/groupService';
-import { toCourseAssessmentType, type CourseDto } from '@/models';
+import { type CourseDto } from '@/models';
 
 /**
  * Groups (ทีม) slice — the groups list page and its add/edit pages.
@@ -58,7 +58,6 @@ function messageOf(err: unknown): string {
 }
 
 /** Courses that can use groups — assessed as a group, or either way. */
-const isGroupable = (course: CourseDto) => toCourseAssessmentType(course.assessment_type) !== 'individual';
 
 // --- Thunks -----------------------------------------------------------------
 
@@ -72,7 +71,7 @@ export const fetchGroupableCourses = createAsyncThunk<
   async (_, { rejectWithValue }) => {
     try {
       const rows = await courseService.list();
-      return rows.filter(isGroupable).sort((a, b) => a.course_code.localeCompare(b.course_code));
+      return [...rows].sort((a, b) => a.course_code.localeCompare(b.course_code));
     } catch (err) {
       return rejectWithValue(messageOf(err));
     }

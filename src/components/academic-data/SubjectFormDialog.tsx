@@ -14,10 +14,6 @@ import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
 import {
-  EVAL_MODE_META,
-  type EvaluationMode,
-} from '@/data/academicData';
-import {
   buildSubjectFormSchema,
   type SubjectFormValues,
   type SubjectInput,
@@ -32,13 +28,7 @@ const emptyValues = (): SubjectFormValues => ({
   description: '',
   departmentId: '',
   status: 'published',
-  evaluationMode: 'individual',
 });
-
-const EVAL_MODE_OPTIONS = (Object.keys(EVAL_MODE_META) as EvaluationMode[]).map((mode) => ({
-  value: mode,
-  label: EVAL_MODE_META[mode].label,
-}));
 
 /** กล่องเพิ่ม/แก้ไขวิชา — remount ใหม่ทุกครั้งที่เปิด (ผ่าน `key`) เพื่อ seed จาก `initial` */
 export default function SubjectFormDialog({
@@ -68,7 +58,6 @@ export default function SubjectFormDialog({
     mode: 'onTouched',
   });
   const { errors, isDirty, isSubmitting } = formState;
-  const evaluationMode = useWatch({ control, name: 'evaluationMode' });
   // รหัสวิชาห้ามซ้ำกับวิชาที่มีอยู่ (ทั้งเผยแพร่และฉบับร่าง ยกเว้นที่ลบแล้ว) — validate ทันทีระหว่างพิมพ์ ไม่ต้องรอออกจากช่อง
   const code = useWatch({ control, name: 'code' });
   const previousCode = React.useRef(code);
@@ -139,14 +128,6 @@ export default function SubjectFormDialog({
             errorMessage={errors.code?.message}
             helperText="เช่น CS101"
             sx={{ maxWidth: { sm: 160 } }}
-          />
-          <RHFSelect
-            control={control}
-            name="evaluationMode"
-            label="ประเภทการประเมิน"
-            options={EVAL_MODE_OPTIONS}
-            helperText={EVAL_MODE_META[evaluationMode].description}
-            sx={{ minWidth: { sm: 190 } }}
           />
         </Stack>
         <RHFText

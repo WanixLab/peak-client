@@ -7,7 +7,7 @@ import { Stack } from '@mui/material';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
 import { usePagePermission } from '@/components/layout/PagePermission';
-import { ACTIVE_STATUS_CODE, DRAFT_STATUS_CODE, toCourseAssessmentType, type CourseDto, type DepartmentDto } from '@/models';
+import { ACTIVE_STATUS_CODE, DRAFT_STATUS_CODE, type CourseDto, type DepartmentDto } from '@/models';
 import { ApiError } from '@/services/apiClient';
 import * as courseService from '@/services/courseService';
 import { listDepartments } from '@/services/organizationService';
@@ -28,7 +28,6 @@ const toFormValues = (course: CourseDto): SubjectInput => ({
   description: course.description ?? '',
   departmentId: course.department.id,
   status: course.status.code === DRAFT_STATUS_CODE ? 'draft' : 'published',
-  evaluationMode: toCourseAssessmentType(course.assessment_type) ?? 'individual',
 });
 
 /** ข้อความซ้ำจาก backend (409) → ภาษาไทย; ข้อความอื่นแสดงตามเดิม */
@@ -99,7 +98,6 @@ export default function CourseEditorPage({ mode }: { mode: 'add' | 'edit' }) {
       course_code: input.code,
       name: input.name,
       description: input.description.trim(),
-      assessment_type: input.evaluationMode,
       status_code: input.status === 'draft' ? DRAFT_STATUS_CODE : ACTIVE_STATUS_CODE,
     };
     try {
