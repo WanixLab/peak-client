@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Box, Card, Stack, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { alpha, lighten } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import { ACCENT } from '@/theme/accents';
@@ -75,16 +75,19 @@ export default function EmptyState({
       sx={{ py: s.py, px: 2, alignItems: 'center', justifyContent: 'center', textAlign: 'center', ...(fill && { flex: 1 }) }}
     >
       <Box
-        sx={{
-          display: 'grid',
-          placeItems: 'center',
-          width: s.circle,
-          height: s.circle,
-          mb: 1,
-          borderRadius: '50%',
-          color,
-          bgcolor: alpha(color, 0.08),
-        }}
+        sx={(theme) => {
+          return {
+            display: "grid",
+            placeItems: "center",
+            width: s.circle,
+            height: s.circle,
+            mb: 1,
+            borderRadius: "50%",
+            color,
+            bgcolor: alpha(color, 0.08),
+            ...theme.applyStyles("dark", { color: lighten(color, 0.35), bgcolor: alpha(color, 0.2) }),
+          };
+          }}
       >
         <Icon sx={{ fontSize: s.icon }} />
       </Box>
@@ -110,7 +113,8 @@ export default function EmptyState({
         // พื้นหลังเทาอ่อน ไม่มีเส้นขอบ
         ...(fill && { flex: 1, alignSelf: 'stretch', display: 'flex', flexDirection: 'column' }),
         borderRadius: '24px',
-        bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'grey.50',
+        bgcolor: "grey.50",
+        ...theme.applyStyles("dark", { bgcolor: "rgba(255,255,255,0.04)" }),
       })}
     >
       {content}
