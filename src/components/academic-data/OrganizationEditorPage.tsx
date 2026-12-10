@@ -2,7 +2,7 @@
 import PageSkeleton from '@/components/common/PageSkeleton';
 
 import * as React from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Alert, Stack } from '@mui/material';
 import Button from '@/components/common/Button';
 import { alert } from '@/components/alert/AlertProvider';
@@ -28,6 +28,7 @@ import LoadErrorState from '@/components/common/LoadErrorState';
 export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' }) {
   const { id } = useParams<{ id?: string }>();
   const router = useRouter();
+  const presetFacultyId = useSearchParams().get('facultyId') ?? '';
   const dispatch = useAppDispatch();
   // route add/edit ถูกกันจากส่วนกลางแล้ว — เช็กซ้ำใน handler ก่อนยิง mutation อีกชั้น
   const { canManage, scope } = usePagePermission();
@@ -64,7 +65,9 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
     ? { code: faculty.code, name: faculty.name, kind: 'faculty', parentId: '' }
     : department
       ? { code: department.code, name: department.name, kind: 'department', parentId: department.faculty.id }
-      : { code: '', name: '', kind: 'faculty', parentId: '' };
+      : faculties.some((item) => item.id === presetFacultyId)
+        ? { code: '', name: '', kind: 'department', parentId: presetFacultyId }
+        : { code: '', name: '', kind: 'faculty', parentId: '' };
 
   // คณะและการสร้างใหม่ต้องเห็นทุกสาขา — สาขาแก้ได้เฉพาะที่อยู่ในขอบเขตกลุ่มสิทธิ์
   const canSave = canManage && (department ? scope.hasDepartment(department.id) : scope.all);
@@ -89,5 +92,6 @@ export default function OrganizationEditorPage({ mode }: { mode: 'add' | 'edit' 
   };
 
   return <UnitEditorForm key={id ?? 'add'} mode={mode} initial={initial} currentId={faculty?.id ?? department?.id}
-    faculties={faculties} departments={departments} onClose={back} onSubmit={save} />;
+    faculties={faculties} departments={departments} onClose={back} onSubmit={save}
+    onAddDepartment={faculty && canManage && scope.all ? () => router.push(`/academic-data/organization/add?facultyId=${encodeURIComponent(faculty.id)}`) : undefined} />;
 }

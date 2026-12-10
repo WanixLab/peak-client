@@ -9,6 +9,7 @@ import BusinessIcon from '@mui/icons-material/Business';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import SaveIcon from '@mui/icons-material/SaveOutlined';
+import AddIcon from '@mui/icons-material/AddRounded';
 import Button from '@/components/common/Button';
 import { HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import Chip from '@/components/common/Chip';
@@ -27,7 +28,7 @@ import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 
 export type { UnitDraft };
 
-export default function UnitEditorForm({ mode, initial, currentId, faculties, departments, onClose, onSubmit }: {
+export default function UnitEditorForm({ mode, initial, currentId, faculties, departments, onClose, onSubmit, onAddDepartment }: {
   mode: 'add' | 'edit';
   initial: UnitDraft;
   /** หน่วยงานที่กำลังแก้ไข — ไม่นับว่าซ้ำกับตัวเอง */
@@ -36,6 +37,8 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
   departments: DepartmentDto[];
   onClose: () => void | Promise<void>;
   onSubmit: (draft: UnitDraft) => void | Promise<void>;
+  /** แก้ไขคณะ: ไปหน้าเพิ่มสาขาโดยเลือกคณะนี้ไว้ให้ */
+  onAddDepartment?: () => void | Promise<void>;
 }) {
   const schema = React.useMemo(() => buildUnitFormSchema(faculties, departments, currentId), [faculties, departments, currentId]);
   const { control, handleSubmit, setValue, trigger, formState: { errors, isDirty, isSubmitting, touchedFields } } = useForm<UnitDraft>({
@@ -97,6 +100,22 @@ export default function UnitEditorForm({ mode, initial, currentId, faculties, de
                     <RHFText control={control} name="name" label={isDepartment ? 'ชื่อภาควิชา / สาขา' : 'ชื่อคณะ'} required placeholder={isDepartment ? 'เช่น สาขาวิศวกรรมคอมพิวเตอร์' : 'เช่น คณะวิศวกรรมศาสตร์'} errorMessage={errors.name?.message} helperText={isDepartment ? 'ใช้ชื่อเต็ม ห้ามซ้ำกับภาควิชาอื่นในคณะเดียวกัน' : 'ใช้ชื่อเต็ม ห้ามซ้ำกับคณะอื่น'} />
                   </Stack>
                 </Card>
+                {mode === 'edit' && !isDepartment && currentId && onAddDepartment && (
+                  <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2, sm: 3 } })}>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 2 }}>
+                      <SectionHeader icon={AccountTreeIcon} title="ภาควิชา / สาขาในคณะนี้" description="เพิ่มสาขาใหม่ภายใต้คณะนี้ได้จากที่นี่" />
+                      <Button variant="solid" color={ACCENT.cyan} size="sm" startIcon={AddIcon} disabled={isSubmitting} onClick={async () => { if (await confirmLeave(isDirty)) await onAddDepartment(); }} data-testid="organization-form-add-department-button">เพิ่มสาขา</Button>
+                    </Stack>
+                    {(() => {
+                      const children = departments.filter((item) => item.faculty.id === currentId);
+                      return children.length ? (
+                        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+                          {children.map((item) => <Chip key={item.id} label={`${item.code} ${item.name}`} color={ACCENT.cyan} variant="plain" testId={`organization-form-department-${item.id}`} />)}
+                        </Stack>
+                      ) : <Typography variant="body2" color="text.secondary">ยังไม่มีภาควิชาหรือสาขาในคณะนี้</Typography>;
+                    })()}
+                  </Card>
+                )}
               </Stack>
             </Box>
 
