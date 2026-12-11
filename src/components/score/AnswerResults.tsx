@@ -30,7 +30,14 @@ function loadDraft(versionId: string, scope: 'all' | 'my') {
 function toRendererValue(field: BuilderFieldDraft, value: ReportAnswer['value']): unknown {
   if (value == null || value === '') return undefined;
   if (!field.options.length) return value;
-  const byId = (id: unknown) => field.options.find((option) => option.id === id)?.value ?? id;
+  // บางสภาพแวดล้อมเก็บเป็น option id บางที่เก็บเป็นค่า (อาจเป็นตัวเลขหรือข้อความ) — เทียบแบบข้อความทั้งสองแบบ
+  const byId = (raw: unknown) => {
+    const text = String(raw);
+    const option = field.options.find((item) => String(item.id) === text)
+      ?? field.options.find((item) => String(item.value) === text)
+      ?? (typeof raw === 'number' || !Number.isNaN(Number(raw)) ? field.options.find((item) => Number(item.value) === Number(raw)) : undefined);
+    return option?.value ?? raw;
+  };
   return Array.isArray(value) ? value.map(byId) : byId(value);
 }
 
