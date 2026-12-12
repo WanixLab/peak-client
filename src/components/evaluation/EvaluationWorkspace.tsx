@@ -8,18 +8,18 @@ import {
   Alert, Box, Card, LinearProgress, Stack, Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
+import SlideshowRoundedIcon from '@mui/icons-material/SlideshowRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
 import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
+import { HeaderAction, HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
 import PageLoadingOverlay from '@/components/common/PageLoadingOverlay';
 import type { SvgIconComponent } from '@mui/icons-material';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
@@ -32,6 +32,8 @@ import {
 } from '@/data/myEvaluations';
 import { validatePreviewAnswers } from './evaluationAnswers';
 import LevelScoring from './LevelScoring';
+import EvaluationPresentation from './EvaluationPresentation';
+import { presentationSections } from './presentationItems';
 import TeamMembers from './TeamMembers';
 import { softCard, RADIUS } from '@/theme/surfaces';
 import { ACCENT } from '@/theme/accents';
@@ -40,7 +42,7 @@ import FormActionBar from '@/components/common/FormActionBar';
 import { userTypeColor } from '@/theme/userTypeColors';
 import UserAvatar from '@/components/common/UserAvatar';
 import { alert } from '@/components/alert/AlertProvider';
-import { detailFact } from '@/config';
+import { detailFact, STATUS_META, type StatusMeta } from '@/config';
 import { thaiShortDate } from '@/utils/dateTime';
 
 type Response = EvaluationTask['response'];
@@ -68,6 +70,18 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
   const [saving, setSaving] = React.useState(false);
   // บันทึกร่าง/ส่ง: ผู้ใช้แค่รอ จึงแสดง overlay ทั้งหน้า
   const [savingKind, setSavingKind] = React.useState<'draft' | 'submit'>('draft');
+  // โหมดขึ้นจอ: แสดงเฉพาะคะแนนที่เลือก ตัวอักษรใหญ่ สำหรับโปรเจคเตอร์
+  const [presenting, setPresenting] = React.useState(false);
+  const shownSections = React.useMemo(
+    () => presenting ? presentationSections(draft, answers, task.level_criteria, levels) : [],
+    [presenting, draft, answers, task.level_criteria, levels],
+  );
+  const closePresentation = React.useCallback(() => setPresenting(false), []);
+  const present = () => {
+    setPresenting(true);
+    // เบราว์เซอร์ไม่อนุญาต/ไม่รองรับเต็มจอ ก็ยังแสดงเต็มหน้าต่างได้
+    void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  };
   const formRef = React.useRef<HTMLDivElement>(null);
   const errorRef = React.useRef<HTMLDivElement>(null);
   // ส่งซ้ำ: กด "แก้ไขและส่งใหม่" แล้วแก้คำตอบชุดเดิมได้ — บันทึกครั้งแรกจะสร้าง attempt ใหม่ที่ server
@@ -112,12 +126,12 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
   const levelRef = React.useRef<HTMLDivElement>(null);
   // สถานะ + ข้อความแนะนำในการ์ดข้อมูล (แทนกล่องแจ้งเตือนด้านบน) — เรียงตามลำดับความสำคัญ
   const viewOnly = !task.is_mine || !canManage;
-  const status: [string, string, SvgIconComponent] = viewOnly ? ['ดูอย่างเดียว', ACCENT.slate, LockOutlinedIcon]
-    : locked ? ['ส่งแล้ว', ACCENT.green, CheckCircleRoundedIcon]
-      : schedule === 'upcoming' ? ['ยังไม่เปิด', ACCENT.amber, ScheduleRoundedIcon]
-        : schedule === 'closed' ? ['เลยกำหนดส่ง', ACCENT.red, EventBusyOutlinedIcon]
-          : resubmitDraft ? [`กำลังแก้ไข ครั้งที่ ${nextAttempt}`, ACCENT.blue, EditNoteRoundedIcon]
-            : ['กำลังประเมิน', ACCENT.blue, AutoStoriesOutlinedIcon];
+  const status: StatusMeta = viewOnly ? { ...STATUS_META.status.CLOSED, label: 'ดูอย่างเดียว' }
+    : locked ? STATUS_META.evaluation.submitted
+      : schedule === 'upcoming' ? { ...STATUS_META.status.SCHEDULED, label: 'ยังไม่เปิด' }
+        : schedule === 'closed' ? { ...STATUS_META.deadline.OVERDUE, label: 'เลยกำหนดส่ง' }
+          : resubmitDraft ? { ...STATUS_META.evaluation.draft, label: `กำลังแก้ไข ครั้งที่ ${nextAttempt}` }
+            : STATUS_META.evaluation.draft;
   const note: { text: string; color: string; icon: SvgIconComponent; action?: React.ReactNode } | null = !task.is_mine
     ? { text: `งานนี้เป็นของ ${task.evaluator_name} คุณดูคำตอบได้ แต่แก้ไขหรือส่งแทนไม่ได้`, color: ACCENT.slate, icon: LockOutlinedIcon }
     : !canManage
@@ -222,7 +236,12 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
       setSaveError('');
       setEditing(false);
       if (submit) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
-      void alert.success(submit ? 'ส่งการประเมินเรียบร้อยแล้ว' : 'บันทึกร่างเรียบร้อยแล้ว');
+      if (submit) void alert.success('ส่งการประเมินเรียบร้อยแล้ว');
+      else {
+        // ไม่รอคำตอบใน try นี้ เพื่อให้ overlay กำลังบันทึกปิดก่อน
+        void alert.confirm('บันทึกร่างเรียบร้อยแล้ว', 'แสดงคะแนนที่เลือกให้ผู้รับการประเมินดูได้', { icon: 'success', confirmText: 'แสดงผล', cancelText: 'ทำต่อ' })
+          .then((show) => { if (show) present(); });
+      }
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง');
     } finally {
@@ -248,7 +267,12 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
           : readOnly
             ? 'ดูรายละเอียดแบบประเมินและคำตอบที่บันทึกไว้'
             : 'ให้คะแนนตามเกณฑ์ บันทึกร่างไว้ทำต่อได้ และกดส่งเมื่อตอบครบแล้ว'}
-        actions={<Button variant="solid" color="#ffffff" startIcon={ArrowBackRoundedIcon} onClick={goBack} data-testid="evaluation-workspace-back-button">{backLabel}</Button>}
+        actions={
+          <HeaderActionGroup>
+            <HeaderAction intent="preview" icon={SlideshowRoundedIcon} onClick={present} testId="evaluation-workspace-present-button">แสดงผล</HeaderAction>
+            <HeaderBackAction label={backLabel} title={backLabel} onClick={() => void goBack()} testId="evaluation-workspace-back-button" />
+          </HeaderActionGroup>
+        }
       />
 
       {(loadError || saveError) && <ToastMessage message={saveError || loadError} testId="evaluation-workspace-error" />}
@@ -283,7 +307,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
               </Stack>
               <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, flexShrink: 0 }}>
                 <Chip variant="plain" label={task.category} color={task.color} />
-                <Chip variant="plain" label={status[0]} color={status[1]} icon={status[2]} testId="evaluation-workspace-status" />
+                <Chip variant="plain" label={status.label} color={status.color} icon={status.icon} testId="evaluation-workspace-status" />
               </Stack>
             </Stack>
 
@@ -354,6 +378,13 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
           </FormActionBar>}
         </Stack>
 
+      {presenting && <EvaluationPresentation
+        title={task.assignment.title}
+        targetName={targetLabel}
+        sections={shownSections}
+        submitted={locked}
+        onClose={closePresentation}
+      />}
     </Stack>
   );
 }
