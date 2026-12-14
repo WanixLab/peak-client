@@ -3,6 +3,7 @@
 import type { BuilderFieldDraft, BuilderOptionDraft, BuilderSectionDraft, FormFieldType } from "@/models";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import ViewAgendaOutlinedIcon from "@mui/icons-material/ViewAgendaOutlined";
@@ -14,6 +15,7 @@ import { ACCENT } from "@/theme/accents";
 import { alpha } from "@mui/material/styles";
 import { alert } from "@/components/alert/AlertProvider";
 import { sectionAnchorId } from "./SectionOutline";
+import { uiPx } from '@/lib/fontScale';
 
 /** One draggable section holding its ordered list of question cards. */
 export interface SortableSectionProps {
@@ -23,6 +25,7 @@ export interface SortableSectionProps {
   canDelete: boolean;
   selectedFieldId: string | null;
   onUpdate: (changes: Partial<BuilderSectionDraft>) => void;
+  onDuplicate: () => void;
   onDelete: () => void;
   onSelectField: (fieldId: string) => void;
   onUpdateField: (fieldId: string, changes: Partial<BuilderFieldDraft>) => void;
@@ -77,7 +80,8 @@ export default function SortableSection(props: SortableSectionProps) {
           {...listeners}
           aria-label="ลากเพื่อเรียงส่วน"
           sx={{
-            mt: 0.75,
+            mt: { xs: 0, sm: 0.75 },
+            ml: { xs: -0.5, sm: 0 },
             display: "flex",
             p: 0.5,
             borderRadius: 1,
@@ -90,7 +94,7 @@ export default function SortableSection(props: SortableSectionProps) {
           <DragIndicatorIcon fontSize="small" />
         </Box>
         {/* ไอคอนในกรอบสีอ่อน แบบหัวข้อโซนของฟอร์มอื่นในระบบ (SectionHeader) */}
-        <Box sx={{ display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, mt: 0.25, borderRadius: 1.25, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
+        <Box sx={{ display: { xs: "none", sm: "grid" }, placeItems: "center", width: uiPx(36), height: uiPx(36), flexShrink: 0, mt: 0.25, borderRadius: 1.25, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
           <ViewAgendaOutlinedIcon sx={{ fontSize: 20 }} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -100,25 +104,44 @@ export default function SortableSection(props: SortableSectionProps) {
           <TextField
             variant="standard"
             value={section.label}
-            onChange={(event) => props.onUpdate({ label: event.target.value })}
+            onChange={(event) => props.onUpdate({ label: event.target.value.replace(/\n/g, " ") })}
             placeholder={`ส่วนที่ ${index + 1}`}
             fullWidth
+            // ข้อความยาวตัดขึ้นบรรทัดใหม่ให้อ่านครบบนจอเล็ก แต่ยังเป็นข้อความบรรทัดเดียว (ไม่เก็บการขึ้นบรรทัด)
+            multiline
             slotProps={{
               input: { disableUnderline: true },
-              htmlInput: { style: { fontSize: 17, fontWeight: 600, paddingTop: 0 }, 'data-testid': 'builder-section-label-input' },
+              htmlInput: { style: { fontSize: 17, fontWeight: 600, lineHeight: 1.4, paddingTop: 0 }, 'data-testid': 'builder-section-label-input' },
             }}
           />
           <TextField
             variant="standard"
             value={section.description}
             onChange={(event) =>
-              props.onUpdate({ description: event.target.value })
+              props.onUpdate({ description: event.target.value.replace(/\n/g, " ") })
             }
             placeholder="คำอธิบายหรือคำแนะนำของส่วนนี้ (ไม่บังคับ)"
             fullWidth
+            multiline
             slotProps={{ input: { disableUnderline: true, sx: { fontSize: 14, color: "text.secondary" } }, htmlInput: { 'data-testid': 'builder-section-description-input' } }}
           />
         </Box>
+        <Stack direction={{ xs: "column", sm: "row" }} sx={{ flexShrink: 0, mt: { xs: -0.5, sm: 0.5 }, mr: { xs: -0.5, sm: 0 } }}>
+        <Tooltip title="ทำสำเนาส่วน">
+          <IconButton
+            size="small"
+            aria-label="ทำสำเนาส่วน"
+            onClick={() => void (async () => {
+              const name = section.label || `ส่วนที่ ${index + 1}`;
+              const count = section.fields.length;
+              if (await alert.confirm("ทำสำเนาส่วน?", `สร้างสำเนาของ “${name}”${count ? ` พร้อมคำถาม ${count} ข้อ` : ""} ไว้ถัดจากส่วนนี้`, { icon: "info", confirmText: "ทำสำเนา", cancelText: "ยกเลิก" })) props.onDuplicate();
+            })()}
+            data-testid="builder-section-duplicate-button"
+            sx={{ "&:hover": { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.1) } }}
+          >
+            <ContentCopyOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
         <Tooltip title="ลบส่วน">
           <span>
             <IconButton
@@ -130,12 +153,13 @@ export default function SortableSection(props: SortableSectionProps) {
               })()}
               disabled={!props.canDelete}
               data-testid="builder-section-delete-button"
-              sx={{ mt: 0.5, color: "error.main", "&:hover": { color: "error.main", bgcolor: (theme) => alpha(theme.palette.error.main, 0.1) } }}
+              sx={{ color: "error.main", "&:hover": { color: "error.main", bgcolor: (theme) => alpha(theme.palette.error.main, 0.1) } }}
             >
               <DeleteOutlineIcon fontSize="small" />
             </IconButton>
           </span>
         </Tooltip>
+        </Stack>
       </Stack>
       <Stack spacing={1.25} sx={{ px: { xs: 1.5, sm: 2.5 }, pb: 2.5 }}>
         <SectionHeader level={2} title="คำถามในส่วนนี้" meta={section.fields.length} />

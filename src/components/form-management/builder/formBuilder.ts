@@ -262,6 +262,42 @@ export function createSection(sequence: number): BuilderSectionDraft {
   };
 }
 
+/**
+ * Copy a whole section with its questions. Question codes must be new, so
+ * conditions between questions inside the section are pointed at the copies;
+ * conditions on questions outside it keep their source.
+ */
+export function duplicateSection(
+  section: BuilderSectionDraft,
+  sectionIndex: number,
+  firstFieldSequence: number,
+): { section: BuilderSectionDraft; nextFieldSequence: number } {
+  let sequence = firstFieldSequence;
+  const codes = new Map(section.fields.map((field) => {
+    sequence += 1;
+    return [field.field_code, `FIELD_${String(sequence).padStart(3, '0')}`];
+  }));
+  return {
+    section: {
+      ...section,
+      id: randomId('section'),
+      label: `${section.label.trim() || `ส่วนที่ ${sectionIndex + 1}`} (สำเนา)`,
+      fields: section.fields.map((field) => ({
+        ...field,
+        id: newUuid(),
+        field_code: codes.get(field.field_code) ?? field.field_code,
+        options: field.options.map((item) => ({ ...item, id: newUuid() })),
+        scoring: { ...field.scoring },
+        conditions: field.conditions?.map((rule) => ({
+          ...rule,
+          source_field_code: codes.get(rule.source_field_code) ?? rule.source_field_code,
+        })),
+      })),
+    },
+    nextFieldSequence: sequence,
+  };
+}
+
 export function emptyFormDraft(): FormDraft {
   return {
     code: `FORM-${Date.now().toString(36).toUpperCase()}-${(globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)).slice(0, 8).toUpperCase()}`,
@@ -291,24 +327,25 @@ export const FIELD_TYPE_META: Record<
 > = {
   text: { label: 'ข้อความ (แบบเดิม)', defaultLabel: 'ความคิดเห็นสั้น', hint: 'ช่องกรอกข้อความบรรทัดเดียว' },
   textarea: { label: 'ข้อความ / ความคิดเห็น', defaultLabel: 'ความคิดเห็นและข้อเสนอแนะ', hint: 'พิมพ์ข้อความยาว จัดรูปแบบได้' },
-  number: { label: 'คะแนน / ตัวเลข', defaultLabel: 'กรอกคะแนนประเมิน', hint: 'กรอกตัวเลขในช่วงที่กำหนด' },
+  number: { label: 'คะแนน / ตัวเลข', defaultLabel: 'กรอกคะแนนประเมิน', hint: 'ให้ตัวเลขในช่วงที่กำหนด เลือกได้ว่าเป็นช่องกรอกหรือแถบเลื่อน' },
   date: { label: 'วันที่', defaultLabel: 'เลือกวันที่', hint: 'เลือกวันที่จากปฏิทิน' },
   datetime: { label: 'วันที่และเวลา', defaultLabel: 'เลือกวันที่และเวลา', hint: 'เลือกวันที่และเวลา' },
-  radio: { label: 'เลือกหนึ่งคำตอบ', defaultLabel: 'เลือกผลการประเมินหนึ่งคำตอบ', hint: 'การ์ดตัวเลือก เลือกได้ข้อเดียว' },
+  radio: { label: 'เลือกหนึ่งคำตอบ', defaultLabel: 'เลือกผลการประเมินหนึ่งคำตอบ', hint: 'รายการวงกลม เลือกได้ข้อเดียว เหมาะกับตัวเลือกที่ไม่มีลำดับ' },
   checkbox: { label: 'เลือกหลายคำตอบ', defaultLabel: 'เลือกผลการประเมินได้หลายคำตอบ', hint: 'การ์ดตัวเลือก เลือกได้หลายข้อ' },
   dropdown: { label: 'รายการตัวเลือก', defaultLabel: 'เลือกจากรายการ', hint: 'เมนูดรอปดาวน์ เหมาะกับตัวเลือกจำนวนมาก' },
   yes_no: { label: 'ใช่ / ไม่ใช่', defaultLabel: 'ผลการประเมินใช่หรือไม่', hint: 'สองปุ่ม ใช้แทนผ่าน/ไม่ผ่านได้' },
-  rating_scale: { label: 'ระดับคะแนน', defaultLabel: 'โปรดเลือกระดับคะแนน', hint: 'การ์ดเรียงตามระดับ แสดงคะแนนและคำอธิบาย' },
+  rating_scale: { label: 'ระดับคะแนน', defaultLabel: 'โปรดเลือกระดับคะแนน', hint: 'ปุ่มตัวเลขเรียงจากต่ำไปสูง พร้อมคำอธิบายแต่ละระดับ' },
   likert: { label: 'ระดับความเห็น', defaultLabel: 'โปรดเลือกระดับความคิดเห็น', hint: 'แถบ 5 ช่อง ไม่เห็นด้วย → เห็นด้วย' },
   emoji: { label: 'ความพึงพอใจ', defaultLabel: 'คุณพึงพอใจเพียงใด', hint: 'อีโมจิ 5 หน้า กดหน้าที่ตรงกับความรู้สึก' },
   star_rating: { label: 'ให้ดาว', defaultLabel: 'ให้คะแนนเป็นดาว', hint: 'ดาวเรียงกัน กดครึ่งดาวได้' },
-  linear_scale: { label: 'สเกลตัวเลข', defaultLabel: 'ให้คะแนนตามสเกล', hint: 'แถบเลื่อนพร้อมช่องกรอก เช่น 0 ถึง 10' },
+  linear_scale: { label: 'คะแนน / ตัวเลข', defaultLabel: 'ให้คะแนนตามสเกล', hint: 'แถบเลื่อนพร้อมช่องกรอก เช่น 0 ถึง 10' },
 };
 
 /**
  * The question library and the "ชนิดคำตอบ" menu read this one list, so they
  * always offer the same types in the same order. 'text' and the date types are
- * still rendered for older forms but are no longer offered.
+ * still rendered for older forms but are no longer offered. 'linear_scale' is
+ * offered through 'number': it is the same question answered with a slider.
  */
 export const EVALUATION_FIELD_TYPES: FormFieldType[] = [
   'textarea',
@@ -320,9 +357,24 @@ export const EVALUATION_FIELD_TYPES: FormFieldType[] = [
   'likert',
   'emoji',
   'star_rating',
-  'linear_scale',
   'number',
 ];
+
+/** The library entry a type belongs to: the slider is a display style of the number question. */
+export function libraryFieldType(type: FormFieldType): FormFieldType {
+  return type === 'linear_scale' ? 'number' : type;
+}
+
+/** Switch a number question between a typed box and a slider, keeping its range, label and scoring. */
+export function withNumberDisplay(field: BuilderFieldDraft, display: 'number' | 'linear_scale'): Partial<BuilderFieldDraft> {
+  if (display === 'number') return { field_type: display };
+  // The slider moves in whole numbers, so a decimal range is rounded inwards.
+  const range = {
+    min_value: field.min_value === undefined ? undefined : Math.ceil(field.min_value),
+    max_value: field.max_value === undefined ? undefined : Math.floor(field.max_value),
+  };
+  return { field_type: display, ...withNumericSettings({ ...field, field_type: display }, range) };
+}
 
 function fieldSchema(field: BuilderFieldDraft): RJSFSchema {
   const common = {
@@ -403,13 +455,11 @@ function fieldUiSchema(field: BuilderFieldDraft, questionNumber: number): UiSche
     case 'textarea':
       return { ...options, 'ui:widget': 'RichTextWidget', 'ui:options': { ...options['ui:options'], maxLength: field.max_length } };
     case 'number':
-      return field.scoring.enabled
-        ? { ...options, 'ui:widget': 'ScoreSliderWidget' }
-        : options;
+      // Always a typed box: turning scoring on must not change the question into a scale.
+      return { ...options, 'ui:widget': 'NumberInputWidget' };
     case 'radio':
-      // Same rating-scale look whether or not the question is scored, so
-      // turning scoring on or off never changes what the evaluator sees.
-      return { ...options, 'ui:widget': 'RatingScaleWidget' };
+      // A plain list, not the numbered scale: the numbers would read as scores.
+      return { ...options, 'ui:widget': 'ChoiceCardWidget' };
     case 'rating_scale':
       return { ...options, 'ui:widget': 'RatingScaleWidget' };
     case 'likert':

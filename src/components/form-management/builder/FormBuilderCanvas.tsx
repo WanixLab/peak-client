@@ -5,7 +5,7 @@ import PaletteItem from "@/components/form-management/builder/PaletteItem";
 import QuickTemplateCard from "@/components/form-management/builder/QuickTemplateCard";
 import SortableSection from "@/components/form-management/builder/SortableSection";
 import { FIELD_COLORS, FIELD_ICONS, SECTION_TEMPLATE_STYLE, hasDecimalOptionScore, paletteDndId, sectionDndId } from "@/components/form-management/builder/builderFieldMeta";
-import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, SECTION_TEMPLATES, createField, createSection, createSectionsFromTemplate, newUuid } from "@/components/form-management/builder/formBuilder";
+import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, SECTION_TEMPLATES, createField, createSection, createSectionsFromTemplate, duplicateSection, newUuid } from "@/components/form-management/builder/formBuilder";
 import type { SectionTemplateId } from "@/components/form-management/builder/formBuilder";
 import type { BuilderFieldDraft, BuilderOptionDraft, BuilderSectionDraft, FormDraft, FormFieldType } from "@/models";
 import { ACCENT } from "@/theme/accents";
@@ -21,7 +21,9 @@ import { Autocomplete, Box, ButtonBase, Card, Chip, MenuItem, Paper, Stack, Swit
 import { builderDraftStats } from "./builderDraftStats";
 import type { FormBuilderLookups } from "@/redux/slices/formManagementSlice";
 import type { FieldErrors } from "@/components/form-management/formValidation";
-import SectionOutline from "./SectionOutline";
+import SectionOutline, { sectionAnchorId } from "./SectionOutline";
+/** กว้างพอวางสารบัญส่วนด้านซ้าย — วัดจากพื้นที่จริงของหน้า ไม่ใช่ขนาดจอ เพราะเมนูหลักเปิดหรือย่อได้ */
+const OUTLINE_FITS = "@container builder (min-width: 920px)";
 /** ระยะตรึงใต้แถบขั้นตอน — ใช้ค่าเดียวกับคลังคำถามด้านขวา ให้ขอบบนสองฝั่งเท่ากัน */
 const BUILDER_STICKY_TOP = "calc(var(--builder-guide-bottom, 72px) + 16px)";
 
@@ -144,6 +146,20 @@ export default function FormBuilderCanvas({
       })),
     }));
     if (selectedFieldId === fieldId) setSelectedFieldId(null);
+  };
+
+  const copySection = (index: number) => {
+    const result = duplicateSection(draft.sections[index], index, fieldSequenceRef.current);
+    fieldSequenceRef.current = result.nextFieldSequence;
+    setDraft((current) => {
+      const sections = [...current.sections];
+      sections.splice(index + 1, 0, result.section);
+      return { ...current, sections };
+    });
+    // รอให้กล่องยืนยันปิดสนิทก่อน (ระหว่างปิดหน้ายังล็อกการเลื่อน) แล้วเลื่อนไปให้เห็นว่าสำเนาอยู่ตรงไหน
+    window.setTimeout(() => {
+      document.getElementById(sectionAnchorId(result.section.id))?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 400);
   };
 
   const duplicateField = (fieldId: string) => {
@@ -385,7 +401,7 @@ export default function FormBuilderCanvas({
               title="ข้อมูลทั่วไป"
               description="ชื่อ รายละเอียด และการจัดหมวดหมู่ที่ผู้ใช้งานจะเห็น"
               action={
-                <Stack direction="row" spacing={2} sx={{ color: "text.secondary" }}>
+                <Stack direction="row" useFlexGap sx={{ columnGap: 2, rowGap: 0.25, flexWrap: "wrap", color: "text.secondary", "& > *": { whiteSpace: "nowrap" } }}>
                   <Typography variant="body2">{draft.is_template ? "แม่แบบ" : "แบบฟอร์ม"}</Typography>
                   <Typography variant="body2">{draft.sections.length} ส่วน</Typography>
                   <Typography variant="body2">{fieldCount} คำถาม</Typography>
@@ -582,16 +598,18 @@ export default function FormBuilderCanvas({
           </Stack>
         </Card>
 
+        <Box sx={{ containerType: "inline-size", containerName: "builder" }}>
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 280px", xl: "240px minmax(0, 1fr) 280px" },
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 280px" },
+            [OUTLINE_FITS]: { gridTemplateColumns: "clamp(190px, 17cqi, 240px) minmax(0, 1fr) clamp(230px, 21cqi, 280px)" },
             gap: 2.5,
             alignItems: "start",
           }}
         >
           {/* สารบัญส่วน (จอใหญ่): ดูจำนวนส่วน/คำถาม กดเลื่อนไปที่ส่วน และเลื่อนลำดับขึ้นลง */}
-          <Box sx={{ display: { xs: "none", xl: "block" }, position: "sticky", top: BUILDER_STICKY_TOP, zIndex: 1 }}>
+          <Box sx={{ display: "none", [OUTLINE_FITS]: { display: "block" }, position: "sticky", top: BUILDER_STICKY_TOP, zIndex: 1 }}>
             <SectionOutline
               sections={draft.sections}
               activeSectionId={draft.sections.find((section) => section.fields.some((field) => field.id === selectedFieldId))?.id ?? null}
@@ -610,6 +628,7 @@ export default function FormBuilderCanvas({
                   section={section}
                   index={index}
                   canDelete={draft.sections.length > 1}
+                  onDuplicate={() => copySection(index)}
                   selectedFieldId={selectedFieldId}
                   onUpdate={(changes) => updateSection(section.id, changes)}
                   onDelete={() =>
@@ -709,6 +728,7 @@ export default function FormBuilderCanvas({
               ))}
             </Paper>
           </Stack>
+        </Box>
         </Box>
 
       <DragOverlay>

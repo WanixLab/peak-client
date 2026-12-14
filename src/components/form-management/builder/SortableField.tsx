@@ -3,7 +3,7 @@
 import SortableOptions from "./SortableOptions";
 import ConditionEditor from "./ConditionEditor";
 import Button from "@/components/common/Button";
-import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, hasFixedOptions, isOptionField, isScorableField, withNumericSettings, withScoring } from "@/components/form-management/builder/formBuilder";
+import { EVALUATION_FIELD_TYPES, FIELD_TYPE_META, hasFixedOptions, isOptionField, isScorableField, libraryFieldType, withNumberDisplay, withNumericSettings, withScoring } from "@/components/form-management/builder/formBuilder";
 import type { BuilderFieldDraft, BuilderOptionDraft, FormFieldType } from "@/models";
 import { ACCENT } from "@/theme/accents";
 import { useSortable } from "@dnd-kit/sortable";
@@ -13,7 +13,7 @@ import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
-import { Box, Card, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography, Collapse } from "@mui/material";
+import { Box, Card, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography, Collapse } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { FIELD_COLORS, FIELD_ICONS, fieldDndId } from "./builderFieldMeta";
 import SectionHeader from "@/components/common/SectionHeader";
@@ -68,7 +68,9 @@ export default function SortableField({
   });
   const Icon = FIELD_ICONS[field.field_type];
   const color = FIELD_COLORS[field.field_type];
-  const selectableFieldTypes = EVALUATION_FIELD_TYPES.includes(field.field_type)
+  // จอเล็ก: ปุ่มทำสำเนาและลบแสดงเมื่อเปิดการ์ดแล้ว ให้ข้อความคำถามมีที่พอ
+  const cardActionDisplay = { xs: selected ? "inline-flex" : "none", sm: "inline-flex" };
+  const selectableFieldTypes = EVALUATION_FIELD_TYPES.includes(libraryFieldType(field.field_type))
     ? EVALUATION_FIELD_TYPES
     : [field.field_type, ...EVALUATION_FIELD_TYPES];
 
@@ -105,13 +107,14 @@ export default function SortableField({
           <DragIndicatorIcon fontSize="small" />
         </Box>
         <Icon sx={{ fontSize: 18, color }} />
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
-          {FIELD_TYPE_META[field.field_type].label}
-        </Typography>
-        <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 0, alignItems: "center", flexWrap: "wrap", pl: 1 }}>
+        {/* จอเล็ก: ข้อความคำถามขึ้นบรรทัดแรกเต็มความกว้าง ชนิดและสถานะอยู่บรรทัดถัดไป */}
+        <Box sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: { xs: 1.25, sm: 1.5 }, rowGap: 0.25 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+            {FIELD_TYPE_META[field.field_type].label}
+          </Typography>
           {/* ปิดอยู่: แสดงข้อความคำถามให้รู้ว่าเป็นข้อไหน */}
           {!selected && (
-            <Typography variant="body2" noWrap sx={{ fontWeight: 600, minWidth: 0, maxWidth: "100%", color: field.label ? "text.primary" : "text.disabled" }} data-testid="builder-field-summary">
+            <Typography variant="body2" sx={{ order: { xs: -1, sm: 0 }, width: { xs: "100%", sm: "auto" }, fontWeight: 600, minWidth: 0, maxWidth: "100%", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: { xs: 2, sm: 1 }, overflow: "hidden", overflowWrap: "anywhere", color: field.label ? "text.primary" : "text.disabled" }} data-testid="builder-field-summary">
               {field.label || "ยังไม่ได้ตั้งคำถาม"}
             </Typography>
           )}
@@ -126,7 +129,7 @@ export default function SortableField({
           {!!field.conditions?.length && (
             <Typography variant="caption" sx={{ color: "info.main" }}>{field.conditions.length} เงื่อนไข</Typography>
           )}
-        </Stack>
+        </Box>
         <ExpandMoreRoundedIcon fontSize="small" sx={{ color: "text.secondary", transition: "transform .2s", transform: selected ? "rotate(180deg)" : "none" }} />
         <Tooltip title="ทำสำเนา">
           <IconButton
@@ -138,7 +141,7 @@ export default function SortableField({
               })();
             }}
             data-testid="builder-field-duplicate-button"
-            sx={{ "&:hover": { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.1) } }}
+            sx={{ display: cardActionDisplay, "&:hover": { color: ACCENT.blue, bgcolor: alpha(ACCENT.blue, 0.1) } }}
           >
             <ContentCopyOutlinedIcon fontSize="small" />
           </IconButton>
@@ -153,7 +156,7 @@ export default function SortableField({
               })();
             }}
             data-testid="builder-field-delete-button"
-            sx={{ color: "error.main", "&:hover": { color: "error.main", bgcolor: (theme) => alpha(theme.palette.error.main, 0.1) } }}
+            sx={{ display: cardActionDisplay, color: "error.main", "&:hover": { color: "error.main", bgcolor: (theme) => alpha(theme.palette.error.main, 0.1) } }}
           >
             <DeleteOutlineIcon fontSize="small" />
           </IconButton>
@@ -162,12 +165,12 @@ export default function SortableField({
 
       {/* accordion: เปิดเฉพาะคำถามที่กำลังจัดการ (เลือกอยู่) ที่เหลือพับไว้ */}
       <Collapse in={selected} unmountOnExit>
-      <Stack spacing={2} sx={{ px: 2, pt: 1, pb: 1.5 }}>
+      <Stack spacing={2} sx={{ px: { xs: 1.5, sm: 2 }, pt: 1, pb: 1.5 }}>
           <SectionHeader level={2} title="รายละเอียดคำถาม" />
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "1fr 220px" },
+              gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) clamp(150px, 34%, 220px)" },
               gap: 1.5,
             }}
           >
@@ -183,7 +186,7 @@ export default function SortableField({
             <TextField
               select
               label="ชนิดคำตอบ"
-              value={field.field_type}
+              value={libraryFieldType(field.field_type)}
               onChange={(event) =>
                 onTypeChange(event.target.value as FormFieldType)
               }
@@ -206,16 +209,16 @@ export default function SortableField({
             fullWidth
           />
 
-          {!isOptionField(field.field_type) &&
+          {(field.field_type === "dropdown" || !isOptionField(field.field_type)) &&
             field.field_type !== "date" &&
             field.field_type !== "datetime" && (
               <TextField
-                label="ข้อความตัวอย่างในช่องกรอก"
+                label={field.field_type === "dropdown" ? "ข้อความเมื่อยังไม่เลือก" : "ข้อความตัวอย่างในช่องกรอก"}
                 value={field.placeholder}
                 onChange={(event) =>
                   onUpdate({ placeholder: event.target.value })
                 }
-                placeholder="เช่น ระบุความคิดเห็นหรือหลักฐานประกอบ"
+                placeholder={field.field_type === "dropdown" ? "เลือกคำตอบ" : "เช่น ระบุความคิดเห็นหรือหลักฐานประกอบ"}
                 slotProps={{ htmlInput: { 'data-testid': 'builder-field-placeholder-input' } }}
                 fullWidth
               />
@@ -237,6 +240,26 @@ export default function SortableField({
               slotProps={{ htmlInput: { min: 1, 'data-testid': 'builder-field-max-length-input' } }}
               sx={{ maxWidth: 260 }}
             />
+          )}
+
+          {libraryFieldType(field.field_type) === "number" && (
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}>
+              <Typography variant="body2" color="text.secondary">รูปแบบการตอบ</Typography>
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                color="primary"
+                value={field.field_type}
+                onChange={(_, display: "number" | "linear_scale" | null) => {
+                  if (display) onUpdate(withNumberDisplay(field, display));
+                }}
+                aria-label="รูปแบบการตอบ"
+                data-testid="builder-field-number-display-toggle"
+              >
+                <ToggleButton value="number" sx={{ px: 2 }}>ช่องกรอก</ToggleButton>
+                <ToggleButton value="linear_scale" sx={{ px: 2 }}>แถบเลื่อน</ToggleButton>
+              </ToggleButtonGroup>
+            </Stack>
           )}
 
           {field.field_type === "number" && (

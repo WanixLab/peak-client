@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { Box, Button, Drawer, IconButton, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import PhoneIphoneRoundedIcon from '@mui/icons-material/PhoneIphoneRounded';
@@ -10,8 +9,11 @@ import TabletMacRoundedIcon from '@mui/icons-material/TabletMacRounded';
 import DesktopWindowsRoundedIcon from '@mui/icons-material/DesktopWindowsRounded';
 import type { FormDraft } from '@/models';
 import FormRenderer from '../renderer/FormRenderer';
+import FormProgressBar from '../renderer/FormProgressBar';
+import { answerProgress, progressPercent } from '@/data/myEvaluations';
 import Chip from '@/components/common/Chip';
 import RubricEvaluatorPanel, { RubricModeNote, draftForRubric, type PreviewRubric } from '../rubric/RubricEvaluatorPanel';
+import { uiPx } from '@/lib/fontScale';
 
 /** ขนาดจอสำเร็จรูปสำหรับดูตัวอย่าง (px) */
 const DEVICE_PRESETS = [
@@ -20,7 +22,8 @@ const DEVICE_PRESETS = [
   { width: 1200, label: 'เดสก์ท็อป', Icon: DesktopWindowsRoundedIcon },
 ] as const;
 const MIN_WIDTH = 360;
-const DEFAULT_WIDTH = 820;
+/** ฟอร์มกว้าง 768 + ขอบซ้ายขวา: เปิดมาแล้วกว้างเท่าที่ผู้ประเมินเห็น */
+const DEFAULT_WIDTH = 840;
 /** กว้างสุดเท่าหน้าจอ เว้นขอบซ้ายไว้ให้เห็นว่ายังอยู่หน้าเดิม */
 const maxWidth = () => (typeof window === 'undefined' ? 1600 : window.innerWidth - 48);
 const clampWidth = (width: number) => Math.round(Math.min(maxWidth(), Math.max(MIN_WIDTH, width)));
@@ -99,7 +102,7 @@ export default function FormPreviewDrawer({ open, draft, rubrics = [], onClose }
             '&::after': {
               content: '""',
               width: 4,
-              height: 48,
+              height: uiPx(48),
               borderRadius: 99,
               bgcolor: resizing ? 'primary.main' : 'divider',
               transition: 'background-color .15s ease',
@@ -118,8 +121,8 @@ export default function FormPreviewDrawer({ open, draft, rubrics = [], onClose }
             zIndex: 5,
             alignItems: 'center',
             px: { xs: 2, sm: 3 },
-            height: 56,
-            bgcolor: (theme) => alpha(theme.palette.background.paper, 0.85),
+            height: uiPx(56),
+            bgcolor: (theme) => `color-mix(in srgb, ${(theme.vars ?? theme).palette.background.paper} 85%, transparent)`,
             backdropFilter: 'blur(12px)',
             borderBottom: '1px solid',
             borderColor: 'divider',
@@ -183,8 +186,10 @@ export default function FormPreviewDrawer({ open, draft, rubrics = [], onClose }
           draft={shownDraft}
           formData={formData}
           onChange={setFormData}
-          beforeForm={rubric && (
-            <Stack spacing={1}>
+          showProgress={false}
+          beforeForm={<>
+            <FormProgressBar percent={progressPercent(answerProgress(shownDraft, formData), false)} />
+            {rubric && <Stack spacing={1}>
               {rubrics.length > 1 && (
                 <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
                   <Typography variant="body2" color="text.secondary">ดูตามเกณฑ์</Typography>
@@ -200,8 +205,8 @@ export default function FormPreviewDrawer({ open, draft, rubrics = [], onClose }
                 </Stack>
               )}
               <RubricModeNote rubric={rubric} />
-            </Stack>
-          )}
+            </Stack>}
+          </>}
           afterForm={rubric && (
             <RubricEvaluatorPanel
               rubric={rubric}
@@ -211,7 +216,8 @@ export default function FormPreviewDrawer({ open, draft, rubrics = [], onClose }
               onLevelsChange={setLevels}
             />
           )}
-          surfaceProps={{ sx: { flex: 1, overflowY: 'auto' } }}
+          // ระยะบนล่างอยู่ที่เนื้อหาแทนกล่องเลื่อน แถบความคืบหน้าจึงติดขอบบนพอดี
+          surfaceProps={{ sx: { flex: 1, overflowY: 'auto', py: { xs: 0, sm: 0 } }, contentSx: { py: { xs: 2, sm: 3 } } }}
         />
       </Stack>
     </Drawer>

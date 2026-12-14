@@ -10,7 +10,7 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { alert } from "@/components/alert/AlertProvider";
 import Button from "@/components/common/Button";
 import PageHeader from "@/components/common/PageHeader";
-import { HeaderActionGroup, HeaderBackAction } from "@/components/common/PageHeaderActions";
+import { HeaderAction, HeaderActionGroup, HeaderBackAction } from "@/components/common/PageHeaderActions";
 import FormActionBar from "@/components/common/FormActionBar";
 import PageLoadingOverlay from "@/components/common/PageLoadingOverlay";
 import PageSkeleton from "@/components/common/PageSkeleton";
@@ -272,6 +272,9 @@ export default function EditFormBuilderPage() {
           icon={DynamicFormOutlinedIcon}
           actions={
             <HeaderActionGroup>
+              <HeaderAction intent="preview" icon={VisibilityOutlinedIcon} onClick={openPreview} disabled={saving || !stats.fieldCount} testId="builder-edit-header-preview-button">
+                ตัวอย่างแบบฟอร์ม
+              </HeaderAction>
               <HeaderBackAction label="กลับหน้ารายการ" onClick={() => void navigateAway(backHref)} disabled={saving} testId="builder-edit-back-button" />
             </HeaderActionGroup>
           }

@@ -4,6 +4,7 @@ import * as React from "react";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import { Box, ButtonBase, Card, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
+import { uiPx } from '@/lib/fontScale';
 
 export interface BuilderWorkflowStep {
   title: string;
@@ -32,7 +33,7 @@ export default function BuilderWorkflowGuide({
     const el = ref.current;
     if (!el) return;
     const root = document.documentElement;
-    const update = () => root.style.setProperty("--builder-guide-bottom", `${72 + el.offsetHeight}px`);
+    const update = () => root.style.setProperty("--builder-guide-bottom", `${parseFloat(getComputedStyle(el).top) + el.offsetHeight}px`);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
@@ -42,7 +43,7 @@ export default function BuilderWorkflowGuide({
     };
   }, []);
   return (
-    <Card ref={ref} variant="outlined" sx={{ borderRadius: 1.5, position: "sticky", top: 72, zIndex: 6, overflow: "visible",
+    <Card ref={ref} variant="outlined" sx={{ borderRadius: 1.5, position: "sticky", top: `calc(${uiPx(64)} + 8px)`, zIndex: 6, overflow: "visible",
       // ปิดช่องว่างระหว่างหัวเว็บกับการ์ด ไม่ให้เนื้อหาที่เลื่อนผ่านโผล่ให้เห็น
       "&::before": { content: "\"\"", position: "absolute", left: -1, right: -1, bottom: "100%", height: 8, bgcolor: "background.default" }, boxShadow: (theme) => `0 4px 12px ${alpha(theme.palette.common.black, 0.04)}` }}>
       <Box
@@ -59,7 +60,7 @@ export default function BuilderWorkflowGuide({
                 component="li"
                 aria-current={current ? "step" : undefined}
                 title={step.title}
-                sx={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "0 1 auto", minWidth: 0, maxWidth: 140 }}
+                sx={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "0 1 auto", minWidth: 0, maxWidth: { xs: 140, md: uiPx(170) } }}
               >
                 <ButtonBase
                   disabled={!onSelect || step.disabled}
@@ -69,8 +70,8 @@ export default function BuilderWorkflowGuide({
                 >
                 <Box
                   sx={(theme) => ({
-                    width: 22,
-                    height: 22,
+                    width: uiPx(22),
+                    height: uiPx(22),
                     flexShrink: 0,
                     display: "grid",
                     placeItems: "center",
@@ -109,7 +110,7 @@ export default function BuilderWorkflowGuide({
                   sx={(theme) => ({
                     flex: "1 1 16px",
                     minWidth: 12,
-                    mt: "10px", // กึ่งกลางวงกลม (22px)
+                    mt: uiPx(10), // กึ่งกลางวงกลม (22px)
                     height: 2,
                     borderRadius: 1,
                     bgcolor: step.done ? alpha(theme.palette.success.main, 0.6) : theme.palette.divider,
