@@ -4,16 +4,18 @@ import { ToastMessage } from '@/components/common/AppToast';
 import PanelHeading from '@/components/common/PanelHeading';
 import LoadErrorState from '@/components/common/LoadErrorState';
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { Alert, Autocomplete, Box, Card, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Grid, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import Button from '@/components/common/Button';
-import { alpha, useColorScheme, useTheme, type Theme } from '@mui/material/styles';
+import { alpha, useTheme, type Theme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import UserAvatar from '@/components/common/UserAvatar';
 import ApexChart from '@/components/charts/ApexChart';
+import { useChartPalette } from '@/components/charts/DashboardApexCharts';
 import { SCORE_METHOD_LABEL } from '@/components/assignment/SeriesPicker';
-import DataTable from '@/components/common/DataTable';
+import DataTable, { emptyLastSort, orderColumn } from '@/components/common/DataTable';
 import FilterBar from '@/components/common/FilterBar';
 import KpiCard from '@/components/common/KpiCard';
 import type { GridColDef } from '@mui/x-data-grid';
@@ -31,15 +33,24 @@ import { saveBlob } from '@/utils/studentImport';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { cacheSeries, cacheSeriesScores, selectViewScorePageCache } from '@/redux/slices/viewScoreSlice';
 import { ACCENT } from '@/theme/accents';
-import { STATUS_COLORS, statusTones } from '@/config/theme/statuses';
+import { STATUS_COLORS } from '@/config/theme/statuses';
 import { softCard } from '@/theme/surfaces';
 import { errorMessage } from '@/utils/errorMessage';
 import EmptyState from '@/components/common/EmptyState';
+import { CATEGORY_COLORS } from '@/config';
 
 // pass/fail colours come from the shared status config, same as the overview tab
 const PASS = STATUS_COLORS.result.PASSED;
 const FAIL = STATUS_COLORS.result.FAILED;
 
+/** Latest graded round against the first one (percentage points); null with fewer than two graded rounds. */
+function progressOf(t: SeriesTargetScoreDto) {
+  const rounds = gradedRounds(t);
+  if (rounds.length < 2) return null;
+  const first = rounds[0];
+  const last = rounds[rounds.length - 1];
+  return { first, last, change: Math.round((last.score_percent - first.score_percent) * 10) / 10 };
+}
 /** Series-level state of one target: pending (nothing graded), failed (any round failed), passed (all rounds graded and passed), partial (otherwise). */
 function targetState(t: SeriesTargetScoreDto): 'pending' | 'failed' | 'passed' | 'partial' {
   if (!t.graded_rounds) return 'pending';
@@ -47,17 +58,26 @@ function targetState(t: SeriesTargetScoreDto): 'pending' | 'failed' | 'passed' |
   if (t.graded_rounds >= t.total_rounds && t.rounds.every((r) => r.is_passed !== false)) return 'passed';
   return 'partial';
 }
+/** Rounds that already have a score. */
+const gradedRounds = (t: SeriesTargetScoreDto) => t.rounds.flatMap((r) => (r.score_percent == null ? [] : [{ ...r, score_percent: r.score_percent }]));
 const average = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
+
+/** Average of the graded rounds: percent, and raw score / full score when every round has them. */
+function averageOf(t: SeriesTargetScoreDto) {
+  const rounds = gradedRounds(t);
+  const mean = (values: (number | null)[]) => (values.some((v) => v == null) ? null : average(values as number[]));
+  return { percent: average(rounds.map((r) => r.score_percent)), score: mean(rounds.map((r) => r.score)), max: mean(rounds.map((r) => r.max_score)) };
+}
 
 /**
  * Series tab of score/view-scores: pick a series (a group of round assignments,
  * e.g. 1 series = 4 rounds), then see the class average per round (the one chart)
  * and every target's score in each round plus the series total.
  */
-export default function SeriesScoresPanel({ exportOpen, onExportClose }: { exportOpen: boolean; onExportClose: () => void }) {
+export default function SeriesScoresPanel({ exportOpen, onExportClose, initialSeriesId = '' }: { exportOpen: boolean; onExportClose: () => void; /** ชุดที่เลือกไว้ตอนกลับมาจากหน้าเปรียบเทียบ */ initialSeriesId?: string }) {
+  const router = useRouter();
   const theme = useTheme();
-  const { mode, systemMode } = useColorScheme();
-  const dark = (mode === 'system' ? systemMode : mode) === 'dark';
+  const chart = useChartPalette();
   // series list and per-series scores live in redux — coming back to the page shows them at once
   const dispatch = useAppDispatch();
   const { series: cachedSeries, seriesScores: scores } = useAppSelector(selectViewScorePageCache);
@@ -66,7 +86,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
   // bumped by the retry buttons to re-run the loads below
   const [seriesAttempt, setSeriesAttempt] = React.useState(0);
   const [scoresAttempt, setScoresAttempt] = React.useState(0);
-  const [selectedId, setSelectedId] = React.useState('');
+  const [selectedId, setSelectedId] = React.useState(initialSeriesId);
   const fetchedScores = React.useRef(new Set<string>());
   const [scoresError, setScoresError] = React.useState('');
   const [exporting, setExporting] = React.useState(false);
@@ -90,7 +110,8 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
   const byCourse = Array.from(list.reduce((map, s) => map.set(s.course.id, [...(map.get(s.course.id) ?? []), s]), new Map<string, EvaluationSeriesDto[]>()).values())
     .sort((a, b) => (a[0].course.code ?? '').localeCompare(b[0].course.code ?? ''));
   // a series always belongs to one course: pick the course, then one of its series
-  const activeCourseId = byCourse.some((g) => g[0].course.id === courseId) ? courseId : (byCourse[0]?.[0].course.id ?? '');
+  const wantedCourseId = courseId || list.find((s) => s.id === selectedId)?.course.id;
+  const activeCourseId = byCourse.find((g) => g[0].course.id === wantedCourseId)?.[0].course.id ?? byCourse[0]?.[0].course.id ?? '';
   const seriesOptions = byCourse.find((g) => g[0].course.id === activeCourseId) ?? [];
   const current = seriesOptions.find((s) => s.id === selectedId) ?? seriesOptions[0];
 
@@ -121,7 +142,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
     (!q || `${t.target_name ?? ''} ${t.target_code ?? ''}`.toLocaleLowerCase('th').includes(q))
     && (targetType === 'all' || t.target_type === targetType)
     && (resultState === 'all' || targetState(t) === resultState));
-  const sortedTargets = [...filteredTargets].sort((a, b) => (b.total_percent ?? -1) - (a.total_percent ?? -1));
+  const sortedTargets = [...filteredTargets].sort((a, b) => emptyLastSort('asc')(a.target_name, b.target_name));
   const roundCount = Math.max(current?.total_rounds ?? 0, ...allTargets.map((t) => t.rounds.length));
   const roundAverages = Array.from({ length: roundCount }, (_, i) => average(filteredTargets.flatMap((t) => (t.rounds[i]?.score_percent == null ? [] : [t.rounds[i].score_percent as number]))));
   const roundPass = Array.from({ length: roundCount }, (_, i) => filteredTargets.filter((t) => t.rounds[i]?.is_passed === true).length);
@@ -137,36 +158,37 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
 
   const chartOptions = React.useMemo<ApexOptions>(() => ({
     chart: { type: 'bar', background: 'transparent', fontFamily: theme.typography.fontFamily ?? 'inherit', toolbar: { show: false }, zoom: { enabled: false } },
-    colors: [dark ? '#8B5CF6' : ACCENT.violet],
+    colors: [chart.score.value],
     plotOptions: { bar: { columnWidth: '46%', borderRadius: 5, borderRadiusApplication: 'end', dataLabels: { position: 'top' } } },
-    dataLabels: { enabled: true, offsetY: -20, formatter: (v) => (v == null ? '' : `${Number(v).toFixed(1)}%`), style: { colors: [dark ? '#E2E8F0' : '#334155'], fontSize: '12px', fontWeight: 600 } },
-    grid: { borderColor: dark ? '#273449' : '#E2E8F0', strokeDashArray: 5, padding: { top: 12 } },
-    xaxis: { title: { text: 'รอบการประเมิน', style: { color: dark ? '#94A3B8' : '#64748B', fontSize: '11px', fontWeight: 500 } }, categories: roundAverages.map((_, i) => `รอบ ${i + 1}`), labels: { style: { colors: dark ? '#94A3B8' : '#64748B', fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
-    yaxis: { title: { text: 'คะแนนเฉลี่ย (%)', style: { color: dark ? '#94A3B8' : '#64748B', fontSize: '11px', fontWeight: 500 } }, min: 0, max: 100, tickAmount: 4, labels: { formatter: (v) => `${Math.round(v)}`, style: { colors: dark ? '#94A3B8' : '#64748B', fontSize: '10px' } } },
-    tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: (v) => (v == null ? 'ยังไม่ประเมิน' : `เฉลี่ย ${Number(v).toFixed(1)}%`) } },
+    dataLabels: { enabled: true, offsetY: -20, formatter: (v) => (v == null ? '' : `${Number(v).toFixed(1)}%`), style: { colors: [chart.textPrimary], fontSize: '12px', fontWeight: 600 } },
+    grid: { borderColor: chart.grid, strokeDashArray: 5, padding: { top: 12 } },
+    xaxis: { title: { text: 'รอบการประเมิน', style: { color: chart.textSecondary, fontSize: '11px', fontWeight: 500 } }, categories: roundAverages.map((_, i) => `รอบ ${i + 1}`), labels: { style: { colors: chart.textSecondary, fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+    yaxis: { title: { text: 'คะแนนเฉลี่ย (%)', style: { color: chart.textSecondary, fontSize: '11px', fontWeight: 500 } }, min: 0, max: 100, tickAmount: 4, labels: { formatter: (v) => `${Math.round(v)}`, style: { colors: chart.textSecondary, fontSize: '10px' } } },
+    tooltip: { theme: chart.mode, y: { formatter: (v) => (v == null ? 'ยังไม่ประเมิน' : `เฉลี่ย ${Number(v).toFixed(1)}%`) } },
     noData: { text: 'ยังไม่มีคะแนน' },
-    theme: { mode: dark ? 'dark' : 'light' },
-  }), [dark, roundAverages, theme.typography.fontFamily]);
+    theme: { mode: chart.mode },
+  }), [chart, roundAverages, theme.typography.fontFamily]);
 
   const passOptions = React.useMemo<ApexOptions>(() => ({
     chart: { type: 'bar', stacked: true, background: 'transparent', fontFamily: theme.typography.fontFamily ?? 'inherit', toolbar: { show: false }, zoom: { enabled: false } },
-    colors: [statusTones(dark ? 'dark' : 'light').success, statusTones(dark ? 'dark' : 'light').danger],
+    colors: [chart.status.done, chart.status.critical],
     plotOptions: { bar: { columnWidth: '50%', borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
     dataLabels: { enabled: false },
-    legend: { position: 'bottom', fontSize: '12px', labels: { colors: dark ? '#94A3B8' : '#64748B' }, markers: { size: 5 } },
-    grid: { borderColor: dark ? '#273449' : '#E2E8F0', strokeDashArray: 5 },
-    xaxis: { title: { text: 'รอบการประเมิน', style: { color: dark ? '#94A3B8' : '#64748B', fontSize: '11px', fontWeight: 500 } }, categories: Array.from({ length: roundCount }, (_, i) => `รอบ ${i + 1}`), labels: { style: { colors: dark ? '#94A3B8' : '#64748B', fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
-    yaxis: { title: { text: 'จำนวนผู้รับการประเมิน', style: { color: dark ? '#94A3B8' : '#64748B', fontSize: '11px', fontWeight: 500 } }, forceNiceScale: true, labels: { formatter: (v) => `${Math.round(v)}`, style: { colors: dark ? '#94A3B8' : '#64748B', fontSize: '10px' } } },
-    tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: (v) => `${v} ราย` } },
+    legend: { position: 'bottom', fontSize: '12px', labels: { colors: chart.textSecondary }, markers: { size: 5 } },
+    grid: { borderColor: chart.grid, strokeDashArray: 5 },
+    xaxis: { title: { text: 'รอบการประเมิน', style: { color: chart.textSecondary, fontSize: '11px', fontWeight: 500 } }, categories: Array.from({ length: roundCount }, (_, i) => `รอบ ${i + 1}`), labels: { style: { colors: chart.textSecondary, fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+    yaxis: { title: { text: 'จำนวนผู้รับการประเมิน', style: { color: chart.textSecondary, fontSize: '11px', fontWeight: 500 } }, forceNiceScale: true, labels: { formatter: (v) => `${Math.round(v)}`, style: { colors: chart.textSecondary, fontSize: '10px' } } },
+    tooltip: { theme: chart.mode, y: { formatter: (v) => `${v} ราย` } },
     noData: { text: 'ยังไม่มีคะแนน' },
-    theme: { mode: dark ? 'dark' : 'light' },
-  }), [dark, roundCount, theme.typography.fontFamily]);
+    theme: { mode: chart.mode },
+  }), [chart, roundCount, theme.typography.fontFamily]);
 
   const columns = React.useMemo<GridColDef<SeriesTargetScoreDto>[]>(() => [
+    orderColumn<SeriesTargetScoreDto>(),
     {
-      field: 'target_name', headerName: 'ผู้ถูกประเมิน', flex: 1, minWidth: 240, sortable: false,
+      field: 'target_name', headerName: 'ผู้ถูกประเมิน', flex: 1, minWidth: 240, getSortComparator: emptyLastSort, valueGetter: (_v, row) => row.target_name,
       renderCell: ({ row }) => {
-        const tone = row.target_type === 'group' ? ACCENT.violet : ACCENT.blue;
+        const tone = row.target_type === 'group' ? CATEGORY_COLORS.group : ACCENT.blue;
         return (
           <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }} data-testid="series-scores-row">
             <UserAvatar name={row.target_name} color={tone} size={34}>{row.target_type === 'group' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : undefined}</UserAvatar>
@@ -179,15 +201,47 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
       },
     },
     ...Array.from({ length: roundCount }, (_, i): GridColDef<SeriesTargetScoreDto> => ({
-      field: `round_${i}`, headerName: `รอบ ${i + 1}`, width: 96, align: 'center', headerAlign: 'center', sortable: false,
+      field: `round_${i}`, headerName: `รอบ ${i + 1}`, width: 116, align: 'center', headerAlign: 'center', getSortComparator: emptyLastSort, valueGetter: (_v, row) => row.rounds[i]?.score_percent,
       renderCell: ({ row }) => <Box data-testid={`series-scores-row-round-${i + 1}`}><RoundScore round={row.rounds[i]} /></Box>,
     })),
     {
-      field: 'total_percent', headerName: 'คะแนนรวม', width: 120, align: 'center', headerAlign: 'center', sortable: false,
-      renderCell: ({ row }) => <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', color: 'text.primary' }} data-testid="series-scores-row-total">{row.total_percent == null ? '-' : `${row.total_percent.toFixed(1)}%`}</Typography>,
+      field: 'average', headerName: 'คะแนนเฉลี่ย', width: 125, align: 'center', headerAlign: 'center', getSortComparator: emptyLastSort, valueGetter: (_v, row) => averageOf(row).percent,
+      renderCell: ({ row }) => {
+        const { percent, score, max } = averageOf(row);
+        return (
+          <Stack spacing={0.5} sx={{ alignItems: 'center' }} data-testid="series-scores-row-average">
+            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', color: percent == null ? 'text.disabled' : 'text.primary' }}>{percent == null ? '-' : `${percent.toFixed(1)}%`}</Typography>
+            <RawScore score={score} max={max} />
+          </Stack>
+        );
+      },
     },
     {
-      field: 'graded_rounds', headerName: 'ความคืบหน้า', width: 140, align: 'center', headerAlign: 'center', sortable: false,
+      // latest graded round against the first one, in percentage points
+      field: 'progress_change', headerName: 'พัฒนาการ', width: 130, align: 'center', headerAlign: 'center', getSortComparator: emptyLastSort, valueGetter: (_v, row) => progressOf(row)?.change,
+      renderCell: ({ row }) => {
+        const progress = progressOf(row);
+        if (!progress) return <Typography variant="body2" color="text.disabled">-</Typography>;
+        const { first, last, change } = progress;
+        return (
+          <Stack spacing={0.5} sx={{ alignItems: 'center' }} data-testid="series-scores-row-change">
+            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: change > 0 ? PASS : change < 0 ? FAIL : 'text.primary' }}>{change > 0 ? '+' : ''}{change.toFixed(1)}%</Typography>
+            <Typography variant="caption" color="text.secondary" noWrap>รอบ {first.round_no} → {last.round_no}</Typography>
+          </Stack>
+        );
+      },
+    },
+    {
+      field: 'total_percent', headerName: 'คะแนนรวม', width: 120, align: 'center', headerAlign: 'center', getSortComparator: emptyLastSort, valueGetter: (_v, row) => row.total_percent,
+      renderCell: ({ row }) => (
+        <Stack spacing={0.5} sx={{ alignItems: 'center' }} data-testid="series-scores-row-total">
+          <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', color: 'text.primary' }}>{row.total_percent == null ? '-' : `${row.total_percent.toFixed(1)}%`}</Typography>
+          <RawScore score={row.total_score} max={row.total_max_score} />
+        </Stack>
+      ),
+    },
+    {
+      field: 'graded_rounds', headerName: 'ความคืบหน้า', width: 140, align: 'center', headerAlign: 'center', getSortComparator: emptyLastSort, valueGetter: (_v, row) => row.graded_rounds,
       renderCell: ({ row }) => (
         <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
           <Stack direction="row" spacing={0.4}>{Array.from({ length: row.total_rounds }, (_, j) => <Box key={j} sx={{ width: 14, height: 5, borderRadius: 99, bgcolor: row.rounds[j]?.score_percent != null ? ACCENT.violet : alpha(ACCENT.violet, 0.18) }} />)}</Stack>
@@ -256,7 +310,7 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
           <Card sx={(t) => ({ ...softCard(t), borderRadius: 2, p: { xs: 2, sm: 3 } })}>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mb: 2, justifyContent: 'space-between', alignItems: { md: 'flex-end' } }}>
               <Box>
-                <PanelHeading eyebrow="รายผู้ถูกประเมิน" title="คะแนนแต่ละรอบ" caption={current ? `เรียงจากคะแนนรวมสูงไปต่ำ คะแนนรวมคิดแบบ${SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}` : 'เรียงจากคะแนนรวมสูงไปต่ำ'} />
+                <PanelHeading eyebrow="รายผู้ถูกประเมิน" title="คะแนนแต่ละรอบ" caption={current ? `กดที่แถวเพื่อเปรียบเทียบแต่ละรอบ กดหัวคอลัมน์เพื่อเรียงลำดับ คะแนนรวมคิดแบบ${SCORE_METHOD_LABEL[current.score_method] ?? current.score_method}` : undefined} />
               </Box>
               <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
                 <LegendDot color={PASS} label="ผ่านเกณฑ์" />
@@ -269,7 +323,9 @@ export default function SeriesScoresPanel({ exportOpen, onExportClose }: { expor
               testId="series-scores-table"
               rows={current ? sortedTargets : []}
               columns={columns}
+              initialState={{ sorting: { sortModel: [{ field: 'target_name', sort: 'asc' }] } }}
               getRowId={(row) => `${row.target_type}-${row.target_id}`}
+              onRowClick={({ row }) => { if (current) router.push(`/score/view-scores/view/series/${encodeURIComponent(current.id)}/${encodeURIComponent(row.target_id)}`); }}
               loading={Boolean(current) && !targets && !scoresError}
               loadError={seriesFailed ? seriesError : targets || !current ? undefined : scoresError} onRetry={seriesFailed ? retrySeries : () => { setScoresError(''); setScoresAttempt((n) => n + 1); }}
               rowHeight={76}
@@ -410,17 +466,37 @@ function SeriesExportDialog({ open, onClose, groups, initialSeriesId, loadTarget
 }
 
 /** One round's score as a soft pill: green = passed, red = not passed, dash = not graded yet. */
-function RoundScore({ round }: { round?: SeriesTargetScoreDto['rounds'][number] }) {
-  if (!round || round.score_percent == null) return <Typography variant="body2" color="text.disabled">-</Typography>;
-  const color = round.is_passed === false ? FAIL : round.is_passed ? PASS : STATUS_COLORS.result.COMPLETED;
+const fmtRaw = (value: number) => value.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+
+/** คะแนนดิบ/คะแนนเต็ม, ไม่มีคะแนนเต็ม (เกณฑ์แบบรวมไม่จำกัด) แสดงเฉพาะคะแนน */
+export function RawScore({ score, max }: { score: number | null; max: number | null }) {
+  if (score == null) return null;
   return (
-    <Box component="span" sx={{ display: 'inline-block', minWidth: 52, px: 1, py: 0.35, borderRadius: 1.5, bgcolor: alpha(color, 0.1), color, fontWeight: 600, fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
-      {round.score_percent.toFixed(1)}%
-    </Box>
+    <Typography variant="caption" color="text.secondary" noWrap sx={{ fontVariantNumeric: 'tabular-nums' }}>
+      {fmtRaw(score)}{max != null && `/${fmtRaw(max)}`}
+    </Typography>
   );
 }
 
-function LegendDot({ color, label }: { color: string; label: string }) {
+/** คะแนนหนึ่งช่องในตาราง: เปอร์เซ็นต์บนพื้นสีตามผล และคะแนนดิบ/คะแนนเต็มด้านล่าง */
+export function ScorePill({ percent, score, max, passed }: { percent: number | null; score: number | null; max: number | null; passed: boolean | null }) {
+  if (percent == null) return score == null ? <Typography variant="body2" color="text.disabled">-</Typography> : <RawScore score={score} max={max} />;
+  const color = passed === false ? FAIL : passed ? PASS : ACCENT.slate;
+  return (
+    <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
+      <Box component="span" sx={{ display: 'inline-block', minWidth: 52, px: 1, py: 0.35, borderRadius: 1.5, bgcolor: alpha(color, 0.1), color, fontWeight: 600, fontSize: 13.5, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
+        {percent.toFixed(1)}%
+      </Box>
+      <RawScore score={score} max={max} />
+    </Stack>
+  );
+}
+
+function RoundScore({ round }: { round?: SeriesTargetScoreDto['rounds'][number] }) {
+  return <ScorePill percent={round?.score_percent ?? null} score={round?.score ?? null} max={round?.max_score ?? null} passed={round?.is_passed ?? null} />;
+}
+
+export function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
       <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: alpha(color, 0.85) }} />

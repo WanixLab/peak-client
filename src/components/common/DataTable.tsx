@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { thaiGridLocaleText } from '@/theme/dataGrid';
-import { DataGrid, type DataGridProps, type GridColDef, type GridValidRowModel } from '@mui/x-data-grid';
+import { DataGrid, type DataGridProps, type GridColDef, type GridSortDirection, type GridValidRowModel } from '@mui/x-data-grid';
 import { alpha, type Theme } from '@mui/material/styles';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
@@ -195,12 +195,25 @@ export function gridEmptySlots(
 }
 
 /**
+ * `getSortComparator` for columns with missing values: numbers by size, text in Thai
+ * order, and empty cells always at the end whichever way the column is sorted.
+ */
+export function emptyLastSort(direction: GridSortDirection) {
+  const sign = direction === 'desc' ? -1 : 1;
+  return (a: unknown, b: unknown): number => {
+    if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1;
+    return sign * (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'th', { numeric: true }));
+  };
+}
+
+/**
  * The leading "ลำดับ" column every list starts with. It numbers rows as they
  * are *currently shown* (after sorting and filtering), so it is deliberately
  * not sortable and carries no field of its own. With server-side pagination
- * pass `offset` (`page * pageSize`) so numbering continues across pages.
+ * pass `offset` (`page * pageSize`) so numbering continues across pages; without
+ * it the offset comes from the grid's own client-side page.
  */
-export function orderColumn<R extends GridValidRowModel>(offset = 0): GridColDef<R> {
+export function orderColumn<R extends GridValidRowModel>(offset?: number): GridColDef<R> {
   return {
     field: 'order',
     headerName: 'ลำดับ',
@@ -210,7 +223,12 @@ export function orderColumn<R extends GridValidRowModel>(offset = 0): GridColDef
     disableColumnMenu: true,
     align: 'center',
     headerAlign: 'center',
-    renderCell: (params) => offset + params.api.getRowIndexRelativeToVisibleRows(params.id) + 1,
+    renderCell: ({ api, id }) => {
+      // the row index restarts on every page
+      const { enabled, paginationMode, paginationModel } = api.state.pagination;
+      const pageStart = offset ?? (enabled && paginationMode === 'client' ? paginationModel.page * paginationModel.pageSize : 0);
+      return pageStart + api.getRowIndexRelativeToVisibleRows(id) + 1;
+    },
   };
 }
 

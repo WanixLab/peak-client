@@ -245,6 +245,7 @@ export type {
   ReportTaskStatusCode,
   ReportUserDto,
   ScoreReportDto,
+  SeriesTargetReportDto,
 } from './scoreReport.model';
 export type {
   DashboardCourseProgressDto,

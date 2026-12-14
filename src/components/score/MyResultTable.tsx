@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation';
 import { AvatarGroup, Box, Card, Stack, Tooltip, Typography } from '@mui/material';
 import type { GridColDef } from '@mui/x-data-grid';
 import Chip from '@/components/common/Chip';
-import DataTable, { orderColumn } from '@/components/common/DataTable';
+import PanelHeading from '@/components/common/PanelHeading';
+import DataTable, { emptyLastSort, orderColumn } from '@/components/common/DataTable';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { evaluatorName, isSubmitted } from '@/models/scoreReport.model';
 import { ACCENT } from '@/theme/accents';
+import { scoreTableSx } from '@/theme/dataGrid';
 import { softCard } from '@/theme/surfaces';
 import { deadlineText, fmtScore, resultInfo, resultKey, TargetChip, type TargetResultView } from './MyResultCard';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
@@ -55,9 +57,9 @@ export default function MyResultTable({ views, showTarget = false, loading = fal
     {
       field: 'status',
       headerName: 'สถานะ',
-      width: 120,
+      width: 160,
       valueGetter: (_v, row) => row.info.statusMeta.label,
-      renderCell: ({ row }) => <Chip size="sm" variant="plain" color={row.info.statusMeta.color} label={row.info.statusMeta.label} testId="my-scores-table-row-status" />,
+      renderCell: ({ row }) => <Chip size="sm" variant="soft" color={row.info.statusMeta.color} label={row.info.statusMeta.label} testId="my-scores-table-row-status" />,
     },
     {
       field: 'progress',
@@ -94,11 +96,12 @@ export default function MyResultTable({ views, showTarget = false, loading = fal
       field: 'score',
       headerName: 'คะแนน',
       width: 130,
-      align: 'right',
-      headerAlign: 'right',
-      valueGetter: (_v, row) => row.info.score ?? -1,
+      align: 'center',
+      headerAlign: 'center',
+      getSortComparator: emptyLastSort,
+      valueGetter: (_v, row) => row.info.score,
       renderCell: ({ row }) => row.info.raw == null ? <Typography color="text.disabled" data-testid="my-scores-table-row-score">-</Typography> : (
-        <Box sx={{ textAlign: 'right', lineHeight: 1.2 }} data-testid="my-scores-table-row-score">
+        <Box sx={{ textAlign: 'center', lineHeight: 1.2 }} data-testid="my-scores-table-row-score">
           <Typography component="span" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{fmtScore(row.info.raw.got)}</Typography>
           <Typography component="span" variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}> / {fmtScore(row.info.raw.max)}</Typography>
           {row.info.raw.max !== 100 && row.info.score != null && <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>{fmtScore(Number(row.info.score.toFixed(1)))}%</Typography>}
@@ -112,18 +115,16 @@ export default function MyResultTable({ views, showTarget = false, loading = fal
       valueGetter: (_v, row) => row.info.passLabel,
       renderCell: ({ row }) => {
         const { PassIcon } = row.info;
-        return (
-          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: row.info.tone }}>
-            <PassIcon sx={{ fontSize: 16 }} />
-            <Typography variant="body2" noWrap sx={{ fontWeight: 600, color: 'inherit' }} data-testid="my-scores-table-row-result">{row.info.passLabel}</Typography>
-          </Stack>
-        );
+        return <Chip size="sm" variant="soft" color={row.info.tone} icon={PassIcon} label={row.info.passLabel} testId="my-scores-table-row-result" />;
       },
     },
   ], [showTarget]);
 
   return (
-    <Card sx={[softCard, { p: { xs: 2, sm: 3 } }]}>
+    <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 3 } })}>
+      <Box sx={{ mb: 2 }}>
+        <PanelHeading eyebrow="ผลลัพธ์" title="ผลประเมินแต่ละงาน" caption="แต่ละแถวคือผลของคุณหรือทีมในงานประเมินหนึ่งงาน กดที่แถวเพื่อดูรายละเอียด" />
+      </Box>
       <DataTable<Row>
         testId="my-scores-table"
         rows={rows}
@@ -136,7 +137,8 @@ export default function MyResultTable({ views, showTarget = false, loading = fal
         noRowsTestId="my-scores-empty"
         loading={loading}
         columnBufferPx={1200}
-        sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
+        rowHeight={76}
+        sx={scoreTableSx}
       />
     </Card>
   );

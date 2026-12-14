@@ -16,10 +16,9 @@ import {
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
-import DataTable from '@/components/common/DataTable';
+import DataTable, { orderColumn } from '@/components/common/DataTable';
 import { useDebounced, useServerTable } from '@/components/common/useServerTable';
 import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
@@ -34,15 +33,14 @@ import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
 import Chip from '@/components/common/Chip';
 import UserAvatar from '@/components/common/UserAvatar';
+import ChartPagination, { usePaged } from '@/components/charts/ChartPagination';
 import { CourseAverageRankChart, ScoreDistributionAreaChart } from '@/components/charts/ScoreReportApexCharts';
 import { fromReportAssignment } from '@/models/scoreReport.model';
 import ExportScoresDialog, { type ExportFilters } from '@/components/score/ExportScoresDialog';
-import SeriesScoresPanel from '@/components/score/SeriesScoresPanel';
+import SeriesScoresPanel, { RawScore } from '@/components/score/SeriesScoresPanel';
 import KeepMountedTabPanels from '@/components/common/KeepMountedTabPanels';
-import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
-import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
 import { RESULT_STATE_META as stateMeta, resultDetailHref, toRows, type ScoreResultRow } from '@/components/score/scoreResultRows';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import * as viewScoreService from '@/services/viewScoreService';
 import type { ViewScoreSummaryDto, ViewScoreSummaryQuery } from '@/models';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -62,16 +60,9 @@ import EmptyState from '@/components/common/EmptyState';
 import LoadErrorState from '@/components/common/LoadErrorState';
 import PanelHeading from '@/components/common/PanelHeading';
 import { uiPx } from '@/lib/fontScale';
+import { CATEGORY_COLORS } from '@/config';
 
 /** Icon beside each result label — the state never relies on colour alone. */
-const RESULT_STATE_ICON = {
-  PASSED: TaskAltOutlinedIcon,
-  FAILED: CancelOutlinedIcon,
-  COMPLETED: CheckCircleOutlineIcon,
-  PARTIAL: RemoveCircleOutlineIcon,
-  PENDING: HourglassBottomOutlinedIcon,
-};
-
 
 /** CSV export used before the Excel export — kept for reference, not wired to any button. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -113,7 +104,8 @@ export default function ViewScoresPage() {
   const router = useRouter();
   const [exporting, setExporting] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
-  const [tab, setTab] = React.useState<'overview' | 'series'>('overview');
+  const searchParams = useSearchParams();
+  const [tab, setTab] = React.useState<'overview' | 'series'>(searchParams.get('tab') === 'series' ? 'series' : 'overview');
   const [seriesExportOpen, setSeriesExportOpen] = React.useState(false);
   const [exportError, setExportError] = React.useState<string | null>(null);
   // last responses kept in redux — coming back to this page shows them at once, then refreshes
@@ -178,7 +170,9 @@ export default function ViewScoresPage() {
   const courseAverages = remote
     ? remote.course_averages.map((course) => ({ label: course.course_code, average: course.average, results: course.results }))
     : [];
-  const chartCourses = courseAverages;
+  const { visible: chartCourses, ...coursePage } = usePaged(courseAverages);
+  // เผื่อความสูงตามจำนวนต่อหน้า หน้าสุดท้ายที่มีไม่ครบจะได้ไม่ทำให้การ์ดหด
+  const courseSlots = Math.min(coursePage.total, coursePage.pageSize);
   // no summary yet (loading, or the request failed): show — instead of a misleading 0
   const kpiLoading = summaryLoading || !remote;
 
@@ -194,9 +188,10 @@ export default function ViewScoresPage() {
   }, []);
 
   const columns = React.useMemo<GridColDef<ScoreResultRow>[]>(() => [
+    orderColumn<ScoreResultRow>(table.pagination.page * table.pagination.pageSize),
     {
       field: 'target', headerName: 'ผู้ถูกประเมิน', minWidth: 220, flex: 1.25,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}><UserAvatar name={row.target.name} color={row.target.target_type === 'GROUP' ? ACCENT.violet : ACCENT.blue} size={34}>{row.target.target_type === 'GROUP' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : undefined}</UserAvatar><Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="view-scores-row-target">{row.target.name}</Typography><Typography variant="caption" color="text.secondary" data-testid="view-scores-row-target-type">{row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล'} {row.target.code}</Typography></Box></Stack>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}><UserAvatar name={row.target.name} color={row.target.target_type === 'GROUP' ? CATEGORY_COLORS.group : ACCENT.blue} size={34}>{row.target.target_type === 'GROUP' ? <GroupsOutlinedIcon sx={{ fontSize: 19 }} /> : undefined}</UserAvatar><Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 500 }} data-testid="view-scores-row-target">{row.target.name}</Typography><Typography variant="caption" color="text.secondary" data-testid="view-scores-row-target-type">{row.target.target_type === 'GROUP' ? 'กลุ่ม' : 'รายบุคคล'} {row.target.code}</Typography></Box></Stack>,
     },
     {
       field: 'course', headerName: 'วิชา / งานประเมิน', minWidth: 250, flex: 1.45,
@@ -212,13 +207,13 @@ export default function ViewScoresPage() {
     },
     {
       field: 'score', headerName: 'คะแนน', width: 115, type: 'number', align: 'center', headerAlign: 'center',
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Typography variant="body2" data-testid="view-scores-row-score" sx={{ fontWeight: 500, color: row.score == null ? 'text.disabled' : stateMeta[row.resultState].color, fontVariantNumeric: 'tabular-nums' }}>{row.score == null ? (row.assignment.has_scoring ? '-' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`}</Typography>,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Stack spacing={0.5} sx={{ alignItems: 'center' }}><Typography variant="body2" data-testid="view-scores-row-score" sx={{ fontWeight: 500, color: row.score == null ? 'text.disabled' : stateMeta[row.resultState].color, fontVariantNumeric: 'tabular-nums' }}>{row.score == null ? (row.assignment.has_scoring ? '-' : 'ไม่มีคะแนน') : `${row.score.toFixed(1)}%`}</Typography><RawScore score={row.result?.final_score ?? null} max={row.result?.max_score ?? null} /></Stack>,
     },
     {
       field: 'resultState', headerName: 'ผลลัพธ์', width: 125,
-      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Chip size="sm" variant={row.resultState === 'PENDING' ? 'outlined' : 'soft'} color={stateMeta[row.resultState].color} icon={RESULT_STATE_ICON[row.resultState]} label={stateMeta[row.resultState].label} testId="view-scores-row-result" />,
+      renderCell: ({ row }: GridRenderCellParams<ScoreResultRow>) => <Chip size="sm" variant={row.resultState === 'PENDING' ? 'outlined' : 'soft'} color={stateMeta[row.resultState].color} icon={stateMeta[row.resultState].icon} label={stateMeta[row.resultState].label} testId="view-scores-row-result" />,
     },
-  ], []);
+  ], [table.pagination.page, table.pagination.pageSize]);
 
   /** Excel built by the server — the rows in scope, with the sheets / columns picked in the dialog. */
   const exportExcel = async (scope: ExportFilters, options: viewScoreService.ExportOptions) => {
@@ -253,7 +248,7 @@ export default function ViewScoresPage() {
       {/* both tabs stay mounted — switching shows the data at once, and the series tab
           loads in the background while the overview is open */}
       <KeepMountedTabPanels value={tab} testIdPrefix="view-scores" panels={[
-        { value: 'series', content: <SeriesScoresPanel exportOpen={seriesExportOpen} onExportClose={() => setSeriesExportOpen(false)} /> },
+        { value: 'series', content: <SeriesScoresPanel initialSeriesId={searchParams.get('series') ?? ''} exportOpen={seriesExportOpen} onExportClose={() => setSeriesExportOpen(false)} /> },
         // first load of this tab: skeleton (status loading and no rows yet), like the other pages
         { value: 'overview', content: loading && rows.length === 0 ? <PageSkeleton filter={{ fields: 5 }} variant="analytics" header={false} label="กำลังโหลดภาพรวมงานประเมิน" /> : (
       <Stack spacing={3}>
@@ -291,11 +286,16 @@ export default function ViewScoresPage() {
             </Card>
           </Grid>
           <Grid size={{ xs: 12, lg: 4 }}>
-            <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%' })}>
+            <Card sx={(theme) => ({ ...softCard(theme), borderRadius: 2, p: { xs: 2, sm: 2.5 }, height: '100%', display: 'flex', flexDirection: 'column' })}>
               <PanelHeading eyebrow="ภาพรวมรายวิชา" title="คะแนนเฉลี่ยรายวิชา" caption="เรียงจากคะแนนสูงไปต่ำ" />
               {chartCourses.length
                 // same height as the curve beside it; thinner bars when there are only a few courses
-                ? <CourseAverageRankChart data={chartCourses} height={Math.max(316, chartCourses.length * 40 + 70)} barHeight={chartCourses.length <= 4 ? '38%' : '58%'} />
+                ? (
+                  <>
+                    <CourseAverageRankChart data={chartCourses} height={Math.max(316, courseSlots * 40 + 70)} barHeight={chartCourses.length <= 4 ? '38%' : '58%'} />
+                    <ChartPagination {...coursePage} unit="รายวิชา" />
+                  </>
+                )
                 : loading ? <Skeleton variant="rounded" height={240} sx={{ mt: 2 }} /> : <Box sx={{ minHeight: 240, display: 'flex' }}>{loadError ? <LoadErrorState fill size="sm" onRetry={table.reload} /> : <EmptyState fill size="sm" icon={SchoolOutlinedIcon} title="ยังไม่มีข้อมูลคะแนน" />}</Box>}
             </Card>
           </Grid>

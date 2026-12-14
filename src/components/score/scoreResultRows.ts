@@ -6,7 +6,7 @@ import {
   type EvaluationAssignmentReport,
   type EvaluationResultReport,
 } from '@/models/scoreReport.model';
-import { STATUS_COLORS } from '@/config';
+import { STATUS_META } from '@/config';
 
 /** One evaluated student or group in one assignment — a row of score/view-scores. */
 export interface ScoreResultRow {
@@ -41,11 +41,11 @@ export const toRows = (assignments: EvaluationAssignmentReport[]): ScoreResultRo
 
 /** One violet tone for data; green / red / amber only where the state means pass / fail / waiting. */
 export const RESULT_STATE_META = {
-  PASSED: { label: 'ผ่านเกณฑ์', color: STATUS_COLORS.result.PASSED },
-  FAILED: { label: 'ไม่ผ่านเกณฑ์', color: STATUS_COLORS.result.FAILED },
-  COMPLETED: { label: 'ประเมินครบแล้ว', color: STATUS_COLORS.result.COMPLETED },
-  PARTIAL: { label: 'ได้รับผลบางส่วน', color: STATUS_COLORS.result.PARTIAL },
-  PENDING: { label: 'รอผล', color: STATUS_COLORS.result.PENDING },
+  PASSED: { label: 'ผ่านเกณฑ์', color: STATUS_META.result.PASSED.color, icon: STATUS_META.result.PASSED.icon },
+  FAILED: { label: 'ไม่ผ่านเกณฑ์', color: STATUS_META.result.FAILED.color, icon: STATUS_META.result.FAILED.icon },
+  COMPLETED: { label: 'ประเมินครบแล้ว', color: STATUS_META.result.COMPLETED.color, icon: STATUS_META.result.COMPLETED.icon },
+  PARTIAL: { label: 'ได้รับผลบางส่วน', color: STATUS_META.result.PARTIAL.color, icon: STATUS_META.result.PARTIAL.icon },
+  PENDING: { label: 'รอผล', color: STATUS_META.result.PENDING.color, icon: STATUS_META.result.PENDING.icon },
 };
 
 /** Link to the detail page of a row (the target id is unique across assignments). */

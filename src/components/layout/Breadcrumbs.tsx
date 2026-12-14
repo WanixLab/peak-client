@@ -57,6 +57,7 @@ const SEGMENT_TITLES: Record<string, string> = {
   history: 'ประวัติ',
   summary: 'สรุป',
   settings: 'ตั้งค่า',
+  series: 'ชุดการประเมิน',
 };
 
 function prettify(segment: string): string {

@@ -35,3 +35,9 @@ export async function listScores(id: string): Promise<SeriesTargetScoreDto[]> {
   const res = await apiClient.get<ApiEnvelope<SeriesTargetScoreDto[]>>(`/evaluation-series/${id}/scores`);
   return res.data;
 }
+
+/** GET /evaluation-series/:id/scores/:targetId — the same for one target (404 when it is not in the series). */
+export async function getTargetScore(id: string, targetId: string): Promise<SeriesTargetScoreDto> {
+  const res = await apiClient.get<ApiEnvelope<SeriesTargetScoreDto[]>>(`/evaluation-series/${id}/scores/${targetId}`);
+  return res.data[0];
+}

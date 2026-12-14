@@ -196,6 +196,12 @@ export interface ScoreReportDto {
   assignments: ReportAssignmentDto[];
 }
 
+/** One evaluated student / group in every round of a series — `GET /view-score/series/:id/targets/:entityId`. */
+export interface SeriesTargetReportDto extends ScoreReportDto {
+  /** Score per rubric criterion of each graded round, in rubric order. */
+  round_criteria: { assignment_id: string; criteria: { label: string; score: number | null; max_score: number | null }[] }[];
+}
+
 // --- Score-report read model (my-scores / view-scores pages) ---------------
 
 /**

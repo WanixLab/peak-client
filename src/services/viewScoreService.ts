@@ -1,5 +1,6 @@
 import { apiClient } from './apiClient';
-import type { ApiEnvelope, FormVersionDetailDto, EvaluationSeriesDto, PagedResult, ScoreExportDto, ScoreReportDto, ViewScoreDetailDto, ViewScoreSummaryDto, ViewScoreSummaryQuery, ViewScoresDto } from '@/models';
+import { toLocalTimestamps } from './scoreReportService';
+import type { ApiEnvelope, FormVersionDetailDto, EvaluationSeriesDto, PagedResult, ScoreExportDto, ScoreReportDto, SeriesTargetReportDto, ViewScoreDetailDto, ViewScoreSummaryDto, ViewScoreSummaryQuery, ViewScoresDto } from '@/models';
 
 /** View-scores service — `/view-score`. */
 
@@ -61,6 +62,12 @@ export async function exportRows(): Promise<ScoreExportDto> {
 export async function listSeries(): Promise<EvaluationSeriesDto[]> {
   const response = await apiClient.get<ApiEnvelope<PagedResult<EvaluationSeriesDto>>>('/view-score/series', { query: { page: 0, page_size: 200 } });
   return response.data.items;
+}
+
+/** GET /view-score/series/:id/targets/:entityId — one target in every round of a series, with scores per criterion. */
+export async function getSeriesTarget(seriesId: string, entityId: string): Promise<SeriesTargetReportDto> {
+  const response = await apiClient.get<ApiEnvelope<SeriesTargetReportDto>>(`/view-score/series/${seriesId}/targets/${entityId}`);
+  return toLocalTimestamps(response.data);
 }
 
 export type SeriesExportColumn = 'target' | 'rounds' | 'total' | 'progress';
