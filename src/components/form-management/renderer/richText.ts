@@ -268,13 +268,19 @@ function parseBlocks(container: HTMLElement): TElement[] {
     }
     if (tag === 'ul' || tag === 'ol') {
       const isTodo = element.dataset.list === 'todo';
+      // Plate เก็บแต่ละข้อเป็นรายการแยกกัน ต้องบอกเลขเริ่มเอง ไม่งั้นทุกข้อขึ้นเลข 1
+      const counts: number[] = [];
       element.querySelectorAll(':scope > li').forEach((li) => {
         const item = li as HTMLElement;
+        const level = Number(item.getAttribute('aria-level')) || 1;
+        counts.length = Math.min(counts.length, level + 1);
+        counts[level] = (counts[level] ?? 0) + 1;
         const listStyleType = isTodo ? 'todo' : tag === 'ol' ? 'decimal' : 'disc';
         blocks.push({
           type: 'p',
           listStyleType,
-          indent: Number(item.getAttribute('aria-level')) || 1,
+          indent: level,
+          ...(tag === 'ol' && counts[level] > 1 ? { listStart: counts[level] } : {}),
           ...(isTodo ? { checked: item.dataset.checked === 'true' } : {}),
           ...blockProps(item),
           children: normalizeInlines(Array.from(item.childNodes).flatMap((child) => readInlines(child, {}))),

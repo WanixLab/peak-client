@@ -35,6 +35,7 @@ import { detailFact } from '@/config';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard, RADIUS } from '@/theme/surfaces';
 import { thaiShortDateTime } from '@/utils/dateTime';
+import { uiPx } from '@/lib/fontScale';
 
 const typeMetaOf = (type: string) =>
   EVAL_TYPE_META[type as EvalType] ?? { label: type, color: ACCENT.slate };
@@ -315,7 +316,7 @@ export default function EvaluationHistoryDetailPage() {
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: `repeat(${facts.length}, minmax(0, 1fr))` }, gap: 1.25, px: { xs: 2.5, sm: 3 }, pb: { xs: 2.5, sm: 3 } }}>
           {facts.map(([label, value, Icon, factColor, avatar]) => (
             <Stack key={label} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.5, minWidth: 0, borderRadius: RADIUS.card, bgcolor: (theme) => alpha(theme.palette.text.primary, 0.03) }}>
-              {avatar ?? <Box sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 1.5, bgcolor: alpha(factColor, 0.12), color: factColor }}>
+              {avatar ?? <Box sx={{ display: 'grid', placeItems: 'center', width: uiPx(36), height: uiPx(36), flexShrink: 0, borderRadius: 1.5, bgcolor: alpha(factColor, 0.12), color: factColor }}>
                 <Icon sx={{ fontSize: 20 }} />
               </Box>}
               <Box sx={{ minWidth: 0 }}>
@@ -357,7 +358,7 @@ export default function EvaluationHistoryDetailPage() {
             readOnly
             fieldScores={fieldScores}
             showProgress={false}
-            surfaceProps={{ sx: { px: { xs: 0, sm: 0 }, py: { xs: 0, sm: 0 }, bgcolor: 'transparent' } }}
+            surfaceProps={{ maxWidth: 'none', sx: { px: { xs: 0, sm: 0 }, py: { xs: 0, sm: 0 }, bgcolor: 'transparent' } }}
           />
           {task.level_criteria.length > 0 && (
             <LevelScoring
