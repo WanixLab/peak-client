@@ -24,6 +24,9 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setSidebar } from '@/redux/slices/uiSlice';
 import { appConfig, layoutConfig, type MenuItem } from '@/config';
 import { useMenuPermission } from './MenuPermission';
+import { spacePx, uiPx } from '@/lib/fontScale';
+
+const DRAWER_WIDTH = spacePx(layoutConfig.drawerWidth);
 
 const bp = layoutConfig.permanentDrawerBreakpoint;
 
@@ -36,9 +39,11 @@ function Brand({ mini }: { mini: boolean }) {
     <Toolbar
       disableGutters
       sx={{
-        height: layoutConfig.headerHeight,
-        gap: 1.25,
-        px: mini ? 0 : 2,
+        height: uiPx(layoutConfig.headerHeight),
+        gap: 1.5,
+        flexShrink: 0,
+        // Lines the logo up with the menu icons below (list + item padding).
+        px: mini ? 0 : 3,
         justifyContent: mini ? 'center' : 'flex-start',
       }}
     >
@@ -46,7 +51,7 @@ function Brand({ mini }: { mini: boolean }) {
         component="img"
         src="/PEAK-icon.png"
         alt=""
-        sx={{ width: 36, height: 36, flexShrink: 0, maxWidth: 'none' }}
+        sx={{ width: uiPx(36), height: uiPx(36), flexShrink: 0, maxWidth: 'none' }}
       />
       {!mini && (
         <Box sx={{ minWidth: 0 }}>
@@ -88,7 +93,8 @@ export default function Sidebar() {
   // close the overlay so it does not cover the page; when it widens again,
   // restore whatever the desktop sidebar was before.
   const desktopOpenRef = React.useRef(sidebarOpen);
-  const wasDesktopRef = React.useRef(isDesktop);
+  // Starts as desktop so a page opened on a small screen also begins with the overlay closed.
+  const wasDesktopRef = React.useRef(true);
   React.useEffect(() => {
     if (wasDesktopRef.current === isDesktop) return;
     wasDesktopRef.current = isDesktop;
@@ -152,17 +158,17 @@ export default function Sidebar() {
           onClick={onNavigate}
           sx={{
             borderRadius: 1.25,
-            minHeight: 44,
+            minHeight: uiPx(44),
             justifyContent: mini ? 'center' : 'flex-start',
-            pr: mini ? 1.5 : 2,
-            pl: mini ? 1.5 : 2 + depth * 2,
+            pr: 1.5,
+            pl: mini ? 1.5 : 1.5 + depth * 2,
           }}
         >
           <ListItemIcon
             sx={{
               minWidth: 24,
               flexShrink: 0,
-              mr: mini ? 0 : 2,
+              mr: mini ? 0 : 1.5,
               justifyContent: 'center',
               color: active ? 'primary.main' : 'text.secondary',
             }}
@@ -172,8 +178,8 @@ export default function Sidebar() {
           {!mini && (
             <ListItemText
               primary={item.title}
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: active ? 600 : 500 } } }}
-              sx={{ whiteSpace: 'nowrap' }}
+              slotProps={{ primary: { noWrap: true, sx: { fontSize: 14, fontWeight: active ? 600 : 500 } } }}
+              sx={{ my: 0 }}
             />
           )}
         </ListItemButton>
@@ -189,7 +195,8 @@ export default function Sidebar() {
     const open = !mini && isOpen(item);
 
     return (
-      <React.Fragment key={item.id}>
+      // One box per group, so the list gap doesn't jump while the submenu animates.
+      <Box key={item.id}>
         <Tooltip
           title={item.title}
           placement="right"
@@ -205,16 +212,16 @@ export default function Sidebar() {
             selected={mini && parentActive}
             sx={{
               borderRadius: 1.25,
-              minHeight: 44,
+              minHeight: uiPx(44),
               justifyContent: mini ? 'center' : 'flex-start',
-              px: mini ? 1.5 : 2,
+              px: 1.5,
             }}
           >
             <ListItemIcon
               sx={{
                 minWidth: 24,
                 flexShrink: 0,
-                mr: mini ? 0 : 2,
+                mr: mini ? 0 : 1.5,
                 justifyContent: 'center',
                 color: parentActive ? 'primary.main' : 'text.secondary',
               }}
@@ -226,9 +233,9 @@ export default function Sidebar() {
                 <ListItemText
                   primary={item.title}
                   slotProps={{
-                    primary: { sx: { fontSize: 14, fontWeight: parentActive ? 600 : 500 } },
+                    primary: { noWrap: true, sx: { fontSize: 14, fontWeight: parentActive ? 600 : 500 } },
                   }}
-                  sx={{ whiteSpace: 'nowrap' }}
+                  sx={{ my: 0 }}
                 />
                 <KeyboardArrowDownIcon
                   fontSize="small"
@@ -245,12 +252,12 @@ export default function Sidebar() {
 
         {!mini && (
           <Collapse in={open} timeout="auto" unmountOnExit>
-            <List disablePadding>
+            <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, pt: 0.5 }}>
               {item.children!.map((child) => renderLeaf(child, false, onNavigate, 1))}
             </List>
           </Collapse>
         )}
-      </React.Fragment>
+      </Box>
     );
   };
 
@@ -263,7 +270,7 @@ export default function Sidebar() {
     <>
       <Brand mini={mini} />
       <Box sx={{ overflowX: 'hidden', overflowY: 'auto', py: 1 }}>
-        <List sx={{ px: mini ? 0.5 : 1 }}>
+        <List sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, px: 1.5 }}>
           {items.map((item) => renderItem(item, mini, onNavigate))}
         </List>
         {!mini && items.length === 0 && (
@@ -331,7 +338,7 @@ export default function Sidebar() {
         open={sidebarOpen}
         onClose={() => dispatch(setSidebar(false))}
         ModalProps={{ keepMounted: true }}
-        sx={{ '& .MuiDrawer-paper': { ...paperBase, width: layoutConfig.drawerWidth } }}
+        sx={{ '& .MuiDrawer-paper': { ...paperBase, width: DRAWER_WIDTH, maxWidth: '88vw' } }}
       >
         {renderList(false, () => dispatch(setSidebar(false)))}
       </Drawer>
@@ -340,7 +347,7 @@ export default function Sidebar() {
 
   // Desktop: permanent drawer that collapses to an icon rail.
   const mini = !sidebarOpen;
-  const width = mini ? layoutConfig.miniDrawerWidth : layoutConfig.drawerWidth;
+  const width = mini ? uiPx(layoutConfig.miniDrawerWidth) : DRAWER_WIDTH;
 
   // Animate BOTH the docked root (which reserves layout space) and the paper
   // with the same transition, so the sidebar and the main content shift in

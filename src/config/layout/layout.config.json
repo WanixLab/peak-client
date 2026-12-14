@@ -1,6 +1,6 @@
 {
-  "drawerWidth": 260,
-  "miniDrawerWidth": 72,
+  "drawerWidth": 280,
+  "miniDrawerWidth": 80,
   "headerHeight": 64,
   "permanentDrawerBreakpoint": "md",
   "sidebarDefaultOpen": true

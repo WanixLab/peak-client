@@ -255,7 +255,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
         const soon = schedule === 'open' && Date.parse(task.assignment.due_at) - now <= 3 * 86400000 && status !== 'submitted';
         const overdue = schedule === 'closed' && status !== 'submitted';
         const dueTone = overdue ? ACCENT.red : soon ? ACCENT.amber : null;
-        return <Grid key={task.id} size={{ xs: 12, md: 6, xl: 4 }}>
+        return <Grid key={task.id} size={{ xs: 12, sm: 6, wide: 4 }}>
           <Card
             data-testid="my-evaluations-card"
             onClick={() => router.push(`${detailPath}/${task.id}`)}

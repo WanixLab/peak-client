@@ -144,7 +144,7 @@ function CardGridSkeleton() {
   return (
     <Grid container spacing={2}>
       {Array.from({ length: 6 }, (_, i) => (
-        <Grid key={i} size={{ xs: 12, sm: 6, lg: 4 }}>
+        <Grid key={i} size={{ xs: 12, sm: 6, wide: 4 }}>
           <Surface>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
               <Skeleton variant="rounded" width={44} height={44} sx={{ borderRadius: 2.25 }} />

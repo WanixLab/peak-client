@@ -338,7 +338,7 @@ export default function StudentsPage() {
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="students-total-kpi"
             label="นักศึกษาทั้งหมด"
@@ -347,7 +347,7 @@ export default function StudentsPage() {
             color={ACCENT.violet}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="students-departments-kpi"
             label="สาขาที่มีนักศึกษา"
@@ -356,7 +356,7 @@ export default function StudentsPage() {
             color={ACCENT.blue}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="students-grouped-kpi"
             label="สังกัดกลุ่มแล้ว"
@@ -365,7 +365,7 @@ export default function StudentsPage() {
             color={ACCENT.green}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="students-ungrouped-kpi"
             label="ยังไม่มีกลุ่ม"

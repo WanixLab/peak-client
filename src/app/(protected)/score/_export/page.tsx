@@ -401,16 +401,16 @@ export default function ExportReportPage() {
 
       {/* Preview summary */}
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard label="จำนวนแถว" value={summary.rows} icon={FactCheckIcon} color={ACCENT.violet} caption="ในรายงานนี้" />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard label="ผู้ถูกประเมิน" value={summary.targets} icon={GroupIcon} color={ACCENT.cyan} caption="รายชื่อไม่ซ้ำ" />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard label="คะแนนเฉลี่ย" value={summary.avg} icon={GradeIcon} color={ACCENT.blue} caption="เฉพาะที่ส่งแล้ว" />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard label="อัตราผ่าน" value={summary.passRate == null ? '-' : `${summary.passRate}%`} icon={TrendingUpIcon} color={ACCENT.green} caption="เฉพาะผลที่มีเกณฑ์ตัดสิน" />
         </Grid>
       </Grid>

@@ -9,8 +9,18 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import { componentsConfig } from '@/config';
 import { SHADOW } from '@/theme/surfaces';
+import { uiPx } from '@/lib/fontScale';
 
 const KPI = componentsConfig.kpiCard;
+
+/** Labels and captions wrap to a second line before they are cut. */
+const twoLines = {
+  minWidth: 0,
+  display: '-webkit-box',
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+} as const;
 
 export type KpiVariant = 'large' | 'compact';
 export type KpiIconStyle = 'soft' | 'solid';
@@ -162,8 +172,8 @@ export default function KpiCard({
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <Box
             sx={{
-              width: KPI.iconBadge.compact,
-              height: KPI.iconBadge.compact,
+              width: uiPx(KPI.iconBadge.compact),
+              height: uiPx(KPI.iconBadge.compact),
               borderRadius: 1.75,
               flexShrink: 0,
               display: 'grid',
@@ -174,7 +184,7 @@ export default function KpiCard({
             <Icon sx={{ fontSize: 22 }} />
           </Box>
           <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-            <Typography variant="body2" color="text.secondary" noWrap sx={{ fontWeight: 500 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ ...twoLines, fontWeight: 500, lineHeight: 1.35 }}>
               {label}
             </Typography>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
@@ -204,8 +214,8 @@ export default function KpiCard({
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', pr: action ? 4 : 0 }}>
         <Box
           sx={{
-            width: KPI.iconBadge.large,
-            height: KPI.iconBadge.large,
+            width: uiPx(KPI.iconBadge.large),
+            height: uiPx(KPI.iconBadge.large),
             borderRadius: 1.5,
             flexShrink: 0,
             display: 'grid',
@@ -215,7 +225,7 @@ export default function KpiCard({
         >
           <Icon sx={{ fontSize: 20 }} />
         </Box>
-        <Typography variant="body2" color="text.secondary" noWrap sx={{ fontWeight: 500 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ ...twoLines, fontWeight: 500, lineHeight: 1.35 }}>
           {label}
         </Typography>
       </Stack>
@@ -228,7 +238,7 @@ export default function KpiCard({
       </Stack>
 
       {caption && (
-        <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.75, minWidth: 0 }} data-testid={testId ? `${testId}-caption` : undefined}>
+        <Typography variant="body2" color="text.secondary" sx={{ ...twoLines, mt: 0.75, lineHeight: 1.5 }} data-testid={testId ? `${testId}-caption` : undefined}>
           {caption}
         </Typography>
       )}

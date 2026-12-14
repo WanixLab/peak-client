@@ -190,10 +190,10 @@ export default function SeriesProgressCard({ views, loading = false, error, onRe
   return (
     <Stack spacing={3}>
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-series" label="ชุดการประเมิน" value={shown.length} caption={`ประเมินครบแล้ว ${doneSeries} ชุด`} icon={LayersOutlinedIcon} color={ACCENT.violet} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-rounds" label="รอบที่ประเมินแล้ว" value={`${gradedRounds}/${totalRounds}`} caption={totalRounds ? `คิดเป็น ${Math.round((gradedRounds / totalRounds) * 100)}% ของทุกรอบ` : 'ยังไม่มีรอบ'} icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-passed" label="ผ่านเกณฑ์" value={judgedRounds ? `${passedRounds}/${judgedRounds}` : '-'} caption="เฉพาะรอบที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-series-kpi-average" label="คะแนนสะสมเฉลี่ย" value={avgTotal == null ? '-' : `${avgTotal.toFixed(1)}%`} caption="เฉลี่ยจากทุกชุดที่แสดง" icon={InsightsOutlinedIcon} color={ACCENT.amber} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-series-kpi-series" label="ชุดการประเมิน" value={shown.length} caption={`ประเมินครบแล้ว ${doneSeries} ชุด`} icon={LayersOutlinedIcon} color={ACCENT.violet} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-series-kpi-rounds" label="รอบที่ประเมินแล้ว" value={`${gradedRounds}/${totalRounds}`} caption={totalRounds ? `คิดเป็น ${Math.round((gradedRounds / totalRounds) * 100)}% ของทุกรอบ` : 'ยังไม่มีรอบ'} icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-series-kpi-passed" label="ผ่านเกณฑ์" value={judgedRounds ? `${passedRounds}/${judgedRounds}` : '-'} caption="เฉพาะรอบที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-series-kpi-average" label="คะแนนสะสมเฉลี่ย" value={avgTotal == null ? '-' : `${avgTotal.toFixed(1)}%`} caption="เฉลี่ยจากทุกชุดที่แสดง" icon={InsightsOutlinedIcon} color={ACCENT.amber} /></Grid>
       </Grid>
 
       <FilterBar

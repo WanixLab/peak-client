@@ -27,6 +27,7 @@ import type { AcademicTermDto, ScoreReportDto } from '@/models';
 import { ACCENT } from '@/theme/accents';
 import { useToastOnChange } from '@/components/common/AppToast';
 import { getHomeContent, getRoleIcon, getRoleMeta } from './homeContent';
+import { uiPx } from '@/lib/fontScale';
 
 const noop = () => () => {};
 const DAY = 24 * 60 * 60 * 1000;
@@ -194,7 +195,7 @@ function SoftCard({ children, sx }: { children: React.ReactNode; sx?: SxProps<Th
 function CardTitle({ icon: Icon, color, title, href, testId }: { icon: SvgIconComponent; color: string; title: string; href?: string; testId?: string }) {
   return (
     <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mb: 2 }}>
-      <Avatar variant="rounded" sx={{ width: 32, height: 32, borderRadius: 2.25, bgcolor: alpha(color, 0.12), color }}>
+      <Avatar variant="rounded" sx={{ width: uiPx(32), height: uiPx(32), borderRadius: 2.25, bgcolor: alpha(color, 0.12), color }}>
         <Icon sx={{ fontSize: 18 }} />
       </Avatar>
       <Typography variant="subtitle1" sx={{ fontWeight: 600, flexGrow: 1 }} data-testid={testId ? `${testId}-title` : undefined}>
@@ -260,8 +261,8 @@ function WeekStrip({ week }: { week: ReturnType<typeof summarize>['week'] }) {
             </Typography>
             <Box
               sx={{
-                width: 36,
-                height: 36,
+                width: uiPx(36),
+                height: uiPx(36),
                 borderRadius: '50%',
                 display: 'grid',
                 placeItems: 'center',
@@ -316,7 +317,7 @@ function TaskRow({
         '&:hover': { bgcolor: 'action.hover' },
       }}
     >
-      <Avatar variant="rounded" sx={{ width: 36, height: 36, borderRadius: 2.25, bgcolor: alpha(color, 0.12), color }}>
+      <Avatar variant="rounded" sx={{ width: uiPx(36), height: uiPx(36), borderRadius: 2.25, bgcolor: alpha(color, 0.12), color }}>
         <Icon fontSize="small" />
       </Avatar>
       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
@@ -405,7 +406,7 @@ export default function HomePage() {
       {/* แถว KPI — คำนวณจากงานประเมินจริงของผู้ใช้ */}
       <Grid container spacing={2}>
         {kpis.map((kpi) => (
-          <Grid key={kpi.id} size={{ xs: 12, sm: 6, md: 3 }}>
+          <Grid key={kpi.id} size={{ xs: 12, sm: 6, lg: 3 }}>
             {ready ? (
               <KpiCard testId={`home-kpi-${kpi.id}`} label={kpi.label} value={kpi.value} icon={kpi.icon} color={kpi.color} caption={kpi.caption} variant="large" />
             ) : (

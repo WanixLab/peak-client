@@ -133,7 +133,7 @@ export default function OrganizationPage() {
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="organization-faculties-kpi"
             label="คณะ"
@@ -142,7 +142,7 @@ export default function OrganizationPage() {
             color={ACCENT.violet}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="organization-departments-kpi"
             label="สาขา"
@@ -151,7 +151,7 @@ export default function OrganizationPage() {
             color={ACCENT.blue}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="organization-students-kpi"
             label="นักศึกษาทั้งหมด"
@@ -161,7 +161,7 @@ export default function OrganizationPage() {
             color={ACCENT.green}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="organization-courses-kpi"
             label="วิชาทั้งหมด"

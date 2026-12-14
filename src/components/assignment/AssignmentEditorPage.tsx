@@ -810,7 +810,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
                       </Typography>
                       <Grid container spacing={1.25}>
                         {splitPreview.map((s) => (
-                          <Grid key={s.evaluator} size={{ xs: 12, sm: 6, lg: 4 }}>
+                          <Grid key={s.evaluator} size={{ xs: 12, sm: 6, wide: 4 }}>
                             <Box
                               sx={{
                                 p: 1.5,

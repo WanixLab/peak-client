@@ -271,16 +271,16 @@ export default function AssignmentPage() {
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard testId="assignments-total-kpi" label="การมอบหมายทั้งหมด" value={summary.total} icon={AssignmentIndIcon} color={ACCENT.violet} caption="ทุกสถานะ" />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard testId="assignments-active-kpi" label="กำลังดำเนินการ" value={summary.active} icon={PendingActionsIcon} color={ACCENT.blue} caption="ยังเปิดรับการประเมิน" />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard testId="assignments-tasks-kpi" label="งานที่สร้างทั้งหมด" value={summary.totalTasks} icon={PlaylistAddCheckIcon} color={ACCENT.cyan} caption={`ส่งแล้ว ${summary.submitted} งาน`} />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard testId="assignments-completion-kpi" label="ความคืบหน้าโดยรวม" value={summary.totalTasks ? `${summary.completion}%` : '-'} icon={TaskAltIcon} color={ACCENT.green} caption="งานที่ส่งต่องานทั้งหมด" />
         </Grid>
       </Grid>
@@ -294,7 +294,7 @@ export default function AssignmentPage() {
       {firstLoad ? (
         <Grid container spacing={2}>
           {Array.from({ length: 6 }).map((_, index) => (
-            <Grid key={index} size={{ xs: 12, sm: 6, lg: 4 }}>
+            <Grid key={index} size={{ xs: 12, sm: 6, wide: 4 }}>
               <AssignmentCardSkeleton />
             </Grid>
           ))}
@@ -337,7 +337,7 @@ export default function AssignmentPage() {
         <Stack spacing={2.5}>
           <Grid container spacing={2}>
             {paginatedAssignments.map((a) => (
-              <Grid key={a.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+              <Grid key={a.id} size={{ xs: 12, sm: 6, wide: 4 }}>
                 <AssignmentCard
                   a={a}
                   onView={viewAssignment}

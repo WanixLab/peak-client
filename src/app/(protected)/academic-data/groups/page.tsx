@@ -228,7 +228,7 @@ export default function GroupsPage() {
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="groups-total-kpi"
             label={allCourses ? "กลุ่มทั้งหมด" : "กลุ่มในวิชานี้"}
@@ -237,7 +237,7 @@ export default function GroupsPage() {
             color={ACCENT.violet}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="groups-courses-kpi"
             label="วิชาที่ใช้กลุ่ม"
@@ -246,7 +246,7 @@ export default function GroupsPage() {
             color={ACCENT.cyan}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="groups-members-kpi"
             label="สมาชิกที่อยู่ในกลุ่ม"
@@ -255,7 +255,7 @@ export default function GroupsPage() {
             color={ACCENT.green}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KpiCard
             testId="groups-average-size-kpi"
             label="ขนาดกลุ่มเฉลี่ย"

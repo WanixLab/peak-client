@@ -97,6 +97,7 @@ import { formatIsoDateTime } from "@/utils/dateTime";
 import { CATEGORY_COLORS } from '@/config';
 import EmptyState from '@/components/common/EmptyState';
 import LoadErrorState from '@/components/common/LoadErrorState';
+import { uiPx } from '@/lib/fontScale';
 
 
 const instantiateTemplateSchema = z.object({
@@ -208,8 +209,8 @@ function TemplateCard({
             sx={{
               display: "grid",
               placeItems: "center",
-              width: 40,
-              height: 40,
+              width: uiPx(40),
+              height: uiPx(40),
               borderRadius: 1.25,
               bgcolor: alpha(ACCENT.indigo, 0.1),
               color: ACCENT.indigo,
@@ -932,7 +933,7 @@ export default function TemplateLibraryPage() {
         ) : loading && templates.length === 0 ? (
           <Grid container spacing={2}>
             {Array.from({ length: 6 }).map((_, index) => (
-              <Grid key={index} size={{ xs: 12, sm: 6, lg: 4 }}>
+              <Grid key={index} size={{ xs: 12, sm: 6, wide: 4 }}>
                 <TemplateSkeleton />
               </Grid>
             ))}
@@ -940,7 +941,7 @@ export default function TemplateLibraryPage() {
         ) : (
           <Grid container spacing={2}>
             {templates.map((template) => (
-              <Grid key={template.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+              <Grid key={template.id} size={{ xs: 12, sm: 6, wide: 4 }}>
                 <TemplateCard
                   template={template}
                   onPreview={() => void openPreview(template)}

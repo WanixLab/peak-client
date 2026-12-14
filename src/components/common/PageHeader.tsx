@@ -6,6 +6,7 @@ import { Box, Card, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { ACCENT } from '@/theme/accents';
 import { componentsConfig } from '@/config';
+import { uiPx } from '@/lib/fontScale';
 
 const HEADER = componentsConfig.pageHeader;
 
@@ -56,21 +57,24 @@ export default function PageHeader({
     <Stack
       direction={wrapActions ? { xs: 'column', lg: 'row' } : { xs: 'column', sm: 'row' }}
       spacing={2.5}
+      useFlexGap
       sx={{
         position: 'relative',
+        // The buttons drop below the text instead of squeezing it into a narrow column.
+        ...(!wrapActions && { flexWrap: { sm: 'wrap' } }),
         zIndex: 1,
         justifyContent: 'space-between',
         alignItems: wrapActions ? { xs: 'stretch', lg: 'center' } : { sm: 'center' },
       }}
     >
-      <Stack direction="row" spacing={1.75} sx={{ minWidth: 0, alignItems: 'center', ...(wrapActions && { flex: 1 }) }}>
+      <Stack direction="row" spacing={1.75} sx={{ minWidth: 0, alignItems: 'center', flex: wrapActions ? 1 : { sm: `1 1 ${uiPx(340)}` } }}>
         {Icon && (
           <Box
             sx={{
               display: 'grid',
               placeItems: 'center',
-              width: compact ? 44 : 52,
-              height: compact ? 44 : 52,
+              width: uiPx(compact ? 44 : 52),
+              height: uiPx(compact ? 44 : 52),
               borderRadius: 1.5,
               bgcolor: variant === 'card' ? alpha('#fff', 0.14) : alpha(color ?? ACCENT.indigo, 0.1),
               color: variant === 'card' ? '#fff' : color ?? ACCENT.indigo,
@@ -137,6 +141,8 @@ export default function PageHeader({
           sx={{
             flexShrink: 0,
             ...(!wrapActions && {
+              ml: { sm: 'auto' },
+              maxWidth: '100%',
               // มือถือ: ปุ่มเต็มแถว แถวละปุ่ม
               '& > *, & .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
               '& .MuiStack-root': {

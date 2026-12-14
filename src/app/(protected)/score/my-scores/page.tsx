@@ -33,6 +33,7 @@ import {
   targetInAssignment,
 } from '@/models/scoreReport.model';
 import EmptyState from '@/components/common/EmptyState';
+import { uiPx } from '@/lib/fontScale';
 
 /** Results per page: 3 × 3 cards, or 10 list rows. */
 const CARDS_PER_PAGE = 10;
@@ -166,7 +167,7 @@ export default function MyScoresPage() {
       {loadError && <ToastMessage message={loadError} testId="my-scores-error-alert" />}
 
       {/* results | rounds of the evaluation series the user is in (real data from GET /view-score/my) */}
-      <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
+      <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: uiPx(48) } }}>
         <Tab value="results" label="ผลประเมินทั้งหมด" data-testid="my-scores-results-tab" />
         <Tab value="series" label="ความคืบหน้ารายครั้ง" data-testid="my-scores-series-tab" />
       </Tabs>
@@ -178,10 +179,10 @@ export default function MyScoresPage() {
         { value: 'results', content: loading && reportAssignments.length === 0 ? <PageSkeleton filter={{ fields: 5, toggle: true }} variant="report" header={false} label="กำลังโหลดผลประเมิน" /> : (
       <Stack spacing={3}>
         <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-average" label="คะแนนเฉลี่ย" value={summary.scored ? `${summary.average.toFixed(1)}%` : '-'} delta={scoreDelta != null && scoreDelta !== 0 ? { value: Number(scoreDelta.toFixed(1)), period: 'จากงานก่อนหน้า' } : undefined} caption={scoreDelta == null || scoreDelta === 0 ? `${summary.scored} ผลที่มีคะแนน` : undefined} icon={InsightsOutlinedIcon} color={ACCENT.violet} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-passed" label="ผ่านเกณฑ์" value={summary.judged ? `${summary.passed}/${summary.judged}` : '-'} caption="เฉพาะผลที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-response" label="การตอบกลับ" value={summary.completion == null ? '-' : `${summary.completion}%`} caption="สัดส่วนผู้ประเมินที่ส่งแล้ว" icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="my-scores-kpi-total" label="งานทั้งหมด" value={filteredViews.length} caption={nextDue ? `งานถัดไป ${deadlineText(nextDue.assignment)}` : 'ไม่มีงานที่รอครบกำหนด'} icon={EventOutlinedIcon} color={ACCENT.amber} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-kpi-average" label="คะแนนเฉลี่ย" value={summary.scored ? `${summary.average.toFixed(1)}%` : '-'} delta={scoreDelta != null && scoreDelta !== 0 ? { value: Number(scoreDelta.toFixed(1)), period: 'จากงานก่อนหน้า' } : undefined} caption={scoreDelta == null || scoreDelta === 0 ? `${summary.scored} ผลที่มีคะแนน` : undefined} icon={InsightsOutlinedIcon} color={ACCENT.violet} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-kpi-passed" label="ผ่านเกณฑ์" value={summary.judged ? `${summary.passed}/${summary.judged}` : '-'} caption="เฉพาะผลที่มีเกณฑ์ตัดสิน" icon={EmojiEventsOutlinedIcon} color={ACCENT.green} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-kpi-response" label="การตอบกลับ" value={summary.completion == null ? '-' : `${summary.completion}%`} caption="สัดส่วนผู้ประเมินที่ส่งแล้ว" icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-kpi-total" label="งานทั้งหมด" value={filteredViews.length} caption={nextDue ? `งานถัดไป ${deadlineText(nextDue.assignment)}` : 'ไม่มีงานที่รอครบกำหนด'} icon={EventOutlinedIcon} color={ACCENT.amber} /></Grid>
         </Grid>
 
         <FilterBar
@@ -264,7 +265,7 @@ export default function MyScoresPage() {
         {loadError && !loading && !reportAssignments.length ? <LoadErrorState panel title="โหลดผลประเมินไม่สำเร็จ" onRetry={reload} testId="my-scores-load-error" /> : !loading && !filteredViews.length ? null : viewMode === 'card' ? (
           <Grid container spacing={2}>
             {pagedViews.map((view) => (
-              <Grid key={resultKey(view)} size={{ xs: 12, sm: 6, lg: 4 }}>
+              <Grid key={resultKey(view)} size={{ xs: 12, sm: 6, wide: 4 }}>
                 <ResultCard view={view} showTarget={mode === 'ALL'} href={`/score/my-scores/view/${encodeURIComponent(resultKey(view))}`} />
               </Grid>
             ))}

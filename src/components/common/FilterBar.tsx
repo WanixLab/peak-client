@@ -37,6 +37,7 @@ import 'react-date-range/dist/theme/default.css';
 import SearchField from './SearchField';
 import { softCard } from '@/theme/surfaces';
 import { PICKER_PRIMARY as PRIMARY, datePopoverPaperSx, pickerSx } from './datePickerStyles';
+import { uiPx } from '@/lib/fontScale';
 
 /** ISO `yyyy-mm-dd` ⇄ `Date` helpers so callers keep a plain-string API. */
 const parseIso = (iso: string): Date | null => {
@@ -167,7 +168,7 @@ export interface FilterBarProps {
  * whole toolbar reads as one cohesive strip: no hard outline at rest, a gentle
  * tint on hover, and a crisp primary ring only on focus.
  */
-const fieldSx: SxProps<Theme> = {
+const fieldSx = {
   '& .MuiOutlinedInput-root': {
     borderRadius: 1.25,
     backgroundColor: 'var(--mui-palette-action-hover)',
@@ -179,11 +180,24 @@ const fieldSx: SxProps<Theme> = {
     '&.Mui-focused fieldset': { borderColor: 'primary.main', borderWidth: 2 },
   },
   '& .MuiInputLabel-root.Mui-focused': { color: 'primary.main' },
-};
+} as const;
+
+/** Height shared by every control in the strip. */
+const FIELD_HEIGHT = uiPx(48);
+
+/** Selects keep their label inside the field, above the value, so the two never collide. */
+const labelledFieldSx = {
+  ...fieldSx,
+  '& .MuiOutlinedInput-root': { ...fieldSx['& .MuiOutlinedInput-root'], height: FIELD_HEIGHT },
+  '& .MuiInputLabel-shrink': { transform: 'translate(14px, 5px) scale(0.75)', lineHeight: 1.3 },
+  '& .MuiSelect-select.MuiSelect-select': { pt: uiPx(19), pb: uiPx(4), minHeight: 0, lineHeight: 1.45 },
+  '& .MuiOutlinedInput-notchedOutline': { top: 0 },
+  '& .MuiOutlinedInput-notchedOutline legend': { display: 'none' },
+} as const;
 
 /** A `Button` styled to sit in the strip exactly like the filled fields above. */
 const fieldButtonSx: SxProps<Theme> = {
-  height: 40,
+  height: FIELD_HEIGHT,
   borderRadius: 1.25,
   px: 1.5,
   justifyContent: 'flex-start',
@@ -214,7 +228,7 @@ const menuPaperBase = {
     borderRadius: 1,
     fontSize: 14,
     fontWeight: 400,
-    minHeight: 36,
+    minHeight: uiPx(36),
     color: 'text.primary',
     transition: 'background-color .12s ease, color .12s ease',
     '&:hover': { backgroundColor: 'var(--mui-palette-action-hover)' },
@@ -265,7 +279,7 @@ function SelectFilterField({ f, testId }: { f: SelectFilter; testId?: string }) 
       label={f.label}
       value={f.value}
       onChange={(e) => f.onChange(e.target.value)}
-      sx={{ ...fieldSx, minWidth: f.minWidth ?? 160, width: { xs: '100%', md: 'auto' } }}
+      sx={{ ...labelledFieldSx, minWidth: uiPx(f.minWidth ?? 160), width: { xs: '100%', sm: 'calc(50% - 0.75 * var(--mui-spacing))', md: 'auto' } }}
       slotProps={{ select: { MenuProps: menuProps, renderValue: (v) => f.options.find((o) => o.value === v)?.label ?? String(v ?? ''), SelectDisplayProps: tid ? ({ 'data-testid': tid } as React.HTMLAttributes<HTMLDivElement>) : undefined } }}
     >
       {f.options.map((o) => (
@@ -291,7 +305,7 @@ function MultiSelectFilterField({ f, testId }: { f: MultiSelectFilter; testId?: 
         const v = e.target.value as unknown as string[];
         f.onChange(typeof v === 'string' ? (v as string).split(',') : v);
       }}
-      sx={{ ...fieldSx, minWidth: f.minWidth ?? 180, width: { xs: '100%', md: 'auto' } }}
+      sx={{ ...labelledFieldSx, minWidth: uiPx(f.minWidth ?? 180), width: { xs: '100%', sm: 'calc(50% - 0.75 * var(--mui-spacing))', md: 'auto' } }}
       slotProps={{
         select: {
           multiple: true,
@@ -334,7 +348,7 @@ function DateFilterField({ f, testId }: { f: DateFilter; testId?: string }) {
         sx={{
           ...fieldButtonSx,
           minWidth: f.minWidth ?? 170,
-          width: { xs: '100%', md: 'auto' },
+          width: { xs: '100%', sm: 'calc(50% - 0.75 * var(--mui-spacing))', md: 'auto' },
           color: f.value ? 'text.primary' : 'text.secondary',
         }}
       >
@@ -399,7 +413,7 @@ function DateRangeFilterField({ f, testId }: { f: DateRangeFilter; testId?: stri
         sx={{
           ...fieldButtonSx,
           minWidth: f.minWidth ?? 200,
-          width: { xs: '100%', md: 'auto' },
+          width: { xs: '100%', sm: 'calc(50% - 0.75 * var(--mui-spacing))', md: 'auto' },
           color: hasValue ? 'text.primary' : 'text.secondary',
         }}
       >
@@ -488,9 +502,9 @@ export default function FilterBar({
       sx={{
         display: 'flex',
         minWidth: 0,
-        flexDirection: align === 'right' ? { xs: 'column', lg: 'row' } : { xs: 'column', md: 'row' },
-        flexWrap: { md: 'wrap' },
-        alignItems: align === 'right' ? { lg: 'center' } : { md: 'center' },
+        flexDirection: align === 'right' ? { xs: 'column', lg: 'row' } : { xs: 'column', sm: 'row' },
+        flexWrap: { sm: 'wrap' },
+        alignItems: align === 'right' ? { lg: 'center' } : { sm: 'center' },
         justifyContent: { md: align === 'right' ? 'flex-end' : 'flex-start' },
         gap: 1.5,
       }}
@@ -499,9 +513,9 @@ export default function FilterBar({
         display: 'flex',
         flex: 1,
         minWidth: 0,
-        flexDirection: { xs: 'column', md: 'row' },
+        flexDirection: { xs: 'column', sm: 'row' },
         flexWrap: 'wrap',
-        alignItems: { md: 'center' },
+        alignItems: { sm: 'center' },
         justifyContent: 'flex-end',
         gap: 1.5,
       } : { display: 'contents' }}>
@@ -511,7 +525,7 @@ export default function FilterBar({
             onChange={search.onChange}
             placeholder={search.placeholder}
             testId={testId ? `${testId}-search` : undefined}
-            sx={{ ...fieldSx, width: { xs: '100%', md: search.minWidth ?? 320 }, flexShrink: 0 }}
+            sx={{ ...fieldSx, '& .MuiOutlinedInput-root': { ...fieldSx['& .MuiOutlinedInput-root'], height: FIELD_HEIGHT }, width: { xs: '100%', md: search.minWidth ?? 320 }, flexShrink: 0 }}
           />
         )}
 
@@ -520,7 +534,7 @@ export default function FilterBar({
         ))}
 
         {(onReset || actions) && (
-          <Stack direction="row" spacing={1} sx={{ ml: { md: 'auto' }, alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0 }}>
+          <Stack direction="row" spacing={1} sx={{ ml: { sm: 'auto' }, alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0 }}>
           {onReset && (
             <Button
               size="small"
@@ -532,7 +546,7 @@ export default function FilterBar({
               sx={{
                 alignSelf: 'center',
                 flexShrink: 0,
-                height: 40,
+                height: uiPx(40),
                 borderRadius: 1.25,
                 px: 1.5,
                 fontWeight: 500,

@@ -185,10 +185,10 @@ export default function AcademicTermPage() {
         <ToastMessage message={loadError} testId="academic-period-error" onRetry={() => void reload()} />
       )}
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="academic-period-years-kpi" label="ปีการศึกษาทั้งหมด" value={summary.years} icon={SchoolIcon} color={ACCENT.violet} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="academic-period-semesters-kpi" label="ภาคเรียนทั้งหมด" value={summary.semesters} icon={DateRangeIcon} color={ACCENT.green} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="academic-period-empty-years-kpi" label="ปีที่ยังไม่มีภาคเรียน" value={summary.emptyYears} icon={EventAvailableIcon} color={ACCENT.amber} /></Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}><KpiCard testId="academic-period-latest-year-kpi" label="ปีการศึกษาล่าสุด" value={latestYearBE ?? '-'} icon={SchoolIcon} color={ACCENT.blue} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="academic-period-years-kpi" label="ปีการศึกษาทั้งหมด" value={summary.years} icon={SchoolIcon} color={ACCENT.violet} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="academic-period-semesters-kpi" label="ภาคเรียนทั้งหมด" value={summary.semesters} icon={DateRangeIcon} color={ACCENT.green} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="academic-period-empty-years-kpi" label="ปีที่ยังไม่มีภาคเรียน" value={summary.emptyYears} icon={EventAvailableIcon} color={ACCENT.amber} /></Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="academic-period-latest-year-kpi" label="ปีการศึกษาล่าสุด" value={latestYearBE ?? '-'} icon={SchoolIcon} color={ACCENT.blue} /></Grid>
       </Grid>
       <FilterBar
         testId="academic-period"
