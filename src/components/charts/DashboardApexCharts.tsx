@@ -212,6 +212,10 @@ export function TaskStatusDonut({
 
 export interface CourseProgressDatum {
   label: string;
+  /** ชื่อวิชาเต็ม แสดงใน tooltip */
+  name: string;
+  completed: number;
+  total: number;
   value: number;
   color: string;
 }
@@ -278,7 +282,16 @@ export function CourseProgressChart({
         style: { colors: chartPalette.textPrimary, fontSize: '12px', fontWeight: 600 },
       },
     },
-    tooltip: { theme: chartPalette.mode, y: { formatter: (value) => `${value}% เสร็จสิ้น` } },
+    tooltip: {
+      theme: chartPalette.mode,
+      custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
+        const item = data[dataPointIndex];
+        if (!item) return '';
+        return `<div style="padding:8px 10px;font-size:calc(12px * var(--app-font-scale, 1));max-width:280px">`
+          + `<div style="font-weight:600;margin-bottom:4px;white-space:normal">${escapeHtml(`${item.label} ${item.name}`)}</div>`
+          + `<div>เสร็จสิ้น ${item.value}% (${item.completed}/${item.total} งาน)</div></div>`;
+      },
+    },
     legend: { show: false },
     states: { active: { filter: { type: 'none' } } },
     theme: { mode: chartPalette.mode },
@@ -307,9 +320,10 @@ export interface EvaluatorWorkloadDatum {
   label: string;
   waiting: number;
   inProgress: number;
+  completed: number;
 }
 
-/** `max` = งานค้างสูงสุดของทุกหน้า (จาก API) ให้สเกลแกน X เท่ากันทุกหน้า */
+/** `max` = จำนวนงานรวมสูงสุดต่อคนของทุกหน้า (จาก API) ให้สเกลแกน X เท่ากันทุกหน้า */
 export function EvaluatorWorkloadChart({
   data,
   max,
@@ -323,13 +337,14 @@ export function EvaluatorWorkloadChart({
 }) {
   const theme = useTheme();
   const chartPalette = useChartPalette();
-  const chartHeight = height ?? Math.max(data.length, 3) * 44 + 100;
+  const chartHeight = height ?? Math.max(data.length, 3) * 48 + 100;
   // แกน X ใช้ค่าสูงสุดของทุกหน้า เพื่อเทียบความยาวแท่งข้ามหน้าได้
   const xMax = Math.max(4, Math.ceil(max / 4 + 0.25) * 4);
 
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { ...sharedChart(theme.typography.fontFamily), type: 'bar', stacked: true },
-    colors: [chartPalette.neutral, chartPalette.status.active],
+    // งานค้างอยู่ชิดแกนซ้ายเพื่อให้เทียบกันได้ งานที่เสร็จต่อท้าย
+    colors: [chartPalette.neutral, chartPalette.status.active, chartPalette.status.done],
     plotOptions: {
       bar: {
         horizontal: true,
@@ -355,7 +370,8 @@ export function EvaluatorWorkloadChart({
     },
     xaxis: {
       title: axisTitle('จำนวนงาน', chartPalette.textSecondary),
-      categories: data.map((item) => item.label),
+      // บรรทัดสองใต้ชื่อ: งานที่เสร็จจากทั้งหมด
+      categories: data.map((item) => [item.label, `เสร็จ ${item.completed}/${item.waiting + item.inProgress + item.completed}`]),
       min: 0,
       max: xMax,
       tickAmount: 4,
@@ -374,7 +390,18 @@ export function EvaluatorWorkloadChart({
       },
     },
     legend: { show: false },
-    tooltip: { theme: chartPalette.mode, y: { formatter: (value) => `${value} งาน` } },
+    tooltip: {
+      theme: chartPalette.mode,
+      custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
+        const item = data[dataPointIndex];
+        if (!item) return '';
+        return `<div style="padding:8px 10px;font-size:calc(12px * var(--app-font-scale, 1));max-width:280px">`
+          + `<div style="font-weight:600;margin-bottom:4px;white-space:normal">${escapeHtml(item.label)}</div>`
+          + `<div>ยังไม่เริ่ม ${item.waiting} งาน</div>`
+          + `<div>กำลังประเมิน ${item.inProgress} งาน</div>`
+          + `<div>เสร็จแล้ว ${item.completed} งาน</div></div>`;
+      },
+    },
     theme: { mode: chartPalette.mode },
   }), [chartPalette, data, theme.typography.fontFamily, xMax]);
 
@@ -386,6 +413,7 @@ export function EvaluatorWorkloadChart({
         series={[
           { name: 'ยังไม่เริ่ม', data: data.map((item) => item.waiting) },
           { name: 'กำลังประเมิน', data: data.map((item) => item.inProgress) },
+          { name: 'เสร็จแล้ว', data: data.map((item) => item.completed) },
         ]}
         height={chartHeight}
         width="100%"
@@ -393,6 +421,7 @@ export function EvaluatorWorkloadChart({
       <ChartLegend items={[
         { label: 'ยังไม่เริ่ม', color: chartPalette.neutral },
         { label: 'กำลังประเมิน', color: chartPalette.status.active },
+        { label: 'เสร็จแล้ว', color: chartPalette.status.done },
       ]} />
       {footer}
     </Box>
@@ -505,7 +534,7 @@ export function AssignmentTimelineChart({
       custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
         const item = visible[dataPointIndex];
         if (!item) return '';
-        return `<div style="padding:8px 10px;font-size:12px;max-width:280px">`
+        return `<div style="padding:8px 10px;font-size:calc(12px * var(--app-font-scale, 1));max-width:280px">`
           + `<div style="font-weight:600;margin-bottom:4px;white-space:normal">${escapeHtml(item.label)}</div>`
           + `<div>${thaiFullDate.format(new Date(item.start))} ถึง ${thaiFullDate.format(new Date(item.end))}</div></div>`;
       },

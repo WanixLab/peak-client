@@ -70,6 +70,7 @@ export interface DashboardUrgentItemDto {
 export interface DashboardCourseProgressDto {
   course_id: string;
   course_code: string;
+  course_name: string;
   total: number;
   completed: number;
   percent: number;
@@ -80,6 +81,7 @@ export interface DashboardWorkloadDto {
   name: string;
   waiting: number;
   in_progress: number;
+  completed: number;
 }
 
 export interface DashboardWorkloadPageDto extends DashboardPageDto<DashboardWorkloadDto> {

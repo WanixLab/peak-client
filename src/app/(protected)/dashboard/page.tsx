@@ -54,6 +54,7 @@ import {
   REPORT_ASSIGNMENT_STATUSES,
   REPORT_EVALUATION_TYPES,
 } from '@/data/scoreReport';
+import { uiPx } from '@/lib/fontScale';
 
 const percent = (part: number, whole: number) => whole > 0 ? Math.round((part / whole) * 100) : 0;
 const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -123,7 +124,7 @@ function UrgentItem({ item, index }: { item: DashboardUrgentItemDto; index: numb
 
   return (
     <Stack direction="row" spacing={1.25} sx={{ py: 1.35, alignItems: 'flex-start' }} data-testid="dashboard-urgent-item">
-      <Box sx={{ width: 30, height: 30, borderRadius: 2.25, display: 'grid', placeItems: 'center', bgcolor: alpha(color, 0.12), color, fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
+      <Box sx={{ width: uiPx(30), height: uiPx(30), borderRadius: 2.25, display: 'grid', placeItems: 'center', bgcolor: alpha(color, 0.12), color, fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
         {index + 1}
       </Box>
       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
@@ -229,12 +230,15 @@ export default function DashboardPage() {
 
   const courseProgress = (courses.data?.items ?? []).map((item) => ({
     label: item.course_code,
+    name: item.course_name,
+    completed: item.completed,
+    total: item.total,
     value: item.percent,
     // เขียวเมื่อเสร็จเกินครึ่ง เหลืองเตือนเมื่อต่ำกว่าครึ่ง และเทาเมื่อยังไม่มีงานเสร็จ
     color: item.percent >= 50 ? palette.status.done : item.percent > 0 ? palette.status.warning : palette.neutral,
   }));
 
-  const evaluatorWorkload = (workload.data?.items ?? []).map((item) => ({ label: item.name, waiting: item.waiting, inProgress: item.in_progress }));
+  const evaluatorWorkload = (workload.data?.items ?? []).map((item) => ({ label: item.name, waiting: item.waiting, inProgress: item.in_progress, completed: item.completed }));
 
   const statusSegments = [
     { label: 'เสร็จสิ้น', value: aggregate.completed, color: palette.status.done },
@@ -358,7 +362,7 @@ export default function DashboardPage() {
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, lg: 6 }}>
-          <Panel testId="dashboard-workload-panel" eyebrow="ภาระงาน" title="ภาระงานผู้ประเมิน" caption="แยก task ที่ยังไม่เริ่มและกำลังดำเนินการ">
+          <Panel testId="dashboard-workload-panel" eyebrow="ภาระงาน" title="ภาระงานผู้ประเมิน" caption="แยก task ตามสถานะของแต่ละคน เรียงตามงานค้างจากมากไปน้อย">
             {(workload.data?.total ?? 0) > 0 ? <EvaluatorWorkloadChart data={evaluatorWorkload} max={workload.data?.max ?? 0} footer={<ServerPagination state={workloadPage} data={workload.data} unit="คน" />} /> : <EmptyChart text="ผู้ประเมินส่งงานครบแล้ว" failed={Boolean(workload.error)} onRetry={reload} />}
           </Panel>
         </Grid>
