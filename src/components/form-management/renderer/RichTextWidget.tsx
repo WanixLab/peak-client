@@ -251,6 +251,7 @@ export function RichTextField(props: RichTextFieldProps) {
     <Stack spacing={0.5}>
       <Box
         id={props.id}
+        className="peak-rich-text-box"
         sx={(theme) => ({
           border: plain ? 0 : '1px solid',
           borderColor: overLimit ? 'error.main' : 'divider',

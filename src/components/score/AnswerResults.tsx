@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Box, Skeleton, Stack, Typography } from '@mui/material';
 import Chip from '@/components/common/Chip';
-import FormRenderer from '@/components/form-management/renderer/FormRenderer';
+import FormRenderer, { type FormRendererStyles } from '@/components/form-management/renderer/FormRenderer';
 import { versionToDraft } from '@/components/form-management/builder/formDraftAdapter';
 import type { BuilderFieldDraft, BuilderSectionDraft, FormDraft } from '@/models';
 import { answerText, evaluatorName, isSubmitted, type AssignmentMatchReport, type EvaluationAssignmentReport, type EvaluationResponseReport, type ReportAnswer } from '@/models/scoreReport.model';
@@ -57,6 +57,17 @@ function toFormData(sections: BuilderSectionDraft[], answers: ReportAnswer[]): R
 
 const noop = () => undefined;
 
+// เทาอ่อนของธีม ปรับตามโหมดสว่าง/มืดเอง
+const answerFill = 'action.hover';
+/** หน้าดูผล: ช่องคำตอบแบบข้อความ/ตัวเลข/ตัวเลือก ไม่มีขอบ พื้นเทาอ่อน ให้อ่านง่าย */
+const ANSWER_STYLES: FormRendererStyles = {
+  question: {
+    '& .peak-rich-text-box': { border: 0, bgcolor: answerFill },
+    '& .MuiOutlinedInput-root': { bgcolor: answerFill },
+    '& .MuiOutlinedInput-notchedOutline': { border: 0 },
+  },
+};
+
 /** เหลือเฉพาะส่วนที่ผู้ประเมินคนนี้ตอบอย่างน้อยหนึ่งข้อ (แต่ละคนประเมินคนละหัวข้อ) */
 function answeredOnly(draft: FormDraft, answers: ReportAnswer[], fallback = true): FormDraft {
   const answered = new Set(answers.filter((answer) => answer.value != null && answer.value !== '' && !(Array.isArray(answer.value) && !answer.value.length)).map((answer) => answer.field_id));
@@ -97,7 +108,7 @@ function SectionResult({ draft, section, number, answeredBy, testId }: { draft: 
           </Typography>
         )}
       </Stack>
-      <FormRenderer draft={single} formData={formData} onChange={noop} readOnly showHeader={false} firstSectionNumber={number} surfaceProps={{ sx: { p: { xs: 0, sm: 0 }, bgcolor: 'transparent' } }} />
+      <FormRenderer draft={single} formData={formData} onChange={noop} readOnly showHeader={false} firstSectionNumber={number} styles={ANSWER_STYLES} surfaceProps={{ maxWidth: 'none', sx: { p: { xs: 0, sm: 0 }, bgcolor: 'transparent' } }} />
     </Box>
   );
 }
@@ -131,7 +142,7 @@ export default function AnswerResults({ assignment, matches, testId, scope = 'al
 
       {/* schema โหลดไม่ได้ — แสดงคำตอบเป็นข้อความ */}
       {responses.length > 0 && draft === null && assignment.fields.map((field, index) => (
-        <Box key={field.id} sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+        <Box key={field.id} sx={{ p: 2, borderRadius: 2, bgcolor: answerFill }}>
           <Typography sx={{ fontWeight: 600 }}>{index + 1}. {field.label}</Typography>
           <Stack spacing={0.75} sx={{ mt: 1 }}>
             {responses.map(({ response, name }) => (
