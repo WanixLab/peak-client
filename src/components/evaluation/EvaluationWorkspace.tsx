@@ -385,9 +385,10 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
 
       {presenting && <EvaluationPresentation
         title={task.assignment.title}
-        targetName={targetLabel}
+        targetCode={task.target.code}
+        targetName={task.target.name}
         sections={shownSections}
-        submitted={locked}
+        status={locked ? STATUS_META.evaluation.submitted : STATUS_META.status.DRAFT}
         onClose={closePresentation}
       />}
     </Stack>

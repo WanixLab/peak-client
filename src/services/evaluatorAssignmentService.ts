@@ -6,6 +6,7 @@ import type {
   AssignmentTargetType,
   AssignmentFormOptionDto,
   AssignmentResultRowDto,
+  AssignmentTargetEvaluationsDto,
   CreatedEvaluatorAssignmentDto,
   CreateEvaluatorAssignmentInput,
   EvaluatorAssignmentDto,
@@ -56,6 +57,12 @@ export async function get(id: string): Promise<EvaluatorAssignmentDto> {
 /** GET /evaluator-assignment/:id/results — score of every target of one assignment. */
 export async function getResults(id: string): Promise<AssignmentResultRowDto[]> {
   const res = await apiClient.get<ApiEnvelope<AssignmentResultRowDto[]>>(`/evaluator-assignment/${id}/results`);
+  return res.data;
+}
+
+/** GET /evaluator-assignment/:id/targets/:targetId/evaluations — one target's score, answers and comments from every evaluator. */
+export async function getTargetEvaluations(id: string, targetId: string): Promise<AssignmentTargetEvaluationsDto> {
+  const res = await apiClient.get<ApiEnvelope<AssignmentTargetEvaluationsDto>>(`/evaluator-assignment/${id}/targets/${targetId}/evaluations`);
   return res.data;
 }
 

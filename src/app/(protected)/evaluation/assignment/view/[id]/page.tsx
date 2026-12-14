@@ -19,7 +19,9 @@ import PageHeader from '@/components/common/PageHeader';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import Button from '@/components/common/Button';
 import { HeaderAction, HeaderActionGroup, HeaderBackAction } from '@/components/common/PageHeaderActions';
+import SlideshowRoundedIcon from '@mui/icons-material/SlideshowRounded';
 import AssignmentDetail from '@/components/assignment/AssignmentDetail';
+import AssignmentPresentation from '@/components/assignment/AssignmentPresentation';
 import SeriesScoresDialog from '@/components/assignment/SeriesScoresDialog';
 import AssignmentResultsDialog from '@/components/assignment/AssignmentResultsDialog';
 import AssignmentLifecycleDialog from '@/components/assignment/AssignmentLifecycleDialog';
@@ -62,6 +64,14 @@ export default function ViewAssignmentPage() {
     finally { setBusy(false); }
   };
   const [tab, setTab] = React.useState('details');
+  // โหมดขึ้นจอ: เลือกผู้ถูกประเมินก่อน แล้วหน้านั้นโหลดข้อมูลของตัวเอง
+  const [presenting, setPresenting] = React.useState(false);
+  const closePresentation = React.useCallback(() => setPresenting(false), []);
+  const present = () => {
+    setPresenting(true);
+    // เบราว์เซอร์ไม่อนุญาต/ไม่รองรับเต็มจอ ก็ยังแสดงเต็มหน้าต่างได้
+    void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  };
   useBreadcrumbLabel(params.id, assignment?.title);
 
   const back = () => router.push('/evaluation/assignment');
@@ -103,6 +113,16 @@ export default function ViewAssignmentPage() {
         description="ข้อมูลงาน ความคืบหน้า ผู้ประเมิน และผู้ถูกประเมิน"
         actions={
           <HeaderActionGroup>
+            <HeaderAction
+              intent="preview"
+              icon={SlideshowRoundedIcon}
+              disabled={!assignment.submitted_count}
+              title={assignment.submitted_count ? undefined : 'ยังไม่มีผู้ประเมินส่งการประเมิน'}
+              testId="assignment-detail-present-button"
+              onClick={present}
+            >
+              แสดงผล
+            </HeaderAction>
             {canManage && progress && <>
               {!progress.closed_at && <HeaderAction intent="close" icon={LockOutlinedIcon} disabled={busy} testId="assignment-detail-close-button" onClick={() => void changeStage('close')}>ปิดรับการประเมิน</HeaderAction>}
               {progress.closed_at && !progress.results_released_at && <>
@@ -135,6 +155,7 @@ export default function ViewAssignmentPage() {
         {tab === 'manage' && <AssignmentLifecycleDialog key={revision} embedded a={assignment} canManage={canManage} onClose={() => setTab('details')} />}
         {tab === 'series' && assignment.series && <SeriesScoresDialog embedded seriesId={assignment.series.id} onClose={() => setTab('details')} />}
       </Box>
+      {presenting && <AssignmentPresentation assignmentId={assignment.id} title={assignment.title} onClose={closePresentation} />}
     </Stack>
   );
 }

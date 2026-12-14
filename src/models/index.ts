@@ -25,6 +25,7 @@ export type {
   AssignmentEvaluatorCandidateDto,
   AssignmentFormOptionDto,
   AssignmentResultRowDto,
+  AssignmentTargetEvaluationsDto,
   AssignmentRubricOptionDto,
   AssignmentTargetCandidateDto,
   AssignmentTargetType,

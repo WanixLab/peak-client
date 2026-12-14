@@ -22,6 +22,10 @@ export interface PresentationItem {
 export interface PresentationSection {
   id: string;
   title: string;
+  /** Whose answers these are; set when the view combines several evaluators. */
+  byline?: string;
+  /** Start on a new page instead of following the previous section. */
+  pageBreak?: boolean;
   items: PresentationItem[];
 }
 

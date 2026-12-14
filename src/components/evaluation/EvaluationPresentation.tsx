@@ -7,17 +7,17 @@ import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import UnfoldMoreRoundedIcon from '@mui/icons-material/UnfoldMoreRounded';
 import Chip from '@/components/common/Chip';
 import { RichTextField } from '@/components/form-management/renderer/RichTextWidget';
-import { componentsConfig, STATUS_META, themeConfig } from '@/config';
-import { SHADOW } from '@/theme/surfaces';
+import { componentsConfig, themeConfig, type StatusMeta } from '@/config';
+import { RADIUS } from '@/theme/surfaces';
 import type { PresentationItem, PresentationSection } from './presentationItems';
 
 const { colors } = themeConfig;
-const HEADER = componentsConfig.pageHeader;
 
 /** สีโหมดสว่างของระบบเสมอ (ไม่ตาม dark mode) เพราะอ่านชัดกว่าบนโปรเจคเตอร์; `muted` เข้มกว่าปกติให้อ่านได้จากไกล */
-const INK = {
+export const INK = {
   text: colors.light.textPrimary,
   muted: '#4B5563',
   line: colors.light.divider,
@@ -30,7 +30,9 @@ const ZOOM_KEY = 'peak:evaluation-presentation-zoom';
 const ZOOM = { min: 0.7, max: 1.8, step: 0.1 };
 
 /** ขนาดอิงความกว้างจอ: ที่จอ 1440px หนึ่งหน่วย = 1px แล้วคูณด้วยค่า ก− / ก+ */
-const size = (value: number) => `calc(${value} * var(--u))`;
+export const size = (value: number) => `calc(${value} * var(--u))`;
+/** หัว เนื้อหา และแถบเครื่องมืออยู่ในคอลัมน์กลางจอเดียวกัน คำถามกับคะแนนจึงไม่ห่างกันจนกวาดตาข้ามแถว */
+const columnSx = { width: '100%', maxWidth: size(1200), mx: 'auto' } as const;
 const screenUnit = () => Math.max(0.6, Math.min(2, window.innerWidth / 1440));
 
 function readZoom(): number {
@@ -42,7 +44,7 @@ function readZoom(): number {
   }
 }
 
-type Block = { key: string; title: string; item?: undefined } | { key: string; title?: undefined; item: PresentationItem };
+type Block = { key: string; title: string; byline?: string; pageBreak?: boolean; item?: undefined } | { key: string; title?: undefined; item: PresentationItem };
 
 /**
  * Fill each page up to `available`. A section that runs over starts the next page with its title again,
@@ -55,7 +57,7 @@ function paginate(blocks: Block[], heights: number[], available: number): number
   let heading: number | undefined;
   blocks.forEach((block, index) => {
     const kept = current.length && !blocks[current[current.length - 1]].item ? current.slice(0, -1) : current;
-    if (kept.length && used + heights[index] > available) {
+    if (kept.length && ((!block.item && block.pageBreak) || used + heights[index] > available)) {
       pages.push(kept);
       current = block.item && heading !== undefined ? [heading] : [];
       used = current.reduce((sum, item) => sum + heights[item], 0);
@@ -68,24 +70,40 @@ function paginate(blocks: Block[], heights: number[], available: number): number
   return pages;
 }
 
-function SectionTitle({ title, continued }: { title: string; continued: boolean }) {
+function SectionTitle({ title, byline, continued }: { title: string; byline?: string; continued: boolean }) {
   return (
-    <Box component="h2" sx={{ m: 0, pt: size(22), pb: size(8), fontSize: size(24), fontWeight: 600, lineHeight: 1.35, color: INK.accent, overflowWrap: 'anywhere' }}>
-      {title}
-      {continued && <Box component="span" sx={{ color: INK.muted, fontWeight: 400 }}> (ต่อ)</Box>}
+    <Box sx={{ display: 'flex', flexWrap: { xs: 'wrap', sm: 'nowrap' }, alignItems: 'baseline', justifyContent: 'space-between', columnGap: size(32), pt: size(26), pb: size(6), lineHeight: 1.35 }}>
+      <Box component="h2" sx={{ m: 0, minWidth: 0, fontSize: size(22), fontWeight: 600, color: INK.accent, overflowWrap: 'anywhere' }}>
+        {title}
+        {continued && <Box component="span" sx={{ color: INK.muted, fontWeight: 400 }}> (ต่อ)</Box>}
+      </Box>
+      {byline && <Box sx={{ flexShrink: { sm: 0 }, maxWidth: { sm: '45%' }, fontSize: size(22), fontWeight: 500, color: INK.text, overflowWrap: 'anywhere' }} data-testid="evaluation-presentation-byline">{byline}</Box>}
     </Box>
   );
 }
 
-/** ตัวเลขล้วนไม่มีกรอบ: คะแนนชิดขวา คะแนนเต็มชิดซ้าย เครื่องหมาย / จึงตรงแนวกันทุกแถว */
+/** คะแนนชิดขวา คะแนนเต็มชิดซ้าย เครื่องหมาย / จึงตรงแนวกันทุกแถว */
 function Score({ score, maxScore }: { score: number; maxScore?: number }) {
   return (
     <Box
       data-testid="evaluation-presentation-score"
-      sx={{ flexShrink: 0, display: 'flex', alignItems: 'baseline', gap: size(10), whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}
+      sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'flex-end', gap: size(8), whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}
     >
-      <Box component="span" sx={{ minWidth: size(76), textAlign: 'right', fontSize: size(48), fontWeight: 700, color: INK.accent }}>{score}</Box>
-      {maxScore !== undefined && <Box component="span" sx={{ minWidth: size(52), fontSize: size(26), color: INK.muted }}>/ {maxScore}</Box>}
+      <Box component="span" sx={{ fontSize: size(46), fontWeight: 700, color: INK.text }}>{score}</Box>
+      {maxScore !== undefined && <Box component="span" sx={{ minWidth: size(58), fontSize: size(24), color: INK.muted }}>/ {maxScore}</Box>}
+    </Box>
+  );
+}
+
+/** คำตอบที่เลือก เหนือแถบสัดส่วนคะแนน — เทียบข้อที่คะแนนเต็มไม่เท่ากันได้ด้วยตา */
+function ScoreBar({ score, maxScore, text }: { score: number; maxScore?: number; text?: string }) {
+  const percent = maxScore ? Math.max(0, Math.min(100, (score / maxScore) * 100)) : undefined;
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      {text && <Box sx={{ mb: percent === undefined ? 0 : size(8), fontSize: size(24), lineHeight: 1.35, color: INK.muted, overflowWrap: 'anywhere' }}>{text}</Box>}
+      {percent !== undefined && <Box aria-hidden sx={{ height: size(8), borderRadius: 99, overflow: 'hidden', bgcolor: alpha(INK.accent, 0.1) }}>
+        <Box sx={{ width: `${percent}%`, height: '100%', borderRadius: 99, bgcolor: INK.accent }} />
+      </Box>}
     </Box>
   );
 }
@@ -119,33 +137,38 @@ function Comment({ html, unit }: { html?: string; unit: number }) {
 
 function ItemRow({ item, divider, unit }: { item: PresentationItem; divider: boolean; unit: number }) {
   const comment = item.isComment && item.answered;
+  const scored = item.score !== undefined;
+  const indent = item.number !== undefined ? size(48) : 0;
   return (
     <Box
       data-testid="evaluation-presentation-item"
       sx={{
-        py: size(13),
+        py: size(16),
         borderTop: `1px solid ${divider ? INK.line : 'transparent'}`,
         display: 'grid',
-        gridTemplateColumns: comment ? '1fr' : { xs: '1fr', sm: 'minmax(0, 1fr) fit-content(45%)' },
+        gridTemplateColumns: comment ? 'minmax(0, 1fr)' : {
+          xs: scored ? `minmax(0, 1fr) minmax(${size(150)}, auto)` : 'minmax(0, 1fr)',
+          sm: scored ? `minmax(0, 1fr) ${size(260)} minmax(${size(150)}, auto)` : 'minmax(0, 1fr) fit-content(45%)',
+        },
         columnGap: size(32),
-        rowGap: size(8),
+        rowGap: size(10),
         alignItems: 'center',
       }}
     >
-      <Box sx={{ display: 'flex', gap: size(14), minWidth: 0, fontSize: size(30), fontWeight: 500, lineHeight: 1.4 }}>
-        {item.number !== undefined && <Box component="span" sx={{ flexShrink: 0, minWidth: size(30), color: INK.muted, fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{item.number}.</Box>}
+      <Box sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' }, display: 'flex', minWidth: 0, fontSize: size(30), fontWeight: 500, lineHeight: 1.4 }}>
+        {item.number !== undefined && <Box component="span" sx={{ flexShrink: 0, minWidth: indent, color: INK.muted, fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{item.number}</Box>}
         <Box component="span" sx={{ minWidth: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{item.question}</Box>
       </Box>
       {comment ? (
-        <Box sx={{ minWidth: 0, ml: item.number !== undefined ? size(44) : 0, pl: size(18), borderLeft: `${size(3)} solid ${INK.line}` }}><Comment html={item.text} unit={unit} /></Box>
+        <Box sx={{ minWidth: 0, ml: indent, px: size(22), py: size(16), borderRadius: RADIUS.card, bgcolor: INK.canvas }}><Comment html={item.text} unit={unit} /></Box>
+      ) : item.score !== undefined ? (
+        <>
+          <Box sx={{ minWidth: 0, pl: { xs: indent, sm: 0 } }}><ScoreBar score={item.score} maxScore={item.maxScore} text={item.text} /></Box>
+          <Score score={item.score} maxScore={item.maxScore} />
+        </>
       ) : (
-        <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: { xs: 'space-between', sm: 'flex-end' }, gap: size(16), minWidth: 0, pl: { xs: item.number !== undefined ? size(44) : 0, sm: 0 } }}>
-          {(item.text || !item.answered) && (
-            <Box sx={{ minWidth: 0, textAlign: { sm: 'right' }, fontSize: size(26), fontWeight: item.answered && item.score === undefined ? 600 : 400, lineHeight: 1.35, overflowWrap: 'anywhere', color: item.answered ? INK.text : INK.muted }}>
-              {item.answered ? item.text : 'ยังไม่ให้คะแนน'}
-            </Box>
-          )}
-          {item.score !== undefined && <Box sx={{ ml: { xs: 'auto', sm: 0 } }}><Score score={item.score} maxScore={item.maxScore} /></Box>}
+        <Box sx={{ minWidth: 0, pl: { xs: indent, sm: 0 }, textAlign: { sm: 'right' }, fontSize: size(26), fontWeight: item.answered ? 600 : 400, lineHeight: 1.35, overflowWrap: 'anywhere', color: item.answered ? INK.text : INK.muted }}>
+          {item.answered ? item.text : 'ยังไม่ให้คะแนน'}
         </Box>
       )}
     </Box>
@@ -160,26 +183,39 @@ const controlSx = {
   '&.Mui-disabled': { opacity: 0.35 },
 } as const;
 
-/** เส้นคั่นระหว่างกลุ่มเครื่องมือ */
-const ToolDivider = () => <Box aria-hidden sx={{ width: '1px', height: 24, mx: 0.5, bgcolor: INK.line }} />;
+/** มีผู้รับการประเมินหลายราย: เลื่อนพ้นหน้าสุดท้ายไปรายถัดไป หรือกลับไปเลือกจากรายชื่อ */
+export interface PresentationPeople {
+  index: number;
+  count: number;
+  onChange: (index: number) => void;
+  onPick: () => void;
+}
 
 /**
  * โหมดขึ้นจอ: แสดงเฉพาะคะแนนที่เลือก ตัวอักษรใหญ่ สำหรับฉายโปรเจคเตอร์
  * แบ่งหน้าตามความสูงจริงของจอ จึงไม่ต้องเลื่อน — เปลี่ยนหน้าด้วยลูกศรหรือรีโมตพรีเซนต์ (PageUp / PageDown)
  */
-export default function EvaluationPresentation({ title, targetName, sections, submitted, onClose }: {
+export default function EvaluationPresentation({ title, targetCode, targetName, sections, status, total, people, screen: override, commentsShown = false, onClose }: {
   title: string;
+  targetCode?: string;
   targetName: string;
   sections: PresentationSection[];
-  submitted: boolean;
+  status?: StatusMeta;
+  /** คะแนนรวม แสดงที่หัวจอ */
+  total?: { score: number; maxScore?: number };
+  people?: PresentationPeople;
+  /** แสดงแทนเนื้อหา เช่น หน้าเลือกรายชื่อ กำลังโหลด — ซ่อนปุ่มเปลี่ยนหน้าด้วย */
+  screen?: React.ReactNode;
+  /** เปิดมาแล้วเห็นความคิดเห็นเลย */
+  commentsShown?: boolean;
   onClose: () => void;
 }) {
-  const status = submitted ? STATUS_META.evaluation.submitted : STATUS_META.status.DRAFT;
   const [zoom, setZoom] = React.useState(readZoom);
   const [screen, setScreen] = React.useState(screenUnit);
   const unit = zoom * screen;
-  const [showComments, setShowComments] = React.useState(false);
-  const [page, setPage] = React.useState(0);
+  const [showComments, setShowComments] = React.useState(commentsShown);
+  // จำหน้าไว้คู่กับรายที่ดูอยู่ เปลี่ยนรายแล้วจึงเริ่มหน้าแรกเสมอ
+  const [position, setPosition] = React.useState({ person: 0, page: 0 });
   const [pages, setPages] = React.useState<number[][]>([]);
   const [stage, setStage] = React.useState<HTMLElement | null>(null);
   const [measure, setMeasure] = React.useState<HTMLElement | null>(null);
@@ -189,7 +225,7 @@ export default function EvaluationPresentation({ title, targetName, sections, su
     const items = section.items.filter((item) => !item.isComment || (showComments && item.answered));
     if (!items.length) return [];
     return [
-      ...(section.title ? [{ key: `title-${section.id}`, title: section.title }] : []),
+      ...(section.title ? [{ key: `title-${section.id}`, title: section.title, byline: section.byline, pageBreak: section.pageBreak }] : []),
       ...items.map((item) => ({ key: `${section.id}-${item.id}`, item })),
     ];
   }), [sections, showComments]);
@@ -221,18 +257,32 @@ export default function EvaluationPresentation({ title, targetName, sections, su
   }, []);
 
   const pageCount = Math.max(1, pages.length);
-  const current = Math.min(page, pageCount - 1);
+  const person = people?.index ?? 0;
+  const current = position.person === person ? Math.min(position.page, pageCount - 1) : 0;
   const shown = pages[current] ?? [];
-  const go = (next: number) => setPage(Math.max(0, Math.min(pageCount - 1, next)));
+  const lastPerson = (people?.count ?? 1) - 1;
+  const go = (next: number) => setPosition({ person, page: Math.max(0, Math.min(pageCount - 1, next)) });
+  const selectPerson = (index: number, startPage = 0) => { people?.onChange(index); setPosition({ person: index, page: startPage }); };
+  const atStart = current === 0 && person === 0;
+  const atEnd = current === pageCount - 1 && person === lastPerson;
+  const goNext = () => {
+    if (current < pageCount - 1) go(current + 1);
+    else if (person < lastPerson) selectPerson(person + 1);
+  };
+  // ย้อนไปคนก่อนหน้า = หน้าสุดท้ายของคนนั้น (ยังไม่รู้จำนวนหน้า จึงให้ `current` ตัดให้พอดีเอง)
+  const goPrevious = () => {
+    if (current > 0) go(current - 1);
+    else if (person > 0) selectPerson(person - 1, Number.MAX_SAFE_INTEGER);
+  };
   const changeZoom = (step: number) => {
     const next = Math.round(Math.max(ZOOM.min, Math.min(ZOOM.max, zoom + step)) * 10) / 10;
     setZoom(next);
     try { window.localStorage.setItem(ZOOM_KEY, String(next)); } catch { /* จำค่าไม่ได้ก็ยังปรับขนาดได้ */ }
   };
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === 'ArrowRight' || event.key === 'PageDown') go(current + 1);
-    else if (event.key === 'ArrowLeft' || event.key === 'PageUp') go(current - 1);
+    if (override || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'ArrowRight' || event.key === 'PageDown') goNext();
+    else if (event.key === 'ArrowLeft' || event.key === 'PageUp') goPrevious();
     else if (event.key === 'Home') go(0);
     else if (event.key === 'End') go(pageCount - 1);
     else return;
@@ -247,65 +297,90 @@ export default function EvaluationPresentation({ title, targetName, sections, su
       onKeyDown={onKeyDown}
       aria-label={`ผลการประเมิน ${targetName}`}
       data-testid="evaluation-presentation"
-      slotProps={{ paper: { sx: { bgcolor: INK.canvas, backgroundImage: 'none', color: INK.text, overflow: 'hidden', '--u': `${unit}px` } } }}
+      slotProps={{ paper: { sx: { bgcolor: INK.paper, backgroundImage: 'none', color: INK.text, overflow: 'hidden', '--u': `${unit}px` } } }}
     >
-      <Stack sx={{ height: '100%', gap: { xs: 1.5, sm: 2 }, p: { xs: 1.5, sm: 2.5 } }}>
+      <Stack sx={{ height: '100%', px: { xs: 2, sm: 4 } }}>
         <Stack
+          component="header"
           direction="row"
           spacing={2}
-          sx={{
-            flexShrink: 0, alignItems: 'center', justifyContent: 'space-between', px: { xs: 2, sm: size(36) }, py: size(18), color: '#fff', borderRadius: HEADER.radius,
-            background: `linear-gradient(135deg, ${colors.primary} 0%, ${HEADER.gradientTo} 100%)`,
-            boxShadow: `0 12px 32px -24px ${alpha(HEADER.gradientTo, 0.6)}`,
-          }}
+          sx={{ ...columnSx, flexShrink: 0, alignItems: 'center', justifyContent: 'space-between', pt: size(30), pb: size(22), borderBottom: `1px solid ${INK.line}` }}
         >
           <Box sx={{ minWidth: 0 }}>
-            <Box sx={{ fontSize: size(22), lineHeight: 1.4, color: alpha('#fff', 0.9), overflowWrap: 'anywhere' }}>{title}</Box>
-            <Box component="h1" sx={{ m: 0, fontSize: size(42), fontWeight: 700, lineHeight: 1.25, overflowWrap: 'anywhere' }} data-testid="evaluation-presentation-target">{targetName}</Box>
+            <Box sx={{ fontSize: size(22), lineHeight: 1.4, color: INK.muted, overflowWrap: 'anywhere' }}>{title}</Box>
+            <Box component="h1" sx={{ m: 0, fontSize: size(42), fontWeight: 700, lineHeight: 1.3, overflowWrap: 'anywhere' }} data-testid="evaluation-presentation-target">
+              {targetName}
+              {targetCode && <Box component="span" sx={{ ml: size(16), fontSize: size(26), fontWeight: 400, color: INK.muted }}>{targetCode}</Box>}
+            </Box>
+            {people && !override && lastPerson > 0 && <ButtonBase
+              onClick={people.onPick}
+              data-testid="evaluation-presentation-people-button"
+              sx={{ ...controlSx, height: 'auto', minHeight: 32, ml: -1, fontSize: size(20) }}
+            >
+              รายที่ {person + 1} จาก {people.count}
+              <Box component="span" sx={{ ml: 0.5, color: INK.accent }}>เปลี่ยน</Box>
+              <UnfoldMoreRoundedIcon sx={{ fontSize: size(22), color: INK.accent }} />
+            </ButtonBase>}
           </Box>
-          {/* Chip กลางของระบบ ขยายตามขนาดตัวอักษรของจอ วางบนพื้นขาวให้สีสถานะอ่านออกบน gradient */}
-          <Box sx={{ flexShrink: 0, display: 'flex', borderRadius: 1.5, bgcolor: INK.paper, '& > span': { height: size(46), px: size(16), gap: size(8), fontSize: size(22) }, '& svg': { fontSize: size(26) } }}>
-            <Chip variant="plain" label={status.label} color={status.color} icon={status.icon} testId="evaluation-presentation-status" />
-          </Box>
+          <Stack direction={{ xs: 'column-reverse', sm: 'row' }} sx={{ flexShrink: 0, alignItems: { xs: 'flex-end', sm: 'center' }, gap: { xs: 0.5, sm: size(28) } }}>
+            {total && <Box data-testid="evaluation-presentation-total" sx={{ textAlign: 'right' }}>
+              <Box sx={{ fontSize: size(20), lineHeight: 1.3, color: INK.muted }}>คะแนนรวม</Box>
+              <Box sx={{ whiteSpace: 'nowrap', lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>
+                <Box component="span" sx={{ fontSize: size(46), fontWeight: 700, color: INK.accent }}>{total.score}</Box>
+                {total.maxScore !== undefined && <Box component="span" sx={{ ml: size(8), fontSize: size(24), color: INK.muted }}>/ {total.maxScore}</Box>}
+              </Box>
+            </Box>}
+            {/* Chip กลางของระบบ ขยายตามขนาดตัวอักษรของจอ */}
+            {status && <Box sx={{ display: 'flex', '& > span': { height: size(42), px: size(14), gap: size(8), fontSize: size(20) }, '& svg': { fontSize: size(24) } }}>
+              <Chip variant="plain" label={status.label} color={status.color} icon={status.icon} testId="evaluation-presentation-status" />
+            </Box>}
+          </Stack>
         </Stack>
 
-        <Box sx={{ flex: 1, minHeight: 0, display: 'flex', px: { xs: 2, sm: size(36) }, py: size(4), borderRadius: HEADER.radius, bgcolor: INK.paper, boxShadow: SHADOW.base }}>
+        <Box sx={{ ...columnSx, flex: 1, minHeight: 0, display: 'flex' }}>
+          {override ? <Box sx={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>{override}</Box> : <>
           {/* คำถามเดียวที่ยาวกว่าหนึ่งหน้าจอยังเลื่อนอ่านได้ */}
-          <Box key={current} ref={setStage} sx={{ position: 'relative', flex: 1, minWidth: 0, overflowX: 'hidden', overflowY: 'auto' }}>
+          <Box key={`${person}-${current}`} ref={setStage} sx={{ position: 'relative', flex: 1, minWidth: 0, overflowX: 'hidden', overflowY: 'auto',
+            '@keyframes presentation-page': { from: { opacity: 0 } },
+            '@media (prefers-reduced-motion: no-preference)': { animation: 'presentation-page .25s ease-out' },
+          }}>
             {shown.map((index, position) => {
               const block = blocks[index];
               if (!block) return null;
               return block.item
                 ? <ItemRow key={block.key} item={block.item} unit={unit} divider={position > 0 && Boolean(blocks[shown[position - 1]]?.item)} />
-                : <SectionTitle key={block.key} title={block.title} continued={Boolean(pages[current - 1]?.includes(index))} />;
+                : <SectionTitle key={block.key} title={block.title} byline={position === 0 ? block.byline : undefined} continued={Boolean(pages[current - 1]?.includes(index))} />;
             })}
             {!blocks.length && <Box sx={{ height: '100%', display: 'grid', placeItems: 'center', fontSize: size(30), color: INK.muted }}>ยังไม่มีคะแนนให้แสดง</Box>}
             <Box sx={{ position: 'absolute', inset: 0, height: 0, overflow: 'hidden', visibility: 'hidden' }} aria-hidden>
               <Box ref={setMeasure}>{blocks.map((block) => (
-                <Box key={block.key} sx={{ display: 'flow-root' }}>{block.item ? <ItemRow item={block.item} divider unit={unit} /> : <SectionTitle title={block.title} continued />}</Box>
+                <Box key={block.key} sx={{ display: 'flow-root' }}>{block.item ? <ItemRow item={block.item} divider unit={unit} /> : <SectionTitle title={block.title} byline={block.byline} continued />}</Box>
               ))}</Box>
             </Box>
           </Box>
+          </>}
         </Box>
 
-        {/* แถบเครื่องมือเดียวกลางจอ: เปลี่ยนหน้า | ขนาดตัวอักษร ความคิดเห็น | ปิด */}
-        <Stack direction="row" sx={{ flexShrink: 0, alignSelf: 'center', alignItems: 'center', p: 0.5, borderRadius: HEADER.radius, bgcolor: INK.paper, boxShadow: SHADOW.base }}>
-          {pageCount > 1 && <>
-            <ButtonBase sx={controlSx} disabled={current === 0} onClick={() => go(current - 1)} aria-label="หน้าก่อนหน้า" data-testid="evaluation-presentation-previous-button"><ChevronLeftRoundedIcon /></ButtonBase>
-            <Box aria-live="polite" sx={{ minWidth: 52, textAlign: 'center', whiteSpace: 'nowrap', fontSize: 17, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{current + 1} / {pageCount}</Box>
-            <ButtonBase sx={controlSx} disabled={current === pageCount - 1} onClick={() => go(current + 1)} aria-label="หน้าถัดไป" data-testid="evaluation-presentation-next-button"><ChevronRightRoundedIcon /></ButtonBase>
-            <ToolDivider />
-          </>}
-          <ButtonBase sx={controlSx} disabled={zoom <= ZOOM.min} onClick={() => changeZoom(-ZOOM.step)} aria-label="ลดขนาดตัวอักษร" data-testid="evaluation-presentation-zoom-out-button">ก−</ButtonBase>
-          <ButtonBase sx={controlSx} disabled={zoom >= ZOOM.max} onClick={() => changeZoom(ZOOM.step)} aria-label="เพิ่มขนาดตัวอักษร" data-testid="evaluation-presentation-zoom-in-button">ก+</ButtonBase>
-          {hasComments && <Tooltip title={showComments ? 'ซ่อนความคิดเห็น' : 'แสดงความคิดเห็น'}>
-            <ButtonBase sx={controlSx} aria-label="แสดงความคิดเห็น" aria-pressed={showComments} onClick={() => setShowComments((value) => !value)} data-testid="evaluation-presentation-comments-button"><ChatBubbleOutlineRoundedIcon fontSize="small" /></ButtonBase>
-          </Tooltip>}
-          <ToolDivider />
+        {/* ซ้าย: การแสดงผล | กลาง: เปลี่ยนหน้า | ขวา: ปิด */}
+        <Box component="footer" sx={{ ...columnSx, flexShrink: 0, display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', py: 1 }}>
+          <Stack direction="row" sx={{ ml: -1 }}>
+            <ButtonBase sx={controlSx} disabled={zoom <= ZOOM.min} onClick={() => changeZoom(-ZOOM.step)} aria-label="ลดขนาดตัวอักษร" data-testid="evaluation-presentation-zoom-out-button">ก−</ButtonBase>
+            <ButtonBase sx={controlSx} disabled={zoom >= ZOOM.max} onClick={() => changeZoom(ZOOM.step)} aria-label="เพิ่มขนาดตัวอักษร" data-testid="evaluation-presentation-zoom-in-button">ก+</ButtonBase>
+            {hasComments && !override && <Tooltip title={showComments ? 'ซ่อนความคิดเห็น' : 'แสดงความคิดเห็น'}>
+              <ButtonBase sx={controlSx} aria-label="แสดงความคิดเห็น" aria-pressed={showComments} onClick={() => setShowComments((value) => !value)} data-testid="evaluation-presentation-comments-button"><ChatBubbleOutlineRoundedIcon fontSize="small" /></ButtonBase>
+            </Tooltip>}
+          </Stack>
+          <Stack direction="row" sx={{ gridColumn: 2, alignItems: 'center' }}>
+            {!override && (pageCount > 1 || lastPerson > 0) && <>
+              <ButtonBase sx={controlSx} disabled={atStart} onClick={goPrevious} aria-label="หน้าก่อนหน้า" data-testid="evaluation-presentation-previous-button"><ChevronLeftRoundedIcon /></ButtonBase>
+              <Box aria-live="polite" sx={{ minWidth: 52, textAlign: 'center', whiteSpace: 'nowrap', fontSize: 17, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{current + 1} / {pageCount}</Box>
+              <ButtonBase sx={controlSx} disabled={atEnd} onClick={goNext} aria-label="หน้าถัดไป" data-testid="evaluation-presentation-next-button"><ChevronRightRoundedIcon /></ButtonBase>
+            </>}
+          </Stack>
           <Tooltip title="ปิด (Esc)">
-            <ButtonBase sx={controlSx} onClick={onClose} aria-label="ปิด" data-testid="evaluation-presentation-close-button"><CloseRoundedIcon /></ButtonBase>
+            <ButtonBase sx={{ ...controlSx, gridColumn: 3, justifySelf: 'end', mr: -1 }} onClick={onClose} aria-label="ปิด" data-testid="evaluation-presentation-close-button"><CloseRoundedIcon /></ButtonBase>
           </Tooltip>
-        </Stack>
+        </Box>
       </Stack>
     </Dialog>
   );

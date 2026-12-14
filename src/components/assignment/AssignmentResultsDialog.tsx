@@ -38,9 +38,14 @@ const MAIN = ACCENT.blue;
 const fmt = (value: number | null | undefined) =>
   value == null ? '-' : Number(value.toFixed(2)).toLocaleString('th-TH');
 
-function ResultChip({ row }: { row: AssignmentResultRowDto }) {
+/** สถานะผลของผู้ถูกประเมินหนึ่งราย */
+export function assignmentResultMeta(row: AssignmentResultRowDto) {
   const key = !row.result ? (row.submitted_count ? 'calculating' : 'pending') : row.result.is_passed == null ? 'scored' : row.result.is_passed ? 'passed' : 'failed';
-  const meta = STATUS_META.assignmentResult[key];
+  return STATUS_META.assignmentResult[key];
+}
+
+function ResultChip({ row }: { row: AssignmentResultRowDto }) {
+  const meta = assignmentResultMeta(row);
   return <Chip label={meta.label} color={meta.color} icon={meta.icon} variant="soft" size="sm" />;
 }
 

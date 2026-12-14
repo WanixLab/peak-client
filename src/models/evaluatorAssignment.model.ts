@@ -1,4 +1,5 @@
 import type { RefDto } from './api.model';
+import type { MyEvaluationsDto } from './myEvaluation.model';
 /**
  * Evaluator-assignment contracts — `/evaluator-assignment`.
  *
@@ -145,6 +146,13 @@ export interface EvaluatorAssignmentDto {
 }
 
 /** One target's row in `GET /evaluator-assignment/:id/results`. */
+/** One target's result plus every evaluator's latest submitted answers (presentation view). */
+export interface AssignmentTargetEvaluationsDto extends AssignmentResultRowDto {
+  /** `true` = evaluator names are replaced by the server. */
+  is_anonymous: boolean;
+  evaluations: MyEvaluationsDto;
+}
+
 export interface AssignmentResultRowDto {
   target: AssignmentTargetCandidateDto;
   task_count: number;
