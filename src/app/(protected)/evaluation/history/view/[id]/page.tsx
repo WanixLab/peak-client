@@ -21,6 +21,7 @@ import PageSkeleton from '@/components/common/PageSkeleton';
 import Chip from '@/components/common/Chip';
 import UserAvatar from '@/components/common/UserAvatar';
 import FormRenderer from '@/components/form-management/renderer/FormRenderer';
+import { ANSWER_VIEW_STYLES } from '@/components/form-management/renderer/answerStyles';
 import LevelScoring from '@/components/evaluation/LevelScoring';
 import TeamMembers from '@/components/evaluation/TeamMembers';
 import { toTasks } from '@/components/evaluation/useMyEvaluations';
@@ -357,6 +358,7 @@ export default function EvaluationHistoryDetailPage() {
             onChange={() => {}}
             readOnly
             fieldScores={fieldScores}
+            styles={ANSWER_VIEW_STYLES}
             showProgress={false}
             surfaceProps={{ maxWidth: 'none', sx: { px: { xs: 0, sm: 0 }, py: { xs: 0, sm: 0 }, bgcolor: 'transparent' } }}
           />

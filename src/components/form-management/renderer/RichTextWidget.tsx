@@ -252,6 +252,7 @@ export function RichTextField(props: RichTextFieldProps) {
       <Box
         id={props.id}
         className="peak-rich-text-box"
+        data-invalid={overLimit || undefined}
         sx={(theme) => ({
           border: plain ? 0 : '1px solid',
           borderColor: overLimit ? 'error.main' : 'divider',

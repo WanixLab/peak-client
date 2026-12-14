@@ -27,6 +27,7 @@ import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
 import FormRenderer from '@/components/form-management/renderer/FormRenderer';
+import { ANSWER_INPUT_STYLES, ANSWER_VIEW_STYLES } from '@/components/form-management/renderer/answerStyles';
 import FormProgressBar from '@/components/form-management/renderer/FormProgressBar';
 import { FORM_READING_WIDTH } from '@/components/form-management/renderer/FormSurface';
 import {
@@ -357,6 +358,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
               formData={answers}
               onChange={setAnswers}
               readOnly={readOnly}
+              styles={readOnly ? ANSWER_VIEW_STYLES : ANSWER_INPUT_STYLES}
               // เส้นความคืบหน้าอยู่ด้านบนของหน้าแล้ว และให้ฟอร์มกว้างเท่าการ์ดอื่นในหน้า (ไม่มีขอบ/พื้นเทาของ FormSurface)
               showProgress={false}
               // ต้องใส่เป็นค่าตามขนาดจอเหมือนต้นฉบับ ({ xs, sm }) ไม่งั้น media query ของค่าเดิมจะชนะ
