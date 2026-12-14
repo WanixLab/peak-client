@@ -1,7 +1,7 @@
 import type { FormRendererStyles } from './FormRenderer';
 
-/** พื้นช่องคำตอบ: เทาอ่อนของธีม ปรับตามโหมดสว่าง/มืดเอง */
-export const ANSWER_FILL = 'action.hover';
+/** พื้นช่องคำตอบ: อ่อนกว่า action.hover ของธีม และปรับตามโหมดสว่าง/มืดเอง */
+export const ANSWER_FILL = 'color-mix(in srgb, var(--mui-palette-action-hover) 60%, transparent)';
 
 // `&&` ให้ชนะสีพื้นและขอบที่ widget กำหนดเอง
 const fill = {
