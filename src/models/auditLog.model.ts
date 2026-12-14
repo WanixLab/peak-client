@@ -3,6 +3,8 @@ import type { PagedResult } from './api.model';
 export interface AuditLogDetailDto {
   id: string;
   field_name: string;
+  /** ชื่อช่องภาษาไทย */
+  field_label?: string;
   old_value: string | null;
   new_value: string | null;
 }
@@ -27,6 +29,10 @@ export interface AuditLogDto {
   entity_id: string | null;
   action_type: string;
   description: string | null;
+  /** สรุปเหตุการณ์เป็นประโยคเดียว */
+  summary?: string;
+  /** ชื่อของข้อมูลที่ถูกกระทำ ณ ตอนนั้น */
+  entity_label?: string | null;
   actor_type: string;
   actor_id: string | null;
   actor_name: string | null;
