@@ -8,6 +8,7 @@ import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import Chip from '@/components/common/Chip';
+import { RichTextField } from '@/components/form-management/renderer/RichTextWidget';
 import { componentsConfig, STATUS_META, themeConfig } from '@/config';
 import { SHADOW } from '@/theme/surfaces';
 import type { PresentationItem, PresentationSection } from './presentationItems';
@@ -30,6 +31,7 @@ const ZOOM = { min: 0.7, max: 1.8, step: 0.1 };
 
 /** ขนาดอิงความกว้างจอ: ที่จอ 1440px หนึ่งหน่วย = 1px แล้วคูณด้วยค่า ก− / ก+ */
 const size = (value: number) => `calc(${value} * var(--u))`;
+const screenUnit = () => Math.max(0.6, Math.min(2, window.innerWidth / 1440));
 
 function readZoom(): number {
   try {
@@ -88,7 +90,34 @@ function Score({ score, maxScore }: { score: number; maxScore?: number }) {
   );
 }
 
-function ItemRow({ item, divider }: { item: PresentationItem; divider: boolean }) {
+/**
+ * ความคิดเห็นแสดงด้วยตัวเดียวกับหน้ากรอก จึงได้หัวข้อ รายการ ตาราง และสีครบ
+ * ใช้ CSS zoom ขยายทั้งก้อน เพราะขนาดตัวอักษรที่ผู้ประเมินเลือกเก็บเป็น px ตายตัว
+ */
+function Comment({ html, unit }: { html?: string; unit: number }) {
+  return (
+    <Box
+      data-testid="evaluation-presentation-comment"
+      sx={{
+        zoom: unit * 1.625,
+        minWidth: 0,
+        color: INK.text,
+        // จอนี้เป็นโหมดสว่างเสมอ จึงทับสีที่ editor ดึงจาก theme
+        '&& .peak-rich-text': {
+          '& h6, & blockquote': { color: INK.muted },
+          '& blockquote, & .rt-table td, & .rt-table th': { borderColor: INK.line },
+          '& .rt-table th, & pre': { bgcolor: INK.canvas },
+          '& a': { color: INK.accent },
+        },
+        '&& > div > div': { '--rt-muted': INK.muted },
+      }}
+    >
+      <RichTextField value={html} readOnly variant="plain" label="ความคิดเห็น" />
+    </Box>
+  );
+}
+
+function ItemRow({ item, divider, unit }: { item: PresentationItem; divider: boolean; unit: number }) {
   const comment = item.isComment && item.answered;
   return (
     <Box
@@ -108,7 +137,7 @@ function ItemRow({ item, divider }: { item: PresentationItem; divider: boolean }
         <Box component="span" sx={{ minWidth: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{item.question}</Box>
       </Box>
       {comment ? (
-        <Box sx={{ ml: item.number !== undefined ? size(44) : 0, pl: size(18), borderLeft: `${size(3)} solid ${INK.line}`, fontSize: size(26), lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: INK.muted }}>{item.text}</Box>
+        <Box sx={{ minWidth: 0, ml: item.number !== undefined ? size(44) : 0, pl: size(18), borderLeft: `${size(3)} solid ${INK.line}` }}><Comment html={item.text} unit={unit} /></Box>
       ) : (
         <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: { xs: 'space-between', sm: 'flex-end' }, gap: size(16), minWidth: 0, pl: { xs: item.number !== undefined ? size(44) : 0, sm: 0 } }}>
           {(item.text || !item.answered) && (
@@ -147,6 +176,8 @@ export default function EvaluationPresentation({ title, targetName, sections, su
 }) {
   const status = submitted ? STATUS_META.evaluation.submitted : STATUS_META.status.DRAFT;
   const [zoom, setZoom] = React.useState(readZoom);
+  const [screen, setScreen] = React.useState(screenUnit);
+  const unit = zoom * screen;
   const [showComments, setShowComments] = React.useState(false);
   const [page, setPage] = React.useState(0);
   const [pages, setPages] = React.useState<number[][]>([]);
@@ -167,6 +198,7 @@ export default function EvaluationPresentation({ title, targetName, sections, su
   React.useEffect(() => {
     if (!stage || !measure) return;
     const update = () => {
+      setScreen(screenUnit());
       const heights = Array.from(measure.children, (child) => child.getBoundingClientRect().height);
       if (heights.length === blocks.length) setPages(paginate(blocks, heights, stage.clientHeight));
     };
@@ -215,7 +247,7 @@ export default function EvaluationPresentation({ title, targetName, sections, su
       onKeyDown={onKeyDown}
       aria-label={`ผลการประเมิน ${targetName}`}
       data-testid="evaluation-presentation"
-      slotProps={{ paper: { sx: { bgcolor: INK.canvas, backgroundImage: 'none', color: INK.text, overflow: 'hidden', '--u': `calc(${zoom} * clamp(0.6px, 100vw / 1440, 2px))` } } }}
+      slotProps={{ paper: { sx: { bgcolor: INK.canvas, backgroundImage: 'none', color: INK.text, overflow: 'hidden', '--u': `${unit}px` } } }}
     >
       <Stack sx={{ height: '100%', gap: { xs: 1.5, sm: 2 }, p: { xs: 1.5, sm: 2.5 } }}>
         <Stack
@@ -244,13 +276,13 @@ export default function EvaluationPresentation({ title, targetName, sections, su
               const block = blocks[index];
               if (!block) return null;
               return block.item
-                ? <ItemRow key={block.key} item={block.item} divider={position > 0 && Boolean(blocks[shown[position - 1]]?.item)} />
+                ? <ItemRow key={block.key} item={block.item} unit={unit} divider={position > 0 && Boolean(blocks[shown[position - 1]]?.item)} />
                 : <SectionTitle key={block.key} title={block.title} continued={Boolean(pages[current - 1]?.includes(index))} />;
             })}
             {!blocks.length && <Box sx={{ height: '100%', display: 'grid', placeItems: 'center', fontSize: size(30), color: INK.muted }}>ยังไม่มีคะแนนให้แสดง</Box>}
             <Box sx={{ position: 'absolute', inset: 0, height: 0, overflow: 'hidden', visibility: 'hidden' }} aria-hidden>
               <Box ref={setMeasure}>{blocks.map((block) => (
-                <Box key={block.key} sx={{ display: 'flow-root' }}>{block.item ? <ItemRow item={block.item} divider /> : <SectionTitle title={block.title} continued />}</Box>
+                <Box key={block.key} sx={{ display: 'flow-root' }}>{block.item ? <ItemRow item={block.item} divider unit={unit} /> : <SectionTitle title={block.title} continued />}</Box>
               ))}</Box>
             </Box>
           </Box>

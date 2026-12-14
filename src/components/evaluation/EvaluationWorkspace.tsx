@@ -5,9 +5,10 @@ import * as React from 'react';
 import { percentTone } from '@/components/assignment/formKit';
 import { useRouter } from 'next/navigation';
 import {
-  Alert, Box, Card, LinearProgress, Stack, Typography,
+  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Card, Stack, Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import SlideshowRoundedIcon from '@mui/icons-material/SlideshowRounded';
@@ -26,6 +27,8 @@ import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
 import FormRenderer from '@/components/form-management/renderer/FormRenderer';
+import FormProgressBar from '@/components/form-management/renderer/FormProgressBar';
+import { FORM_READING_WIDTH } from '@/components/form-management/renderer/FormSurface';
 import {
   answerProgress, canResubmit, evaluationDate, EVALUATIONS_PATH, hasAnswer, progressPercent, resubmitsLeft, scheduleOf, unscoredFields,
   sectionAnswers, type EvaluationTask,
@@ -44,6 +47,7 @@ import UserAvatar from '@/components/common/UserAvatar';
 import { alert } from '@/components/alert/AlertProvider';
 import { detailFact, STATUS_META, type StatusMeta } from '@/config';
 import { thaiShortDate } from '@/utils/dateTime';
+import { uiPx } from '@/lib/fontScale';
 
 type Response = EvaluationTask['response'];
 interface Props {
@@ -235,9 +239,11 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
       setSavedLevels(levels);
       setSaveError('');
       setEditing(false);
-      if (submit) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
-      if (submit) void alert.success('ส่งการประเมินเรียบร้อยแล้ว');
-      else {
+      if (submit) {
+        // ส่งแล้วกลับหน้ารายการทันที — popup อยู่ที่ AlertProvider จึงยังแสดงต่อหลังเปลี่ยนหน้า
+        router.push(backPath);
+        void alert.success('ส่งการประเมินเรียบร้อยแล้ว');
+      } else {
         // ไม่รอคำตอบใน try นี้ เพื่อให้ overlay กำลังบันทึกปิดก่อน
         void alert.confirm('บันทึกร่างเรียบร้อยแล้ว', 'แสดงคะแนนที่เลือกให้ผู้รับการประเมินดูได้', { icon: 'success', confirmText: 'แสดงผล', cancelText: 'ทำต่อ' })
           .then((show) => { if (show) present(); });
@@ -250,7 +256,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
   };
 
   return (
-    // ทั้งหน้าเป็นคอลัมน์เดียวเต็มความกว้างของพื้นที่เนื้อหา
+    // หัวหน้ากับการ์ดข้อมูลกว้างเต็มพื้นที่ ส่วนแบบประเมินเป็นคอลัมน์แคบกลางหน้า
     <Stack spacing={3} sx={{ pb: 3, width: '100%' }}>
       <PageLoadingOverlay
         open={saving}
@@ -277,43 +283,36 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
 
       {(loadError || saveError) && <ToastMessage message={saveError || loadError} testId="evaluation-workspace-error" />}
 
-      {/* ระหว่างทำ: แค่เส้นความคืบหน้าบาง ๆ ติดด้านบน — ปุ่มบันทึก/ส่งอยู่ท้ายฟอร์ม */}
-      {!locked && <Box sx={{ position: 'sticky', top: { xs: 64, md: 76 }, zIndex: 5, py: 0.75, bgcolor: 'background.default' }}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5, gap: 1 }}>
-          <Typography variant="caption" color="text.secondary">ความคืบหน้าการกรอกแบบประเมิน</Typography>
-          <Typography variant="caption" sx={{ fontWeight: 600 }}>{percent}%</Typography>
-        </Stack>
-        <LinearProgress
-          variant="determinate"
-          value={percent}
-          aria-label={`ความคืบหน้า ${percent}%`}
-          sx={{ height: 6, borderRadius: 8, bgcolor: alpha(percentTone(percent), 0.14), '& .MuiLinearProgress-bar': { bgcolor: percentTone(percent), borderRadius: 8 } }}
-        />
-      </Box>}
-
-      <Stack spacing={2.5} sx={{ minWidth: 0 }}>
-          {/* การ์ดข้อมูล: ผู้รับการประเมิน, รายละเอียดงาน, สมาชิกทีม และการส่งใหม่ */}
-          <Card sx={softCard}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ p: { xs: 2.5, sm: 3 }, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
-              <Stack direction="row" spacing={1.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-                {task.target.type === 'group'
-                  ? <UserAvatar name={task.target.name} color={userTypeColor(null)} size={52}><GroupsOutlinedIcon /></UserAvatar>
-                  : <UserAvatar name={task.target.name} src={task.target.profile_url} color={userTypeColor(task.target.user_type_code)} size={52} />}
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'ผู้รับการประเมิน'}</Typography>
-                  <Typography variant="h6" sx={{ lineHeight: 1.3, overflowWrap: 'anywhere' }} data-testid="evaluation-workspace-target">{task.target.name}</Typography>
-                  {task.target.code && <Typography variant="body2" color="text.secondary">{task.target.code}</Typography>}
-                </Box>
-              </Stack>
-              <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, flexShrink: 0 }}>
-                <Chip variant="plain" label={task.category} color={task.color} />
-                <Chip variant="plain" label={status.label} color={status.color} icon={status.icon} testId="evaluation-workspace-status" />
-              </Stack>
+      {/* การ์ดข้อมูล: ปิดไว้ก่อน เห็นแค่ชื่อผู้รับการประเมิน กดเปิดเพื่อดูรายละเอียดงานและสมาชิกทีม */}
+      <Card sx={softCard}>
+        <Accordion
+          disableGutters
+          elevation={0}
+          // ไม่ render รายละเอียดจนกว่าจะเปิด
+          slotProps={{ transition: { unmountOnExit: true } }}
+          data-testid="evaluation-workspace-details"
+          sx={{ bgcolor: 'transparent', backgroundImage: 'none', '&:before': { display: 'none' } }}
+        >
+          <AccordionSummary
+            expandIcon={<ExpandMoreIcon />}
+            data-testid="evaluation-workspace-details-toggle"
+            sx={{ px: { xs: 2, sm: 3 }, py: 0.75, '& .MuiAccordionSummary-content': { alignItems: 'center', gap: 1.5, minWidth: 0 } }}
+          >
+            {task.target.type === 'group'
+              ? <UserAvatar name={task.target.name} color={userTypeColor(null)} size={40}><GroupsOutlinedIcon /></UserAvatar>
+              : <UserAvatar name={task.target.name} src={task.target.profile_url} color={userTypeColor(task.target.user_type_code)} size={40} />}
+            <Typography variant="h6" component="span" sx={{ minWidth: 0, lineHeight: 1.35, overflowWrap: 'anywhere' }} data-testid="evaluation-workspace-target">{task.target.name}</Typography>
+          </AccordionSummary>
+          <AccordionDetails sx={{ p: 0 }}>
+            <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 0.75, px: { xs: 2, sm: 3 }, pb: 2 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mr: 0.5 }}>{[task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'ผู้รับการประเมิน', task.target.code].filter(Boolean).join(' ')}</Typography>
+              <Chip variant="plain" label={task.category} color={task.color} />
+              <Chip variant="plain" label={status.label} color={status.color} icon={status.icon} testId="evaluation-workspace-status" />
             </Stack>
 
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: `repeat(${facts.length}, minmax(0, 1fr))` }, gap: 1.25, px: { xs: 2.5, sm: 3 }, pb: { xs: 2.5, sm: 3 } }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: `repeat(${facts.length}, minmax(0, 1fr))` }, gap: 1.25, px: { xs: 2, sm: 3 }, pb: { xs: 2.5, sm: 3 } }}>
               {facts.map(([label, value, Icon, color, avatar]) => <Stack key={label} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.5, minWidth: 0, borderRadius: RADIUS.card, bgcolor: (theme) => alpha(theme.palette.text.primary, 0.03) }}>
-                {avatar ?? <Box sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 1.5, bgcolor: alpha(color, 0.12), color }}>
+                {avatar ?? <Box sx={{ display: 'grid', placeItems: 'center', width: uiPx(36), height: uiPx(36), flexShrink: 0, borderRadius: 1.5, bgcolor: alpha(color, 0.12), color }}>
                   <Icon sx={{ fontSize: 20 }} />
                 </Box>}
                 <Box sx={{ minWidth: 0 }}>
@@ -328,16 +327,22 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
                 <TeamMembers members={task.target.members!} />
               </Box>
             </Box>}
+          </AccordionDetails>
+        </Accordion>
 
-            {note && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: { xs: 2.5, sm: 3 }, py: 1.75, borderTop: '1px solid', borderColor: 'divider', bgcolor: alpha(note.color, 0.05), justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
-              <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
-                <note.icon sx={{ fontSize: 20, color: note.color, flexShrink: 0 }} />
-                <Typography variant="body2" sx={{ color: 'text.primary' }} data-testid="evaluation-workspace-note">{note.text}</Typography>
-              </Stack>
-              {note.action}
-            </Stack>}
-          </Card>
+        {note && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: { xs: 2.5, sm: 3 }, py: 1.75, borderTop: '1px solid', borderColor: 'divider', bgcolor: alpha(note.color, 0.05), justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
+          <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
+            <note.icon sx={{ fontSize: 20, color: note.color, flexShrink: 0 }} />
+            <Typography variant="body2" sx={{ color: 'text.primary' }} data-testid="evaluation-workspace-note">{note.text}</Typography>
+          </Stack>
+          {note.action}
+        </Stack>}
+      </Card>
 
+      {/* ระหว่างทำ: แค่เส้นความคืบหน้าบาง ๆ ติดด้านบน — ปุ่มบันทึก/ส่งอยู่ท้ายฟอร์ม */}
+      {!locked && <FormProgressBar percent={percent} top={{ xs: uiPx(64), md: uiPx(76) }} />}
+
+      <Stack spacing={2.5} sx={{ minWidth: 0, width: '100%', maxWidth: FORM_READING_WIDTH, alignSelf: 'center' }}>
           {showErrors && blocked && <Alert severity="error" ref={errorRef} data-testid="evaluation-workspace-check-before-submit">
             <Typography variant="body2" sx={{ mb: 0.75 }} data-testid="evaluation-workspace-check-before-submit-title">ตรวจสอบอีก {issues.length + missingLevels.length} ข้อก่อนส่ง</Typography>
             <Stack spacing={0.5}>
@@ -371,7 +376,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
           </Box>}
 
           {/* ท้ายฟอร์ม — แบบ Google Forms: ส่งได้เมื่อเลื่อนมาถึงข้อสุดท้าย */}
-          {!readOnly && <FormActionBar message="บันทึกร่างไว้ทำต่อภายหลังได้ ตรวจคำตอบให้ครบก่อนกดส่งการประเมิน" testId="evaluation-workspace-actions">
+          {!readOnly && <FormActionBar message="ตรวจคำตอบให้ครบก่อนกดส่ง" testId="evaluation-workspace-actions">
             <Button variant="solid" color={ACCENT.red} startIcon={CloseRoundedIcon} disabled={saving} onClick={() => void cancel()} data-testid="evaluation-workspace-cancel-button">ยกเลิก</Button>
             <Button variant="solid" color={ACCENT.slate} startIcon={SaveOutlinedIcon} loading={saving} onClick={() => void requestDraft()} data-testid="evaluation-workspace-save-draft-button">บันทึกร่าง</Button>
             <Button variant="solid" color={ACCENT.green} startIcon={SendRoundedIcon} disabled={saving} onClick={requestSubmit} data-testid="evaluation-workspace-submit-button">ส่งการประเมิน</Button>

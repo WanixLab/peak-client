@@ -1,6 +1,5 @@
 import { resolveConditions } from '@/components/form-management/conditionalLogic';
 import { isNumericField } from '@/components/form-management/builder/formBuilder';
-import { richTextToPlainText } from '@/components/form-management/renderer/richText';
 import { hasAnswer, sectionAnswers, type LevelCriterion } from '@/data/myEvaluations';
 import type { BuilderFieldDraft, FormDraft } from '@/models';
 
@@ -14,7 +13,7 @@ export interface PresentationItem {
   /** Set only for questions answered with a score. */
   score?: number;
   maxScore?: number;
-  /** Label of the picked choice or level, or the text answer. */
+  /** Label of the picked choice or level; for a comment, the rich text HTML as the evaluator wrote it. */
   text?: string;
   /** Free-text answers are hidden until the evaluator chooses to show them. */
   isComment: boolean;
@@ -32,7 +31,7 @@ const COMMENT_TYPES = ['text', 'textarea'];
 
 function answerOf(field: BuilderFieldDraft, value: unknown): Pick<PresentationItem, 'score' | 'maxScore' | 'text'> {
   if (isNumericField(field.field_type)) return { score: Number(value), maxScore: field.max_value };
-  if (COMMENT_TYPES.includes(field.field_type)) return { text: richTextToPlainText(value).trim() };
+  if (COMMENT_TYPES.includes(field.field_type)) return { text: String(value) };
   if (field.field_type === 'date' || field.field_type === 'datetime') {
     const date = new Date(String(value));
     if (Number.isNaN(date.getTime())) return { text: String(value) };
