@@ -346,4 +346,5 @@ export interface MenuItem {
 
 // ─── Status colours (one place for every status colour: chips, charts, KPIs) ───
 export * from './theme/statuses';
+export * from './theme/chartColors';
 export * from './theme/categoryColors';

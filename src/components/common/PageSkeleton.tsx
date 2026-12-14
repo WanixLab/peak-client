@@ -3,7 +3,7 @@
 import { Box, Card, Grid, Skeleton, Stack } from '@mui/material';
 import { componentsConfig } from '@/config';
 
-export type PageSkeletonVariant = 'list' | 'cards' | 'form' | 'detail' | 'dashboard' | 'report' | 'analytics';
+export type PageSkeletonVariant = 'list' | 'cards' | 'form' | 'detail' | 'dashboard' | 'report' | 'analytics' | 'seriesCards' | 'comparison';
 
 /** รูปร่างของ FilterBar จริงในหน้า ให้ placeholder วางช่องตรงตำแหน่ง */
 export interface FilterSkeletonShape {
@@ -15,6 +15,8 @@ export interface FilterSkeletonShape {
   toggle?: boolean;
   /** `right` = ช่องกรองชิดขวา (เช่น dashboard) */
   align?: 'left' | 'right';
+  /** variant `report`: แถบกรองอยู่ใต้กราฟ แทนที่จะอยู่เหนือกราฟ */
+  belowCharts?: boolean;
 }
 
 export interface PageSkeletonProps {
@@ -26,8 +28,8 @@ export interface PageSkeletonProps {
   header?: boolean;
   /** จำนวน KpiCard ที่อยู่ใต้หัวหน้า (0 = ไม่มี) ใช้กับ list, cards, detail, form */
   kpis?: number;
-  /** หน้ามีแถบ Tabs ใต้หัวหน้า */
-  tabs?: boolean;
+  /** หน้ามีแถบ Tabs ใต้หัวหน้า ใส่จำนวนแท็บได้ (true = 3) */
+  tabs?: boolean | number;
   /** หน้ามี FilterBar (list, cards) ค่าเริ่มต้น true หรือส่งรูปร่างของ FilterBar ในหน้านั้น */
   filter?: boolean | FilterSkeletonShape;
   /** ฝั่งของคอลัมน์แคบใน detail: `right` (8/4, ค่าเริ่มต้น) หรือ `left` (4/8) */
@@ -90,10 +92,10 @@ function FilterSkeleton({ fields = 2, search = true, toggle = false, align = 'le
   );
 }
 
-function TabsSkeleton() {
+function TabsSkeleton({ count = 3 }: { count?: number }) {
   return (
     <Stack direction="row" spacing={3} sx={{ borderBottom: 1, borderColor: 'divider', pb: 1 }}>
-      {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} width={96} height={28} />)}
+      {Array.from({ length: count }, (_, i) => <Skeleton key={i} width={96} height={28} />)}
     </Stack>
   );
 }
@@ -243,25 +245,122 @@ function DashboardSkeleton() {
   );
 }
 
-/** Report page: KPI row, filter bar, trend (7) + breakdown (5) charts, then a 3-column card grid. */
-function ReportSkeleton({ filter }: { filter: FilterSkeletonShape }) {
-  const panel = (
-    <Surface>
-      <Skeleton width="40%" height={28} />
+/** การ์ดกราฟ: PanelHeading, พื้นที่กราฟ และคำอธิบายสีใต้กราฟ */
+function ChartPanelSkeleton({ height }: { height: number }) {
+  return (
+    <Surface height="100%">
+      <Skeleton width={90} height={16} />
+      <Skeleton width="45%" height={30} />
       <Skeleton width="65%" height={18} sx={{ mb: 2 }} />
-      <Skeleton variant="rounded" height={260} />
+      <Skeleton variant="rounded" height={height} />
+      <LegendSkeleton />
     </Surface>
   );
+}
+
+function LegendSkeleton() {
   return (
-    <Stack spacing={2.5}>
+    <Stack direction="row" spacing={2} sx={{ mt: 1, justifyContent: 'center' }}>
+      {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} width={72} height={18} />)}
+    </Stack>
+  );
+}
+
+/** Report page: KPI row, filter bar, trend (7) + breakdown (5) charts, then a 3-column card grid. */
+function ReportSkeleton({ filter }: { filter: FilterSkeletonShape }) {
+  return (
+    <Stack spacing={3}>
       <KpiRowSkeleton />
-      <FilterSkeleton {...filter} />
+      {!filter.belowCharts && <FilterSkeleton {...filter} />}
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, lg: 7 }}>{panel}</Grid>
-        <Grid size={{ xs: 12, lg: 5 }}>{panel}</Grid>
+        <Grid size={{ xs: 12, lg: 7 }}><ChartPanelSkeleton height={280} /></Grid>
+        <Grid size={{ xs: 12, lg: 5 }}><ChartPanelSkeleton height={280} /></Grid>
       </Grid>
+      {filter.belowCharts && <FilterSkeleton {...filter} />}
       <CardGridSkeleton />
     </Stack>
+  );
+}
+
+/** แท็บความคืบหน้ารายครั้ง: KPI, แถบกรอง แล้วการ์ดชุดเต็มความกว้าง (หัวการ์ด + คะแนนรวม, ตัวเลขย่อย 4 ช่อง, กราฟ) */
+function SeriesCardsSkeleton({ filter }: { filter: FilterSkeletonShape }) {
+  return (
+    <Stack spacing={3}>
+      <KpiRowSkeleton />
+      <FilterSkeleton {...filter} />
+      <Stack spacing={2}>
+        {Array.from({ length: 2 }, (_, card) => (
+          <Surface key={card}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1.5, sm: 3 }} sx={{ justifyContent: 'space-between' }}>
+              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                <Skeleton width={200} height={18} />
+                <Skeleton width="45%" height={28} />
+                <Skeleton width="60%" height={18} />
+              </Box>
+              <Stack sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' }, flexShrink: 0 }}>
+                <Skeleton width={96} height={18} />
+                <Skeleton width={120} height={40} />
+                <Skeleton width={140} height={18} />
+              </Stack>
+            </Stack>
+            <Box sx={{ mt: 2, mb: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 1.25 }}>
+              {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} variant="rounded" height={66} />)}
+            </Box>
+            <Skeleton variant="rounded" height={220} />
+            <LegendSkeleton />
+          </Surface>
+        ))}
+      </Stack>
+    </Stack>
+  );
+}
+
+/** หน้าเปรียบเทียบคะแนนแต่ละรอบ: ผู้ถูกประเมิน, KPI, กราฟเต็มความกว้าง แล้วตารางรายรอบและรายหัวข้อ */
+function ComparisonSkeleton() {
+  return (
+    <Stack spacing={3}>
+      <Surface>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+          <Stack direction="row" spacing={1.75} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
+            <Skeleton variant="circular" width={52} height={52} sx={{ flexShrink: 0 }} />
+            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+              <Skeleton width="40%" height={32} />
+              <Skeleton width="50%" />
+              <Skeleton width="30%" height={18} />
+            </Box>
+          </Stack>
+          <Box>
+            <Skeleton width={96} height={18} />
+            <Skeleton width={120} />
+          </Box>
+        </Stack>
+      </Surface>
+      <KpiRowSkeleton />
+      <ChartPanelSkeleton height={300} />
+      <ScoreTableSkeleton />
+      <ScoreTableSkeleton />
+    </Stack>
+  );
+}
+
+/** การ์ดตารางคะแนน: PanelHeading, หัวตาราง แล้วแถวที่มีชื่อสองบรรทัดกับช่องคะแนน */
+function ScoreTableSkeleton() {
+  return (
+    <Surface>
+      <Skeleton width={72} height={16} />
+      <Skeleton width={180} height={30} />
+      <Skeleton width="45%" height={18} sx={{ mb: 2 }} />
+      <Skeleton variant="rounded" height={48} />
+      {Array.from({ length: 4 }, (_, i) => (
+        <Stack key={i} direction="row" spacing={3} sx={{ alignItems: 'center', py: 1.25, borderTop: i ? '1px solid' : 'none', borderColor: 'divider' }}>
+          <Box sx={{ flexGrow: 1 }}>
+            <Skeleton width="35%" />
+            <Skeleton width="55%" height={14} />
+          </Box>
+          {Array.from({ length: 4 }, (_, cell) => <Skeleton key={cell} width={72} sx={{ display: { xs: cell ? 'none' : 'block', md: 'block' } }} />)}
+        </Stack>
+      ))}
+    </Surface>
   );
 }
 
@@ -294,12 +393,14 @@ function AnalyticsSkeleton({ filter }: { filter: FilterSkeletonShape }) {
  * `PageLoadingOverlay` for blocking work such as saving or importing.
  */
 export default function PageSkeleton({ variant = 'list', label = 'กำลังโหลดข้อมูล', header = true, kpis = 0, tabs = false, filter = true, aside }: PageSkeletonProps) {
-  const ownKpis = variant === 'dashboard' || variant === 'report' || variant === 'analytics';
+  const ownKpis = variant === 'dashboard' || variant === 'report' || variant === 'analytics' || variant === 'seriesCards' || variant === 'comparison';
+  // หน้าเหล่านี้เว้นระยะระหว่างส่วน 3 ช่อง
+  const spacing = variant === 'report' || variant === 'seriesCards' || variant === 'comparison' ? 3 : 2.5;
   const filterShape: FilterSkeletonShape = typeof filter === 'object' ? filter : {};
   return (
-    <Stack spacing={2.5} role="status" aria-live="polite" aria-label={label} aria-busy="true">
+    <Stack spacing={spacing} role="status" aria-live="polite" aria-label={label} aria-busy="true">
       {header && <HeaderSkeleton />}
-      {tabs && <TabsSkeleton />}
+      {Boolean(tabs) && <TabsSkeleton count={typeof tabs === 'number' ? tabs : undefined} />}
       {!ownKpis && kpis > 0 && <KpiRowSkeleton count={kpis} />}
       {variant === 'list' && (
         <>
@@ -317,6 +418,8 @@ export default function PageSkeleton({ variant = 'list', label = 'กำลั�
       {variant === 'detail' && <DetailSkeleton aside={aside} />}
       {variant === 'analytics' && <AnalyticsSkeleton filter={filterShape} />}
       {variant === 'report' && <ReportSkeleton filter={filterShape} />}
+      {variant === 'seriesCards' && <SeriesCardsSkeleton filter={filterShape} />}
+      {variant === 'comparison' && <ComparisonSkeleton />}
       {variant === 'dashboard' && (
         <>
           <FilterSkeleton {...filterShape} />

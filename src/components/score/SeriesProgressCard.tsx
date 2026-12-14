@@ -85,7 +85,7 @@ export default function SeriesProgressCard({ views, loading = false, error, onRe
     const key = `${series.id}|${view.target.entity_id}`;
     groups.set(key, [...(groups.get(key) ?? []), view]);
   }
-  if (!groups.size && loading) return <PageSkeleton filter={{ fields: 3 }} variant="report" header={false} label="กำลังโหลดความคืบหน้ารายครั้ง" />;
+  if (!groups.size && loading) return <PageSkeleton filter={{ fields: 3 }} variant="seriesCards" header={false} label="กำลังโหลดความคืบหน้ารายครั้ง" />;
 
   const rows = Array.from(groups.values()).map((list) => {
     const series = list[0].assignment.series!;
@@ -249,26 +249,10 @@ export default function SeriesProgressCard({ views, loading = false, error, onRe
                 <MiniKpi testId="my-scores-series-card-graded" label="ประเมินแล้ว" value={`${row.graded}/${row.rounds.length}`} extra="รอบ" />
               </Box>
 
-              {/* chart: bars in the type colour, running total as a grey line */}
-              <Box sx={{ px: { xs: 0.5, sm: 2.5 }, pt: 1.5 }}>
-                <SeriesRoundsBarChart rounds={row.rounds} color={typeMeta.color} height={220} raw={row.rounds.some((r) => r.raw?.max)} />
+              {/* chart */}
+              <Box sx={{ px: { xs: 0.5, sm: 2.5 }, pt: 1.5, pb: 2 }}>
+                <SeriesRoundsBarChart rounds={row.rounds} height={220} raw={row.rounds.some((r) => r.raw?.max)} />
               </Box>
-              <Stack direction="row" useFlexGap sx={{ px: { xs: 2, sm: 3 }, pb: 2, flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, justifyContent: 'center', alignItems: 'center' }}>
-                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                  <Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: typeMeta.color }} />
-                  <Typography variant="caption" color="text.secondary">คะแนนรอบ</Typography>
-                </Stack>
-                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                  <Box sx={{ width: 14, height: 2.5, borderRadius: 1, bgcolor: ACCENT.violet }} />
-                  <Typography variant="caption" color="text.secondary">คะแนนรวมถึงรอบนั้น</Typography>
-                </Stack>
-                {row.rounds.some((r) => r.threshold != null) && (
-                  <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                    <Box sx={{ width: 18, borderTop: `2.5px dashed ${ACCENT.green}` }} />
-                    <Typography variant="caption" color="text.secondary">เกณฑ์ผ่าน</Typography>
-                  </Stack>
-                )}
-              </Stack>
             </Card>
           );
         })}

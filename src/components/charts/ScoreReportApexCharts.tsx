@@ -2,27 +2,24 @@
 
 import * as React from 'react';
 import { Box } from '@mui/material';
-import { useColorScheme, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import ApexChart from './ApexChart';
 import { axisTitle } from './axisTitle';
+import { useChartPalette as useSharedPalette } from './DashboardApexCharts';
 
+/** สีกราฟกลางของระบบ ในชื่อที่กราฟในไฟล์นี้ใช้ */
 function useChartPalette() {
-  const { mode, systemMode } = useColorScheme();
-  const resolvedMode = mode === 'system' ? systemMode : mode;
-  return React.useMemo(() => {
-    const dark = resolvedMode === 'dark';
-    return {
-      mode: (dark ? 'dark' : 'light') as 'dark' | 'light',
-      text: dark ? '#94A3B8' : '#64748B',
-      paper: dark ? '#111827' : '#FFFFFF',
-      grid: dark ? '#273449' : '#E2E8F0',
-      /** single-series mark colour — validated against both surfaces */
-      accent: dark ? '#8B5CF6' : '#7C3AED',
-      /** value labels wear text ink, never the series colour */
-      label: dark ? '#E2E8F0' : '#334155',
-    };
-  }, [resolvedMode]);
+  const chart = useSharedPalette();
+  return React.useMemo(() => ({
+    mode: chart.mode,
+    text: chart.textSecondary,
+    paper: chart.paper,
+    grid: chart.grid,
+    accent: chart.score.value,
+    /** value labels wear text ink, never the series colour */
+    label: chart.textPrimary,
+  }), [chart]);
 }
 
 const baseChart = (fontFamily?: string): ApexOptions['chart'] => ({

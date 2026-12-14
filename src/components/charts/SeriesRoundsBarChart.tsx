@@ -9,7 +9,7 @@ import ApexChart from './ApexChart';
 import { axisTitle } from './axisTitle';
 import { useChartPalette } from './DashboardApexCharts';
 import { usePassMarks } from './passMarks';
-import { ACCENT } from '@/theme/accents';
+import ScoreResultLegend, { resultBarColor } from './ScoreResultLegend';
 
 export interface SeriesRoundBar {
   label: string;
@@ -26,14 +26,12 @@ export interface SeriesRoundBar {
   raw?: { got: number | null; max: number | null; running: number | null; runningMax: number | null };
 }
 
-export const ROUND_COLOR = { pass: ACCENT.green, fail: ACCENT.red, scored: ACCENT.violet } as const;
-
 /**
- * One series' rounds: a bar per round in one colour (`color`, default by result),
- * the running total as a neutral line over the bars and the pass mark as a dashed line.
+ * One series' rounds: a bar per round coloured by result, the running total as a line over the bars
+ * and the pass mark as a dashed line. Same colours on every page (`chartColors().score`).
  * Rounds not graded yet keep their slot on the axis with no bar.
  */
-export default function SeriesRoundsBarChart({ rounds, height = 260, color, raw = false }: { rounds: SeriesRoundBar[]; height?: number; color?: string; /** plot raw points instead of percent */ raw?: boolean }) {
+export default function SeriesRoundsBarChart({ rounds, height = 260, raw = false }: { rounds: SeriesRoundBar[]; height?: number; /** plot raw points instead of percent */ raw?: boolean }) {
   // raw mode: bars on the left axis (0..largest round max), running sum on the right axis (0..total max)
   const barMax = raw ? Math.max(1, ...rounds.map((r) => r.raw?.max ?? 0)) : 100;
   const runMax = raw ? Math.max(1, ...rounds.map((r) => r.raw?.runningMax ?? 0)) : 100;
@@ -44,23 +42,22 @@ export default function SeriesRoundsBarChart({ rounds, height = 260, color, raw 
   const pass = usePassMarks();
   const open = (index: number) => { const href = rounds[index]?.href; if (href) router.push(href); };
   const chart = useChartPalette();
-  const colors = rounds.map((r) => color ?? (r.passed === true ? ROUND_COLOR.pass : r.passed === false ? ROUND_COLOR.fail : ROUND_COLOR.scored));
-  const lineColor = ACCENT.violet;
+  const barColors = rounds.map((r) => resultBarColor(chart.score, r.passed));
   // pass mark as its own dashed step line whenever one line on the axis can't say it
   // (marks differ per round, or raw points where the % mark depends on each round's max)
-  // each round's pass mark in the bar axis' unit, drawn as a green dashed tick across its bar
+  // each round's pass mark in the bar axis' unit, drawn as a dashed tick across its bar
   const passData = rounds.map((r) => (r.threshold == null ? null : raw ? (r.raw?.max ? Math.round(r.threshold * r.raw.max) / 100 : null) : r.threshold));
 
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { type: 'line', background: 'transparent', toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'inherit', animations: { speed: 400 }, events: { dataPointSelection: (_e, _c, opts) => open(opts?.dataPointIndex ?? -1), mounted: (ctx: never) => pass.measure(ctx), animationEnd: (ctx: never) => pass.measure(ctx), updated: (ctx: never) => pass.measure(ctx) } },
-    plotOptions: { bar: { columnWidth: rounds.length <= 3 ? '28%' : '42%', borderRadius: color ? 4 : 8, borderRadiusApplication: 'end' } },
+    plotOptions: { bar: { columnWidth: rounds.length <= 3 ? '28%' : '42%', borderRadius: 6, borderRadiusApplication: 'end' } },
     colors: [
-      ({ dataPointIndex, seriesIndex }: { dataPointIndex: number; seriesIndex: number }) => (seriesIndex === 0 ? colors[dataPointIndex] : lineColor),
-      lineColor,
+      ({ dataPointIndex, seriesIndex }: { dataPointIndex: number; seriesIndex: number }) => (seriesIndex === 0 ? barColors[dataPointIndex] : chart.score.running),
+      chart.score.running,
     ],
-    fill: color ? { type: 'solid', opacity: 1 } : { type: ['gradient', 'solid'], gradient: { shade: 'light', type: 'vertical', shadeIntensity: 0.2, opacityFrom: 1, opacityTo: 0.75, stops: [0, 100] } },
-    stroke: { width: [0, color ? 2 : 3], curve: 'smooth', dashArray: [0, 0] },
-    markers: { size: [0, color ? 4 : 5], strokeColors: chart.paper, strokeWidth: 2, hover: { size: 7 } },
+    fill: { type: 'solid', opacity: 1 },
+    stroke: { width: [0, 3], curve: 'smooth', dashArray: [0, 0] },
+    markers: { size: [0, 5], strokeColors: chart.paper, strokeWidth: 2, hover: { size: 7 } },
     dataLabels: {
       enabled: true,
       enabledOnSeries: [0],
@@ -111,7 +108,7 @@ export default function SeriesRoundsBarChart({ rounds, height = 260, color, raw 
   }), [rounds, chart, raw, barMax, runMax, pass]);
 
   return (
-    <Box sx={{ mx: -1, '& .apexcharts-bar-area': { cursor: 'pointer' } }}>
+    <Box sx={{ mx: -1, '& .apexcharts-bar-area': { cursor: 'pointer' }, ...pass.haloSx }}>
       <ApexChart
         type="line"
         height={height}
@@ -121,6 +118,7 @@ export default function SeriesRoundsBarChart({ rounds, height = 260, color, raw 
           { name: 'คะแนนรวมถึงรอบนั้น', type: 'line', data: rounds.map((r) => ({ x: r.label, y: raw ? r.raw?.running ?? null : r.running })) },
         ]}
       />
+      <ScoreResultLegend bars={rounds} running />
     </Box>
   );
 }

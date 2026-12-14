@@ -7,7 +7,7 @@ import { useColorScheme, useTheme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
 import ApexChart from './ApexChart';
 import { axisTitle } from './axisTitle';
-import { statusTones } from '@/config';
+import { chartColors } from '@/config/theme/chartColors';
 import ChartLegend from './ChartLegend';
 
 const sharedChart = (fontFamily?: string): ApexOptions['chart'] => ({
@@ -18,34 +18,11 @@ const sharedChart = (fontFamily?: string): ApexOptions['chart'] => ({
   animations: { enabled: true, speed: 500 },
 });
 
-/**
- * ชุดสีกราฟ: สีสถานะดึงจาก `STATUS_TONES` (src/config/theme/statuses.ts) ที่เดียวกับ chip
- * - `series` สีแยกชุดข้อมูลที่ไม่ใช่สถานะ (ม่วงหลัก, ฟ้าอมเขียว)
- * - `status` done / active / scheduled / warning / critical / closed
- * - `neutral` ยังไม่เริ่ม / ยังไม่มีข้อมูล
- */
-const SERIES_COLORS = {
-  light: ['#6D28D9', '#0891B2'],
-  dark: ['#A78BFA', '#22D3EE'],
-} as const;
-
+/** ชุดสีกราฟตามโหมดสว่าง/มืด — ค่าสีอยู่ที่ src/config/theme/chartColors.ts */
 export function useChartPalette() {
   const { mode, systemMode } = useColorScheme();
   const resolvedMode = mode === 'system' ? systemMode : mode;
-  return React.useMemo(() => {
-    const dark = resolvedMode === 'dark';
-    const tones = statusTones(dark ? 'dark' : 'light');
-    return {
-      mode: dark ? 'dark' as const : 'light' as const,
-      textPrimary: dark ? '#F1F0F7' : '#1E293B',
-      textSecondary: dark ? '#A19CB8' : '#64748B',
-      paper: dark ? '#171427' : '#FFFFFF',
-      grid: dark ? '#3D3858' : '#D5DCE6',
-      series: SERIES_COLORS[dark ? 'dark' : 'light'],
-      status: { done: tones.success, active: tones.active, scheduled: tones.scheduled, warning: tones.warning, critical: tones.danger, closed: tones.closed },
-      neutral: tones.pending,
-    };
-  }, [resolvedMode]);
+  return React.useMemo(() => chartColors(resolvedMode === 'dark' ? 'dark' : 'light'), [resolvedMode]);
 }
 
 export interface WeeklyActivityPoint {

@@ -176,7 +176,7 @@ export default function MyScoresPage() {
       <KeepMountedTabPanels value={tab} testIdPrefix="my-scores" panels={[
         { value: 'series', content: <SeriesProgressCard views={seriesViews} loading={loading} error={loadError} onRetry={reload} /> },
         // first load of this tab: skeleton (loading and no results yet), like the other pages
-        { value: 'results', content: loading && reportAssignments.length === 0 ? <PageSkeleton filter={{ fields: 5, toggle: true }} variant="report" header={false} label="กำลังโหลดผลประเมิน" /> : (
+        { value: 'results', content: loading && reportAssignments.length === 0 ? <PageSkeleton filter={{ fields: 5, toggle: true, belowCharts: true }} variant="report" header={false} label="กำลังโหลดผลประเมิน" /> : (
       <Stack spacing={3}>
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-kpi-average" label="คะแนนเฉลี่ย" value={summary.scored ? `${summary.average.toFixed(1)}%` : '-'} delta={scoreDelta != null && scoreDelta !== 0 ? { value: Number(scoreDelta.toFixed(1)), period: 'จากงานก่อนหน้า' } : undefined} caption={scoreDelta == null || scoreDelta === 0 ? `${summary.scored} ผลที่มีคะแนน` : undefined} icon={InsightsOutlinedIcon} color={ACCENT.violet} /></Grid>
@@ -184,21 +184,6 @@ export default function MyScoresPage() {
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-kpi-response" label="การตอบกลับ" value={summary.completion == null ? '-' : `${summary.completion}%`} caption="สัดส่วนผู้ประเมินที่ส่งแล้ว" icon={FactCheckOutlinedIcon} color={ACCENT.blue} /></Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard testId="my-scores-kpi-total" label="งานทั้งหมด" value={filteredViews.length} caption={nextDue ? `งานถัดไป ${deadlineText(nextDue.assignment)}` : 'ไม่มีงานที่รอครบกำหนด'} icon={EventOutlinedIcon} color={ACCENT.amber} /></Grid>
         </Grid>
-
-        <FilterBar
-          testId="my-scores"
-          search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่องาน รหัสวิชา หรือชื่อวิชา…', minWidth: 260 }}
-          filters={[
-            ...(courses.length > 1 ? [{ key: 'course', label: 'วิชา', value: course?.id ?? '', onChange: setCourseId, minWidth: 220, options: courses.map((item) => ({ value: item.id, label: `${item.course_code} ${item.name}` })) }] : []),
-            { key: 'target', label: 'ผู้รับการประเมิน', value: mode, onChange: (value: string) => setTargetMode(value as TargetMode), minWidth: 190, options: [{ value: 'ALL', label: `ทั้งหมด (${courseViews.length})` }, { value: 'STUDENT', label: `ตัวฉัน (${selfCount})` }, ...teams.map(([key, team]) => ({ value: key, label: `ทีม ${team.name} (${team.count})` }))] },
-            { key: 'type', label: 'รูปแบบ', value: evaluationType, onChange: setEvaluationType, minWidth: 155, options: [{ value: 'all', label: 'ทุกรูปแบบ' }, ...Object.entries(EVALUATION_TYPE_META).map(([value, meta]) => ({ value, label: meta.label }))] },
-            { key: 'result', label: 'ผลลัพธ์', value: status, onChange: setStatus, minWidth: 140, options: [{ value: 'all', label: 'ทุกผลลัพธ์' }, { value: 'passed', label: 'ผ่านเกณฑ์' }, { value: 'failed', label: 'ไม่ผ่านเกณฑ์' }, { value: 'completed', label: 'ประเมินครบแล้ว' }, { value: 'partial', label: 'ได้รับผลบางส่วน' }, { value: 'pending', label: 'รอผล' }] },
-            { key: 'sort', label: 'เรียงตาม', value: sortBy, onChange: (value) => setSortBy(value as typeof sortBy), minWidth: 170, options: [{ value: 'latest', label: 'กำหนดส่งล่าสุดก่อน' }, { value: 'high', label: 'คะแนนมาก → น้อย' }, { value: 'low', label: 'คะแนนน้อย → มาก' }] },
-          ]}
-          actions={<ViewModeToggle value={viewMode} onChange={setViewMode} testId="my-scores-view" />}
-          active={filtersActive}
-          onReset={() => { setSearch(''); setTargetMode('ALL'); setEvaluationType('all'); setStatus('all'); setSortBy('latest'); }}
-        />
 
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, lg: 7 }}>
@@ -215,23 +200,8 @@ export default function MyScoresPage() {
                     got: row.got,
                     max: row.max,
                     threshold: row.threshold,
-                    color: evaluationTypeConfig(row.type).color,
+                    passed: row.passed ?? null,
                   }))} />
-                  {/* bar colour = evaluation type (same colours as the chips) */}
-                  <Stack direction="row" useFlexGap sx={{ mt: 0.5, flexWrap: 'wrap', justifyContent: 'center', columnGap: 2, rowGap: 0.5 }}>
-                    {Array.from(new Set(trend.map((row) => row.type))).map((type) => (
-                      <Stack key={type} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                        <Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: evaluationTypeConfig(type).color }} />
-                        <Typography variant="caption" color="text.secondary">{evaluationTypeConfig(type).label}</Typography>
-                      </Stack>
-                    ))}
-                    {trend.some((row) => row.threshold != null) && (
-                      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                        <Box sx={{ width: 18, borderTop: `2.5px dashed ${ACCENT.green}` }} />
-                        <Typography variant="caption" color="text.secondary">เกณฑ์ผ่าน</Typography>
-                      </Stack>
-                    )}
-                  </Stack>
                 </>
               ) : (
                 <Box sx={{ minHeight: 220, display: 'flex' }}>{loadError ? <LoadErrorState fill size="sm" onRetry={reload} testId="my-scores-trend-load-error" /> : <EmptyState fill size="sm" icon={AssessmentOutlinedIcon} title="ยังไม่มีคะแนนที่ประกาศแล้ว" testId="my-scores-trend-empty" />}</Box>
@@ -260,6 +230,21 @@ export default function MyScoresPage() {
             </Card>
           </Grid>
         </Grid>
+
+        <FilterBar
+          testId="my-scores"
+          search={{ value: search, onChange: setSearch, placeholder: 'ค้นหาชื่องาน รหัสวิชา หรือชื่อวิชา…', minWidth: 260 }}
+          filters={[
+            ...(courses.length > 1 ? [{ key: 'course', label: 'วิชา', value: course?.id ?? '', onChange: setCourseId, minWidth: 220, options: courses.map((item) => ({ value: item.id, label: `${item.course_code} ${item.name}` })) }] : []),
+            { key: 'target', label: 'ผู้รับการประเมิน', value: mode, onChange: (value: string) => setTargetMode(value as TargetMode), minWidth: 190, options: [{ value: 'ALL', label: `ทั้งหมด (${courseViews.length})` }, { value: 'STUDENT', label: `ตัวฉัน (${selfCount})` }, ...teams.map(([key, team]) => ({ value: key, label: `ทีม ${team.name} (${team.count})` }))] },
+            { key: 'type', label: 'รูปแบบ', value: evaluationType, onChange: setEvaluationType, minWidth: 155, options: [{ value: 'all', label: 'ทุกรูปแบบ' }, ...Object.entries(EVALUATION_TYPE_META).map(([value, meta]) => ({ value, label: meta.label }))] },
+            { key: 'result', label: 'ผลลัพธ์', value: status, onChange: setStatus, minWidth: 140, options: [{ value: 'all', label: 'ทุกผลลัพธ์' }, { value: 'passed', label: 'ผ่านเกณฑ์' }, { value: 'failed', label: 'ไม่ผ่านเกณฑ์' }, { value: 'completed', label: 'ประเมินครบแล้ว' }, { value: 'partial', label: 'ได้รับผลบางส่วน' }, { value: 'pending', label: 'รอผล' }] },
+            { key: 'sort', label: 'เรียงตาม', value: sortBy, onChange: (value) => setSortBy(value as typeof sortBy), minWidth: 170, options: [{ value: 'latest', label: 'กำหนดส่งล่าสุดก่อน' }, { value: 'high', label: 'คะแนนมาก → น้อย' }, { value: 'low', label: 'คะแนนน้อย → มาก' }] },
+          ]}
+          actions={<ViewModeToggle value={viewMode} onChange={setViewMode} testId="my-scores-view" />}
+          active={filtersActive}
+          onReset={() => { setSearch(''); setTargetMode('ALL'); setEvaluationType('all'); setStatus('all'); setSortBy('latest'); }}
+        />
 
       <Stack spacing={2}>
         {loadError && !loading && !reportAssignments.length ? <LoadErrorState panel title="โหลดผลประเมินไม่สำเร็จ" onRetry={reload} testId="my-scores-load-error" /> : !loading && !filteredViews.length ? null : viewMode === 'card' ? (

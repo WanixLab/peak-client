@@ -9,6 +9,7 @@ import ApexChart from './ApexChart';
 import { axisTitle } from './axisTitle';
 import { escapeHtml, useChartPalette } from './DashboardApexCharts';
 import { usePassMarks } from './passMarks';
+import ScoreResultLegend, { resultBarColor } from './ScoreResultLegend';
 
 export interface ScoreTrendPoint {
   /** Short x label (a date). */
@@ -25,12 +26,12 @@ export interface ScoreTrendPoint {
   got: number;
   max: number;
   threshold: number | null;
-  /** Bar colour — the evaluation type's colour from config. */
-  color: string;
+  /** Result against the pass mark — sets the bar colour; null when not judged. */
+  passed: boolean | null;
 }
 
 /**
- * Scores in time order, one bar per assignment, coloured by evaluation type.
+ * Scores in time order, one bar per assignment, green when passed, red when not.
  * Unlike a line it never implies that unrelated assignments (a series round and
  * a one-off evaluation) are one continuous trend.
  */
@@ -43,7 +44,7 @@ export default function ScoreTrendChart({ points, height = 280 }: { points: Scor
 
   const options = React.useMemo<ApexOptions>(() => ({
     chart: { type: 'bar', background: 'transparent', toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'inherit', events: { dataPointSelection: (_e, _c, opts) => open(opts?.dataPointIndex ?? -1), mounted: (ctx: never) => pass.measure(ctx), animationEnd: (ctx: never) => pass.measure(ctx), updated: (ctx: never) => pass.measure(ctx) } },
-    colors: [({ dataPointIndex }: { dataPointIndex: number }) => points[dataPointIndex]?.color],
+    colors: [({ dataPointIndex }: { dataPointIndex: number }) => resultBarColor(chart.score, points[dataPointIndex]?.passed ?? null)],
     fill: { opacity: 1 },
     states: { hover: { filter: { type: 'darken' } } },
     plotOptions: { bar: { columnWidth: points.length < 4 ? '32%' : '55%', borderRadius: 6, borderRadiusApplication: 'end', dataLabels: { position: 'top' } } },
@@ -85,8 +86,9 @@ export default function ScoreTrendChart({ points, height = 280 }: { points: Scor
   }), [points, chart, pass]);
 
   return (
-    <Box sx={{ mx: -1, '& .apexcharts-bar-area': { cursor: 'pointer' } }}>
+    <Box sx={{ mx: -1, '& .apexcharts-bar-area': { cursor: 'pointer' }, ...pass.haloSx }}>
       <ApexChart type="bar" height={height} options={options} series={[{ name: 'คะแนน', data: points.map((p, i) => ({ x: String(i), y: p.score, goals: pass.goals(p.threshold) })) }]} />
+      <ScoreResultLegend bars={points} />
     </Box>
   );
 }

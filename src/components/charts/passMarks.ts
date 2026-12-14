@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useChartPalette } from './DashboardApexCharts';
 
 /**
  * Pass marks drawn with ApexCharts' own bar "goals": a green dashed line across
@@ -11,8 +12,10 @@ import * as React from 'react';
  *   const pass = usePassMarks();
  *   chart.events: { mounted: pass.measure, animationEnd: pass.measure, updated: pass.measure }
  *   data: values.map((y, i) => ({ x, y, goals: pass.goals(marks[i]) }))
+ *   <Box sx={pass.haloSx}> around the chart
  */
-export function usePassMarks(color: string = '#15803D') {
+export function usePassMarks() {
+  const { paper, score: { passMark: color } } = useChartPalette();
   // half the goal line's length in px (Apex draws it from center − w to center + w)
   const [half, setHalf] = React.useState(24);
 
@@ -38,5 +41,13 @@ export function usePassMarks(color: string = '#15803D') {
     [half, color],
   );
 
-  return { measure, goals, half };
+  // ขอบสีพื้นการ์ดรอบขีดเกณฑ์ เส้น และตัวเลข ให้อ่านออกเมื่อทับแท่งหรือเส้นสีใดก็ได้
+  const haloSx = React.useMemo(() => ({
+    '& .apexcharts-bar-goals-markers, & .apexcharts-line-series': { filter: `drop-shadow(0 0 1px ${paper}) drop-shadow(0 0 1px ${paper})` },
+    // Apex ไม่วาดขีดใหม่เมื่อสลับโหมดสว่าง/มืด จึงกำหนดสีผ่าน CSS ด้วย
+    '& .apexcharts-bar-goals-markers line': { stroke: color },
+    '& .apexcharts-datalabel': { paintOrder: 'stroke', stroke: paper, strokeWidth: 4, strokeLinejoin: 'round' },
+  }), [paper, color]);
+
+  return { measure, goals, half, haloSx };
 }
