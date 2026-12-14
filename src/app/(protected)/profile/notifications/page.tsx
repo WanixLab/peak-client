@@ -33,6 +33,7 @@ import {
   type NotificationEventType,
 } from '@/config/notificationEvents';
 import FormActionBar from '@/components/common/FormActionBar';
+import { uiPx } from '@/lib/fontScale';
 
 type EmailDigest = 'instant' | 'daily' | 'weekly';
 
@@ -93,8 +94,8 @@ function IconBadge({ icon: Icon, color }: { icon: typeof MailOutlineIcon; color:
       sx={{
         display: 'grid',
         placeItems: 'center',
-        width: 40,
-        height: 40,
+        width: uiPx(40),
+        height: uiPx(40),
         borderRadius: 1.5,
         flexShrink: 0,
         bgcolor: alpha(color, 0.1),

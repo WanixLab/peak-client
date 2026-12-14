@@ -5,6 +5,14 @@ import type { MenuItemProps } from '@mui/material/MenuItem';
 import { thaiGridLocaleText } from './dataGrid';
 import type {} from '@mui/x-data-grid/themeAugmentation';
 import { componentsConfig, themeConfig } from '@/config';
+import { spacePx } from '@/lib/fontScale';
+
+declare module '@mui/material/styles' {
+  interface BreakpointOverrides {
+    /** Full desktop monitors only; laptops stay below it. Card lists go to 3 columns here. */
+    wide: true;
+  }
+}
 
 /**
  * System theme configuration.
@@ -53,6 +61,9 @@ export const theme = createTheme({
       },
     },
   },
+  // 8px grid that grows with the app font scale (see `lib/fontScale`).
+  spacing: spacePx(8),
+  breakpoints: { values: { xs: 0, sm: 600, md: 900, lg: 1200, xl: 1536, wide: 1800 } },
   shape: {
     borderRadius: shape.borderRadius,
   },

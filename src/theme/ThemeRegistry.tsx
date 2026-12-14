@@ -6,6 +6,7 @@ import type { EmotionCache } from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import { useServerInsertedHTML } from 'next/navigation';
+import { scaleFontSizes } from '@/lib/fontScale';
 import { theme } from './theme';
 
 /**
@@ -22,12 +23,12 @@ export default function ThemeRegistry({ children }: { children: React.ReactNode 
     cache.compat = true;
     const prevInsert = cache.insert;
     let inserted: string[] = [];
-    cache.insert = (...args) => {
-      const serialized = args[1];
+    cache.insert = (selector, serialized, ...rest) => {
       if (cache.inserted[serialized.name] === undefined) {
         inserted.push(serialized.name);
       }
-      return prevInsert(...args);
+      // Every font size follows the app-wide scale (see `lib/fontScale`).
+      return prevInsert(selector, { ...serialized, styles: scaleFontSizes(serialized.styles) }, ...rest);
     };
     const flush = () => {
       const prevInserted = inserted;

@@ -6,6 +6,7 @@ import type { SvgIconComponent } from '@mui/icons-material';
 import { Box, CircularProgress } from '@mui/material';
 import { alpha, getLuminance, useTheme } from '@mui/material/styles';
 import { componentsConfig } from '@/config';
+import { uiPx } from '@/lib/fontScale';
 
 /**
  * Visual treatment of the button. All are driven by a single `color`, mirroring
@@ -188,8 +189,8 @@ export default function Button({
         alignItems: 'center',
         justifyContent: 'center',
         gap: s.gap,
-        height: iconOnly ? s.height : s.height,
-        width: fullWidth ? '100%' : iconOnly ? s.height : 'auto',
+        height: uiPx(s.height),
+        width: fullWidth ? '100%' : iconOnly ? uiPx(s.height) : 'auto',
         px: iconOnly || isLink ? 0 : s.px,
         maxWidth: '100%',
         // Quiet and ghost icon buttons are round, like row actions in lists.

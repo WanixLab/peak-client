@@ -7,6 +7,7 @@ import { Box } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { componentsConfig } from '@/config';
 import CloseIcon from '@mui/icons-material/Close';
+import { uiPx } from '@/lib/fontScale';
 
 /**
  * Visual treatment of the chip. All four are driven by a single `color`:
@@ -143,7 +144,7 @@ export default function Chip({
         display: 'inline-flex',
         alignItems: 'center',
         gap: s.gap,
-        height: s.height,
+        height: uiPx(s.height),
         px: s.px,
         maxWidth: '100%',
         borderRadius: variant === 'smooth' ? 999 : s.radius,

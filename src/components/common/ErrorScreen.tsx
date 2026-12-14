@@ -5,6 +5,7 @@ import { Box, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import { ACCENT } from '@/theme/accents';
+import { uiPx } from '@/lib/fontScale';
 
 /**
  * Full-screen, centered error layout used by the 404 and 500 pages. Rendered
@@ -100,7 +101,7 @@ export default function ErrorScreen({
           component="img"
           src="/PEAK-icon.png"
           alt=""
-          sx={{ width: 60, height: 60, mb: 0.5, maxWidth: 'none' }}
+          sx={{ width: uiPx(60), height: uiPx(60), mb: 0.5, maxWidth: 'none' }}
         />
         <Typography
           component="p"

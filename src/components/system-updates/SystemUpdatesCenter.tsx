@@ -47,6 +47,7 @@ import { STATUS_COLORS } from '@/config';
 import EmptyState from '@/components/common/EmptyState';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import FilterBar from '@/components/common/FilterBar';
+import { uiPx } from '@/lib/fontScale';
 
 const categoryMeta: Record<
   SystemUpdateCategory,
@@ -233,7 +234,7 @@ export default function SystemUpdatesCenter() {
             <Card sx={{ bgcolor: 'rgba(255,255,255,.12)', color: '#fff', borderColor: 'rgba(255,255,255,.18)' }}>
               <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
                 <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                  <Box sx={{ width: 42, height: 42, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'rgba(34,197,94,.2)', color: '#86efac' }}>
+                  <Box sx={{ width: uiPx(42), height: uiPx(42), borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'rgba(34,197,94,.2)', color: '#86efac' }}>
                     <CheckCircleOutlinedIcon />
                   </Box>
                   <Box>
@@ -284,7 +285,7 @@ export default function SystemUpdatesCenter() {
             <Card key={item.label} sx={softCard} data-testid={`system-updates-${item.id}-kpi`}>
               <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
                 <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                  <Box sx={{ width: 42, height: 42, borderRadius: 2.25, display: 'grid', placeItems: 'center', color: item.color, bgcolor: alpha(item.color, .1) }}>
+                  <Box sx={{ width: uiPx(42), height: uiPx(42), borderRadius: 2.25, display: 'grid', placeItems: 'center', color: item.color, bgcolor: alpha(item.color, .1) }}>
                     <Icon />
                   </Box>
                   <Box>
@@ -338,7 +339,7 @@ export default function SystemUpdatesCenter() {
             >
               <CardContent sx={{ p: { xs: 2.5, md: 3 }, '&:last-child': { pb: { xs: 2.5, md: 3 } } }}>
                 <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} sx={{ alignItems: { md: 'flex-start' } }}>
-                  <Box sx={{ width: 52, height: 52, borderRadius: 2.25, display: 'grid', placeItems: 'center', color: meta.color, bgcolor: alpha(meta.color, .1), flexShrink: 0 }}>
+                  <Box sx={{ width: uiPx(52), height: uiPx(52), borderRadius: 2.25, display: 'grid', placeItems: 'center', color: meta.color, bgcolor: alpha(meta.color, .1), flexShrink: 0 }}>
                     <Icon />
                   </Box>
                   <Box sx={{ minWidth: 0, flexGrow: 1 }}>

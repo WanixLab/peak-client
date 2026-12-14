@@ -5,6 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import AddIcon from "@mui/icons-material/Add";
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import type { SvgIconComponent } from "@mui/icons-material";
+import { uiPx } from '@/lib/fontScale';
 
 /**
  * One draggable entry of the builder's question library — a plain question
@@ -53,7 +54,7 @@ export default function PaletteItem({
         pl: 1.25,
         pr: 0.5,
         py: 0.5,
-        minHeight: 40,
+        minHeight: uiPx(40),
         borderRadius: 1.25,
         cursor: "grab",
         touchAction: "none",

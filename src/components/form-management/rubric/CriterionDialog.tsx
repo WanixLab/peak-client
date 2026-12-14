@@ -17,6 +17,7 @@ import { SCORING_MODE_META, SCORING_TYPE_LABEL, fieldScoreSummary, num, type Fie
 import { zodFieldErrors, type FieldErrors } from '../formValidation';
 import ChecklistRtlOutlinedIcon from '@mui/icons-material/ChecklistRtlOutlined';
 import SectionHeader from '@/components/common/SectionHeader';
+import { uiPx } from '@/lib/fontScale';
 
 const criterionInputSchema = z.object({
   label: z.string().trim().min(1, 'กรุณากรอกชื่อหัวข้อ').max(500, 'ชื่อหัวข้อต้องไม่เกิน 500 ตัวอักษร'),
@@ -132,7 +133,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
                     bgcolor: selected ? `${alpha(ACCENT.violet, 0.08)} !important` : undefined,
                   }}
                 >
-                  <Avatar sx={{ width: 30, height: 30, flexShrink: 0, fontSize: 13, fontWeight: 600, bgcolor: alpha(ACCENT.violet, 0.12), color: ACCENT.violet }}>
+                  <Avatar sx={{ width: uiPx(30), height: uiPx(30), flexShrink: 0, fontSize: 13, fontWeight: 600, bgcolor: alpha(ACCENT.violet, 0.12), color: ACCENT.violet }}>
                     {sectionNo.get(field.section)}
                   </Avatar>
                   <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -178,7 +179,7 @@ export default function CriterionDialog({ open, initial, fields, levelTemplates,
             <Grid container spacing={1.25} sx={{ mt: 0.25 }}>
               {levelTemplates.map((template) => {
                 const selected = levelTemplateCode === template.code;
-                return <Grid key={template.code} size={{ xs: 12, sm: 6 }}><Card variant="outlined" sx={{ height: '100%', borderColor: selected ? ACCENT.violet : 'divider', bgcolor: selected ? alpha(ACCENT.violet, 0.065) : 'transparent' }}><CardActionArea data-testid="criterion-editor-level-template-option" onClick={() => setLevelTemplateCode(selected ? '' : template.code)} sx={{ height: '100%', p: 1.5 }}><Stack direction="row" spacing={1.1} sx={{ alignItems: 'center' }}><Avatar sx={{ width: 34, height: 34, bgcolor: alpha(ACCENT.violet, 0.12), color: ACCENT.violet, fontSize: 13 }}>{template.level_count}</Avatar><Box sx={{ flexGrow: 1 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{template.name}</Typography><Typography variant="caption" color="text.secondary">สร้าง {template.level_count} ระดับ พร้อมแก้ไขต่อได้</Typography></Box>{selected && <CheckIcon sx={{ color: ACCENT.green }} />}</Stack></CardActionArea></Card></Grid>;
+                return <Grid key={template.code} size={{ xs: 12, sm: 6 }}><Card variant="outlined" sx={{ height: '100%', borderColor: selected ? ACCENT.violet : 'divider', bgcolor: selected ? alpha(ACCENT.violet, 0.065) : 'transparent' }}><CardActionArea data-testid="criterion-editor-level-template-option" onClick={() => setLevelTemplateCode(selected ? '' : template.code)} sx={{ height: '100%', p: 1.5 }}><Stack direction="row" spacing={1.1} sx={{ alignItems: 'center' }}><Avatar sx={{ width: uiPx(34), height: uiPx(34), bgcolor: alpha(ACCENT.violet, 0.12), color: ACCENT.violet, fontSize: 13 }}>{template.level_count}</Avatar><Box sx={{ flexGrow: 1 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{template.name}</Typography><Typography variant="caption" color="text.secondary">สร้าง {template.level_count} ระดับ พร้อมแก้ไขต่อได้</Typography></Box>{selected && <CheckIcon sx={{ color: ACCENT.green }} />}</Stack></CardActionArea></Card></Grid>;
               })}
             </Grid>
           </Box>

@@ -17,6 +17,8 @@ import type { SystemUserDto, UserTypeKind } from '@/models';
 import { useDebounced, useServerTable, type ServerTableQuery } from '@/components/common/useServerTable';
 import * as userService from '@/services/userService';
 import UserAvatar from '@/components/common/UserAvatar';
+import { uiPx } from '@/lib/fontScale';
+import { scaleColumns, useUiScale } from '@/hooks/useFontScale';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
@@ -51,6 +53,9 @@ function UsersGrid({
   statusCode?: string;
   tid: string;
 }) {
+  const uiScale = useUiScale();
+  const headerHeight = Math.round(64 * uiScale);
+  const rowHeight = Math.round(72 * uiScale);
   const [search, setSearch] = React.useState('');
   const keyword = useDebounced(search.trim());
   // คนที่ติ๊กไว้ตอนเปิดขึ้นบนสุด — ใช้ชุดตอนเปิด แถวจะได้ไม่กระโดดตอนติ๊กเพิ่ม/เอาออก
@@ -214,7 +219,7 @@ function UsersGrid({
 
       <DataGrid<SystemUserDto>
           rows={rows}
-          columns={columns}
+          columns={scaleColumns(columns, uiScale)}
           loading={loading}
           paginationMode="server"
           rowCount={total}
@@ -226,14 +231,14 @@ function UsersGrid({
           onRowClick={(params) => onToggleUser(params.row.id)}
           disableRowSelectionOnClick
           disableColumnMenu
-          columnHeaderHeight={64}
-          rowHeight={72}
+          columnHeaderHeight={headerHeight}
+          rowHeight={rowHeight}
           localeText={{ ...thaiGridLocaleText, noRowsLabel: 'ไม่พบผู้ใช้' }}
           slots={gridEmptySlots('ไม่พบผู้ใช้', undefined, undefined, `${tid}-users-table`)}
           getRowClassName={(p) => (userIds.includes(p.row.id) ? 'row-selected' : '')}
           sx={(theme) => ({
             // Cap the height so long pages scroll; the footer holds the pager.
-            height: rows.length ? 64 + Math.min(rows.length, 6) * 72 + 56 + 2 : 64 + GRID_EMPTY_HEIGHT + 56 + 2,
+            height: rows.length ? headerHeight + Math.min(rows.length, 6) * rowHeight + 56 + 2 : headerHeight + GRID_EMPTY_HEIGHT + 56 + 2,
             '--DataGrid-overlayHeight': `${GRID_EMPTY_HEIGHT}px`,
             width: '100%',
             maxWidth: '100%',
@@ -368,9 +373,9 @@ export function MembersPicker({
 
   return (
     <Box>
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2, minHeight: 40 }}>
-        <Tab label={`รายบุคคล (${userIds.length})`} data-testid={`${testId}-users-tab`} sx={{ minHeight: 40, textTransform: 'none' }} />
-        <Tab label={`ตามประเภท (${types.length})`} data-testid={`${testId}-types-tab`} sx={{ minHeight: 40, textTransform: 'none' }} />
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2, minHeight: uiPx(40) }}>
+        <Tab label={`รายบุคคล (${userIds.length})`} data-testid={`${testId}-users-tab`} sx={{ minHeight: uiPx(40), textTransform: 'none' }} />
+        <Tab label={`ตามประเภท (${types.length})`} data-testid={`${testId}-types-tab`} sx={{ minHeight: uiPx(40), textTransform: 'none' }} />
       </Tabs>
 
       {tab === 0 ? (

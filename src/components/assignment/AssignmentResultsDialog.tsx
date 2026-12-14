@@ -32,6 +32,7 @@ import SectionHeader from '@/components/common/SectionHeader';
 import type { GridColDef } from '@mui/x-data-grid';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import LoadErrorState from '@/components/common/LoadErrorState';
+import { uiPx } from '@/lib/fontScale';
 
 const MAIN = ACCENT.blue;
 const fmt = (value: number | null | undefined) =>
@@ -77,7 +78,7 @@ export default function AssignmentResultsDialog({ a, onClose, embedded = false }
       <Box sx={{ height: 4, bgcolor: MAIN }} />
       <DialogTitle sx={{ pr: 6 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Box sx={{ display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: 1.25, bgcolor: alpha(MAIN, 0.1), color: MAIN }}>
+          <Box sx={{ display: 'grid', placeItems: 'center', width: uiPx(40), height: uiPx(40), borderRadius: 1.25, bgcolor: alpha(MAIN, 0.1), color: MAIN }}>
             <InsightsOutlinedIcon />
           </Box>
           <Box sx={{ minWidth: 0 }}>

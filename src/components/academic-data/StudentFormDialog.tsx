@@ -24,6 +24,7 @@ import {
 } from '@/components/validate/studentForm';
 import { FormDialogShell, RHFSelect, RHFText } from './formKit';
 import StudentUserPicker from './StudentUserPicker';
+import { uiPx } from '@/lib/fontScale';
 
 export type { StudentInput };
 
@@ -178,10 +179,10 @@ export default function StudentFormDialog({
             aria-label="วิธีผูกบัญชีผู้ใช้"
             sx={{
               mb: 2,
-              minHeight: 36,
+              minHeight: uiPx(36),
               borderBottom: 1,
               borderColor: 'divider',
-              '& .MuiTab-root': { minHeight: 36, minWidth: 0, px: 1.5, py: 0.75, fontSize: 14 },
+              '& .MuiTab-root': { minHeight: uiPx(36), minWidth: 0, px: 1.5, py: 0.75, fontSize: 14 },
             }}
           >
             <Tab value="existing" label="เลือกบัญชีที่มีอยู่" data-testid="student-form-account-existing-tab" />

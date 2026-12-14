@@ -6,6 +6,7 @@ import type { SvgIconComponent } from '@mui/icons-material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { softCard } from '@/theme/surfaces';
 import SectionHeader from '@/components/common/SectionHeader';
+import { uiPx } from '@/lib/fontScale';
 
 /**
  * Collapsible section shell — a MUI Accordion styled to match the app's soft
@@ -47,7 +48,7 @@ export default function SectionAccordion({
       <AccordionSummary
         expandIcon={<ExpandMoreIcon />}
         data-testid={testId ? `${testId}-toggle` : undefined}
-        sx={{ '& .MuiAccordionSummary-content': { alignItems: 'center' }, px: { xs: 2, sm: 3 }, minHeight: 56, py: 1 }}
+        sx={{ '& .MuiAccordionSummary-content': { alignItems: 'center' }, px: { xs: 2, sm: 3 }, minHeight: uiPx(56), py: 1 }}
       >
         <SectionHeader icon={Icon} title={title} description={hint} />
       </AccordionSummary>

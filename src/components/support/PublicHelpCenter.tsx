@@ -38,6 +38,7 @@ import { ACCENT } from '@/theme/accents';
 import { softCard, softCardHover } from '@/theme/surfaces';
 import EmptyState from '@/components/common/EmptyState';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import { uiPx } from '@/lib/fontScale';
 
 const topicIcons: Record<PublicHelpTopic['icon'], typeof PasswordOutlinedIcon> = {
   password: PasswordOutlinedIcon,
@@ -246,8 +247,8 @@ export default function PublicHelpCenter() {
                       <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start' }}>
                         <Box
                           sx={{
-                            width: 48,
-                            height: 48,
+                            width: uiPx(48),
+                            height: uiPx(48),
                             borderRadius: 2.25,
                             display: 'grid',
                             placeItems: 'center',
@@ -364,8 +365,8 @@ export default function PublicHelpCenter() {
                       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
                         <Box
                           sx={{
-                            width: 42,
-                            height: 42,
+                            width: uiPx(42),
+                            height: uiPx(42),
                             borderRadius: 2.25,
                             display: 'grid',
                             placeItems: 'center',

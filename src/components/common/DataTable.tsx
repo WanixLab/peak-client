@@ -12,6 +12,7 @@ import { Box } from '@mui/material';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import RetryButton from '@/components/common/RetryButton';
 import { ACCENT } from '@/theme/accents';
+import { scaleColumns, useUiScale } from '@/hooks/useFontScale';
 
 const LOAD_ERROR_TITLE = 'โหลดข้อมูลไม่สำเร็จ';
 const LOAD_ERROR_DESCRIPTION = 'กรุณาลองใหม่อีกครั้ง';
@@ -79,10 +80,11 @@ export default function DataTable<R extends GridValidRowModel>({
   columns,
   ...props
 }: DataTableProps<R>) {
+  const uiScale = useUiScale();
   const clickable = Boolean(props.onRowClick);
   const shownColumns = React.useMemo(
-    () => (clickable ? [...columns, rowOpenColumn<R>()] : columns),
-    [clickable, columns],
+    () => scaleColumns((clickable ? [...columns, rowOpenColumn<R>()] : columns).map(withEllipsis), uiScale),
+    [clickable, columns, uiScale],
   );
   const failed = Boolean(loadError);
   const emptySlots = React.useMemo(
@@ -110,8 +112,8 @@ export default function DataTable<R extends GridValidRowModel>({
       disableRowSelectionOnClick
       slots={{ ...emptySlots, ...slots }}
       columns={shownColumns}
-      columnHeaderHeight={columnHeaderHeight}
-      rowHeight={rowHeight}
+      columnHeaderHeight={Math.round(columnHeaderHeight * uiScale)}
+      rowHeight={Math.round(rowHeight * uiScale)}
       pageSizeOptions={pageSizeOptions}
       initialState={{
         pagination: { paginationModel: { pageSize: 10, page: 0 } },
@@ -155,6 +157,19 @@ export default function DataTable<R extends GridValidRowModel>({
       {...props}
     />
   );
+}
+
+/** Cells are flex boxes, where plain text is cut without "…"; wrap text-only cells so it shows. */
+function withEllipsis<R extends GridValidRowModel>(column: GridColDef<R>): GridColDef<R> {
+  if (column.renderCell || (column.type && column.type !== 'string' && column.type !== 'number')) return column;
+  return {
+    ...column,
+    renderCell: ({ formattedValue }) => (
+      <Box component="span" title={formattedValue == null ? undefined : String(formattedValue)} sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {formattedValue == null ? '' : String(formattedValue)}
+      </Box>
+    ),
+  };
 }
 
 /** ความสูงของพื้นที่หน้าว่างในตาราง ให้ EmptyState มีที่พอ */

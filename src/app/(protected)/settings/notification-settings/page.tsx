@@ -35,6 +35,7 @@ import {
   type NotificationEventType,
 } from '@/config/notificationEvents';
 import FormActionBar from '@/components/common/FormActionBar';
+import { uiPx } from '@/lib/fontScale';
 
 interface EventRule {
   enabled: boolean;
@@ -112,8 +113,8 @@ function ChannelRow({
         sx={{
           display: 'grid',
           placeItems: 'center',
-          width: 40,
-          height: 40,
+          width: uiPx(40),
+          height: uiPx(40),
           borderRadius: 1.5,
           flexShrink: 0,
           bgcolor: alpha(color, 0.1),
@@ -309,8 +310,8 @@ export default function NotificationSettingsPage() {
                       sx={{
                         display: 'grid',
                         placeItems: 'center',
-                        width: 40,
-                        height: 40,
+                        width: uiPx(40),
+                        height: uiPx(40),
                         borderRadius: 1.5,
                         flexShrink: 0,
                         bgcolor: alpha(event.color, 0.1),

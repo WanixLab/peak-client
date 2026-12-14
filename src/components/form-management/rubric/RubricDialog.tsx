@@ -17,6 +17,7 @@ import { zodFieldErrors, type FieldErrors } from '../formValidation';
 import RuleOutlinedIcon from '@mui/icons-material/RuleOutlined';
 import { alpha } from '@mui/material/styles';
 import { confirmDiscard } from '@/components/academic-data/formKit';
+import { uiPx } from '@/lib/fontScale';
 
 const rubricInputSchema = z.object({
   name: z.string().trim().min(1, 'กรุณากรอกชื่อชุดเกณฑ์').max(500, 'ชื่อชุดเกณฑ์ต้องไม่เกิน 500 ตัวอักษร'),
@@ -73,7 +74,7 @@ export default function RubricDialog({ open, initial, metadata, saving, onClose,
     <Dialog open={open} onClose={() => void close()} fullWidth maxWidth="sm" data-testid="rubric-editor-dialog">
       <DialogTitle sx={{ px: { xs: 2, sm: 3 }, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Box sx={{ width: 40, height: 40, display: 'grid', placeItems: 'center', borderRadius: 2.25, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
+          <Box sx={{ width: uiPx(40), height: uiPx(40), display: 'grid', placeItems: 'center', borderRadius: 2.25, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
             <RuleOutlinedIcon />
           </Box>
           <Box sx={{ minWidth: 0, flexGrow: 1 }}>

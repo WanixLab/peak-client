@@ -4,6 +4,7 @@ import AddIcon from "@mui/icons-material/Add";
 import type { SvgIconComponent } from "@mui/icons-material";
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
+import { uiPx } from '@/lib/fontScale';
 
 /** A one-click shortcut that drops a ready-made section or question set in. */
 export default function QuickTemplateCard({
@@ -42,8 +43,8 @@ export default function QuickTemplateCard({
       <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
         <Box
           sx={{
-            width: 34,
-            height: 34,
+            width: uiPx(34),
+            height: uiPx(34),
             flexShrink: 0,
             display: "grid",
             placeItems: "center",

@@ -102,7 +102,7 @@ export default function BarChart({
         custom: ({ dataPointIndex }) => {
           const d = data[dataPointIndex];
           const detail = d.caption ?? `${d.value}%`;
-          return `<div style="padding:6px 10px;font-size:12px"><strong>${d.label}</strong><br/>${detail}</div>`;
+          return `<div style="padding:6px 10px;font-size:calc(12px * var(--app-font-scale, 1))"><strong>${d.label}</strong><br/>${detail}</div>`;
         },
       },
       theme: { mode: chart.mode },

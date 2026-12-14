@@ -37,6 +37,7 @@ import { ASSIGNMENT_STATUS_META, EVAL_TYPE_META } from '@/data/formManagement';
 import type { EvaluatorAssignmentDto } from '@/models';
 import { dueInfo, dueTone, percentTone, thaiLongDate } from './formKit';
 import UserAvatar from '@/components/common/UserAvatar';
+import { uiPx } from '@/lib/fontScale';
 
 export interface AssignmentActions {
   onView: (a: EvaluatorAssignmentDto) => void;
@@ -172,7 +173,7 @@ export default function AssignmentCard({
           <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
             <Box
               sx={{
-                display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: 1.25,
+                display: 'grid', placeItems: 'center', width: uiPx(40), height: uiPx(40), borderRadius: 1.25,
                 bgcolor: alpha(accent, 0.1), color: accent, flexShrink: 0,
               }}
             >
@@ -266,7 +267,7 @@ sx={{ height: 6, borderRadius: 3, bgcolor: alpha(percentTone(pct), 0.14), '& .Mu
           <Stack direction="row" spacing={1.25} sx={{ mt: 1.75, pt: 1.5, alignItems: 'center', borderTop: '1px solid', borderColor: 'divider' }}>
             <Box
               sx={{
-                display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: 1,
+                display: 'grid', placeItems: 'center', width: uiPx(32), height: uiPx(32), borderRadius: 1,
                 bgcolor: alpha(accent, 0.08), color: accent, flexShrink: 0,
               }}
             >

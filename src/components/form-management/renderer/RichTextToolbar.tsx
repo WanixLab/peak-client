@@ -85,6 +85,7 @@ import {
 } from 'lucide-react';
 import { useListToolbarButton, useListToolbarButtonState } from '@platejs/list/react';
 import { unwrapLink, upsertLink } from '@platejs/link';
+import { uiPx } from '@/lib/fontScale';
 
 export const TEXT_COLORS = [
   { label: 'ค่าเริ่มต้น', value: '' },
@@ -173,8 +174,8 @@ function ToolbarButton({ title, pressed = false, disabled, onClick, onMouseDown 
           onClick={onClick}
           onMouseDown={onMouseDown}
           sx={(theme) => ({
-            minWidth: 30,
-            height: 30,
+            minWidth: uiPx(30),
+            height: uiPx(30),
             px: wide ? 0.75 : 0,
             gap: 0.25,
             borderRadius: 1.5,
@@ -286,7 +287,7 @@ function BlockStyleMenu() {
           onClick={(event) => setAnchor(event.currentTarget)}
           aria-haspopup="menu"
           sx={{
-            height: 30,
+            height: uiPx(30),
             pl: 1,
             pr: 0.5,
             gap: 0.5,
@@ -492,8 +493,8 @@ function ColorButton({ kind }: { kind: 'color' | 'backgroundColor' }) {
                   onMouseDown={keepEditorFocus}
                   onClick={() => apply(item.value)}
                   sx={(theme) => ({
-                    width: 28,
-                    height: 28,
+                    width: uiPx(28),
+                    height: uiPx(28),
                     borderRadius: '50%',
                     border: '1px solid',
                     borderColor: item.value ? alpha(theme.palette.common.black, 0.08) : 'divider',

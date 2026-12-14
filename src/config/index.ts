@@ -160,6 +160,8 @@ export interface ThemeConfig {
   };
   typography: {
     baseFontSize: number;
+    /** Multiplier for every font size in the app (1 = 100%). See `src/lib/fontScale.ts`. */
+    fontScale: number;
     fontFamily: string[];
     variants: Record<ThemeVariantName, ThemeVariantConfig>;
   };

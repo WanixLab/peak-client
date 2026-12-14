@@ -25,6 +25,7 @@ import {
 } from '@/models/scoreReport.model';
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
+import { uiPx } from '@/lib/fontScale';
 
 export const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
 const dateTimeFormat = new Intl.DateTimeFormat('th-TH', {
@@ -241,7 +242,7 @@ export function ResultCard({ view, href, showTarget = false }: { view: TargetRes
 
           {/* due date */}
           <Stack direction="row" spacing={1.25} sx={{ mt: 1.75, pt: 1.5, alignItems: 'center', borderTop: '1px solid', borderColor: 'divider' }}>
-            <Box sx={{ display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: 1, bgcolor: alpha(accent, 0.08), color: accent, flexShrink: 0 }}>
+            <Box sx={{ display: 'grid', placeItems: 'center', width: uiPx(32), height: uiPx(32), borderRadius: 1, bgcolor: alpha(accent, 0.08), color: accent, flexShrink: 0 }}>
               <CalendarMonthOutlinedIcon sx={{ fontSize: 18 }} />
             </Box>
             <Box sx={{ minWidth: 0, flex: 1 }}>

@@ -6,6 +6,7 @@ import { alpha } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
 import { ACCENT } from '@/theme/accents';
 import { componentsConfig } from '@/config';
+import { uiPx } from '@/lib/fontScale';
 
 export interface SectionHeaderProps {
   title: ReactNode;
@@ -62,7 +63,7 @@ export default function SectionHeader({ title, meta, action, icon: Icon, color =
       <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 1.5, rowGap: 1 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', minWidth: 0, flex: '1 1 220px' }}>
           {Icon && (
-            <Box sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 1.25, color, bgcolor: alpha(color, 0.1) }}>
+            <Box sx={{ display: 'grid', placeItems: 'center', width: uiPx(36), height: uiPx(36), flexShrink: 0, borderRadius: 1.25, color, bgcolor: alpha(color, 0.1) }}>
               <Icon sx={{ fontSize: 20 }} />
             </Box>
           )}

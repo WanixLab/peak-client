@@ -42,6 +42,7 @@ import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 import FilterBar from '@/components/common/FilterBar';
 import SectionHeader from '@/components/common/SectionHeader';
+import { uiPx } from '@/lib/fontScale';
 
 const tagInputSchema = z.object({
   name: z.string().trim().min(1, 'กรุณากรอกชื่อแท็ก').max(500, 'ชื่อแท็กต้องไม่เกิน 500 ตัวอักษร'),
@@ -215,7 +216,7 @@ export default function TagManagementDialog({
       <Dialog open={open} onClose={handleClose} fullWidth maxWidth="md" data-testid="tags-dialog">
         <DialogTitle sx={{ px: { xs: 2, sm: 3 }, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <Box sx={{ width: 40, height: 40, display: 'grid', placeItems: 'center', borderRadius: 2.25, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
+            <Box sx={{ width: uiPx(40), height: uiPx(40), display: 'grid', placeItems: 'center', borderRadius: 2.25, color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.1) }}>
               <SellOutlinedIcon />
             </Box>
             <Box sx={{ minWidth: 0, flexGrow: 1 }}>

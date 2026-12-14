@@ -28,6 +28,7 @@ import { ACCENT } from '@/theme/accents';
 import { CATEGORY_COLORS, CATEGORY_ICONS, STATUS_META } from '@/config';
 import { softCard } from '@/theme/surfaces';
 import { useNotifications } from './NotificationProvider';
+import { uiPx } from '@/lib/fontScale';
 
 const categoryMeta = (category: NotificationCategory) => ({
   color: CATEGORY_COLORS.notificationCategory[category],
@@ -56,7 +57,7 @@ const columns: GridColDef<NotificationItem>[] = [
       const Icon = meta.icon;
       return (
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
-          <Box sx={{ display: 'grid', width: 36, height: 36, placeItems: 'center', borderRadius: 1.5, bgcolor: alpha(meta.color, 0.1), color: meta.color, flexShrink: 0 }}>
+          <Box sx={{ display: 'grid', width: uiPx(36), height: uiPx(36), placeItems: 'center', borderRadius: 1.5, bgcolor: alpha(meta.color, 0.1), color: meta.color, flexShrink: 0 }}>
             <Icon sx={{ fontSize: 19 }} />
           </Box>
           <Box sx={{ minWidth: 0 }}>

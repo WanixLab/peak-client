@@ -7,6 +7,7 @@ import { Box, Card, Grid, Stack, Typography } from '@mui/material';
 import type { GridSize } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import { uiPx } from '@/lib/fontScale';
 
 export interface QuickActionItem {
   id: string;
@@ -90,8 +91,8 @@ function ActionCard({ action }: { action: QuickActionItem }) {
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
         <Box
           sx={{
-            width: 44,
-            height: 44,
+            width: uiPx(44),
+            height: uiPx(44),
             borderRadius: 1.75,
             flexShrink: 0,
             display: 'grid',

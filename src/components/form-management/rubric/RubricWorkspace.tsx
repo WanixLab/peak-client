@@ -100,6 +100,7 @@ import {
 import { statusColor, statusMeta } from '@/config';
 import EmptyState from '@/components/common/EmptyState';
 import LoadErrorState from '@/components/common/LoadErrorState';
+import { uiPx } from '@/lib/fontScale';
 
 /** "100%" / "33.33%" — drop trailing zeros so whole numbers read cleanly. */
 const formatPercent = (value: number) => `${Number(value.toFixed(2))}%`;
@@ -202,8 +203,8 @@ const criterionWeightSx = {
 
 /** Round, brand-tinted criterion number. */
 const criterionNumberSx = {
-  width: 30,
-  height: 30,
+  width: uiPx(30),
+  height: uiPx(30),
   flexShrink: 0,
   display: "grid",
   placeItems: "center",
@@ -215,8 +216,8 @@ const criterionNumberSx = {
 } as const;
 
 const numberBadgeSx = {
-  width: 28,
-  height: 28,
+  width: uiPx(28),
+  height: uiPx(28),
   flexShrink: 0,
   display: "grid",
   placeItems: "center",
@@ -1028,8 +1029,8 @@ export default function RubricWorkspace({
                                   sx={{
                                     display: "grid",
                                     placeItems: "center",
-                                    width: 36,
-                                    height: 36,
+                                    width: uiPx(36),
+                                    height: uiPx(36),
                                     flexShrink: 0,
                                     borderRadius: 1.75,
                                     bgcolor: alpha(modeColor, 0.12),

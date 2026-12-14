@@ -3,6 +3,7 @@
 import { ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
 import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded';
 import ViewListRoundedIcon from '@mui/icons-material/ViewListRounded';
+import { uiPx } from '@/lib/fontScale';
 
 export type ViewMode = 'card' | 'list';
 
@@ -27,7 +28,7 @@ export default function ViewModeToggle({
       sx={{
         p: 0.5,
         gap: 0.5,
-        height: 40,
+        height: uiPx(40),
         borderRadius: 1.25,
         bgcolor: 'var(--mui-palette-action-hover)',
         // Target `grouped` too: its first/last-child rules would otherwise square the corners on hover.
@@ -38,7 +39,7 @@ export default function ViewModeToggle({
             borderRadius: 1,
           },
         '& .MuiToggleButton-root': {
-          width: 36,
+          width: uiPx(36),
           p: 0,
           color: 'text.secondary',
           transition: 'color .15s ease, background-color .15s ease, box-shadow .15s ease',

@@ -113,6 +113,7 @@ import { useBreadcrumbLabel } from "@/components/layout/breadcrumbLabels";
 import { CATEGORY_COLORS } from '@/config';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
 import LoadErrorState from '@/components/common/LoadErrorState';
+import { uiPx } from '@/lib/fontScale';
 
 const versionInputSchema = z.object({
   sourceVersionId: z.string().min(1, "กรุณาเลือก Version ต้นฉบับ"),
@@ -1072,8 +1073,8 @@ export default function FormDetailPage() {
                     >
                       <Avatar
                         sx={{
-                          width: 36,
-                          height: 36,
+                          width: uiPx(36),
+                          height: uiPx(36),
                           fontSize: 12,
                           fontWeight: 600,
                           bgcolor: alpha(tone, 0.12),

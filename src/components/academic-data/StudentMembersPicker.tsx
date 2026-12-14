@@ -28,6 +28,7 @@ import EmptyState from '@/components/common/EmptyState';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import UserAvatar from '@/components/common/UserAvatar';
+import { uiPx } from '@/lib/fontScale';
 
 export type GroupMemberRole = "ADVISOR" | "LEADER" | "MEMBER";
 export interface StudentGroupMembership {
@@ -196,8 +197,8 @@ export default function StudentMembersPicker({
           <Avatar
             variant="rounded"
             sx={{
-              width: 32,
-              height: 32,
+              width: uiPx(32),
+              height: uiPx(32),
               borderRadius: 2.25,
               bgcolor: alpha(ACCENT.violet, 0.12),
               color: ACCENT.violet,

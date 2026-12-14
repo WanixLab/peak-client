@@ -49,6 +49,7 @@ import { errorMessage } from '@/utils/errorMessage';
 import DataTable from '@/components/common/DataTable';
 import SectionHeader from '@/components/common/SectionHeader';
 import LoadErrorState from '@/components/common/LoadErrorState';
+import { uiPx } from '@/lib/fontScale';
 
 const MAIN = ACCENT.indigo;
 
@@ -191,7 +192,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
       <Box sx={{ height: 4, bgcolor: MAIN }} />
       <DialogTitle sx={{ pr: 6 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Box sx={{ display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: 1.25, bgcolor: alpha(MAIN, 0.1), color: MAIN }}>
+          <Box sx={{ display: 'grid', placeItems: 'center', width: uiPx(40), height: uiPx(40), borderRadius: 1.25, bgcolor: alpha(MAIN, 0.1), color: MAIN }}>
             <FactCheckOutlinedIcon />
           </Box>
           <Box sx={{ minWidth: 0, flex: 1 }}>

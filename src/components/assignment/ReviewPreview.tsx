@@ -4,6 +4,7 @@ import { Avatar, Box, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { RADIUS } from '@/theme/surfaces';
 import type { IconType } from './formKit';
+import { uiPx } from '@/lib/fontScale';
 
 export function ReviewFlowNode({
   icon: Icon,
@@ -31,7 +32,7 @@ export function ReviewFlowNode({
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
         <Avatar
           variant="rounded"
-          sx={{ width: 36, height: 36, bgcolor: alpha(color, 0.13), color, borderRadius: 1.75 }}
+          sx={{ width: uiPx(36), height: uiPx(36), bgcolor: alpha(color, 0.13), color, borderRadius: 1.75 }}
         >
           <Icon sx={{ fontSize: 20 }} />
         </Avatar>

@@ -52,6 +52,7 @@ import AccountMenuContent from "./AccountMenuContent";
 import ThemeToggle from "./ThemeToggle";
 import AppButton from "@/components/common/Button";
 import UserAvatar from '@/components/common/UserAvatar';
+import { uiPx } from '@/lib/fontScale';
 
 /** Help, system updates and notifications are not in use yet — flip to show them again. */
 const SHOW_HEADER_TOOLS = false;
@@ -165,13 +166,13 @@ export default function Header() {
       position="sticky"
       sx={{
         top: 0,
-        height: layoutConfig.headerHeight,
+        height: uiPx(layoutConfig.headerHeight),
         justifyContent: "center",
       }}
     >
       <Toolbar
         sx={{
-          minHeight: `${layoutConfig.headerHeight}px !important`,
+          minHeight: `${uiPx(layoutConfig.headerHeight)} !important`,
           gap: { xs: 0.25, sm: 0.5, md: 1 },
           px: { xs: 1, sm: 2 },
         }}
@@ -739,7 +740,7 @@ export default function Header() {
               {user?.userType?.name ?? user?.role ?? ""}
             </Typography>
           </Box>
-          <UserAvatar name={user?.name ?? 'User'} src={user?.profile_url} color={userAvatarColor} size={40} sx={{ width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 } }} />
+          <UserAvatar name={user?.name ?? 'User'} src={user?.profile_url} color={userAvatarColor} size={40} sx={{ width: { xs: 36, sm: uiPx(40) }, height: { xs: 36, sm: uiPx(40) } }} />
           <KeyboardArrowDownIcon
             sx={{
               color: "text.secondary",

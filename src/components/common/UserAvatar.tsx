@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Avatar, type SxProps, type Theme } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { ACCENT } from '@/theme/accents';
+import { uiPx } from '@/lib/fontScale';
 
 export interface UserAvatarProps {
   /** ชื่อที่ใช้ทำอักษรย่อและ alt ของรูป */
@@ -41,8 +42,8 @@ export default function UserAvatar({ name, src, color = ACCENT.slate, size = 40,
       className={className}
       sx={[
         {
-          width: size,
-          height: size,
+          width: uiPx(size),
+          height: uiPx(size),
           flexShrink: 0,
           fontSize,
           fontWeight: 600,

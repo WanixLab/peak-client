@@ -56,6 +56,7 @@ import {
   type TicketStatus,
 } from '@/data/support';
 import { STATUS_COLORS } from '@/config';
+import { uiPx } from '@/lib/fontScale';
 
 const iconByName: Record<SupportIconName, typeof MenuBookOutlinedIcon> = {
   guide: MenuBookOutlinedIcon,
@@ -312,8 +313,8 @@ export default function SupportCenter() {
                 <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
                   <Box
                     sx={{
-                      width: 48,
-                      height: 48,
+                      width: uiPx(48),
+                      height: uiPx(48),
                       borderRadius: 2.25,
                       display: 'grid',
                       placeItems: 'center',
@@ -349,8 +350,8 @@ export default function SupportCenter() {
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexGrow: 1 }}>
             <Box
               sx={{
-                width: 42,
-                height: 42,
+                width: uiPx(42),
+                height: uiPx(42),
                 borderRadius: '50%',
                 display: 'grid',
                 placeItems: 'center',
@@ -404,8 +405,8 @@ export default function SupportCenter() {
                 <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
                   <Box
                     sx={{
-                      width: 44,
-                      height: 44,
+                      width: uiPx(44),
+                      height: uiPx(44),
                       borderRadius: 2.25,
                       display: 'grid',
                       placeItems: 'center',
@@ -417,7 +418,7 @@ export default function SupportCenter() {
                     <Icon />
                   </Box>
                   <Typography sx={{ fontWeight: 700 }} data-testid="support-category-card-title">{category.title}</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, minHeight: 48 }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, minHeight: uiPx(48) }}>
                     {category.description}
                   </Typography>
                   <Typography variant="caption" sx={{ display: 'block', color: category.color, mt: 2 }}>
@@ -569,7 +570,7 @@ export default function SupportCenter() {
                 component="label"
                 variant="outlined"
                 startIcon={<AttachFileOutlinedIcon />}
-                sx={{ justifyContent: 'flex-start', minHeight: 56 }}
+                sx={{ justifyContent: 'flex-start', minHeight: uiPx(56) }}
               >
                 แนบภาพหน้าจอ (ถ้ามี)
                 <input hidden type="file" accept="image/*,.pdf" data-testid="support-report-attachment-input" />
@@ -616,8 +617,8 @@ export default function SupportCenter() {
                   <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start' }}>
                     <Box
                       sx={{
-                        width: 48,
-                        height: 48,
+                        width: uiPx(48),
+                        height: uiPx(48),
                         borderRadius: 2.25,
                         display: 'grid',
                         placeItems: 'center',

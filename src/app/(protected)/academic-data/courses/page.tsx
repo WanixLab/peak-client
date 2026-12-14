@@ -51,6 +51,7 @@ import { usePagePermission } from "@/components/layout/PagePermission";
 import PageSkeleton from "@/components/common/PageSkeleton";
 import { STATUS_META, CATEGORY_COLORS } from '@/config';
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import { uiPx } from '@/lib/fontScale';
 
 type Subject = CourseDto;
 const isDraft = (course: CourseDto) => course.status.code === DRAFT_STATUS_CODE;
@@ -177,8 +178,8 @@ export default function CoursesPage() {
             <Avatar
               variant="rounded"
               sx={{
-                width: 34,
-                height: 34,
+                width: uiPx(34),
+                height: uiPx(34),
                 borderRadius: 2.25,
                 bgcolor: alpha(ACCENT.violet, 0.12),
                 color: ACCENT.violet,

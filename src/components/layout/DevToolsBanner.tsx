@@ -51,7 +51,7 @@ export default function DevToolsBanner() {
         <Typography variant="body2" sx={{ fontWeight: 600, flexGrow: 1 }}>
           Dev Tools เปิดอยู่: {describe(settings)}
         </Typography>
-        <Link href="/settings/dev-tools" style={{ color: 'inherit', fontSize: 13, fontWeight: 600 }}>
+        <Link href="/settings/dev-tools" style={{ color: 'inherit', fontSize: 'calc(13px * var(--app-font-scale, 1))', fontWeight: 600 }}>
           ตั้งค่า
         </Link>
         <Button

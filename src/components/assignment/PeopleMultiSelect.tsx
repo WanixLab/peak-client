@@ -14,6 +14,7 @@ import { alpha } from '@mui/material/styles';
 import { softCard } from '@/theme/surfaces';
 import { fieldHelperSx, fieldLabelSx, PEOPLE_POOL } from './formKit';
 import UserAvatar from '@/components/common/UserAvatar';
+import { uiPx } from '@/lib/fontScale';
 
 export default function PeopleMultiSelect({
   label,
@@ -73,7 +74,7 @@ export default function PeopleMultiSelect({
           )}
           sx={{
             '& .MuiAutocomplete-inputRoot': {
-              minHeight: 56,
+              minHeight: uiPx(56),
               alignItems: 'center',
             },
             '& .MuiChip-root': {

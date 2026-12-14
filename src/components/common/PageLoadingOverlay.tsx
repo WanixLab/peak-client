@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Backdrop, Box, CircularProgress, Paper, Portal, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import { uiPx } from '@/lib/fontScale';
 
 export interface PageLoadingOverlayProps {
   /** Controls whether the blocking loading layer is visible. */
@@ -95,14 +96,14 @@ export default function PageLoadingOverlay({
             <Box
               sx={(theme) => ({
                 display: 'grid',
-                width: 54,
-                height: 54,
+                width: uiPx(54),
+                height: uiPx(54),
                 placeItems: 'center',
                 borderRadius: '50%',
                 bgcolor: alpha(theme.palette.primary.main, 0.08),
               })}
             >
-              <Box component="img" src="/PEAK-icon.png" alt="" sx={{ width: 38, height: 38 }} />
+              <Box component="img" src="/PEAK-icon.png" alt="" sx={{ width: uiPx(38), height: uiPx(38) }} />
             </Box>
           </Box>
 

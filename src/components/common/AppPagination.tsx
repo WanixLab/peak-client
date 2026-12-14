@@ -8,6 +8,7 @@ import FirstPageRoundedIcon from '@mui/icons-material/FirstPageRounded';
 import LastPageRoundedIcon from '@mui/icons-material/LastPageRounded';
 import Button from '@/components/common/Button';
 import { ACCENT } from '@/theme/accents';
+import { uiPx } from '@/lib/fontScale';
 
 export interface AppPaginationProps {
   page: number;
@@ -51,7 +52,7 @@ export default function AppPagination({
           disabled={disabled}
           data-testid={testIdSuffix ? tid(testIdSuffix) : undefined}
           onClick={() => onPageChange(target)}
-          sx={(theme) => ({ width: 34, height: 34, color: 'primary.main', '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.1) }, '&.Mui-disabled': { color: alpha(theme.palette.primary.main, 0.3) } })}
+          sx={(theme) => ({ width: uiPx(34), height: uiPx(34), color: 'primary.main', '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.1) }, '&.Mui-disabled': { color: alpha(theme.palette.primary.main, 0.3) } })}
         >
           <Icon fontSize="small" />
         </IconButton>
@@ -112,8 +113,8 @@ export default function AppPagination({
               display: { xs: 'none', sm: 'block' },
               '& .MuiPagination-ul': { flexWrap: 'nowrap' },
               '& .MuiPaginationItem-root': {
-                minWidth: 34,
-                height: 34,
+                minWidth: uiPx(34),
+                height: uiPx(34),
                 mx: 0.25,
                 borderRadius: '50%',
                 fontWeight: 700,

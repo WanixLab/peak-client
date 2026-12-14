@@ -11,6 +11,7 @@ import RuleIcon from '@mui/icons-material/Rule';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import { RADIUS } from '@/theme/surfaces';
 import { ACCENT } from '@/theme/accents';
+import { uiPx } from '@/lib/fontScale';
 
 // --- ตัวช่วยสร้าง (Wizard) ---------------------------------------------------
 
@@ -39,9 +40,9 @@ export const STEP_META = [
 
 export const AssignmentStepConnector = styled(StepConnector)(() => ({
   [`&.${stepConnectorClasses.alternativeLabel}`]: {
-    top: 22,
-    left: 'calc(-50% + 28px)',
-    right: 'calc(50% + 28px)',
+    top: uiPx(22),
+    left: `calc(-50% + ${uiPx(28)})`,
+    right: `calc(50% + ${uiPx(28)})`,
   },
   [`& .${stepConnectorClasses.line}`]: {
     height: 4,
@@ -67,8 +68,8 @@ export function AssignmentStepIcon({ active, completed, icon }: StepIconProps) {
         position: 'relative',
         display: 'grid',
         placeItems: 'center',
-        width: 46,
-        height: 46,
+        width: uiPx(46),
+        height: uiPx(46),
         borderRadius: RADIUS.card,
         color: completed || active ? theme.palette.common.white : alpha(ACCENT.violet, 0.78),
         background: completed

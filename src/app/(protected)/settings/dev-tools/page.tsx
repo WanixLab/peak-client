@@ -12,6 +12,7 @@ import {
   Divider,
   FormControlLabel,
   MenuItem,
+  Slider,
   Stack,
   Switch,
   TextField,
@@ -58,6 +59,14 @@ import {
   type DevLatency,
   type DevToolsSettings,
 } from '@/lib/devTools';
+import {
+  DEFAULT_FONT_SCALE,
+  FONT_SCALE_MAX,
+  FONT_SCALE_MIN,
+  FONT_SCALE_STEP,
+  writeFontScale,
+} from '@/lib/fontScale';
+import { useFontScale } from '@/hooks/useFontScale';
 import { clearCachedPermission } from '@/lib/permissionCache';
 import * as auditLogService from '@/services/auditLogService';
 import type { LogPurgeSummary, LogPurgeTarget } from '@/services/auditLogService';
@@ -78,6 +87,48 @@ function SettingsCard({ title, meta, children }: { title: string; meta?: string;
         {children}
       </Stack>
     </Card>
+  );
+}
+
+const percent = (scale: number) => `${Math.round(scale * 100)}%`;
+const FONT_SCALE_MARKS = [FONT_SCALE_MIN, 1, 1.15, FONT_SCALE_MAX].map((value) => ({ value, label: percent(value) }));
+
+function FontScaleSettings() {
+  const scale = useFontScale();
+
+  return (
+    <SettingsCard title="ขนาดตัวอักษรทั้งระบบ" meta="มีผลทุกหน้าทันที เฉพาะเบราว์เซอร์นี้">
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ alignItems: { sm: 'center' } }}>
+        <Typography variant="h5" sx={{ fontWeight: 700, minWidth: 72 }} data-testid="dev-tools-font-scale-value">
+          {percent(scale)}
+        </Typography>
+        <Box sx={{ flexGrow: 1, maxWidth: 480, px: 2 }}>
+          <Slider
+            value={scale}
+            min={FONT_SCALE_MIN}
+            max={FONT_SCALE_MAX}
+            step={FONT_SCALE_STEP}
+            marks={FONT_SCALE_MARKS}
+            onChange={(_, value) => writeFontScale(value)}
+            aria-label="ขนาดตัวอักษรทั้งระบบ"
+            getAriaValueText={percent}
+            data-testid="dev-tools-font-scale"
+          />
+        </Box>
+        <Button
+          variant="outlined"
+          color={ACCENT.gray}
+          disabled={scale === DEFAULT_FONT_SCALE}
+          onClick={() => writeFontScale(null)}
+          data-testid="dev-tools-font-scale-reset"
+        >
+          คืนค่าเริ่มต้น
+        </Button>
+      </Stack>
+      <Typography variant="body2" color="text.secondary">
+        ถ้าต้องการให้ทุกคนเห็นขนาดเดียวกัน ให้แก้ค่า fontScale ใน src/config/theme/theme.config.json
+      </Typography>
+    </SettingsCard>
   );
 }
 
@@ -540,7 +591,7 @@ function BrowserTools() {
             try {
               sessionStorage.clear();
               Object.keys(localStorage)
-                .filter((k) => k.startsWith('peak') && k !== 'peak.dev-tools')
+                .filter((k) => k.startsWith('peak') && !k.startsWith('peak.dev-tools'))
                 .forEach((k) => localStorage.removeItem(k));
             } catch {
               // storage blocked
@@ -579,6 +630,7 @@ export default function DevToolsPage() {
         title="Dev Tools"
         description="เครื่องมือสำหรับนักพัฒนาและผู้ทดสอบ จำลองสถานะการโหลด ข้อมูลว่าง และล้าง log"
       />
+      <FontScaleSettings />
       <ApiSimulation />
       <ScreenPreviews />
       <ToastPlayground />

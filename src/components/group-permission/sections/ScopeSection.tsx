@@ -10,6 +10,7 @@ import SectionAccordion from '../SectionAccordion';
 import Chip from '@/components/common/Chip';
 import type { FacultyWithDepartments } from '@/models';
 import { CATEGORY_COLORS } from '@/config';
+import { uiPx } from '@/lib/fontScale';
 
 // ---------------------------------------------------------------------------
 // One faculty card: header (whole-faculty toggle + count) + department grid.
@@ -168,8 +169,8 @@ function ScopePicker({
           sx={(theme) => ({
             display: 'grid',
             placeItems: 'center',
-            width: 40,
-            height: 40,
+            width: uiPx(40),
+            height: uiPx(40),
             flexShrink: 0,
             borderRadius: '50%',
             bgcolor: alpha(theme.palette.primary.main, allScope ? 0.15 : 0.08),

@@ -13,6 +13,7 @@ import {
 import LoginOutlinedIcon from '@mui/icons-material/LoginOutlined';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import { appConfig } from '@/config';
+import { uiPx } from '@/lib/fontScale';
 
 export default function HelpLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -27,7 +28,7 @@ export default function HelpLayout({ children }: { children: React.ReactNode }) 
               spacing={1.25}
               sx={{ alignItems: 'center', color: 'inherit', textDecoration: 'none', minWidth: 0 }}
             >
-              <Box component="img" src="/PEAK-icon.png" alt="" sx={{ width: 38, height: 38 }} />
+              <Box component="img" src="/PEAK-icon.png" alt="" sx={{ width: uiPx(38), height: uiPx(38) }} />
               <Box sx={{ display: { xs: 'none', sm: 'block' }, minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 800, lineHeight: 1.1 }}>{appConfig.shortName}</Typography>
                 <Typography variant="caption" color="text.secondary">

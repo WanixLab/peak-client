@@ -30,6 +30,7 @@ import { alert } from '@/components/alert/AlertProvider';
 import { ACCENT } from '@/theme/accents';
 import FormActionBar from '@/components/common/FormActionBar';
 import SectionHeader from '@/components/common/SectionHeader';
+import { uiPx } from '@/lib/fontScale';
 
 // --- Shared field styles -----------------------------------------------------
 
@@ -322,8 +323,8 @@ export function FormDialogShell({
           <Avatar
             variant="rounded"
             sx={{
-              width: 40,
-              height: 40,
+              width: uiPx(40),
+              height: uiPx(40),
               borderRadius: 2.25,
               bgcolor: alpha(iconColor, 0.12),
               color: iconColor,

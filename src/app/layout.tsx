@@ -3,6 +3,7 @@ import { Kanit, Geist_Mono } from 'next/font/google';
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
 import Providers from '@/components/providers/Providers';
 import { appConfig } from '@/config';
+import { DEFAULT_FONT_SCALE, FONT_SCALE_VAR, fontScaleInitScript } from '@/lib/fontScale';
 import './globals.css';
 
 // Primary UI font. Kanit ships both Latin and Thai glyphs, so it covers the
@@ -34,10 +35,12 @@ export default function RootLayout({
       lang={appConfig.defaultLocale}
       suppressHydrationWarning
       className={`${kanit.variable} ${geistMono.variable} antialiased`}
+      style={{ [FONT_SCALE_VAR]: DEFAULT_FONT_SCALE } as React.CSSProperties}
     >
       <body>
         {/* Sets the color-scheme class on <html> before paint (no flash). */}
         <InitColorSchemeScript attribute="class" defaultMode="system" />
+        {fontScaleInitScript && <script dangerouslySetInnerHTML={{ __html: fontScaleInitScript }} />}
         <Providers>{children}</Providers>
       </body>
     </html>

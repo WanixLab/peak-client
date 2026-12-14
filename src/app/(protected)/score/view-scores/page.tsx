@@ -61,6 +61,7 @@ import {
 import EmptyState from '@/components/common/EmptyState';
 import LoadErrorState from '@/components/common/LoadErrorState';
 import PanelHeading from '@/components/common/PanelHeading';
+import { uiPx } from '@/lib/fontScale';
 
 /** Icon beside each result label — the state never relies on colour alone. */
 const RESULT_STATE_ICON = {
@@ -244,7 +245,7 @@ export default function ViewScoresPage() {
       {exportError && <ToastMessage message={exportError} title="ส่งออกไม่สำเร็จ" testId="view-scores-export-error-alert" onDismiss={() => setExportError(null)} />}
 
       {/* overview of single assignments | series (groups of rounds, e.g. 1 series = 4 rounds) */}
-      <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: 48 } }}>
+      <Tabs value={tab} onChange={(_, next) => setTab(next)} sx={{ borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { fontWeight: 600, minHeight: uiPx(48) } }}>
         <Tab value="overview" label="ภาพรวมงานประเมิน" data-testid="view-scores-overview-tab" />
         <Tab value="series" label="ชุดการประเมิน" data-testid="view-scores-series-tab" />
       </Tabs>

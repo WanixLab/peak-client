@@ -16,6 +16,7 @@ import { ACCENT } from '@/theme/accents';
 import type { OrgUnit } from '@/data/academicData';
 import type { DepartmentCountDto } from '@/models';
 import { CATEGORY_COLORS } from '@/config';
+import { uiPx } from '@/lib/fontScale';
 
 /** ยอดนับรายภาควิชา (key = department id) จาก `GET /faculties/with-departments/summary` */
 export type DepartmentCounts = Map<string, DepartmentCountDto>;
@@ -87,8 +88,8 @@ function OrgTreeNode({
         <Avatar
           variant="rounded"
           sx={{
-            width: 36,
-            height: 36,
+            width: uiPx(36),
+            height: uiPx(36),
             borderRadius: 2.25,
             bgcolor: alpha(accent, 0.12),
             color: accent,

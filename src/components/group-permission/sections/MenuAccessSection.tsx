@@ -20,6 +20,7 @@ import {
 import { resolveIcon } from '@/config';
 import type { SvgIconComponent } from '@mui/icons-material';
 import type { GroupMenuNodeDto } from '@/models';
+import { uiPx } from '@/lib/fontScale';
 
 /** Fixed width of each access-checkbox column, so headers and rows line up. */
 const COL_W = 136;
@@ -122,8 +123,8 @@ function MenuRailItem({
     >
       <Box
         sx={(theme) => ({
-          width: 32,
-          height: 32,
+          width: uiPx(32),
+          height: uiPx(32),
           borderRadius: 1.25,
           flexShrink: 0,
           display: 'grid',
@@ -303,8 +304,8 @@ function MenuDetail({
       >
         <Box
           sx={(theme) => ({
-            width: 40,
-            height: 40,
+            width: uiPx(40),
+            height: uiPx(40),
             borderRadius: 1.5,
             flexShrink: 0,
             display: 'grid',
