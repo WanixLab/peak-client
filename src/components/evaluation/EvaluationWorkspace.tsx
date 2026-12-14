@@ -45,7 +45,7 @@ import FormActionBar from '@/components/common/FormActionBar';
 import { userTypeColor } from '@/theme/userTypeColors';
 import UserAvatar from '@/components/common/UserAvatar';
 import { alert } from '@/components/alert/AlertProvider';
-import { detailFact, STATUS_META, type StatusMeta } from '@/config';
+import { CATEGORY_COLORS, detailFact, STATUS_META, type StatusMeta } from '@/config';
 import { thaiShortDate } from '@/utils/dateTime';
 import { uiPx } from '@/lib/fontScale';
 
@@ -299,7 +299,7 @@ export default function EvaluationWorkspace({ task, now, canManage, loadError, o
             sx={{ px: { xs: 2, sm: 3 }, py: 0.75, '& .MuiAccordionSummary-content': { alignItems: 'center', gap: 1.5, minWidth: 0 } }}
           >
             {task.target.type === 'group'
-              ? <UserAvatar name={task.target.name} color={userTypeColor(null)} size={40}><GroupsOutlinedIcon /></UserAvatar>
+              ? <UserAvatar name={task.target.name} color={CATEGORY_COLORS.group} size={40}><GroupsOutlinedIcon /></UserAvatar>
               : <UserAvatar name={task.target.name} src={task.target.profile_url} color={userTypeColor(task.target.user_type_code)} size={40} />}
             <Typography variant="h6" component="span" sx={{ minWidth: 0, lineHeight: 1.35, overflowWrap: 'anywhere' }} data-testid="evaluation-workspace-target">{task.target.name}</Typography>
           </AccordionSummary>

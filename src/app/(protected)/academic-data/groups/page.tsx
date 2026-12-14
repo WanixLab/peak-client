@@ -40,6 +40,7 @@ import {
   setGroupSubjectId,
 } from "@/redux/slices/groupSlice";
 import { pageLoading, PAGE_LOADING } from '@/components/common/pageLoading';
+import { CATEGORY_COLORS } from '@/config';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
@@ -234,7 +235,7 @@ export default function GroupsPage() {
             label={allCourses ? "กลุ่มทั้งหมด" : "กลุ่มในวิชานี้"}
             value={summary.totalGroups}
             icon={GroupsIcon}
-            color={ACCENT.violet}
+            color={CATEGORY_COLORS.group}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>

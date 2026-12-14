@@ -41,7 +41,7 @@ import TeamMembers from './TeamMembers';
 import { ACCENT } from '@/theme/accents';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard, RADIUS } from '@/theme/surfaces';
-import { STATUS_META } from '@/config';
+import { CATEGORY_COLORS, STATUS_META } from '@/config';
 import UserAvatar from '@/components/common/UserAvatar';
 
 const statusMeta = STATUS_META.evaluation;
@@ -128,7 +128,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
       field: 'target', headerName: 'ผู้รับการประเมิน', flex: 1, minWidth: 180, sortable: false,
       renderCell: ({ row }) => <Stack direction="row" spacing={1} sx={{ alignItems: 'center', height: '100%', minWidth: 0 }}>
         {row.target.type === 'group'
-          ? <UserAvatar name={row.target.name} color={userTypeColor(null)} size={28}><GroupsOutlinedIcon sx={{ fontSize: 16 }} /></UserAvatar>
+          ? <UserAvatar name={row.target.name} color={CATEGORY_COLORS.group} size={28}><GroupsOutlinedIcon sx={{ fontSize: 16 }} /></UserAvatar>
           : <UserAvatar name={row.target.name} src={row.target.profile_url} color={userTypeColor(row.target.user_type_code)} size={28} />}
         <Stack sx={{ minWidth: 0, justifyContent: 'center', gap: 0.25 }}>
           <Typography variant="body2" noWrap sx={{ lineHeight: 1.4 }}>{row.target.name}</Typography>
@@ -281,7 +281,7 @@ export default function EvaluationTaskBoard({ title, eyebrow, description, icon,
 
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', ...personBoxSx }}>
                 {task.target.type === 'group'
-                  ? <UserAvatar name={task.target.name} color={userTypeColor(null)}><GroupsOutlinedIcon fontSize="small" /></UserAvatar>
+                  ? <UserAvatar name={task.target.name} color={CATEGORY_COLORS.group}><GroupsOutlinedIcon fontSize="small" /></UserAvatar>
                   : <UserAvatar name={task.target.name} src={task.target.profile_url} color={userTypeColor(task.target.user_type_code)} />}
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography variant="caption" color="text.secondary">{task.target.type === 'group' ? 'กลุ่มที่รับการประเมิน' : 'นักศึกษาที่รับการประเมิน'}</Typography>

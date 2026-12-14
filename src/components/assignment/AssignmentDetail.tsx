@@ -39,6 +39,8 @@ import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import FilterBar from '@/components/common/FilterBar';
 import UserAvatar from '@/components/common/UserAvatar';
+import { CATEGORY_COLORS } from '@/config';
+import { userTypeColor } from '@/theme/userTypeColors';
 
 const PEOPLE_PAGE_SIZE = 10;
 const GROUP_VIEW_PATH = '/academic-data/groups/view';
@@ -83,7 +85,7 @@ function DetailField({ label, value, hint, tone }: { label: string; value: React
   );
 }
 
-type PersonItem = { key: string; name: string; sub?: string | null; url?: string | null; icon?: SvgIconComponent; href?: string };
+type PersonItem = { key: string; name: string; /** สีตามประเภทผู้ใช้หรือสีกลุ่ม */ color: string; sub?: string | null; url?: string | null; icon?: SvgIconComponent; href?: string };
 
 /** รายชื่อพร้อมค้นหาและแบ่งหน้าละ 10 แบบสมาชิกในทีมของหน้าการประเมินของฉัน */
 function PeopleList({ items, color, testId, emptyLabel }: { items: PersonItem[]; color: string; testId: string; emptyLabel: string }) {
@@ -118,7 +120,7 @@ function PeopleList({ items, color, testId, emptyLabel }: { items: PersonItem[];
           const Icon = p.icon;
           const content = (
             <>
-              <UserAvatar name={p.name} src={p.url} color={color} size={34}>{Icon ? <Icon sx={{ fontSize: 18 }} /> : undefined}</UserAvatar>
+              <UserAvatar name={p.name} src={p.url} color={p.color} size={34}>{Icon ? <Icon sx={{ fontSize: 18 }} /> : undefined}</UserAvatar>
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography variant="body2" noWrap data-testid={`${testId}-name`}>{p.name}</Typography>
                 {p.sub && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{p.sub}</Typography>}
@@ -134,7 +136,7 @@ function PeopleList({ items, color, testId, emptyLabel }: { items: PersonItem[];
               direction="row"
               spacing={1.25}
               data-testid={`${testId}-link`}
-              sx={{ ...rowSx, transition: 'background-color .15s', '&:hover': { bgcolor: alpha(color, 0.08) } }}
+              sx={{ ...rowSx, transition: 'background-color .15s', '&:hover': { bgcolor: alpha(p.color, 0.08) } }}
             >
               {content}
             </Stack>
@@ -164,11 +166,12 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
   const dueColor = dueTone(a.due_at);
   const progressTone = percentTone(pct);
 
+  const evaluatorById = new Map(a.evaluators.map((e) => [e.id, e]));
   const topicRows = [
     ...a.topic_split.map((s) => ({
       id: s.evaluator_user_id,
       name: s.evaluator_name,
-      url: a.evaluators.find((e) => e.id === s.evaluator_user_id)?.profile_url,
+      url: evaluatorById.get(s.evaluator_user_id)?.profile_url,
       topics: s.topics as string[] | null,
     })),
     ...allTopicEvaluators.map((e) => ({ id: e.id, name: e.name, url: e.profile_url, topics: null as string[] | null })),
@@ -243,7 +246,7 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
               testId="assignment-detail-evaluators"
               color={ACCENT.blue}
               emptyLabel="ยังไม่มีผู้ประเมิน"
-              items={a.evaluators.map((e) => ({ key: e.id, name: e.name, url: e.profile_url }))}
+              items={a.evaluators.map((e) => ({ key: e.id, name: e.name, url: e.profile_url, color: userTypeColor(e.user_type?.code) }))}
             />
           </SectionCard>
         </Grid>
@@ -256,6 +259,7 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
               items={a.targets.map((t) => ({
                 key: `${t.type}:${t.id}`,
                 name: t.name,
+                color: t.type === 'group' ? CATEGORY_COLORS.group : userTypeColor(t.user_type?.code),
                 sub: [t.code, t.type === 'group' ? 'กลุ่ม' : null].filter(Boolean).join(', ') || null,
                 icon: t.type === 'group' ? GroupsOutlinedIcon : FlagOutlinedIcon,
                 href: t.type === 'group' ? `${GROUP_VIEW_PATH}/${encodeURIComponent(t.id)}?course=${encodeURIComponent(a.course.id)}` : undefined,
@@ -271,7 +275,7 @@ export default function AssignmentDetail({ a }: { a: EvaluatorAssignmentDto }) {
             {topicRows.map((row) => (
               <Box key={row.id} sx={{ p: 1.5, borderRadius: RADIUS.card, bgcolor: alpha(theme.palette.text.primary, 0.03), minWidth: 0 }}>
                 <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0, pb: 1, mb: 1, borderBottom: 1, borderColor: 'divider' }}>
-                  <UserAvatar name={row.name} src={row.url} color={ACCENT.cyan} size={30} />
+                  <UserAvatar name={row.name} src={row.url} color={userTypeColor(evaluatorById.get(row.id)?.user_type?.code)} size={30} />
                   <Typography variant="body2" noWrap sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{row.name}</Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
                     {row.topics ? `${row.topics.length} หัวข้อ` : 'ทุกหัวข้อ'}

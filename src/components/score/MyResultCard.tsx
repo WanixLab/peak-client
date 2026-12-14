@@ -26,6 +26,7 @@ import {
 import Chip from '@/components/common/Chip';
 import { ACCENT } from '@/theme/accents';
 import { uiPx } from '@/lib/fontScale';
+import { CATEGORY_COLORS } from '@/config';
 
 export const dateFormat = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
 const dateTimeFormat = new Intl.DateTimeFormat('th-TH', {
@@ -118,7 +119,7 @@ export function TargetChip({ view }: { view: TargetResultView }) {
   const Icon = team ? GroupsOutlinedIcon : PersonOutlineOutlinedIcon;
   return (
     <Stack direction="row" spacing={0.5} component="span" sx={{ alignItems: 'center', minWidth: 0, color: 'text.secondary' }}>
-      <Icon sx={{ fontSize: 16, color: team ? ACCENT.pink : ACCENT.indigo, flexShrink: 0 }} />
+      <Icon sx={{ fontSize: 16, color: team ? CATEGORY_COLORS.group : ACCENT.indigo, flexShrink: 0 }} />
       <Typography variant="caption" noWrap sx={{ fontWeight: 500, color: 'inherit' }}>{team ? `ทีม ${view.target.name ?? ''}`.trim() : 'ตัวฉัน (รายบุคคล)'}</Typography>
     </Stack>
   );

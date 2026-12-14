@@ -45,6 +45,9 @@ export const CATEGORY_COLORS = {
     SYSTEM: ACCENT.slate,
   },
 
+  /** กลุ่ม/ทีม ใช้สีที่ไม่ซ้ำกับ userType ใด เพื่อไม่ให้อ่านเป็นประเภทผู้ใช้ */
+  group: ACCENT.fuchsia,
+
   /** ประเภทการประเมิน, ค่าจริงอยู่ใน evaluationTypes.config.json */
   evaluationType: {
     SELF: evaluationTypesConfig.SELF.color,
@@ -56,7 +59,7 @@ export const CATEGORY_COLORS = {
   /** รูปแบบการประเมินของวิชา */
   evaluationMode: {
     individual: ACCENT.blue,
-    group: ACCENT.violet,
+    group: ACCENT.fuchsia, // ตรงกับ CATEGORY_COLORS.group
     both: ACCENT.cyan,
   },
 

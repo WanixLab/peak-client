@@ -28,7 +28,7 @@ import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard } from '@/theme/surfaces';
 import { STUDENT_GROUP_ROLES } from './StudentMembersPicker';
 import { MemberAvatars } from './GroupCard';
-import { groupRoleIcon } from '@/config';
+import { CATEGORY_COLORS, groupRoleIcon } from '@/config';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
 import UserAvatar from '@/components/common/UserAvatar';
 import { uiPx } from '@/lib/fontScale';
@@ -155,9 +155,9 @@ export default function StudentDetailPage() {
     </Grid>
     <Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
-        <GroupsIcon sx={{ color: ACCENT.violet }} />
+        <GroupsIcon sx={{ color: CATEGORY_COLORS.group }} />
         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>กลุ่มเรียน / ทีม</Typography>
-        <Chip size="sm" label={`${new Set(student.groups.map((group) => group.id)).size} กลุ่ม`} color={ACCENT.violet} testId="student-detail-group-count" />
+        <Chip size="sm" label={`${new Set(student.groups.map((group) => group.id)).size} กลุ่ม`} color={CATEGORY_COLORS.group} testId="student-detail-group-count" />
       </Stack>
       {!student.groups.length ? <EmptyState size="sm" icon={GroupsIcon} title="นักศึกษายังไม่ได้อยู่ในทีมใด" testId="student-detail-no-group-message" /> : <Grid container spacing={1.5}>{student.groups.map((membership) => {
         const detail = groupDetails.get(`${membership.course.id}:${membership.id}`);
@@ -174,7 +174,7 @@ export default function StudentDetailPage() {
               '&:hover': { bgcolor: alpha(ACCENT.violet, 0.08) },
             })}
           >
-            <Avatar sx={{ width: uiPx(40), height: uiPx(40), color: ACCENT.violet, bgcolor: alpha(ACCENT.violet, 0.14) }}><GroupsIcon fontSize="small" /></Avatar>
+            <Avatar sx={{ width: uiPx(40), height: uiPx(40), color: CATEGORY_COLORS.group, bgcolor: alpha(CATEGORY_COLORS.group, 0.14) }}><GroupsIcon fontSize="small" /></Avatar>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
                 <Typography variant="subtitle2" noWrap data-testid="student-detail-group-name">{membership.name}</Typography>

@@ -287,6 +287,7 @@ export default function AssignmentEditorPage(props: AssignmentEditorPageProps) {
         kind: target.type === 'group' ? 'กลุ่ม' : target.type === 'user' ? 'บุคคล' : 'นักศึกษา',
         typeCode: target.user_type?.code,
         typeLabel: target.user_type?.name,
+        color: target.type === 'group' ? CATEGORY_COLORS.group : undefined,
       })),
     };
   };

@@ -29,6 +29,8 @@ export interface PeoplePickerRow {
   typeCode?: string | null;
   /** ชื่อประเภทผู้ใช้ */
   typeLabel?: string | null;
+  /** สี avatar ของแถวที่ไม่มีประเภทผู้ใช้ เช่น กลุ่ม */
+  color?: string;
 }
 
 /** query ที่ตารางส่งให้ `fetchPage` ทุกครั้งที่เปลี่ยนหน้า ขนาดหน้า คำค้น หรือตัวกรอง */
@@ -148,7 +150,7 @@ export default function AssignmentPeoplePicker({
       sortable: false,
       renderCell: ({ row }) => (
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0, height: '100%' }}>
-          <UserAvatar name={row.name} src={row.profileUrl} color={row.typeCode || row.typeLabel ? userTypeColor(row.typeCode ?? row.typeLabel) : color} size={32} />
+          <UserAvatar name={row.name} src={row.profileUrl} color={row.typeCode || row.typeLabel ? userTypeColor(row.typeCode ?? row.typeLabel) : (row.color ?? color)} size={32} />
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>{row.name}</Typography>
             {row.sub && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{row.sub}</Typography>}

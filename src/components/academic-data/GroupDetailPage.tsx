@@ -15,7 +15,7 @@ import Chip from '@/components/common/Chip';
 import PageHeader from '@/components/common/PageHeader';
 import { usePagePermission } from '@/components/layout/PagePermission';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbLabels';
-import { groupRoleColor, groupRoleIcon, groupRolesConfig, type GroupRoleCode } from '@/config';
+import { CATEGORY_COLORS, groupRoleColor, groupRoleIcon, groupRolesConfig, type GroupRoleCode } from '@/config';
 import type { GroupDto } from '@/models';
 import { ApiError } from '@/services/apiClient';
 import * as groupService from '@/services/groupService';
@@ -91,7 +91,7 @@ export default function GroupDetailPage() {
     <Grid container spacing={2.5}>
       <Grid size={{ xs: 12, lg: 4 }}><Card sx={(theme) => ({ ...softCard(theme), p: 3 })}>
         <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>
-          <Avatar sx={{ width: 88, height: 88, color: ACCENT.violet, background: alpha(ACCENT.violet, 0.12), border: `1px solid ${alpha(ACCENT.violet, 0.24)}` }}>
+          <Avatar sx={{ width: 88, height: 88, color: CATEGORY_COLORS.group, background: alpha(CATEGORY_COLORS.group, 0.12), border: `1px solid ${alpha(CATEGORY_COLORS.group, 0.24)}` }}>
             <GroupsIcon sx={{ fontSize: 40 }} />
           </Avatar>
           <Box sx={{ minWidth: 0 }}>

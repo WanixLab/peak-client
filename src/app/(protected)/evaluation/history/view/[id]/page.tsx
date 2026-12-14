@@ -31,7 +31,7 @@ import { EVAL_TYPE_META, type EvalType } from '@/data/formManagement';
 import { HISTORY_PATH, historyViewHref } from '@/data/evaluationHistory';
 import * as historyService from '@/services/evaluationHistoryService';
 import { ACCENT } from '@/theme/accents';
-import { detailFact } from '@/config';
+import { CATEGORY_COLORS, detailFact } from '@/config';
 import { userTypeColor } from '@/theme/userTypeColors';
 import { softCard, RADIUS } from '@/theme/surfaces';
 import { thaiShortDateTime } from '@/utils/dateTime';
@@ -297,7 +297,7 @@ export default function EvaluationHistoryDetailPage() {
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ p: { xs: 2.5, sm: 3 }, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
           <Stack direction="row" spacing={1.75} sx={{ alignItems: 'center', minWidth: 0 }}>
             {isGroup
-              ? <UserAvatar name={record.target.name} color={userTypeColor(null)} size={52}><GroupsOutlinedIcon /></UserAvatar>
+              ? <UserAvatar name={record.target.name} color={CATEGORY_COLORS.group} size={52}><GroupsOutlinedIcon /></UserAvatar>
               : <UserAvatar name={record.target.name} src={task?.target.profile_url} color={userTypeColor(task?.target.user_type_code ?? null)} size={52} />}
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="caption" color="text.secondary">{isGroup ? 'กลุ่มที่รับการประเมิน' : 'ผู้รับการประเมิน'}</Typography>
