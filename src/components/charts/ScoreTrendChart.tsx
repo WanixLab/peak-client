@@ -7,7 +7,7 @@ import { Box } from '@mui/material';
 import type { ApexOptions } from 'apexcharts';
 import ApexChart from './ApexChart';
 import { axisTitle } from './axisTitle';
-import { useChartPalette } from './DashboardApexCharts';
+import { escapeHtml, useChartPalette } from './DashboardApexCharts';
 import { usePassMarks } from './passMarks';
 
 export interface ScoreTrendPoint {
@@ -69,13 +69,15 @@ export default function ScoreTrendChart({ points, height = 280 }: { points: Scor
     legend: { show: false },
     tooltip: {
       theme: chart.mode,
-      x: { formatter: (_v, opts) => points[opts?.dataPointIndex ?? 0]?.title ?? '' },
-      y: {
-        title: { formatter: () => '' },
-        formatter: (v, opts) => {
-          const p = points[opts?.dataPointIndex ?? 0];
-          return `${v.toFixed(1)}% (${fmt(p?.got ?? 0)} / ${fmt(p?.max ?? 0)} คะแนน)${p?.threshold != null ? `, เกณฑ์ผ่าน ${p.threshold}%` : ''}, ${p?.detail ?? ''}`;
-        },
+      // one fact per line and wrapped text — the default single line ran past the card and was cut off
+      custom: ({ dataPointIndex }) => {
+        const p = points[dataPointIndex];
+        if (!p) return '';
+        return '<div style="box-sizing:border-box;width:max-content;max-width:min(240px, 46vw);padding:10px 12px;white-space:normal;overflow-wrap:anywhere;line-height:1.6;font-size:calc(12px * var(--app-font-scale, 1))">'
+          + `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(p.title)}</div>`
+          + `<div><b>${p.score.toFixed(1)}%</b> (${fmt(p.got)} / ${fmt(p.max)} คะแนน)</div>`
+          + (p.threshold != null ? `<div>เกณฑ์ผ่าน ${p.threshold}%</div>` : '')
+          + `<div style="color:${chart.textSecondary}">${escapeHtml(p.detail)}</div></div>`;
       },
     },
     theme: { mode: chart.mode },

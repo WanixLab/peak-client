@@ -438,7 +438,8 @@ export interface AssignmentTimelineDatum {
 const thaiDayMonth = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short' });
 const thaiMonthYear = new Intl.DateTimeFormat('th-TH', { month: 'short', year: '2-digit' });
 const thaiFullDate = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** Text for the custom tooltips, which ApexCharts inserts as raw HTML. */
+export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const TIMELINE_ROW = 34;
 
