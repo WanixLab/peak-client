@@ -31,6 +31,7 @@ import type { EvaluationHistoryDetailDto, EvaluationHistoryItemDto } from '@/mod
 import { EVAL_TYPE_META, type EvalType } from '@/data/formManagement';
 import { HISTORY_PATH, historyViewHref } from '@/data/evaluationHistory';
 import * as historyService from '@/services/evaluationHistoryService';
+import { ApiError } from '@/services/apiClient';
 import { ACCENT } from '@/theme/accents';
 import { CATEGORY_COLORS, detailFact } from '@/config';
 import { userTypeColor } from '@/theme/userTypeColors';
@@ -47,11 +48,11 @@ const PEERS_PER_PAGE = 5;
 const round = (value: number) => Math.round(value * 100) / 100;
 
 /** หัวการ์ดย่อย */
-function CardTitle({ title, caption }: { title: string; caption?: string }) {
+function CardTitle({ title, caption, captionTestId }: { title: string; caption?: string; captionTestId?: string }) {
   return (
     <Box sx={{ mb: 1.75 }}>
       <Typography variant="subtitle2">{title}</Typography>
-      {caption && <Typography variant="caption" color="text.secondary">{caption}</Typography>}
+      {caption && <Typography variant="caption" color="text.secondary" data-testid={captionTestId}>{caption}</Typography>}
     </Box>
   );
 }
@@ -131,9 +132,9 @@ function PeerScores({ peers, currentId }: { peers: EvaluationHistoryItemDto[]; c
   return (
     <Card sx={(theme) => ({ ...softCard(theme), p: { xs: 2.5, sm: 3 } })} data-testid="evaluation-history-peers">
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
-        <CardTitle title="เทียบกับผู้ประเมินคนอื่น" caption={`ผู้ประเมิน ${peers.length} คน ใช้ผลการส่งครั้งล่าสุดของแต่ละคน`} />
+        <CardTitle title="เทียบกับผู้ประเมินคนอื่น" caption={`ผู้ประเมิน ${peers.length} คน ใช้ผลการส่งครั้งล่าสุดของแต่ละคน`} captionTestId="evaluation-history-peers-count" />
         {average != null && (
-          <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+          <Box sx={{ textAlign: 'right', flexShrink: 0 }} data-testid="evaluation-history-peers-average">
             <Typography variant="caption" color="text.secondary">ค่าเฉลี่ย</Typography>
             <Typography variant="h6" sx={{ lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>
               {averageRaw
@@ -153,6 +154,7 @@ function PeerScores({ peers, currentId }: { peers: EvaluationHistoryItemDto[]; c
               key={peer.id}
               direction="row"
               spacing={1.5}
+              data-testid="evaluation-history-peer-row"
               // hover แบบเดียวกับ "คะแนนจากผู้ประเมิน" ของหน้า score/view-scores/view
               sx={(theme) => ({
                 alignItems: 'center', p: 1.25, borderRadius: RADIUS.card, transition: 'background-color .15s',
@@ -164,7 +166,7 @@ function PeerScores({ peers, currentId }: { peers: EvaluationHistoryItemDto[]; c
               <UserAvatar name={peer.evaluator.name} src={peer.evaluator.profile_url} color={userTypeColor(peer.evaluator.user_type_code ?? null)} size={36} />
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-                  <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{peer.evaluator.name}</Typography>
+                  <Typography variant="body2" noWrap sx={{ fontWeight: 600 }} data-testid="evaluation-history-peer-name">{peer.evaluator.name}</Typography>
                   {current && <Chip size="sm" variant="plain" color={primary} label="รายการนี้" />}
                   {peer.is_mine && !current && <Chip size="sm" variant="plain" color={ACCENT.violet} label="คุณ" />}
                 </Stack>
@@ -189,7 +191,7 @@ function PeerScores({ peers, currentId }: { peers: EvaluationHistoryItemDto[]; c
                     : '-'}
                 </Typography>
                 {peer.score && (
-                  <Typography variant="caption" component="div" sx={{ fontVariantNumeric: 'tabular-nums', color: 'text.secondary' }}>
+                  <Typography variant="caption" component="div" sx={{ fontVariantNumeric: 'tabular-nums', color: 'text.secondary' }} data-testid="evaluation-history-peer-percent">
                     {peer.score.percent}%
                   </Typography>
                 )}
@@ -228,7 +230,8 @@ export default function EvaluationHistoryDetailPage() {
     historyService.getDetail(id, { attempt }).then((detail) => {
       if (active) setState({ key: requestKey, detail, error: '' });
     }).catch((err: unknown) => {
-      if (active) setState({ key: requestKey, error: err instanceof Error ? err.message : 'โหลดประวัติการประเมินไม่สำเร็จ' });
+      // 404 = ไม่มีรายการนี้ (ถูกลบหรือลิงก์ผิด) แสดงหน้า "ไม่พบ" แทนข้อความโหลดไม่สำเร็จ
+      if (active) setState({ key: requestKey, error: err instanceof ApiError && err.status === 404 ? '' : err instanceof Error ? err.message : 'โหลดประวัติการประเมินไม่สำเร็จ' });
     });
     return () => { active = false; };
   }, [id, attempt, requestKey]);
@@ -268,6 +271,8 @@ export default function EvaluationHistoryDetailPage() {
     const meta = detailFact(key);
     return [meta.icon, tone ?? meta.color] as const;
   };
+  // test id ของค่าในการ์ดสรุป เรียงตามลำดับของ facts
+  const SUMMARY_FACT_KEYS = ['score', 'form', 'submitted-at', 'attempt', 'answered', 'evaluator'] as const;
   const facts: [string, string, typeof HistoryIcon, string, React.ReactNode?][] = [
     ['คะแนนที่ได้', score ? `${score.raw} / ${score.max} (${score.percent}%)` : '-', ...fact('SCORE', score ? color : undefined)],
     ['แบบฟอร์ม', `${record.form_name} v${record.form_version_no}`, ...fact('FORM')],
@@ -315,14 +320,14 @@ export default function EvaluationHistoryDetailPage() {
 
 
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: `repeat(${facts.length}, minmax(0, 1fr))` }, gap: 1.25, px: { xs: 2.5, sm: 3 }, pb: { xs: 2.5, sm: 3 } }}>
-          {facts.map(([label, value, Icon, factColor, avatar]) => (
+          {facts.map(([label, value, Icon, factColor, avatar], index) => (
             <Stack key={label} direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 1.5, minWidth: 0, borderRadius: RADIUS.card, bgcolor: (theme) => alpha(theme.palette.text.primary, 0.03) }}>
               {avatar ?? <Box sx={{ display: 'grid', placeItems: 'center', width: uiPx(36), height: uiPx(36), flexShrink: 0, borderRadius: 1.5, bgcolor: alpha(factColor, 0.12), color: factColor }}>
                 <Icon sx={{ fontSize: 20 }} />
               </Box>}
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>{label}</Typography>
-                <Typography variant="body2" noWrap title={value} sx={{ fontWeight: 600 }}>{value}</Typography>
+                <Typography variant="body2" noWrap title={value} sx={{ fontWeight: 600 }} data-testid={`evaluation-history-summary-${SUMMARY_FACT_KEYS[index]}`}>{value}</Typography>
               </Box>
             </Stack>
           ))}

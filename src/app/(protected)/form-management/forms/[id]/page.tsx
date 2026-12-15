@@ -734,6 +734,16 @@ export default function FormDetailPage() {
             >
               ดูตัวอย่าง
             </HeaderAction>
+            {canCreateTemplate && (
+              <HeaderAction
+                intent="copy"
+                icon={ContentCopyRoundedIcon}
+                onClick={openTemplateDialog}
+                testId="form-detail-create-template-button"
+              >
+                สร้างแม่แบบ
+              </HeaderAction>
+            )}
             {canManageRecord && !archived && (
               <HeaderAction
                 intent="archive"

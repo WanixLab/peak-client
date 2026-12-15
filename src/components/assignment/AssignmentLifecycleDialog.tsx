@@ -186,6 +186,15 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
   const locked = !!p?.closed_at;
   const stage = p ? stageOf(p) : null;
 
+  // เตือนผู้ประเมินที่ยังค้างส่งทุกคน — ในหน้าต่างอยู่ในการ์ดการรับประเมิน
+  // ในแท็บจัดการของหน้ารายละเอียด (embedded) การ์ดนั้นถูกซ่อนเพราะปุ่มปิดรับ/ประกาศผลย้ายไปที่หัวหน้า จึงแสดงที่การ์ดติดตามผู้ประเมินแทน
+  const remindAllButton = p && (
+    <Button size="sm" variant="soft" color={ACCENT.amber} startIcon={NotificationsActiveOutlinedIcon} disabled={busy || p.summary.pending === 0} data-testid="lifecycle-remind-all-button"
+      onClick={() => confirmThen('ส่งเตือนผู้ประเมินที่ยังไม่ครบ?', `ส่งแจ้งเตือนในระบบและอีเมลถึง ${p.summary.evaluators_pending} คน`, () => lifecycle.remind(a.id), 'ส่งเตือนแล้ว', 'ส่งเตือนไม่สำเร็จ', { icon: 'info', confirmText: 'ส่งเตือน' })}>
+      เตือนทุกคนที่ค้างส่ง
+    </Button>
+  );
+
   return (
     <AssignmentPanelFrame embedded={embedded} open onClose={onClose} fullWidth maxWidth="md" scroll="paper" data-testid="lifecycle-dialog" slotProps={{ paper: { sx: { borderRadius: 1.5, overflow: 'hidden' } } }}>
       <PageLoadingOverlay open={busy} title="กำลังบันทึก" description="กรุณารอสักครู่" />
@@ -240,10 +249,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
               {canManage && <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
                 {!p.closed_at && (
                   <>
-                    <Button size="sm" variant="soft" color={ACCENT.amber} startIcon={NotificationsActiveOutlinedIcon} disabled={busy || p.summary.pending === 0} data-testid="lifecycle-remind-all-button"
-                      onClick={() => confirmThen('ส่งเตือนผู้ประเมินที่ยังไม่ครบ?', `ส่งแจ้งเตือนในระบบและอีเมลถึง ${p.summary.evaluators_pending} คน`, () => lifecycle.remind(a.id), 'ส่งเตือนแล้ว', 'ส่งเตือนไม่สำเร็จ', { icon: 'info', confirmText: 'ส่งเตือน' })}>
-                      เตือนทุกคนที่ค้างส่ง
-                    </Button>
+                    {remindAllButton}
                     <Button size="sm" color={ACCENT.violet} startIcon={LockOutlinedIcon} disabled={busy} data-testid="lifecycle-close-button"
                       onClick={() => confirmThen('ปิดรับการประเมิน?', p.summary.pending ? `ยังค้างส่ง ${p.summary.pending} รายการ หลังปิดรับการประเมินจะส่งหรือแก้คะแนนไม่ได้` : 'หลังปิดรับการประเมินจะส่งหรือแก้คะแนนไม่ได้', () => lifecycle.close(a.id), 'ปิดรับการประเมินแล้ว', 'ปิดรับการประเมินไม่สำเร็จ', { icon: 'warning', confirmText: 'ปิดรับ' })}>
                       ปิดรับการประเมินและล็อกคะแนน
@@ -273,7 +279,7 @@ export default function AssignmentLifecycleDialog({ a, onClose, onChanged, canMa
             )}
 
             <AssignmentSectionCard>
-            <SectionHeader title="ติดตามผู้ประเมิน" description="เลือกผู้ประเมินเพื่อดูงาน ส่งเตือน ขยายเวลา หรือเปิดให้แก้ไข" />
+            <SectionHeader title="ติดตามผู้ประเมิน" description="เลือกผู้ประเมินเพื่อดูงาน ส่งเตือน ขยายเวลา หรือเปิดให้แก้ไข" action={embedded && canManage && p && !p.closed_at ? remindAllButton : undefined} />
             <DataTable sx={{ '& .MuiDataGrid-cell': { justifyContent: 'flex-start', textAlign: 'left' }, '& .MuiDataGrid-columnHeaderTitleContainer': { justifyContent: 'flex-start' }, '& .MuiDataGrid-cell[data-field="__sequence"]': { justifyContent: 'center', textAlign: 'center' }, '& .MuiDataGrid-columnHeader[data-field="__sequence"] .MuiDataGrid-columnHeaderTitleContainer': { justifyContent: 'center' }, '& .MuiDataGrid-cell[data-field="status"]': { justifyContent: 'center', textAlign: 'center' }, '& .MuiDataGrid-columnHeader[data-field="status"] .MuiDataGrid-columnHeaderTitleContainer': { justifyContent: 'center' }, '& .MuiDataGrid-cell[data-field="actions"]': { justifyContent: 'center', textAlign: 'center' }, '& .MuiDataGrid-columnHeader[data-field="actions"] .MuiDataGrid-columnHeaderTitleContainer': { justifyContent: 'center' } }} rows={p.evaluators} getRowId={(row) => row.assignment_evaluator_id} noRowsLabel="ยังไม่มีผู้ประเมิน" testId="lifecycle-evaluators-grid" onRowClick={({ row }) => setSelectedEvaluatorId(row.assignment_evaluator_id)} columns={[sequenceColumn(),
               { align: 'left', headerAlign: 'left', valueFormatter: (value: unknown) => value == null || (typeof value === 'string' && !value.trim()) ? '-' : value, field: 'name', headerName: 'ผู้ประเมิน', flex: 1, minWidth: 200, renderCell: ({ row }) => <span data-testid="lifecycle-evaluator-name">{row.name || '-'}</span> },
               { align: 'left', headerAlign: 'left', valueFormatter: (value: unknown) => value == null || (typeof value === 'string' && !value.trim()) ? '-' : value, field: 'email', headerName: 'อีเมล', flex: 1, minWidth: 220, renderCell: ({ row }) => <span data-testid="lifecycle-evaluator-email">{row.email || '-'}</span> },
