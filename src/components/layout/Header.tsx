@@ -541,6 +541,7 @@ export default function Header() {
           <IconButton
             color="inherit"
             aria-label="เปิดเมนูการแจ้งเตือน"
+            data-testid="header-notifications-button"
             aria-controls={
               notificationAnchorEl ? "notifications-menu" : undefined
             }

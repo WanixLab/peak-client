@@ -140,7 +140,7 @@ export default function RubricEvaluatorPanel({ rubric, draft, formData, levels, 
 
         <Stack spacing={2.5} sx={{ mt: 2.5 }}>
           {rows.map((row, index) => (
-            <Box key={row.criterion.id}>
+            <Box key={row.criterion.id} data-testid="rubric-evaluator-criterion">
               <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
                 <Typography sx={{ flex: 1, minWidth: 0, fontSize: 15.5, fontWeight: 500 }}>
                   <Box component="span" sx={{ mr: 1, color: 'text.disabled' }}>{index + 1}.</Box>
@@ -191,7 +191,7 @@ export default function RubricEvaluatorPanel({ rubric, draft, formData, levels, 
         <Box sx={{ mt: 3, p: 2, borderRadius: 1.25, bgcolor: 'action.hover' }}>
           <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
             <Typography variant="body2" color="text.secondary">คะแนนรวม (ประมาณการ)</Typography>
-            <Typography sx={{ fontWeight: 700, fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>
+            <Typography sx={{ fontWeight: 700, fontSize: 20, fontVariantNumeric: 'tabular-nums' }} data-testid="rubric-evaluator-total">
               {format(total)}{rubric.formula_type === 'weighted_average' ? '%' : ''}
               <Box component="span" sx={{ fontSize: 14, fontWeight: 500, color: 'text.secondary' }}>
                 {' '}/ {format(full)}{rubric.formula_type === 'weighted_average' ? '%' : ''} ({format(percent)}%)
@@ -199,9 +199,9 @@ export default function RubricEvaluatorPanel({ rubric, draft, formData, levels, 
             </Typography>
           </Stack>
           {pending > 0 ? (
-            <Typography variant="caption" color="text.secondary">ยังไม่ได้เลือกระดับ {pending} หัวข้อ</Typography>
+            <Typography variant="caption" color="text.secondary" data-testid="rubric-evaluator-pending">ยังไม่ได้เลือกระดับ {pending} หัวข้อ</Typography>
           ) : passed != null && (
-            <Typography variant="caption" sx={{ fontWeight: 600, color: passed ? ACCENT.green : 'error.main' }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: passed ? ACCENT.green : 'error.main' }} data-testid="rubric-evaluator-result">
               {passed ? 'ผ่านเกณฑ์' : 'ไม่ผ่านเกณฑ์'}
             </Typography>
           )}
