@@ -31,6 +31,7 @@ import type { EvaluationHistoryDetailDto, EvaluationHistoryItemDto } from '@/mod
 import { EVAL_TYPE_META, type EvalType } from '@/data/formManagement';
 import { HISTORY_PATH, historyViewHref } from '@/data/evaluationHistory';
 import * as historyService from '@/services/evaluationHistoryService';
+import { ApiError } from '@/services/apiClient';
 import { ACCENT } from '@/theme/accents';
 import { CATEGORY_COLORS, detailFact } from '@/config';
 import { userTypeColor } from '@/theme/userTypeColors';
@@ -228,7 +229,8 @@ export default function EvaluationHistoryDetailPage() {
     historyService.getDetail(id, { attempt }).then((detail) => {
       if (active) setState({ key: requestKey, detail, error: '' });
     }).catch((err: unknown) => {
-      if (active) setState({ key: requestKey, error: err instanceof Error ? err.message : 'โหลดประวัติการประเมินไม่สำเร็จ' });
+      // 404 = ไม่มีรายการนี้ (ถูกลบหรือลิงก์ผิด) แสดงหน้า "ไม่พบ" แทนข้อความโหลดไม่สำเร็จ
+      if (active) setState({ key: requestKey, error: err instanceof ApiError && err.status === 404 ? '' : err instanceof Error ? err.message : 'โหลดประวัติการประเมินไม่สำเร็จ' });
     });
     return () => { active = false; };
   }, [id, attempt, requestKey]);
